@@ -2,32 +2,32 @@ using System.Threading.Channels;
 
 namespace SAloha.Features.Host;
 
-/// <summary>Une fonctionnalité qui lit le fil d'événements de l'API (OPT-12) : les types qu'elle traite.</summary>
+/// <summary>A feature that reads the API's event feed (OPT-12): the types it handles.</summary>
 public interface IEventHandler
 {
     string Feature { get; }
     IReadOnlyCollection<string> Types { get; }
     Task HandleAsync(FeatureEvent e, CancellationToken ct);
-    /// <summary>Le curseur précédait les événements purgés (<c>gap</c>) : repartir d'un état complet (OPT-06).</summary>
+    /// <summary>The cursor came before the purged events (<c>gap</c>): start again from a complete state (OPT-06).</summary>
     Task ResetAsync(CancellationToken ct) => Task.CompletedTask;
 }
 
 /// <summary>
-/// Lecture du fil d'événements de l'API (OPT-12), à son rythme : <c>GET /internal/events?after=</c>, page
-/// après page, puis une pause quand il est à jour. Le curseur vit en mémoire : au démarrage, le conteneur
-/// relit le fil gardé par l'API (7 jours), et rattrape ainsi ce qu'il a manqué arrêté ; une proposition
-/// redéposée à l'identique n'est pas recréée (OPT-14). Chaque fonctionnalité a sa file et son exécutant
-/// (OPT-28) : un traitement long de l'une ne retarde pas l'autre, et un échec n'arrête que l'événement.
+/// Reading of the API's event feed (OPT-12), at its own pace: <c>GET /internal/events?after=</c>, page
+/// after page, then a pause when it is up to date. The cursor lives in memory: at start-up, the container
+/// reads again the feed kept by the API (7 days), and so catches up on what it missed while stopped; a proposal
+/// delivered again identically is not recreated (OPT-14). Each feature has its queue and its runner
+/// (OPT-28): a long processing of one does not delay the other, and a failure stops only the event.
 /// </summary>
 public class EventLoop(ApiClient api, IEnumerable<IEventHandler> handlers, IConfiguration config, ILogger<EventLoop> log) : BackgroundService
 {
     public const int PageSize = 500;
 
     private TimeSpan Poll => TimeSpan.FromMilliseconds(config.GetValue("Events:PollMilliseconds", 5000));
-    /// <summary>Aucune fonctionnalité activée (403) ou API injoignable : on revient plus tard.</summary>
+    /// <summary>No feature enabled (403) or API unreachable: we come back later.</summary>
     private TimeSpan Idle => TimeSpan.FromMilliseconds(config.GetValue("Events:IdleMilliseconds", 30000));
 
-    /// <summary>Dernier événement lu ; 0 au démarrage.</summary>
+    /// <summary>Last event read; 0 at start-up.</summary>
     public long Cursor { get; private set; }
 
     protected override async Task ExecuteAsync(CancellationToken stop)
@@ -56,7 +56,7 @@ public class EventLoop(ApiClient api, IEnumerable<IEventHandler> handlers, IConf
         await Task.WhenAll(workers.Select(w => w.ContinueWith(_ => { }, TaskScheduler.Default)));
     }
 
-    /// <summary>Lit une page et la répartit ; rend la pause à observer avant la suivante.</summary>
+    /// <summary>Reads a page and dispatches it; returns the pause to observe before the next one.</summary>
     private async Task<TimeSpan> ReadPageAsync(List<IEventHandler> all, Dictionary<IEventHandler, Channel<FeatureEvent>> queues, CancellationToken stop)
     {
         EventsPage? page;
@@ -69,7 +69,7 @@ public class EventLoop(ApiClient api, IEnumerable<IEventHandler> handlers, IConf
             log.LogWarning("Event feed unreadable ({Error}): retrying in {Seconds} s.", ex.Message.Split('\n')[0], Idle.TotalSeconds);
             return Idle;
         }
-        if (page is null) return Idle;   // 403 : aucune fonctionnalité activée ne lit le fil
+        if (page is null) return Idle;   // 403: no enabled feature reads the feed
         if (page.Gap)
         {
             log.LogWarning("Event feed: events were purged after cursor {Cursor}; reading the full state.", Cursor);

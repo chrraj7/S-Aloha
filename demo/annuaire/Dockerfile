@@ -1,6 +1,6 @@
-# Contrôleur de domaine Samba AD de démonstration : un vrai annuaire Active Directory
-# (schéma AD, sAMAccountName, memberOf) pour essayer S-Aloha sans le SI d'une
-# organisation. Jamais en production : on branche alors l'AD existant.
+# Demonstration Samba AD domain controller: a real Active Directory directory
+# (AD schema, sAMAccountName, memberOf) to try S-Aloha without an organisation's
+# information system. Never in production: the existing AD is connected instead.
 FROM docker.io/library/debian:bookworm-slim
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \

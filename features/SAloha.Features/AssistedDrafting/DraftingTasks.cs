@@ -5,20 +5,20 @@ using SAloha.Features.LanguageModel;
 
 namespace SAloha.Features.AssistedDrafting;
 
-/// <summary>Un brouillon prêt à déposer : la valeur de la proposition, ses avertissements (motifs) et les fiches citées.</summary>
+/// <summary>A draft ready to deliver: the value of the proposal, its warnings (reasons) and the cited records.</summary>
 public sealed record Draft(string Value, string Reasons, IReadOnlyList<CitedRef> Cited);
 
 /// <summary>
-/// RED-01, RED-06 à RED-08 : les deux tâches de la rédaction assistée, en fonctions pures. Chacune a ses consignes
-/// versionnées (OPT-27), son schéma de sortie (OPT-25), un contrôle de forme et le contrôle des faits (RED-07), et sa
-/// lecture : un article devient le JSON attendu par l'API ; une revue, le texte de la description en quatre parties.
+/// RED-01, RED-06 to RED-08: the two tasks of assisted drafting, as pure functions. Each has its versioned
+/// instructions (OPT-27), its output schema (OPT-25), a form check and the fact check (RED-07), and its
+/// reading: an article becomes the JSON expected by the API; a review, the text of the description in four parts.
 /// </summary>
 public static partial class DraftingTasks
 {
     public const string Article = "article", Review = "review";
-    public const string PromptVersion = "2";   // 2 : consignes et schéma en anglais (édition anglaise)
+    public const string PromptVersion = "2";   // 2: instructions and schema in English (English edition)
     public static readonly string[] ArticleTypes = ["Solution", "Procedure", "Known error", "FAQ"];
-    /// <summary>RED-01 : les quatre parties de la revue, intertitres imposés.</summary>
+    /// <summary>RED-01: the four parts of the review, required subheadings.</summary>
     public static readonly string[] ReviewParts = ["### Symptoms and impact", "### Timeline", "### Recovery", "### Leads for the analysis"];
 
     private static Dictionary<string, object> Text(int max) => new() { ["type"] = "string", ["maxLength"] = max };
@@ -28,14 +28,14 @@ public static partial class DraftingTasks
         ["type"] = "object", ["required"] = properties.Keys.ToArray(), ["additionalProperties"] = false, ["properties"] = properties,
     });
 
-    /// <summary>RED-06 : type (KB-01), titre (200), résumé (500), contenu (8 000), mots-clés (10), références citées.</summary>
+    /// <summary>RED-06: type (KB-01), title (200), summary (500), content (8,000), keywords (10), cited references.</summary>
     public static readonly JsonElement ArticleSchema = Schema(new()
     {
         ["type"] = new Dictionary<string, object> { ["type"] = "string", ["enum"] = ArticleTypes }, ["title"] = Text(200), ["summary"] = Text(500),
         ["content"] = Text(8000), ["keywords"] = List(10, 40), ["references"] = List(20, 30),
     });
 
-    /// <summary>RED-06 : le texte de la revue (8 000) et les références citées.</summary>
+    /// <summary>RED-06: the text of the review (8,000) and the cited references.</summary>
     public static readonly JsonElement ReviewSchema = Schema(new() { ["review"] = Text(8000), ["references"] = List(20, 30) });
 
     private const string Common =
@@ -56,7 +56,7 @@ public static partial class DraftingTasks
         + ". The timeline takes the dates and times of the data, in order; the leads for the analysis are questions to investigate, "
         + "not conclusions. " + Common;
 
-    /// <summary>La tâche à envoyer : priorité sur les analyses de fond (RED-04), forme et faits contrôlés (RED-06, RED-07).</summary>
+    /// <summary>The task to send: priority over background analyses (RED-04), form and facts checked (RED-06, RED-07).</summary>
     public static LanguageModelTask Task(string task, DraftSources sources) => task == Article
         ? new(AssistedDrafting.FeatureKey, Article, PromptVersion, ArticleInstructions, sources.Text, ArticleSchema, ArticleForm, Priority: true,
             Facts: o => Facts.Missing(ArticleText(o), sources.Text) ?? References(o, sources))
@@ -65,16 +65,16 @@ public static partial class DraftingTasks
 
     private static IEnumerable<string> Strings(JsonElement o, string name) => o.GetProperty(name).EnumerateArray().Select(x => x.GetString() ?? "");
 
-    /// <summary>Le texte d'un article dont les faits se contrôlent : titre, résumé, contenu, mots-clés.</summary>
+    /// <summary>The text of an article whose facts are checked: title, summary, content, keywords.</summary>
     public static string ArticleText(JsonElement o) => string.Join("\n",
         new[] { o.GetProperty("title").GetString(), o.GetProperty("summary").GetString(), o.GetProperty("content").GetString() }.Concat(Strings(o, "keywords")));
 
-    /// <summary>RED-07 : les références listées doivent aussi être des fiches des sources.</summary>
+    /// <summary>RED-07: the listed references must also be records of the sources.</summary>
     private static string? References(JsonElement o, DraftSources sources) =>
         Strings(o, "references").Select(r => r.Trim()).FirstOrDefault(r => r.Length > 0 && !sources.Records.ContainsKey(r)) is { } unknown
             ? $"Fact missing from the sources (reference): “{unknown}”." : null;
 
-    /// <summary>RED-06 : titre et contenu non vides, mots-clés de 300 caractères au plus en tout (colonne de l'article).</summary>
+    /// <summary>RED-06: non-empty title and content, keywords of 300 characters at most in total (article column).</summary>
     private static string? ArticleForm(JsonElement o)
     {
         if (string.IsNullOrWhiteSpace(o.GetProperty("title").GetString())) return "Empty title.";
@@ -82,7 +82,7 @@ public static partial class DraftingTasks
         return string.Join(", ", Strings(o, "keywords")).Length > 300 ? "Keywords: 300 characters at most in all." : null;
     }
 
-    /// <summary>RED-01 : les quatre parties, dans l'ordre.</summary>
+    /// <summary>RED-01: the four parts, in order.</summary>
     private static string? ReviewForm(JsonElement o)
     {
         var text = o.GetProperty("review").GetString() ?? "";
@@ -91,7 +91,7 @@ public static partial class DraftingTasks
         return at.Zip(at.Skip(1)).Any(p => p.First > p.Second) ? "Parts out of order." : null;
     }
 
-    /// <summary>RED-08 : mots neutres à la place des comptes et des courriels d'un brouillon d'article.</summary>
+    /// <summary>RED-08: neutral words instead of the accounts and emails of an article draft.</summary>
     public static string Neutral(string text) =>
         HeldTokens().Replace(text, m => m.Groups["kind"].Value == Pseudonymizer.Account ? "the user" : "their email address");
 
@@ -104,8 +104,8 @@ public static partial class DraftingTasks
     ];
 
     /// <summary>
-    /// RED-08 : les avertissements d'un brouillon d'article, lu par toute l'organisation une fois publié : les noms d'hôte,
-    /// adresses et numéros de série rétablis qu'il cite, et les notes de travail sur lesquelles il s'appuie.
+    /// RED-08: the warnings of an article draft, read by the whole organisation once published: the restored host names,
+    /// addresses and serial numbers it cites, and the work notes it relies on.
     /// </summary>
     public static string Warnings(string text, Pseudonymizer pseudo, DraftSources sources, string? perimeter)
     {
@@ -120,7 +120,7 @@ public static partial class DraftingTasks
         return string.Join("\n", warnings);
     }
 
-    /// <summary>Les fiches des sources que le brouillon cite, dans ses références ou dans son texte (OPT-14 : 20 au plus).</summary>
+    /// <summary>The records of the sources that the draft cites, in its references or in its text (OPT-14: 20 at most).</summary>
     private static List<CitedRef> Cited(JsonElement o, string text, DraftSources sources)
     {
         var listed = Strings(o, "references").Select(r => r.Trim()).ToHashSet();
@@ -129,8 +129,8 @@ public static partial class DraftingTasks
     }
 
     /// <summary>
-    /// La sortie validée et rétablie devient le brouillon déposé. Article : comptes et courriels remplacés par des mots neutres,
-    /// JSON <c>type, title, summary, content, keywords</c> attendu par l'API ; revue : le texte.
+    /// The validated and restored output becomes the delivered draft. Article: accounts and emails replaced by neutral words,
+    /// JSON <c>type, title, summary, content, keywords</c> expected by the API; review: the text.
     /// </summary>
     public static Draft Read(string task, JsonElement o, Pseudonymizer pseudo, DraftSources sources, string? perimeter)
     {

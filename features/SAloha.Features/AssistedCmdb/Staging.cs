@@ -4,23 +4,23 @@ using SAloha.Features.LanguageModel;
 
 namespace SAloha.Features.AssistedCmdb;
 
-/// <summary>Un actif du sas laissé sans rapprochement par CFG-41, tel que l'API le remet (OPT-13).</summary>
+/// <summary>A staging area asset left unreconciled by CFG-41, as the API hands it over (OPT-13).</summary>
 public record StagingAsset(int Id, int PerimeterId, string? Status, string? Hostname, string? IpAddress, string? MacAddress, string? SerialNumber,
     string? Vendor, string? Model, string? DetectedOs, string? DetectedType, string? OpenPorts, string? Sources, bool InDirectory, int? MatchedCiId);
 public record StagingJob(int Id, int PerimeterId, bool AssistedCmdb, string? LastStatus);
 public record StagingRead(StagingJob Job, List<StagingAsset> Assets);
 
-/// <summary>Un actif et ses CI candidats, du plus proche au moins proche.</summary>
+/// <summary>An asset and its candidate CIs, from the closest to the least close.</summary>
 public record StagingSubject(StagingAsset Asset, IReadOnlyList<CiRecord> Candidates);
 
-/// <summary>Une proposition d'aide au sas : sur l'actif, un CI candidat (<c>matchedCiId</c>) ou un type pour la création (<c>ciType</c>).</summary>
+/// <summary>A staging area assistance proposal: on the asset, a candidate CI (<c>matchedCiId</c>) or a type for the creation (<c>ciType</c>).</summary>
 public record StagingProposal(int Asset, string Field, string Value, string Reasons);
 
 /// <summary>
-/// CMA-08 : aide au sas, en fonctions pures. Pour chaque actif, le conteneur présélectionne lui-même au plus
-/// <see cref="MaxCandidates"/> CI candidats du périmètre (serveurs et équipements non retirés, au nom proche du nom d'hôte, ou
-/// celui que CFG-41 a trouvé en conflit) ; le modèle choisit l'un d'eux, ou un type pour créer le CI. Noms d'hôte, adresses et
-/// numéros de série sont pseudonymisés (CMA-07) : un CI qui porte le nom d'hôte en reçoit le même jeton.
+/// CMA-08: staging area assistance, as pure functions. For each asset, the container itself preselects at most
+/// <see cref="MaxCandidates"/> candidate CIs of the perimeter (non-retired servers and equipment, with a name close to the host name, or
+/// the one CFG-41 found in conflict); the model chooses one of them, or a type to create the CI. Host names, addresses and
+/// serial numbers are pseudonymised (CMA-07): a CI that carries the host name receives the same token.
 /// </summary>
 public static class Staging
 {
@@ -53,7 +53,7 @@ public static class Staging
         + "equipment. Host names, addresses and serial numbers are replaced by tokens: two identical tokens stand for the same "
         + "value. Answer for each asset, by its identifier “id”." + CmdbTasks.Common;
 
-    /// <summary>CMA-07 : chaque actif et ses candidats, valeurs sensibles déclarées au pseudonymiseur.</summary>
+    /// <summary>CMA-07: each asset and its candidates, sensitive values declared to the pseudonymiser.</summary>
     public static string Input(IReadOnlyList<StagingSubject> subjects, Pseudonymizer pseudo)
     {
         foreach (var s in subjects)
@@ -66,7 +66,7 @@ public static class Staging
         }
         return CmdbTasks.Serialize(subjects.Select(s => new
         {
-            // Le nom court : un CI qui le porte reçoit le même jeton (le domaine n'aide pas à rapprocher).
+            // The short name: a CI that carries it receives the same token (the domain does not help to match).
             id = s.Asset.Id, name = Short(s.Asset.Hostname), operatingSystem = s.Asset.DetectedOs, vendor = s.Asset.Vendor, model = s.Asset.Model,
             detectedType = s.Asset.DetectedType, ports = s.Asset.OpenPorts, sources = s.Asset.Sources, inDirectory = s.Asset.InDirectory,
             candidates = s.Candidates.Select(c => new
@@ -77,9 +77,9 @@ public static class Staging
     }
 
     /// <summary>
-    /// CMA-09 : les propositions d'une réponse valide. Écartée et comptée : un actif hors de la requête, un CI qui n'est pas l'un
-    /// de ses candidats. Ignorée sans compter : un second avis sur le même actif, un type égal au type détecté sans CI candidat,
-    /// le CI que CFG-41 proposait déjà.
+    /// CMA-09: the proposals of a valid answer. Discarded and counted: an asset outside the request, a CI that is not one
+    /// of its candidates. Ignored without counting: a second opinion on the same asset, a type equal to the detected type without a candidate CI,
+    /// the CI that CFG-41 already proposed.
     /// </summary>
     public static (List<StagingProposal> Kept, int Rejected) Read(JsonElement output, IReadOnlyList<StagingSubject> subjects)
     {

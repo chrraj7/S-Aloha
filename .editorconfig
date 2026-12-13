@@ -1,7 +1,7 @@
-# Style C# du dépôt (Q5) : vérifié par la CI (`dotnet format whitespace --folder --verify-no-changes`,
-# job API), corrigé en local par `dotnet format whitespace --folder`. Les réglages gardent le style
-# compact du code : plusieurs membres d'un initialiseur ou d'un type anonyme sur une ligne,
-# instructions et blocs courts sur une ligne, contenu d'un `case { … }` au niveau du `case`.
+# C# style of the repository (Q5): checked by the CI (`dotnet format whitespace --folder --verify-no-changes`,
+# API job), fixed locally by `dotnet format whitespace --folder`. The settings keep the compact
+# style of the code: several members of an initialiser or of an anonymous type on one line,
+# short statements and blocks on one line, content of a `case { … }` at the level of the `case`.
 root = true
 
 [*.cs]

@@ -7,9 +7,9 @@ using Microsoft.Win32;
 namespace SAloha.Agent.Inventory;
 
 /// <summary>
-/// Inventaire sous Windows : système et type (registre), constructeur, modèle, numéro de série et
-/// châssis (table SMBIOS), logiciels installés pour la machine (clés « Uninstall » de HKLM, en
-/// 64 et 32 bits — jamais celles d'un profil d'utilisateur), services démarrés.
+/// Inventory on Windows: system and type (registry), manufacturer, model, serial number and
+/// chassis (SMBIOS table), software installed for the machine ("Uninstall" keys of HKLM, in
+/// 64 and 32 bits — never those of a user profile), started services.
 /// </summary>
 [SupportedOSPlatform("windows")]
 public static class WindowsInventory
@@ -43,7 +43,7 @@ public static class WindowsInventory
             {
                 using var key = root.OpenSubKey(name);
                 if (key is null) continue;
-                // Composants système et mises à jour d'un produit : pas des logiciels installés à part.
+                // System components and updates of a product: not separately installed software.
                 if (key.GetValue("SystemComponent") is int and 1 || key.GetValue("ParentKeyName") is not null) continue;
                 if (PostInventory.Clean(key.GetValue("DisplayName") as string) is { } display)
                     yield return new SoftwareInfo(display, PostInventory.Clean(key.GetValue("DisplayVersion") as string, 100));
@@ -58,7 +58,7 @@ public static class WindowsInventory
                 if (service.Status == ServiceControllerStatus.Running) yield return service.ServiceName;
     }
 
-    /// <summary>Table SMBIOS brute ; vide si le micrologiciel n'en donne pas.</summary>
+    /// <summary>Raw SMBIOS table; empty if the firmware gives none.</summary>
     private static byte[] FirmwareTable()
     {
         const uint Rsmb = 0x52534D42; // 'RSMB'
@@ -72,12 +72,12 @@ public static class WindowsInventory
     private static extern uint GetSystemFirmwareTable(uint provider, uint tableId, [Out] byte[]? buffer, uint size);
 }
 
-/// <summary>Correspondances Windows sans appel au système (testables partout).</summary>
+/// <summary>Windows mappings without a system call (testable anywhere).</summary>
 public static class WindowsFacts
 {
     /// <summary>
-    /// Nom du système : <c>ProductName</c> du registre, qui dit encore « Windows 10 » sur un
-    /// Windows 11 (build 22000 et suivants) ; version : <c>DisplayVersion</c> (24H2…).
+    /// System name: <c>ProductName</c> from the registry, which still says "Windows 10" on a
+    /// Windows 11 (build 22000 and later); version: <c>DisplayVersion</c> (24H2…).
     /// </summary>
     public static (string? Os, string? Version) OsName(string? productName, string? build, string? displayVersion)
     {
@@ -88,7 +88,7 @@ public static class WindowsFacts
         return (name, PostInventory.Clean(displayVersion, 30));
     }
 
-    /// <summary><c>ProductType</c> : WinNT → poste de travail ; ServerNT, LanmanNT → serveur.</summary>
+    /// <summary><c>ProductType</c>: WinNT → workstation; ServerNT, LanmanNT → server.</summary>
     public static string? KindOfProduct(string? productType) => productType?.Trim().ToLowerInvariant() switch
     {
         "winnt" => "workstation",

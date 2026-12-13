@@ -11,19 +11,19 @@ using ModelContextProtocol.Server;
 namespace SAloha.Mcp;
 
 /// <summary>
-/// MCP-05 : les outils du serveur, tous en lecture (six, plus <c>service_map</c> de la cartographie, CAR-21) ; aucun outil d'écriture n'est déclaré. Chacun appelle les
-/// routes publiques de l'API avec le jeton de l'utilisateur (MCP-02), donc avec sa portée (MCP-06) : un enregistrement
-/// hors de ses périmètres est « introuvable ». Chaque appel laisse une ligne au journal (MCP-09).
+/// MCP-05: the server's tools, all read-only (six, plus <c>service_map</c> from the map, CAR-21); no write tool is declared. Each one calls the
+/// API's public routes with the user's token (MCP-02), hence with their scope (MCP-06): a record
+/// outside their perimeters is "not found". Each call leaves a line in the log (MCP-09).
 /// </summary>
 [McpServerToolType]
 public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options, IHttpContextAccessor context, ILogger<ReadTools> logger)
 {
-    /// <summary>Clé du tri assisté des tickets dans le catalogue de l'API.</summary>
+    /// <summary>Key of assisted ticket triage in the API's catalogue.</summary>
     public const string AssistedTriage = "assisted-ticket-triage";
 
     private sealed record Kind(string Code, string Type, string Path, string Label);
 
-    /// <summary>Types désignés par une référence XXX-AAAA-NNNN (<c>ItemLinks.Kinds</c> de l'API) et leur registre public.</summary>
+    /// <summary>Types designated by an XXX-YYYY-NNNN reference (the API's <c>ItemLinks.Kinds</c>) and their public register.</summary>
     private static readonly Kind[] Kinds =
     [
         new("INC", "incident", "incidents", "an incident"), new("REQ", "request", "requests", "a request"),
@@ -34,7 +34,7 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
         new("PRJ", "project", "projects", "a project"), new("DRG", "notification", "regulatory-notifications", "a regulatory notification"),
     ];
 
-    /// <summary>Sections personnelles de la console (« Mon travail ») ; le bloc de pilotage n'en fait pas partie.</summary>
+    /// <summary>Personal sections of the console ("My work"); the steering block is not one of them.</summary>
     private static readonly string[] MyWork =
     [
         "myAssignments", "mySlaIncidents", "myIncidentFollowUps", "myChangeFollowUps", "myProblems", "myActions",
@@ -179,8 +179,8 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
                 var reconstruction = new JsonObject();
                 foreach (var key in new[] { "estimatedHours", "rtoHours", "exceedsRto", "criticalPath", "waves" })
                     reconstruction[key] = shaper.Shape(plan.Body?[key]?.DeepClone());
-                // MCP-07 : ces listes portent « référence titre » en chaînes nues, que le Shaper laisse telles quelles ; chaque
-                // nom passe dans un objet pour être marqué comme saisi, comme les titres des vagues.
+                // MCP-07: these lists carry "reference title" as bare strings, which the Shaper leaves as they are; each
+                // name goes into an object to be marked as entered, like the titles of the waves.
                 foreach (var key in new[] { "missingDurations", "cycle" })
                     reconstruction[key] = shaper.Shape(plan.Body?[key] is JsonArray names
                         ? new JsonArray(names.Select(n => (JsonNode)new JsonObject { ["name"] = n?.DeepClone() }).ToArray())
@@ -200,7 +200,7 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
             var (_, item, failure) = await ResolveAsync(reference, ["incident"], ct);
             if (failure is not null) return failure;
             var id = IdOf(item!);
-            // L'incident est visible : un 404 ici veut dire que le tri assisté est coupé (OPT-04).
+            // The incident is visible: a 404 here means that assisted triage is switched off (OPT-04).
             var triage = await api.GetAsync($"api/incidents/{id}/triage", ct);
             if (triage.Status == HttpStatusCode.NotFound)
                 return Done(new JsonObject
@@ -222,8 +222,8 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
         }, ct);
 
     /// <summary>
-    /// Une fiche désignée par sa référence, cherchée dans le registre public de son type avec la portée de l'utilisateur ;
-    /// hors de ses périmètres, elle n'y est pas : « introuvable » (MCP-06).
+    /// A record designated by its reference, searched in the public register of its type with the user's scope;
+    /// outside their perimeters, it is not there: "not found" (MCP-06).
     /// </summary>
     private async Task<(Kind? Kind, JsonObject? Item, Answer? Failure)> ResolveAsync(string reference, string[]? only, CancellationToken ct)
     {
@@ -242,7 +242,7 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
         return item is null ? (null, null, Fail("not found", $"Not found: {wanted}.")) : (kind, item, null);
     }
 
-    /// <summary>MCP-09 : exécute un outil, puis écrit au journal compte, jeton, outil, résultats, durée et issue ; jamais le contenu.</summary>
+    /// <summary>MCP-09: runs a tool, then writes to the log account, token, tool, results, duration and outcome; never the content.</summary>
     private async Task<CallToolResult> RunAsync(string tool, Func<Shaper, Task<Answer>> body, CancellationToken ct)
     {
         var watch = Stopwatch.StartNew();
@@ -268,7 +268,7 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
     private static Answer Fail(string outcome, string message) =>
         new(outcome, 0, new CallToolResult { IsError = true, Content = [new TextContentBlock { Text = message }] });
 
-    /// <summary>MCP-06 : hors de portée (404, 403) se dit « introuvable », jamais « interdit ».</summary>
+    /// <summary>MCP-06: out of scope (404, 403) is said "not found", never "forbidden".</summary>
     private static Answer FromStatus(ApiAnswer answer, string what) => answer.Status switch
     {
         HttpStatusCode.NotFound or HttpStatusCode.Forbidden => Fail("not found", $"Not found: {what}."),

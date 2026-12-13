@@ -1,8 +1,8 @@
 namespace SAloha.Mcp;
 
 /// <summary>
-/// Conteneur « mcp » : le serveur MCP de S-Aloha (docs/reference/mcp-server.md, ADR-0024). Sans instructions de
-/// premier niveau : la classe a son espace de noms, à côté du <c>Program</c> du conteneur « features » dans les tests.
+/// "mcp" container: the S-Aloha MCP server (docs/reference/mcp-server.md, ADR-0024). Without top-level
+/// statements: the class has its namespace, next to the <c>Program</c> of the "features" container in the tests.
 /// </summary>
 public class Program
 {

@@ -5,19 +5,19 @@ using System.Text.Json;
 
 namespace SAloha.Agent;
 
-/// <summary>Identité d'agent rendue par l'enrôlement (CFG-59) : ne sert qu'à déposer des rapports.</summary>
+/// <summary>Agent identity returned by enrolment (CFG-59): it only serves to deliver reports.</summary>
 public sealed record AgentIdentity(int AgentId, string Secret)
 {
-    /// <summary>En-tête <c>Authorization: Agent &lt;id&gt;.&lt;secret&gt;</c>.</summary>
+    /// <summary>Header <c>Authorization: Agent &lt;id&gt;.&lt;secret&gt;</c>.</summary>
     public string Header => $"{AgentId}.{Secret}";
 
-    /// <summary>Jamais le secret dans un journal (CFG-63).</summary>
+    /// <summary>Never the secret in a log (CFG-63).</summary>
     public override string ToString() => $"agent {AgentId}";
 }
 
 /// <summary>
-/// Garde l'identité de l'agent (CFG-63) : sous Windows, chiffrée par DPAPI à la portée de la
-/// machine ; sous Linux, dans un fichier lisible du seul compte de l'agent (0600).
+/// Keeps the agent identity (CFG-63): on Windows, encrypted by DPAPI with machine
+/// scope; on Linux, in a file readable by the agent's account only (0600).
 /// </summary>
 public sealed class IdentityStore(string path)
 {
@@ -52,7 +52,7 @@ public sealed class IdentityStore(string path)
         }
         else
         {
-            // Créé d'emblée en 0600 : le secret n'est jamais lisible d'un autre compte, même un instant.
+            // Created as 0600 from the start: the secret is never readable by another account, even for a moment.
             using var stream = new FileStream(temp, new FileStreamOptions
             {
                 Mode = FileMode.Create, Access = FileAccess.Write, UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite,

@@ -2,13 +2,13 @@ name: s-aloha
 
 services:
   db:
-    # pgvector (ADR-0022) : même PostgreSQL 16, avec l'extension « vector ».
+    # pgvector (ADR-0022): the same PostgreSQL 16, with the "vector" extension.
     image: pgvector/pgvector:0.8.7-pg16
     environment:
       POSTGRES_DB: saloha
       POSTGRES_USER: saloha
-      # S1 : aucun secret dans ce fichier ; à fournir par l'environnement ou un fichier .env
-      # (docs/reference/operations.md § Secrets). Vide : PostgreSQL refuse de démarrer.
+      # S1: no secret in this file; to be supplied by the environment or a .env file
+      # (docs/reference/operations.md § Secrets). Empty: PostgreSQL refuses to start.
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -18,8 +18,8 @@ services:
       retries: 10
 
   api:
-    # Dernière version publiée (`latest`) par défaut ; S_ALOHA_VERSION fige une version (v1.0.0) ou suit `main` (edge) ;
-    # « up --build » construit depuis les sources.
+    # Latest published version (`latest`) by default; S_ALOHA_VERSION pins a version (v1.0.0) or follows `main` (edge);
+    # "up --build" builds from the sources.
     image: ghcr.io/chrraj7/s-aloha-api:${S_ALOHA_VERSION:-latest}
     build: ./backend
     depends_on:
@@ -27,42 +27,42 @@ services:
         condition: service_healthy
     environment:
       ConnectionStrings__Default: "Host=db;Database=saloha;Username=saloha;Password=${POSTGRES_PASSWORD:-}"
-      # --- Active Directory on-prem : à adapter ---
+      # --- On-premises Active Directory: to adapt ---
       Ldap__Host: "dc01.mondomaine.local"
       Ldap__Port: "389"
       Ldap__UseSsl: "false"
       Ldap__BaseDn: "DC=mondomaine,DC=local"
       Ldap__BindUser: "CN=svc-saloha,OU=Services,DC=mondomaine,DC=local"
-      # Mot de passe du compte de service, lu dans l'environnement comme les autres secrets (S1).
+      # Password of the service account, read from the environment like the other secrets (S1).
       Ldap__BindPassword: "${LDAP_BIND_PASSWORD:-}"
       Ldap__UserFilter: "(&(objectClass=user)(sAMAccountName={0}))"
-      # --- Mapping groupes AD -> rôles applicatifs ---
+      # --- Mapping AD groups -> application roles ---
       Ldap__Groups__Admin: "GRP-SALOHA-ADMINS"
       Ldap__Groups__Manager: "GRP-SALOHA-MANAGERS"
       Ldap__Groups__User: "GRP-SALOHA-USERS"
-      # S1 : vide, l'API refuse de démarrer hors développement (moins de 64 caractères, S7).
+      # S1: empty, the API refuses to start outside development (fewer than 64 characters, S7).
       Jwt__Key: "${JWT_KEY:-}"
-      # --- Découverte automatique (CFG-45) : clé du coffre d'identifiants, hors de la base ---
-      # À changer avant le premier identifiant enregistré : la changer ensuite rend les secrets illisibles.
-      # Vide : le coffre refuse d'enregistrer un identifiant (S1).
+      # --- Automatic discovery (CFG-45): key of the credential vault, outside the database ---
+      # To change before the first credential is saved: changing it afterwards makes the secrets unreadable.
+      # Empty: the vault refuses to save a credential (S1).
       Discovery__VaultKey: "${DISCOVERY_VAULT_KEY:-}"
-      # --- Recherche hybride (ADR-0013) : service d'embeddings ci-dessous ---
-      # Vide : recherche par les mots seulement. L'API n'attend pas ce service.
+      # --- Hybrid search (ADR-0013): embedding service below ---
+      # Empty: search by words only. The API does not wait for this service.
       Embeddings__Url: "http://embeddings:11434"
       Embeddings__Model: "bge-m3"
-      # --- Fonctionnalités optionnelles (ADR-0023) : conteneur « features », profil « fonctionnalites » ---
-      # Vides : tri assisté et CMDB assistée indisponibles. Avec le profil : FEATURES_URL=http://features:8080
-      # et FEATURES_TOKEN, le même secret qu'au conteneur (32 caractères au moins : openssl rand -hex 32).
+      # --- Optional features (ADR-0023): "features" container, "fonctionnalites" profile ---
+      # Empty: assisted triage and Assisted CMDB unavailable. With the profile: FEATURES_URL=http://features:8080
+      # and FEATURES_TOKEN, the same secret as the container's (32 characters at least: openssl rand -hex 32).
       Features__Url: "${FEATURES_URL:-}"
       Features__Token: "${FEATURES_TOKEN:-}"
-      # Serveur MCP (ADR-0024) : conteneur « mcp », profil « mcp ». Vide : serveur MCP indisponible.
-      # Avec le profil : MCP_URL=http://mcp:8080 ; aucun jeton (le conteneur n'a pas de secret, MCP-02).
+      # MCP server (ADR-0024): "mcp" container, "mcp" profile. Empty: MCP server unavailable.
+      # With the profile: MCP_URL=http://mcp:8080; no token (the container has no secret, MCP-02).
       Mcp__Url: "${MCP_URL:-}"
-    # 8081 (port interne des fonctionnalités, OPT-11) n'est jamais publié : le conteneur « features »
-    # l'atteint sur le réseau du compose.
+    # 8081 (internal port of the features, OPT-11) is never published: the "features" container
+    # reaches it on the compose network.
     ports:
       - "8080:8080"
-    # O1 : disponibilité (base comprise) ; l'image aspnet n'a ni curl ni wget, bash suffit.
+    # O1: availability (database included); the aspnet image has neither curl nor wget, bash is enough.
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/ready HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q ' 200 '"]
       interval: 15s
@@ -71,23 +71,23 @@ services:
       retries: 3
 
   embeddings:
-    # Embeddings bge-m3 servis par Ollama, hors du processus de l'API (ADR-0013).
-    # Premier démarrage : téléchargement du modèle (~1,2 Go), gardé dans le volume.
+    # bge-m3 embeddings served by Ollama, outside the API process (ADR-0013).
+    # First start: download of the model (~1.2 GB), kept in the volume.
     image: ollama/ollama:0.40.20
     entrypoint: ["/bin/sh", "-c", "ollama serve & until ollama list >/dev/null 2>&1; do sleep 1; done; ollama pull bge-m3 && wait"]
     volumes:
       - ollama:/root/.ollama
-    # bge-m3 occupe ~1,2 Go une fois chargé ; marge pour les pics de calcul.
+    # bge-m3 takes ~1.2 GB once loaded; headroom for computing peaks.
     mem_limit: 3g
 
   garage:
-    # Pièces jointes (SOC-25, ADR-0020) : stockage compatible S3, démarré seulement avec le
-    # profil « pieces-jointes ». Réglage dans Administration › Messagerie et stockage :
-    # adresse http://garage:3900, région garage (docs/reference/operations.md).
+    # Attachments (SOC-25, ADR-0020): S3-compatible storage, started only with the
+    # "pieces-jointes" profile. Set up in Administration › Mail and storage:
+    # address http://garage:3900, region garage (docs/reference/operations.md).
     image: dxflrs/garage:v2.6.0
     profiles: ["pieces-jointes"]
     environment:
-      # Obligatoire avec le profil (sinon Garage refuse de démarrer) : openssl rand -hex 32.
+      # Mandatory with the profile (otherwise Garage refuses to start): openssl rand -hex 32.
       GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:-}
     volumes:
       - ./garage/garage.toml:/etc/garage.toml:ro
@@ -95,21 +95,21 @@ services:
       - garage-data:/var/lib/garage/data
 
   features:
-    # Fonctionnalités optionnelles hors de l'API (tri assisté des tickets, CMDB assistée), démarrées
-    # seulement avec le profil « fonctionnalites », puis activées par l'Admin (Administration ›
-    # Fonctionnalités optionnelles). Aucune ligne « ports: » : seule l'API l'appelle. Arrêté, ses
-    # fonctionnalités sont indisponibles, rien d'autre (OPT-05).
+    # Optional features outside the API (assisted ticket triage, Assisted CMDB), started
+    # only with the "fonctionnalites" profile, then enabled by the Admin (Administration ›
+    # Optional features). No "ports:" line: only the API calls it. Stopped, its
+    # features are unavailable, nothing else (OPT-05).
     image: ghcr.io/chrraj7/s-aloha-features:${S_ALOHA_VERSION:-latest}
     build: ./features/SAloha.Features
     profiles: ["fonctionnalites"]
     environment:
-      # Même secret qu'à l'API (OPT-10) ; vide ou trop court : le conteneur refuse tout appel.
+      # Same secret as the API's (OPT-10); empty or too short: the container refuses every call.
       Features__Token: "${FEATURES_TOKEN:-}"
-      # Port interne de l'API (OPT-11), jamais le port public.
+      # Internal port of the API (OPT-11), never the public port.
       Api__Url: "http://api:8081"
       Embeddings__Url: "http://embeddings:11434"
     healthcheck:
-      # Le contrôle de santé exige le jeton, comme pour l'API ; l'image aspnet n'a ni curl ni wget.
+      # The health check requires the token, as for the API; the aspnet image has neither curl nor wget.
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\nAuthorization: Bearer %s\\r\\n\\r\\n' \"$$Features__Token\" >&3 && head -1 <&3 | grep -q ' 200 '"]
       interval: 15s
       timeout: 5s
@@ -117,17 +117,17 @@ services:
       retries: 3
 
   mcp:
-    # Serveur MCP en lecture seule (ADR-0024), démarré seulement avec le profil « mcp », puis activé par
-    # l'Admin. Aucune ligne « ports: » : nginx y relaie /mcp, l'API y lit /health. Il appelle le port
-    # public de l'API avec le jeton personnel de chaque utilisateur, jamais avec le sien (MCP-02).
+    # Read-only MCP server (ADR-0024), started only with the "mcp" profile, then enabled by
+    # the Admin. No "ports:" line: nginx relays /mcp to it, the API reads /health from it. It calls the
+    # public port of the API with each user's personal token, never with its own (MCP-02).
     image: ghcr.io/chrraj7/s-aloha-mcp:${S_ALOHA_VERSION:-latest}
     build: ./features/SAloha.Mcp
     profiles: ["mcp"]
     environment:
-      # Port public de l'API, jamais le port interne.
+      # Public port of the API, never the internal port.
       Api__Url: "http://api:8080"
     healthcheck:
-      # Contrôle de santé sans jeton (ADR-0024) ; l'image aspnet n'a ni curl ni wget.
+      # Health check without a token (ADR-0024); the aspnet image has neither curl nor wget.
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q ' 200 '"]
       interval: 15s
       timeout: 5s

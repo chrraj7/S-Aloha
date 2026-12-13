@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Agent d'inventaire de S-Aloha (CFG-63, ADR-0026) : exécutable autonome, publié en fichier
-    unique pour Windows x64 et Linux x64 :
+    S-Aloha inventory agent (CFG-63, ADR-0026): self-contained executable, published as a single
+    file for Windows x64 and Linux x64:
       dotnet publish agent/SAloha.Agent -c Release -r linux-x64 -p:Version=X.Y.Z
-    Sans identifiant d'exécution, le projet se construit et se teste comme une bibliothèque.
+    Without a runtime identifier, the project builds and is tested like a library.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>

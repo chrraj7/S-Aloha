@@ -3,7 +3,7 @@ WORKDIR /app
 COPY package.json .
 RUN npm install
 COPY . .
-# URL du code source affichée dans l'interface (AGPLv3, section 13) — à surcharger par un fork
+# Source code URL shown in the interface (AGPLv3, section 13) — to be overridden by a fork
 ARG VITE_SOURCE_URL
 ENV VITE_SOURCE_URL=$VITE_SOURCE_URL
 RUN npm run build

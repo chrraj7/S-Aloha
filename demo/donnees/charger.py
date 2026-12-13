@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Charge un jeu de données de démonstration dans S-Aloha, par l'API.
+"""Loads a demonstration data set into S-Aloha, through the API.
 
-Passer par l'API (et non par la base) garantit que les données respectent les mêmes
-règles que celles saisies dans l'interface : références, priorités, droits, statuts.
-Toutes les données sont fictives.
+Going through the API (and not through the database) guarantees that the data follow the same
+rules as those entered in the interface: references, priorities, rights, statuses.
+All the data are fictitious.
 
-Lancé par le service `donnees` de docker-compose.demo.yml ; utilisable seul :
+Run by the `donnees` service of docker-compose.demo.yml; usable on its own:
 
     python3 demo/donnees/charger.py http://localhost
 
-Idempotent : ne fait rien si des problèmes existent déjà.
+Idempotent: does nothing if problems already exist.
 """
 import json
 import os
@@ -29,7 +29,7 @@ MARC = {'ownerType': 'User', 'ownerId': 'demo.manager', 'ownerDisplayName': 'Mar
 URSULA = {'ownerType': 'User', 'ownerId': 'demo.user', 'ownerDisplayName': 'Ursula User'}
 MAINTENANT = datetime.now(timezone.utc).replace(microsecond=0)
 DSI = {'technicalOwnerType': 'User', 'technicalOwnerId': 'demo.manager', 'technicalOwnerDisplayName': 'Marc Manager'}
-# Identification des CI (CFG-43 : portefeuille applicatif ; CFG-44 : actifs matériels). Valeurs fictives.
+# CI identification (CFG-43: application portfolio; CFG-44: hardware assets). Fictitious values.
 DETAILS_CI = {
     'VPN-GW-01': {'vendor': 'Fortinet', 'model': 'FortiGate 100F', 'serialNumber': 'FGT1HF-DEMO-0001', 'ipAddress': '10.0.0.1'},
     'FW-HQ-01': {'vendor': 'Fortinet', 'model': 'FortiGate 200F', 'serialNumber': 'FGT2HF-DEMO-0002', 'ipAddress': '10.0.0.254'},
@@ -65,7 +65,7 @@ def appel(methode, chemin, jeton=None, corps=None):
 
 def connexion(role):
     nom, mdp = COMPTES[role]
-    for _ in range(60):  # l'API et l'annuaire peuvent encore démarrer
+    for _ in range(60):  # the API and the directory may still be starting
         try:
             return appel('POST', '/api/auth/login', corps={'username': nom, 'password': mdp, 'returnToken': True})['token']
         except (urllib.error.URLError, ConnectionError, OSError):
@@ -74,9 +74,9 @@ def connexion(role):
 
 
 def creer(jeton, chemin, corps, statut=None, par=None):
-    """Crée un enregistrement, puis lui donne son statut. Les transitions sont
-    contrôlées par l'API (SOC-05) : `statut` peut être une liste d'étapes, et `par`
-    le jeton de qui les fait quand ce n'est pas l'auteur (quatre yeux)."""
+    """Creates a record, then gives it its status. The transitions are
+    checked by the API (SOC-05): `statut` can be a list of steps, and `par`
+    the token of whoever makes them when it is not the author (four eyes)."""
     e = appel('POST', chemin, jeton, corps)
     for etape in ([statut] if isinstance(statut, str) else statut or []):
         e = appel('PUT', f'{chemin}/{e["id"]}', par or jeton, {**corps, 'status': etape})
@@ -89,13 +89,13 @@ def lier(jeton, type_, id_, reference):
 
 def main():
     m, u = connexion('manager'), connexion('user')
-    # CHG-21 : le demandeur n'autorise pas son propre changement ; l'Admin autorise ceux du gestionnaire.
+    # CHG-21: the requester does not authorise their own change; the Admin authorises the manager's.
     a = connexion('admin')
     if appel('GET', '/api/problems', m):
         print('Data already present: nothing to do.')
         return
 
-    # --- Catalogue des services et niveaux de service ---------------------------
+    # --- Service catalogue and service levels -----------------------------------
     messagerie = creer(m, '/api/services', {**MARC, 'title': 'Email',
         'description': 'Email and calendars for the whole organisation.',
         'criticality': 'High', 'serviceHours': '24 h/24, 7 j/7'}, 'In service')
@@ -129,7 +129,7 @@ def main():
     lier(m, 'ci', bdd['id'], erp['reference'])
 
     # --- Incidents ---------------------------------------------------------------
-    # Incident majeur : déclaré par un gestionnaire, responsable nominatif (INC-13).
+    # Major incident: declared by a manager, named owner (INC-13).
     inc_vpn = creer(m, '/api/incidents', {**MARC, 'title': 'VPN unavailable for the regional offices',
         'description': 'Since 8 am, no VPN connection gets through outside headquarters.',
         'impact': 'High', 'urgency': 'High', 'category': 'Network',
@@ -146,7 +146,7 @@ def main():
         'impact': 'Low', 'urgency': 'Medium', 'category': 'Email',
         'affectedService': 'Email', 'isMajor': False, 'resolution': None})
 
-    # --- Problèmes, analyse, actions ---------------------------------------------
+    # --- Problems, analysis, actions ---------------------------------------------
     def probleme(titre, desc, impact, urgence, categorie, service):
         return appel('POST', '/api/problems', u, {'title': titre, 'description': desc, 'impact': impact,
             'urgency': urgence, 'category': categorie, 'affectedService': service,
@@ -155,7 +155,7 @@ def main():
     p_vpn = probleme('Recurring VPN outages',
         'Several VPN outage incidents since last month\'s update.',
         'High', 'Medium', 'Network', 'Remote access (VPN)')
-    # PRB-20 : un problème réactif passe en analyse une fois relié à un incident.
+    # PRB-20: a reactive problem moves to analysis once linked to an incident.
     lier(u, 'problem', p_vpn['id'], inc_vpn['reference'])
     lier(u, 'problem', p_vpn['id'], inc_vpn2['reference'])
     appel('POST', f'/api/problems/{p_vpn["id"]}/analyses', u, {'method': 'FIVE_WHYS',
@@ -187,20 +187,20 @@ def main():
         'The backup of DB-ERP-01 fails one night in three.', 'Medium', 'Medium',
         'Storage', 'Finance ERP')
 
-    # --- Changement lié au problème ----------------------------------------------
+    # --- Change linked to the problem --------------------------------------------
     chg = {**MARC, 'title': 'Correct the configuration of the VPN gateway',
         'description': 'Restore the key lifetime and back up the configuration.',
         'changeType': 'Normal', 'risk': 'Medium', 'plannedStart': jour(5), 'plannedEnd': jour(5),
         'implementationPlan': '1. Back up the configuration\n2. Correct the key lifetime\n3. Test from a regional office',
         'backoutPlan': 'Restore the backed-up configuration.', 'outcome': None}
     changement = creer(m, '/api/changes', chg)
-    # Un CI relié avant l'évaluation : l'analyse d'impact en part.
+    # A CI linked before the assessment: the impact analysis starts from it.
     lier(m, 'change', changement['id'], p_vpn['reference'])
     lier(m, 'change', changement['id'], passerelle['reference'])
     appel('PUT', f'/api/changes/{changement["id"]}', m, {**chg, 'status': 'Assessed'})
     appel('PUT', f'/api/changes/{changement["id"]}', a, {**chg, 'status': 'Authorised'})
     appel('PUT', f'/api/changes/{changement["id"]}', m, {**chg, 'status': 'Scheduled'})
-    # Un changement standard naît d'un modèle du catalogue, préautorisé.
+    # A standard change is created from a catalogue template, pre-authorised.
     modele = appel('POST', '/api/standard-changes', m, {'name': 'Shared mailbox',
         'description': 'Creation of a shared mailbox for a department.', 'implementationPlan': 'Standard procedure.',
         'backoutPlan': 'Delete the mailbox.', 'risk': 'Low'})
@@ -209,7 +209,7 @@ def main():
         'plannedStart': jour(2), 'plannedEnd': jour(2), 'implementationPlan': 'Standard procedure.',
         'backoutPlan': 'Delete the mailbox.', 'outcome': None, 'standardModelId': modele['id']})
 
-    # --- Demandes ----------------------------------------------------------------
+    # --- Requests ----------------------------------------------------------------
     creer(u, '/api/requests', {**URSULA, 'title': 'VPN access for a new starter',
         'description': 'Starting on Monday at the Mahajanga regional office.',
         'requestedItem': 'VPN account', 'requestedFor': 'demo.user',
@@ -219,14 +219,14 @@ def main():
         'requestedFor': 'demo.user', 'requestedForDisplayName': 'Ursula User',
         'dueDate': jour(7)}, 'Approved')
 
-    # --- Connaissances -----------------------------------------------------------
+    # --- Knowledge ---------------------------------------------------------------
     article = creer(m, '/api/knowledge', {**MARC, 'title': 'Restore a VPN session that keeps dropping',
         'description': 'Workaround for the known error on VPN-GW-01.', 'articleType': 'Known error',
         'content': 'Symptom: the VPN session drops every 20 minutes.\n\nWorkaround: restart the VPN-GW-01 gateway from the administration console, then ask the users to reconnect.\n\nPermanent fix: scheduled change.',
         'keywords': 'vpn, outage, gateway', 'reviewDate': jour(60)}, 'Published', par=a)
     lier(m, 'article', article['id'], p_vpn['reference'])
 
-    # --- Amélioration continue ---------------------------------------------------
+    # --- Continual improvement ---------------------------------------------------
     creer(m, '/api/improvements', {**MARC, 'title': 'Reduce the resolution time of P2 incidents',
         'description': 'P2 incidents often exceed the 8 h target.', 'step': 2, 'priority': 'High',
         'benefit': 'Meeting the Remote access SLA', 'baseline': '11 h on average', 'target': '6 h',
@@ -239,8 +239,8 @@ def main():
 
 
 def complements(m, u, a, messagerie, erp, mail, bdd, parefeu):
-    """Second jeu : de quoi remplir registres, reporting et captures d'écran."""
-    # --- Services et SLA ---------------------------------------------------------
+    """Second set: enough to fill registers, reporting and screenshots."""
+    # --- Services and SLAs -------------------------------------------------------
     impression = creer(m, '/api/services', {**MARC, 'title': 'Printing',
         'description': 'Printing and scanning on the sites.',
         'criticality': 'Low', 'serviceHours': 'Working days, 8 am – 5 pm'}, 'In service')
@@ -278,7 +278,7 @@ def complements(m, u, a, messagerie, erp, mail, bdd, parefeu):
               {'targetReference': cible['reference'], 'type': type_})
     lier(m, 'ci', exchange['id'], messagerie['reference'])
     lier(m, 'ci', app_erp['id'], erp['reference'])
-    # CFG-47 : fin de support étendu de Windows Server 2016 (12 janvier 2027), pour l'inventaire.
+    # CFG-47: end of extended support of Windows Server 2016 (12 January 2027), for the inventory.
     appel('POST', '/api/discovery/end-of-life', m, {'product': 'Windows Server 2016', 'endOfSupport': '2027-01-12',
           'notes': 'End of Microsoft extended support.'})
     lier(m, 'ci', imp['id'], impression['reference'])
@@ -297,11 +297,11 @@ def complements(m, u, a, messagerie, erp, mail, bdd, parefeu):
              onHoldReason='Awaiting supplier')
     incident('Mailbox full', 'Reception blocked for one user.',
              'Low', 'Low', 'Email', 'Email', ['Resolved', 'Closed'], 'Archiving and quota raised.',
-             par=m)  # INC-10 : la clôture revient au gestionnaire
+             par=m)  # INC-10: closure falls to the manager
     inc_erp = incident('ERP slowdowns at the end of the day', 'Response times above 10 s.',
                        'Medium', 'Medium', 'Application', 'Finance ERP')
 
-    # --- Problèmes ---------------------------------------------------------------
+    # --- Problems ----------------------------------------------------------------
     def probleme(titre, desc, impact, urgence, cat, service):
         return appel('POST', '/api/problems', u, {'title': titre, 'description': desc,
             'impact': impact, 'urgency': urgence, 'category': cat, 'affectedService': service,
@@ -324,7 +324,7 @@ def complements(m, u, a, messagerie, erp, mail, bdd, parefeu):
         'rootCause': 'No quota alert configured on the mail server.',
         'closureCode': 'Not pursued'})
 
-    # --- Changements -------------------------------------------------------------
+    # --- Changes -----------------------------------------------------------------
     chg = {**MARC, 'title': 'Mail server update', 'description': 'Monthly security patches.',
         'changeType': 'Normal', 'risk': 'Medium', 'plannedStart': jour(-12), 'plannedEnd': jour(-12),
         'implementationPlan': 'Apply the patches, restart, check the mail flows.',
@@ -334,7 +334,7 @@ def complements(m, u, a, messagerie, erp, mail, bdd, parefeu):
     appel('PUT', f'/api/changes/{c["id"]}', m, {**chg, 'status': 'Assessed'})
     appel('PUT', f'/api/changes/{c["id"]}', a, {**chg, 'status': 'Authorised'})
     appel('PUT', f'/api/changes/{c["id"]}', m, {**chg, 'status': 'Scheduled'})
-    # Début et fin réels exigés pour la mise en œuvre et la clôture.
+    # Actual start and end required for implementation and closure.
     chg = {**chg, 'actualStart': jour(-12), 'actualEnd': jour(-12)}
     appel('PUT', f'/api/changes/{c["id"]}', m, {**chg, 'status': 'Implemented'})
     appel('PUT', f'/api/changes/{c["id"]}', m, {**chg, 'status': 'Closed', 'outcome': 'Successful'})
@@ -349,7 +349,7 @@ def complements(m, u, a, messagerie, erp, mail, bdd, parefeu):
         'implementationPlan': ajout['implementationPlan'], 'backoutPlan': ajout['backoutPlan'],
         'outcome': None, 'status': 'Assessed'})
 
-    # --- Demandes, connaissances, amélioration -----------------------------------
+    # --- Requests, knowledge, improvement ----------------------------------------
     creer(u, '/api/requests', {**URSULA, 'title': 'ERP access for management control',
         'description': 'Read-only profile.', 'requestedItem': 'ERP authorisation',
         'requestedFor': 'demo.user', 'requestedForDisplayName': 'Ursula User', 'dueDate': jour(3)})
@@ -369,10 +369,10 @@ def complements(m, u, a, messagerie, erp, mail, bdd, parefeu):
 
 
 def piliers(m, u):
-    """Ce que le README met en avant, présent dès la démonstration : la résilience (cibles de continuité, données,
-    fiches de reconstruction, tests de restauration), la conformité NIS 2 (une auto-évaluation renseignée aux trois
-    cinquièmes), un incident de sécurité notifié à l'autorité, et deux projets."""
-    # --- Résilience (CAR) : cibles des services, deux jeux de données, fiches, tests de restauration ----------------
+    """What the README highlights, present from the demonstration on: resilience (continuity targets, data,
+    rebuild sheets, restoration tests), NIS 2 compliance (a self-assessment three-fifths
+    filled in), a security incident notified to the authority, and two projects."""
+    # --- Resilience (CAR): service targets, two data sets, rebuild sheets, restoration tests ----------------
     services = {s['title']: s for s in appel('GET', '/api/services', m)}
     for titre, rto, rpo in [('Email', 6, 1), ('Finance ERP', 8, 4), ('Remote access (VPN)', 2, 24)]:
         s = appel('GET', f"/api/services/{services[titre]['id']}", m)
@@ -404,7 +404,7 @@ def piliers(m, u):
         appel('PUT', f"/api/configuration-items/{cis[titre]['id']}/reconstruction", m, {
             'rebuildHours': heures, 'recoverySite': site, 'automation': auto, 'automationTool': outil, 'confidence': confiance,
             'procedureArticleId': article['id'] if procedure and article else None})
-    # Un test de plus de 12 mois et un test échoué : la page Résilience en relance deux (CAR-18).
+    # A test older than 12 months and a failed test: the Resilience page flags two (CAR-18).
     for titre, jours, resultat, commentaire in [
             ('SAN-01', 21, 'Successful', 'Full restore of the array in 5 h 40.'),
             ('SRV-MAIL-01', 45, 'Successful', 'Server rebuilt on the recovery site.'),
@@ -413,7 +413,7 @@ def piliers(m, u):
         appel('POST', f"/api/configuration-items/{cis[titre]['id']}/restoration-tests", m,
               {'testedOn': jour(-jours)[:10], 'result': resultat, 'comment': commentaire})
 
-    # --- Conformité NIS 2 : une auto-évaluation renseignée aux trois cinquièmes --------------------------------------
+    # --- NIS 2 compliance: a self-assessment three-fifths filled in --------------------------------------
     corps = {**MARC, 'title': 'NIS 2 assessment — internal IT 2026', 'entityCategory': 'Essential entity',
              'description': 'Self-assessment against the built-in framework, before the March audit.'}
     e = appel('POST', '/api/assessments', m, corps)
@@ -425,7 +425,7 @@ def piliers(m, u):
                else {'score': (i * 7) % 4, 'notApplicable': False, 'justification': 'Finding of the self-assessment.'})
         appel('PUT', f'/api/assessments/{e["id"]}/responses/{r["id"]}', m, rep)
 
-    # --- Incident de sécurité (INC-40) et sa notification à l'autorité, à déclarer (DRG) -------------------------------
+    # --- Security incident (INC-40) and its notification to the authority, to be sent (DRG) -------------------------------
     cyber = creer(m, '/api/incidents', {**MARC, 'title': 'Compromised mail account: phishing sent to partners',
         'description': 'An accounting account sent 400 phishing messages to suppliers in one hour.',
         'impact': 'High', 'urgency': 'High', 'category': 'Security', 'affectedService': 'Email',
@@ -437,7 +437,7 @@ def piliers(m, u):
             'suspectedMalicious': True, 'crossBorderImpact': False}
     creer(m, '/api/regulatory-notifications', note, 'To declare')
 
-    # --- Projets : un Scrum mené par un non-gestionnaire (PRJ-04), un Kanban --------------------------------------------
+    # --- Projects: a Scrum project led by a non-manager (PRJ-04), a Kanban one --------------------------------------------
     p = creer(m, '/api/projects', {**URSULA, 'method': 'Scrum', 'title': 'Self-service portal v2',
         'description': 'Redesign of the request portal: catalogue, tracking, notifications.',
         'startDate': jour(-42), 'targetEndDate': jour(48), 'budget': 60000, 'actualCost': 31000}, 'In progress')
@@ -462,7 +462,7 @@ def piliers(m, u):
 
 
 def activer_tri(admin):
-    """Active le tri assisté (OPT-03) dès que le conteneur « features » répond : il peut démarrer après l'API."""
+    """Enables assisted triage (OPT-03) as soon as the "features" container answers: it may start after the API."""
     for _ in range(36):
         req = urllib.request.Request(BASE + '/api/admin/features/assisted-ticket-triage', method='PUT',
                                      data=json.dumps({'enabled': True}).encode())
@@ -481,8 +481,8 @@ def activer_tri(admin):
 
 
 def attendre_index(admin, minimum):
-    """Les voisins du vote sont les incidents résolus de l'index de recherche (RAG-03), tenu en tâche de fond :
-    on attend qu'il les contienne, vecteurs compris quand le service d'embeddings répond, 3 minutes au plus."""
+    """The voting neighbours are the resolved incidents of the search index (RAG-03), kept in the background:
+    we wait until it contains them, vectors included when the embedding service answers, 3 minutes at most."""
     for _ in range(36):
         etat = appel('GET', '/api/search/status', admin)
         incidents = next((s for s in etat['sources'] if s['type'] == 'incident'), None)
@@ -493,9 +493,9 @@ def attendre_index(admin, minimum):
 
 
 def tri_assiste(m, a):
-    """Mode démonstration du tri assisté (ADR-0023) : ses voisins (incidents résolus du jeu d'essai de TRI-12), le
-    tri activé, puis une panne probable de quatre incidents ouverts. Sans conteneur « features » joignable, le tri
-    reste coupé et seule la première partie est chargée."""
+    """Demonstration mode of assisted triage (ADR-0023): its neighbours (resolved incidents of the TRI-12 test set),
+    triage enabled, then a probable outage of four open incidents. Without a reachable "features" container, triage
+    stays switched off and only the first part is loaded."""
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tri-assiste.json'), encoding='utf-8') as f:
         jeu = json.load(f)
     services = {s['title']: s['id'] for s in appel('GET', '/api/services', m)}
@@ -511,8 +511,8 @@ def tri_assiste(m, a):
         print('Assisted triage not enabled: container “features” unreachable (profile “fonctionnalites”).')
         return
     attendre_index(a, len(jeu['resolved']))
-    # Après l'activation seulement : un événement n'est inscrit au fil que si une fonctionnalité le lit (OPT-12).
-    # La panne porte son service ; les incidents isolés n'en ont pas, pour ne rien relier par les règles.
+    # Only after activation: an event is written to the feed only if a feature reads it (OPT-12).
+    # The outage carries its service; the isolated incidents have none, so that the rules link nothing.
     for o in jeu['open']:
         c = corps(o['title'], o['description'], o['theme'] if o['outage'] else None, groupe=False)
         if o['outage'] is None:

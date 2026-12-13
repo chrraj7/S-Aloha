@@ -5,10 +5,10 @@ using System.Text.RegularExpressions;
 namespace SAloha.Features.LanguageModel;
 
 /// <summary>
-/// OPT-24 : avant tout envoi au modèle, les adresses IP et MAC, les noms d'hôte et FQDN, les numéros de série, les
-/// comptes et les adresses de courriel sont remplacés par des jetons stables le temps d'une requête (<c>IP_1</c>,
-/// <c>HOTE_3</c>, <c>COMPTE_2</c>), puis rétablis dans la réponse. Les valeurs que l'appelant connaît (nom d'un CI,
-/// numéro de série) se déclarent en plus des motifs reconnus. La règle vaut dans le SI comme hors du SI.
+/// OPT-24: before anything is sent to the model, IP and MAC addresses, host names and FQDNs, serial numbers,
+/// accounts and email addresses are replaced by tokens that are stable for the time of a request (<c>IP_1</c>,
+/// <c>HOST_3</c>, <c>ACCOUNT_2</c>), then restored in the answer. The values the caller knows (name of a CI,
+/// serial number) are declared in addition to the recognised patterns. The rule applies inside the information system as outside it.
 /// </summary>
 public sealed partial class Pseudonymizer
 {
@@ -20,13 +20,13 @@ public sealed partial class Pseudonymizer
     private readonly List<(string Kind, string Value)> declared = [];
     private readonly HashSet<string> held = [];
 
-    /// <summary>Jetons de cette requête et leur valeur, pour rétablir la réponse et reconnaître un jeton inventé.</summary>
+    /// <summary>Tokens of this request and their value, to restore the answer and recognise an invented token.</summary>
     public IReadOnlyDictionary<string, string> Tokens => valueOf;
 
     /// <summary>
-    /// Valeur connue de l'appelant, remplacée partout où elle paraît entière (la plus longue d'abord), jamais à l'intérieur
-    /// d'un mot : un compte <c>admin</c> laisse « administrateur » intact, une adresse <c>10.1.2.3</c> laisse <c>10.1.2.34</c>
-    /// au motif des adresses IP. Les courriels sont remplacés avant, en entier.
+    /// Value known to the caller, replaced wherever it appears whole (the longest first), never inside
+    /// a word: an account <c>admin</c> leaves "administrator" intact, an address <c>10.1.2.3</c> leaves <c>10.1.2.34</c>
+    /// to the IP address pattern. Emails are replaced before, whole.
     /// </summary>
     public Pseudonymizer Declare(string kind, string? value)
     {
@@ -44,25 +44,25 @@ public sealed partial class Pseudonymizer
         return token;
     }
 
-    // Courriels d'abord (ils contiennent un domaine et parfois un compte déclaré), puis valeurs déclarées, comptes
-    // DOMAINE\nom, MAC, IP, FQDN.
+    // Emails first (they contain a domain and sometimes a declared account), then declared values, DOMAIN\name
+    // accounts, MAC, IP, FQDN.
     [GeneratedRegex(@"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")] private static partial Regex Mails();
     [GeneratedRegex(@"\b[A-Za-z][A-Za-z0-9-]{1,14}\\[A-Za-z0-9._-]{2,}\b")] private static partial Regex Accounts();
     [GeneratedRegex(@"\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b")] private static partial Regex Macs();
     [GeneratedRegex(@"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b")] private static partial Regex Ipv4();
-    // IPv6, formes compressées comprises (fe80::1) : repérage large, puis validée par IPAddress.
+    // IPv6, compressed forms included (fe80::1): broad detection, then validated by IPAddress.
     [GeneratedRegex(@"(?<![\w:])[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}(?![\w:])")] private static partial Regex Ipv6();
     [GeneratedRegex(@"\b(?=[A-Za-z0-9-]*[A-Za-z])(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+(?:local|lan|intra|corp|internal|[A-Za-z]{2,6})\b")]
     private static partial Regex Fqdns();
     [GeneratedRegex(@"\b(?:IP|MAC|HOST|SERIAL|ACCOUNT|EMAIL)_\d+\b")] private static partial Regex TokenPattern();
-    // Un nom en deux parties, « prenom.nom » : ni partie d'un courriel, ni d'un nom à trois parties ou plus.
+    // A two-part name, "firstname.lastname": neither part of an email, nor of a name with three parts or more.
     [GeneratedRegex(@"(?<![\w.@\\-])[A-Za-z][A-Za-z0-9-]{0,40}\.[A-Za-z][A-Za-z0-9-]{0,40}(?![\w@\\-]|\.[A-Za-z0-9])")]
     private static partial Regex TwoPartNames();
 
     /// <summary>
-    /// RED-08 : les noms de forme <c>prenom.nom</c> d'un texte, <paramref name="max"/> au plus, dans l'ordre où ils
-    /// paraissent. Le motif des FQDN en prendrait certains pour des noms d'hôte (<c>lova.rabe</c>) ; l'appelant fait vérifier
-    /// dans l'annuaire ceux qui sont des comptes, et les déclare comme tels avant <see cref="Apply"/>.
+    /// RED-08: the <c>firstname.lastname</c> names of a text, <paramref name="max"/> at most, in the order in which they
+    /// appear. The FQDN pattern would take some of them for host names (<c>lova.rabe</c>); the caller has the directory
+    /// check which ones are accounts, and declares them as such before <see cref="Apply"/>.
     /// </summary>
     public static IReadOnlyList<string> AccountCandidates(string text, int max) =>
         TwoPartNames().Matches(text ?? "").Select(m => m.Value).Distinct(StringComparer.OrdinalIgnoreCase).Take(max).ToList();
@@ -83,8 +83,8 @@ public sealed partial class Pseudonymizer
     }
 
     /// <summary>
-    /// RED-08 : jetons de ces sortes laissés tels quels au rétablissement (comptes et courriels d'un brouillon d'article,
-    /// lu ensuite par toute l'organisation) ; l'appelant les remplace par un mot neutre.
+    /// RED-08: tokens of these kinds left as they are on restoring (accounts and emails of an article draft,
+    /// then read by the whole organisation); the caller replaces them with a neutral word.
     /// </summary>
     public Pseudonymizer Hold(params string[] kinds)
     {
@@ -92,17 +92,17 @@ public sealed partial class Pseudonymizer
         return this;
     }
 
-    /// <summary>Sorte d'un jeton : <c>HOTE_3</c> → <c>HOTE</c>.</summary>
+    /// <summary>Kind of a token: <c>HOST_3</c> → <c>HOST</c>.</summary>
     public static string KindOf(string token) => token[..token.LastIndexOf('_')];
 
-    /// <summary>Rétablit les valeurs d'origine dans une réponse du modèle, sauf les sortes retenues (<see cref="Hold"/>).</summary>
+    /// <summary>Restores the original values in a model answer, except the kinds held back (<see cref="Hold"/>).</summary>
     public string Restore(string text) =>
         TokenPattern().Replace(text, m => held.Contains(KindOf(m.Value)) ? m.Value : valueOf.GetValueOrDefault(m.Value, m.Value));
 
-    /// <summary>Jetons présents dans un texte (rétabli ou non).</summary>
+    /// <summary>Tokens present in a text (restored or not).</summary>
     public static IEnumerable<string> TokensIn(string text) => TokenPattern().Matches(text).Select(m => m.Value).Distinct();
 
-    /// <summary>OPT-25 : jetons cités par la réponse que cette requête n'a pas émis (inventés par le modèle).</summary>
+    /// <summary>OPT-25: tokens cited by the answer that this request did not issue (invented by the model).</summary>
     public IReadOnlyList<string> UnknownTokens(string text) =>
         TokenPattern().Matches(text).Select(m => m.Value).Where(t => !valueOf.ContainsKey(t)).Distinct().ToList();
 }

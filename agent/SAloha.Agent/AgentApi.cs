@@ -8,30 +8,30 @@ using System.Text.Json;
 
 namespace SAloha.Agent;
 
-/// <summary>Issue d'un appel à l'API : accepté, refusé (identité ou jeton), trop tôt, rejeté, ou échec réseau.</summary>
+/// <summary>Outcome of a call to the API: accepted, refused (identity or token), too early, rejected, or network failure.</summary>
 public abstract record ApiResult
 {
     public sealed record Accepted(int? IntervalHours, AgentIdentity? Identity = null) : ApiResult;
-    /// <summary>401 : jeton d'enrôlement refusé, ou identité d'agent révoquée.</summary>
+    /// <summary>401: enrolment token refused, or agent identity revoked.</summary>
     public sealed record Refused : ApiResult;
-    /// <summary>429 : réessayer après le délai indiqué.</summary>
+    /// <summary>429: retry after the given delay.</summary>
     public sealed record TooMany(TimeSpan? RetryAfter) : ApiResult;
-    /// <summary>400, 413 : le rapport ne passera pas tel quel ; inutile d'insister avant l'intervalle.</summary>
+    /// <summary>400, 413: the report will not go through as it is; no point insisting before the interval.</summary>
     public sealed record Rejected(int Status, string? Message) : ApiResult;
-    /// <summary>Réseau, certificat, 5xx : nouvelle tentative à délai croissant.</summary>
+    /// <summary>Network, certificate, 5xx: new attempt with an increasing delay.</summary>
     public sealed record Failed(string Reason) : ApiResult;
 }
 
 /// <summary>
-/// Appels de l'agent à S-Aloha (CFG-59, CFG-60) : <c>POST api/agent/enroll</c> avec le jeton,
-/// puis <c>POST api/agent/report</c> avec l'en-tête <c>Authorization: Agent &lt;id&gt;.&lt;secret&gt;</c>.
-/// L'agent appelle, il n'écoute jamais.
+/// Calls from the agent to S-Aloha (CFG-59, CFG-60): <c>POST api/agent/enroll</c> with the token,
+/// then <c>POST api/agent/report</c> with the header <c>Authorization: Agent &lt;id&gt;.&lt;secret&gt;</c>.
+/// The agent calls, it never listens.
 /// </summary>
 public sealed class AgentApi(HttpClient http)
 {
     /// <summary>
-    /// Client HTTPS (CFG-63) : certificat validé par le magasin du système, ou par l'autorité de
-    /// l'organisation fournie à l'installation ; le nom du serveur doit toujours correspondre.
+    /// HTTPS client (CFG-63): certificate validated by the system store, or by the organisation's
+    /// authority supplied at installation; the server name must always match.
     /// </summary>
     public static HttpClient CreateClient(AgentConfig config)
     {
@@ -49,7 +49,7 @@ public sealed class AgentApi(HttpClient http)
         return new HttpClient(handler) { BaseAddress = config.Server, Timeout = TimeSpan.FromSeconds(60) };
     }
 
-    /// <summary>Valide par le système, sinon par la seule autorité fournie ; jamais un nom qui ne correspond pas.</summary>
+    /// <summary>Valid for the system, otherwise for the supplied authority alone; never a name that does not match.</summary>
     internal static bool TrustedBy(X509Certificate2Collection authorities, X509Certificate2? certificate, SslPolicyErrors errors)
     {
         if (errors == SslPolicyErrors.None) return true;
@@ -125,7 +125,7 @@ public sealed class AgentApi(HttpClient http)
         catch (Exception ex) when (ex is JsonException or NotSupportedException) { return null; }
     }
 
-    /// <summary>Motif d'un échec, sans contenu de requête (ni jeton, ni secret).</summary>
+    /// <summary>Reason for a failure, without request content (neither token nor secret).</summary>
     private static string Describe(Exception ex) => ex switch
     {
         HttpRequestException { InnerException: AuthenticationException } => "server certificate refused",

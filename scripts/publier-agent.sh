@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Construit les archives de l'agent d'inventaire (CFG-64) et leurs sommes SHA-256 :
-#   bash scripts/publier-agent.sh <version> <dossier>
+# Builds the archives of the inventory agent (CFG-64) and their SHA-256 sums:
+#   bash scripts/publier-agent.sh <version> <folder>
 #   bash scripts/publier-agent.sh vX.Y.Z publication
-# Produit dans <dossier> :
-#   saloha-agent-<version>-linux-x64.tar.gz  binaire, install.sh, unité systemd, règle tmpfiles
+# Produces in <folder>:
+#   saloha-agent-<version>-linux-x64.tar.gz  binary, install.sh, systemd unit, tmpfiles rule
 #   saloha-agent-<version>-win-x64.zip       saloha-agent.exe, install.ps1
-#   SHA256SUMS                               sommes des deux archives (sha256sum -c SHA256SUMS)
-# Chaque archive porte aussi LICENSE et le README de l'agent. Lancé par
-# .github/workflows/agent.yml ; utilisable tel quel en local (SDK .NET 11, tar, python3).
+#   SHA256SUMS                               sums of the two archives (sha256sum -c SHA256SUMS)
+# Each archive also carries LICENSE and the agent's README. Run by
+# .github/workflows/agent.yml; usable as is locally (.NET 11 SDK, tar, python3).
 set -euo pipefail
 
 version=${1:?version attendue (vX.Y.Z ou X.Y.Z)}

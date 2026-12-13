@@ -3,9 +3,9 @@ using System.Net.Http.Json;
 namespace SAloha.Features.Host;
 
 /// <summary>
-/// Service d'embeddings du compose (<c>Embeddings:Url</c>, modèle <c>Embeddings:Model</c>, bge-m3 par défaut),
-/// le même que celui de la recherche (ADR-0013) : <c>POST {adresse}/api/embed</c>. Absent, en panne ou trop
-/// lent, il rend null, journalisé, et le tri se passe du sens (TRI-06 : TRI-05 seule joue).
+/// Embedding service of the compose file (<c>Embeddings:Url</c>, model <c>Embeddings:Model</c>, bge-m3 by default),
+/// the same as the search's (ADR-0013): <c>POST {address}/api/embed</c>. Missing, failing or too
+/// slow, it returns null, logged, and triage does without the meaning (TRI-06: only TRI-05 applies).
 /// </summary>
 public class EmbeddingClient(HttpClient http, IConfiguration config, ILogger<EmbeddingClient> log)
 {
@@ -41,7 +41,7 @@ public class EmbeddingClient(HttpClient http, IConfiguration config, ILogger<Emb
         return norm == 0 ? v : v.Select(x => (float)(x / norm)).ToArray();
     }
 
-    /// <summary>Similarité cosinus de deux vecteurs normalisés.</summary>
+    /// <summary>Cosine similarity of two normalised vectors.</summary>
     public static double Cosine(float[] a, float[] b)
     {
         if (a.Length != b.Length) return 0;

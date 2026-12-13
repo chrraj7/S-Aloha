@@ -7,26 +7,26 @@ using SAloha.Features.LanguageModel;
 
 namespace SAloha.Features.AssistedCmdb;
 
-/// <summary>Une paire candidate, identifiants dans l'ordre croissant, et la proximité de leurs noms (de 0 à 1).</summary>
+/// <summary>A candidate pair, identifiers in ascending order, and the closeness of their names (from 0 to 1).</summary>
 public record CandidatePair(int A, int B, double Score);
 
-/// <summary>Une fusion tirée d'une réponse du modèle : le doublon (cible de la proposition), le CI à conserver, le motif.</summary>
+/// <summary>A merge drawn from a model answer: the duplicate (target of the proposal), the CI to keep, the reason.</summary>
 public record MergeProposal(int Duplicate, int Keep, string Reasons);
 
 /// <summary>
-/// CMA-06 : doublons candidats, en fonctions pures. Le conteneur présélectionne lui-même les paires (même environnement, types
-/// compatibles, noms proches une fois normalisés, paires rejetées exclues) ; le modèle ne juge que ces paires, par requêtes de
-/// <see cref="PairsPerRequest"/> au plus (moins si l'Admin l'a réglé, CMA-12), et ne voit jamais toute la CMDB. Les CI de
-/// l'analyse sont déjà ceux d'un seul périmètre (CMA-07).
+/// CMA-06: candidate duplicates, as pure functions. The container preselects the pairs itself (same environment, compatible
+/// types, close names once normalised, rejected pairs excluded); the model judges only these pairs, by requests of
+/// <see cref="PairsPerRequest"/> at most (fewer if the Admin set it, CMA-12), and never sees the whole CMDB. The CIs of
+/// the analysis already belong to a single perimeter (CMA-07).
 /// </summary>
 public static partial class Duplicates
 {
     public const string Task = "merge";
     public const int PairsPerRequest = 50;
-    /// <summary>Proximité minimale des noms compactés (distance d'édition rapportée à la longueur).</summary>
+    /// <summary>Minimum closeness of the compacted names (edit distance relative to the length).</summary>
     public const double MinSimilarity = 0.8;
 
-    /// <summary>Mots trop communs pour rapprocher deux noms à eux seuls.</summary>
+    /// <summary>Words too common to bring two names together on their own.</summary>
     private static readonly HashSet<string> Generic =
     [
         "server", "prod", "production", "preprod", "staging", "test", "tests", "development", "virtual", "machine",
@@ -35,13 +35,13 @@ public static partial class Duplicates
         "primary", "secondary", "backup", "internal", "external",
     ];
 
-    /// <summary>Types qui désignent souvent la même chose, saisie par deux sources ; « Autre » se rapproche de tout type.</summary>
+    /// <summary>Types that often designate the same thing, entered by two sources; "Other" is close to any type.</summary>
     private static readonly HashSet<string> Software = ["Application", "Software"];
 
     [GeneratedRegex(@"\d+")]
     private static partial Regex Digits();
 
-    /// <summary>Nom comparé : minuscules, sans accents, lettres et chiffres séparés d'une seule espace (comme ADM-40).</summary>
+    /// <summary>Compared name: lower case, without accents, letters and digits separated by a single space (like ADM-40).</summary>
     public static string Normalize(string? name)
     {
         var sb = new StringBuilder();
@@ -56,7 +56,7 @@ public static partial class Duplicates
     public static bool Compatible(string? a, string? b) =>
         a == b || a == "Other" || b == "Other" || (Software.Contains(a ?? "") && Software.Contains(b ?? ""));
 
-    /// <summary>Nombres d'un nom, sans zéros de tête : « 01 » et « 1 » se valent.</summary>
+    /// <summary>Numbers of a name, without leading zeros: "01" and "1" are equal.</summary>
     private static string[] Numbers(string normalized) =>
         Digits().Matches(normalized).Select(m => m.Value.TrimStart('0') is { Length: > 0 } n ? n : "0").Order().ToArray();
 
@@ -76,9 +76,9 @@ public static partial class Duplicates
     }
 
     /// <summary>
-    /// Deux noms proches : leurs numéros, s'ils en ont tous deux, sont les mêmes (SRV-PAIE-01 et SRV-PAIE-02 sont deux serveurs) ;
-    /// et leurs formes compactées sont voisines, ou un mot distinctif de l'un (4 lettres au moins, pas un mot commun) figure dans
-    /// l'autre. Proximité : celle des formes compactées, 0,6 au moins quand un mot distinctif est partagé ; 0 : pas proches.
+    /// Two close names: their numbers, if both have any, are the same (SRV-PAY-01 and SRV-PAY-02 are two servers);
+    /// and their compacted forms are near, or a distinctive word of one (4 letters at least, not a common word) appears in
+    /// the other. Closeness: that of the compacted forms, 0.6 at least when a distinctive word is shared; 0: not close.
     /// </summary>
     public static double Closeness(string? a, string? b)
     {
@@ -96,8 +96,8 @@ public static partial class Duplicates
     }
 
     /// <summary>
-    /// Paires à soumettre parmi les CI de l'analyse : même environnement, types compatibles, noms proches ; une paire rejetée
-    /// (CMA-06) n'y figure plus. Les plus proches d'abord.
+    /// Pairs to submit among the CIs of the analysis: same environment, compatible types, close names; a rejected pair
+    /// (CMA-06) no longer appears. The closest first.
     /// </summary>
     public static List<CandidatePair> Candidates(IReadOnlyList<CiRecord> items, IReadOnlySet<(int, int)> declined)
     {
@@ -125,7 +125,7 @@ public static partial class Duplicates
         + "Answer nothing for a pair of distinct CIs, even with close names (two nodes of a cluster, a database and the application "
         + "that uses it)." + CmdbTasks.Common;
 
-    /// <summary>CMA-07 : les paires d'une requête, chaque CI décrit par ses seuls champs utiles, pseudonymisés.</summary>
+    /// <summary>CMA-07: the pairs of a request, each CI described by its useful fields only, pseudonymised.</summary>
     public static string Input(IReadOnlyList<CandidatePair> pairs, IReadOnlyDictionary<int, CiRecord> items, IReadOnlyDictionary<int, string> titles,
         Pseudonymizer pseudo) =>
         CmdbTasks.Serialize(pairs.Select(p => new
@@ -134,8 +134,8 @@ public static partial class Duplicates
         }));
 
     /// <summary>
-    /// CMA-09 : les fusions d'une réponse valide. Écartée et comptée : une paire qui n'a pas été soumise, ou un CI conservé égal au
-    /// doublon. Ignoré sans compter : un second avis sur la même paire.
+    /// CMA-09: the merges of a valid answer. Discarded and counted: a pair that was not submitted, or a kept CI equal to the
+    /// duplicate. Ignored without counting: a second opinion on the same pair.
     /// </summary>
     public static (List<MergeProposal> Kept, int Rejected) Read(JsonElement output, IReadOnlyList<CandidatePair> pairs)
     {

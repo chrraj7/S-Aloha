@@ -1,9 +1,9 @@
 #!/bin/sh
-# Installation de l'agent d'inventaire S-Aloha sous Linux x64 (CFG-63), en root, depuis le
-# dossier de l'archive :
+# Installation of the S-Aloha inventory agent on Linux x64 (CFG-63), as root, from the
+# folder of the archive:
 #   sudo ./install.sh --server https://saloha.example.org --token sae_… [--ca /path/ca.pem]
-# L'agent tourne sous le compte système « saloha-agent » ; son jeton d'enrôlement est effacé de
-# /etc/saloha-agent/agent.json dès l'enrôlement réussi. Désinstaller :
+# The agent runs under the "saloha-agent" system account; its enrolment token is cleared from
+# /etc/saloha-agent/agent.json as soon as enrolment succeeds. To uninstall:
 #   systemctl disable --now saloha-agent && rm -rf /opt/saloha-agent /etc/saloha-agent \
 #     /var/lib/saloha-agent /etc/systemd/system/saloha-agent.service /etc/tmpfiles.d/saloha-agent.conf
 set -eu
@@ -33,7 +33,7 @@ esac
 
 here=$(cd "$(dirname "$0")" && pwd)
 
-# Compte système dédié, sans shell ni répertoire personnel.
+# Dedicated system account, without a shell or a home directory.
 getent passwd saloha-agent >/dev/null 2>&1 ||
   useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin saloha-agent
 
@@ -48,7 +48,7 @@ if [ -n "$CA" ]; then
   "caFile": "/etc/saloha-agent/ca.pem"'
 fi
 
-# Configuration lisible du seul compte de l'agent, qui en effacera le jeton.
+# Configuration readable by the agent's account only, which will clear the token from it.
 umask 077
 printf '{\n  "server": "%s",\n  "enrollmentToken": "%s"%s\n}\n' "$SERVER" "$TOKEN" "$caline" > /etc/saloha-agent/agent.json
 chown saloha-agent:saloha-agent /etc/saloha-agent/agent.json

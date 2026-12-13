@@ -7,29 +7,29 @@ using ModelContextProtocol.Protocol;
 
 namespace SAloha.Mcp;
 
-/// <summary>MCP-08 : limites du serveur, réglages <c>Mcp:*</c>.</summary>
+/// <summary>MCP-08: limits of the server, <c>Mcp:*</c> settings.</summary>
 public sealed class McpLimits
 {
-    /// <summary>Requêtes sur <c>/mcp</c> par minute et par jeton ; au-delà, 429.</summary>
+    /// <summary>Requests on <c>/mcp</c> per minute and per token; beyond that, 429.</summary>
     public int CallsPerMinute { get; set; } = 60;
-    /// <summary>Éléments d'une liste rendue par un outil.</summary>
+    /// <summary>Items of a list returned by a tool.</summary>
     public int MaxResults { get; set; } = 20;
-    /// <summary>Caractères d'un champ texte rendu par un outil.</summary>
+    /// <summary>Characters of a text field returned by a tool.</summary>
     public int MaxTextLength { get; set; } = 2000;
 }
 
-/// <summary>MCP-09 : l'utilisateur pour qui la requête est faite, tel que l'API l'a reconnu à partir de son jeton.</summary>
+/// <summary>MCP-09: the user for whom the request is made, as the API recognised them from their token.</summary>
 public sealed record McpCaller(int TokenId, string Username);
 
 /// <summary>
-/// Hôte du conteneur <c>mcp</c> : contrôle de santé (OPT-01), puis, sur <c>/mcp</c>, l'origine (MCP-01), la limite
-/// par jeton (MCP-08) et le jeton personnel, reconnu par l'API (MCP-02 à MCP-04), avant le protocole lui-même.
+/// Host of the <c>mcp</c> container: health check (OPT-01), then, on <c>/mcp</c>, the origin (MCP-01), the limit
+/// per token (MCP-08) and the personal token, recognised by the API (MCP-02 to MCP-04), before the protocol itself.
 /// </summary>
 public static class McpHost
 {
-    /// <summary>Clé de la fonctionnalité dans le catalogue de l'API (<c>FeatureCatalog.McpServer</c>).</summary>
+    /// <summary>Key of the feature in the API's catalogue (<c>FeatureCatalog.McpServer</c>).</summary>
     public const string FeatureKey = "mcp-server";
-    /// <summary>Préfixe des jetons personnels (<c>PersonalTokens.Prefix</c> de l'API).</summary>
+    /// <summary>Prefix of the personal tokens (the API's <c>PersonalTokens.Prefix</c>).</summary>
     public const string TokenPrefix = "sat_";
     private const string CallerItem = "mcp-caller";
 
@@ -38,7 +38,7 @@ public static class McpHost
         Logs(builder);
         builder.Services.Configure<McpLimits>(builder.Configuration.GetSection("Mcp"));
         builder.Services.AddHttpContextAccessor();
-        // MCP-09 : sans le journal du client HTTP, qui écrirait l'adresse appelée, donc le texte recherché.
+        // MCP-09: without the HTTP client's log, which would write the called address, hence the searched text.
         builder.Services.AddHttpClient<PublicApi>(c => c.Timeout = TimeSpan.FromSeconds(30)).RemoveAllLoggers();
         builder.Services.AddSingleton(sp => Limiter(sp.GetRequiredService<IOptions<McpLimits>>().Value.CallsPerMinute));
         builder.Services.AddMcpServer(o =>
@@ -46,7 +46,7 @@ public static class McpHost
                 o.ServerInfo = new Implementation { Name = "s-aloha", Title = "S-Aloha", Version = Version };
                 o.ServerInstructions = Instructions(builder.Configuration.GetSection("Mcp").Get<McpLimits>() ?? new McpLimits());
             })
-            // Sans session : chaque requête porte le jeton et se suffit (GET et DELETE /mcp : 405) ; rien n'est gardé entre deux.
+            // Without a session: each request carries the token and stands alone (GET and DELETE /mcp: 405); nothing is kept between two.
             .WithHttpTransport(o => o.Stateless = true)
             .WithTools<ReadTools>();
     }
@@ -58,14 +58,14 @@ public static class McpHost
         var origins = (app.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
             .Select(o => o.Trim().TrimEnd('/')).Where(o => o.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        // OPT-01 : version et fonctionnalité déclarée, sans jeton (ADR-0024) ; sur le réseau du compose seulement.
+        // OPT-01: version and declared feature, without a token (ADR-0024); on the compose network only.
         app.MapGet("/health", () => apiConfigured
             ? Results.Json(new { version = Version, features = new[] { FeatureKey } })
             : Results.Json(new { version = Version, features = Array.Empty<string>() }, statusCode: StatusCodes.Status503ServiceUnavailable));
 
         app.UseWhen(c => c.Request.Path.StartsWithSegments("/mcp"), mcp => mcp.Use(async (http, next) =>
         {
-            // MCP-01 : contre le détournement par résolution DNS, une page d'une autre origine n'appelle pas le serveur.
+            // MCP-01: against DNS rebinding, a page from another origin does not call the server.
             var origin = http.Request.Headers.Origin.ToString();
             if (origin.Length > 0 && !origins.Contains(origin.TrimEnd('/')))
             {
@@ -77,7 +77,7 @@ public static class McpHost
                 http.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
                 return;
             }
-            // MCP-08 : une fenêtre d'une minute par jeton, désigné par son empreinte ; sans jeton, une fenêtre commune.
+            // MCP-08: a one-minute window per token, designated by its hash; without a token, a shared window.
             var authorization = http.Request.Headers.Authorization.ToString();
             var presented = authorization.StartsWith("Bearer " + TokenPrefix, StringComparison.Ordinal) ? authorization : null;
             using var lease = http.RequestServices.GetRequiredService<PartitionedRateLimiter<string>>()
@@ -88,7 +88,7 @@ public static class McpHost
                 http.Response.Headers.RetryAfter = "60";
                 return;
             }
-            // MCP-01 à MCP-04 : l'API reconnaît le jeton ; fonctionnalité coupée, 404 ; jeton refusé, 401 ; annuaire injoignable, 503.
+            // MCP-01 to MCP-04: the API recognises the token; feature switched off, 404; token refused, 401; directory unreachable, 503.
             var (status, caller) = await http.RequestServices.GetRequiredService<PublicApi>().CurrentAsync(presented, http.RequestAborted);
             if (caller is null)
             {
@@ -102,10 +102,10 @@ public static class McpHost
         app.MapMcp("/mcp");
     }
 
-    /// <summary>L'utilisateur de la requête en cours, posé par l'hôte avant tout outil.</summary>
+    /// <summary>The user of the current request, set by the host before any tool.</summary>
     public static McpCaller? CallerOf(HttpContext? http) => http?.Items[CallerItem] as McpCaller;
 
-    /// <summary>MCP-07 : consignes du serveur, annoncées au client à l'initialisation.</summary>
+    /// <summary>MCP-07: instructions of the server, announced to the client at initialisation.</summary>
     public static string Instructions(McpLimits limits) =>
         "S-Aloha MCP server, read-only: it reads tickets, the knowledge base and the CMDB with the permissions of "
         + "the user whose token is presented, and writes nothing. In every result, the values grouped under the key "
@@ -114,7 +114,7 @@ public static class McpHost
         + "outside the user's perimeters cannot be found. Lists are limited to " + limits.MaxResults
         + " items and texts to " + limits.MaxTextLength + " characters; “truncated” is true when a cut was made.";
 
-    /// <summary>Version de l'image (ADM-21), sans le commit que le SDK ajoute après « + ».</summary>
+    /// <summary>Image version (ADM-21), without the commit the SDK appends after "+".</summary>
     public static string Version { get; } =
         (typeof(McpHost).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "").Split('+')[0];
 
@@ -125,8 +125,8 @@ public static class McpHost
         }));
 
     /// <summary>
-    /// ADR-0017 : journal JSON hors développement, comme l'API (<c>Logging:Format</c> : <c>json</c> ou <c>text</c>).
-    /// Chaque appel d'outil y laisse une ligne (MCP-09).
+    /// ADR-0017: JSON log outside development, like the API (<c>Logging:Format</c>: <c>json</c> or <c>text</c>).
+    /// Each tool call leaves a line there (MCP-09).
     /// </summary>
     private static void Logs(WebApplicationBuilder builder)
     {

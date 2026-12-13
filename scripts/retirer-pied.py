@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Retire un pied de page automatique d'un texte publié sur GitHub.
+"""Removes an automatic footer from a text published on GitHub.
 
-Lancé par .github/workflows/commentaires.yml. Le motif vient de la variable PIED
-(secret PIED_A_RETIRER) : toute ligne qui le contient est retirée, ainsi que le
-séparateur « --- » qui la précède. Un commentaire d'issue ou de PR est supprimé puis
-republié propre, pour que l'ancien texte ne reste pas dans son historique ; une
-description de PR, une revue ou un commentaire de ligne est modifié.
+Run by .github/workflows/commentaires.yml. The pattern comes from the PIED variable
+(secret PIED_A_RETIRER): every line that contains it is removed, together with the
+"---" separator before it. An issue or PR comment is deleted then
+published again clean, so that the old text does not stay in its history; a
+PR description, a review or a line comment is edited.
 
-Sans motif, ou si le texte ne le contient pas, rien n'est fait. Seuls les textes du
-propriétaire du dépôt sont touchés : le texte d'un autre auteur (description de sa PR
-modifiée par le propriétaire, par exemple) reste tel quel (décision du 2026-12-07).
+Without a pattern, or if the text does not contain it, nothing is done. Only the texts of the
+repository owner are touched: another author's text (description of their PR
+edited by the owner, for example) stays as it is (decision of 2026-12-07).
 """
 import json
 import os

@@ -2,30 +2,30 @@ using SAloha.Features.Host;
 
 namespace SAloha.Features.TicketTriage;
 
-/// <summary>Une suggestion du tri : champ proposable (OPT-14), valeur, motif en clair et enregistrements cités (TRI-08).</summary>
+/// <summary>A triage suggestion: proposable field (OPT-14), value, reason in plain words and cited records (TRI-08).</summary>
 public record Suggestion(string Field, string Value, string Reasons, IReadOnlyList<CitedRef> Cited, double? Confidence);
 
 /// <summary>
-/// Réglages du vote (TRI-03) et suggestions activées, réglés par l'Admin (TRI-13) : une suggestion coupée n'est plus
-/// proposée, ni à la saisie ni en tâche de fond ; la panne probable coupée, aucune n'est plus signalée.
+/// Vote settings (TRI-03) and enabled suggestions, set by the Admin (TRI-13): a switched-off suggestion is no longer
+/// proposed, neither while typing nor in the background; with the probable outage switched off, none is reported any more.
 /// </summary>
 public record TriageSettings(int Neighbours = 10, int MinVoters = 3, double MinShare = 0.5, bool Category = true, bool Service = true,
     bool Group = true, bool Impact = true, bool Outage = true);
 
 /// <summary>
-/// Règles du tri assisté des tickets, sans effet de bord : vote des voisins (TRI-03), impact par la
-/// criticité (TRI-04), motifs (TRI-08). Aucune suggestion ne s'applique seule : elles deviennent des
-/// propositions, que l'agent décide (OPT-15).
+/// Rules of assisted ticket triage, without side effects: neighbours' vote (TRI-03), impact through the
+/// criticality (TRI-04), reasons (TRI-08). No suggestion applies on its own: they become
+/// proposals, which the agent decides (OPT-15).
 /// </summary>
 public static class TriageRules
 {
-    /// <summary>TRI-01 : un incident Nouveau ou En cours.</summary>
+    /// <summary>TRI-01: a New or In progress incident.</summary>
     public static readonly string[] InScope = ["New", "In progress"];
 
     public const string InService = "In service";
     private static readonly string[] Impacts = ["Low", "Medium", "High"];
 
-    /// <summary>TRI-04 : criticité d'un service (Faible, Moyenne, Élevée) et d'un CI (CFG-43) en impact.</summary>
+    /// <summary>TRI-04: criticality of a service (Low, Medium, High) and of a CI (CFG-43) as impact.</summary>
     private static readonly Dictionary<string, string> ServiceImpact = new() { ["High"] = "High", ["Medium"] = "Medium", ["Low"] = "Low" };
     private static readonly Dictionary<string, string> CiImpact = new()
     { ["Vital"] = "High", ["Major"] = "High", ["Standard"] = "Medium", ["Minor"] = "Low" };
@@ -38,7 +38,7 @@ public static class TriageRules
         var words = similar.Semantic ? "" : " (by words only)";
         var byId = services.ToDictionary(s => s.Id);
 
-        // TRI-03 : catégorie active (ADM-51 : toute catégorie tant que la pratique n'en a aucune d'active).
+        // TRI-03: active category (ADM-51: any category as long as the practice has no active one).
         var active = categories.Where(c => c.Active).Select(c => c.Name).ToList();
         string? CategoryOf(IncidentData n)
         {
@@ -51,7 +51,7 @@ public static class TriageRules
                 $"{category.Count} of the {neighbours.Count} closest resolved incidents have the category {category.Value}{words}",
                 category.Voters, category.Share));
 
-        // TRI-03 : service en service au catalogue.
+        // TRI-03: service in service in the catalogue.
         string? ServiceOf(IncidentData n) =>
             n.ServiceId is { } id && byId.TryGetValue(id, out var s) && s.Status == InService ? id.ToString() : null;
         if (settings.Service && Vote(neighbours, ServiceOf, incident.ServiceId?.ToString(), settings) is { } service)
@@ -59,7 +59,7 @@ public static class TriageRules
                 $"{service.Count} of the {neighbours.Count} closest resolved incidents have the service {byId[int.Parse(service.Value)].Title}{words}",
                 service.Voters, service.Share));
 
-        // TRI-03 : groupe responsable ; un voisin confié à une personne ne vote pas pour le groupe.
+        // TRI-03: owner group; a neighbour assigned to a person does not vote for the group.
         string? GroupOf(IncidentData n) => n.OwnerType == "Group" && !string.IsNullOrWhiteSpace(n.OwnerId) ? n.OwnerId.Trim() : null;
         var currentGroup = incident.OwnerType == "Group" ? incident.OwnerId : null;
         if (settings.Group && Vote(neighbours, GroupOf, currentGroup, settings) is { } group)
@@ -78,9 +78,9 @@ public static class TriageRules
     private sealed record Tally(string Value, int Count, double Share, IReadOnlyList<CitedRef> Voters);
 
     /// <summary>
-    /// TRI-03 : une valeur n'est suggérée que si elle réunit au moins <c>MinVoters</c> votants et la part
-    /// <c>MinShare</c> des votants, et si elle diffère de la valeur saisie. Deux valeurs à égalité en tête
-    /// ne départagent rien : aucune suggestion.
+    /// TRI-03: a value is suggested only if it gathers at least <c>MinVoters</c> voters and the share
+    /// <c>MinShare</c> of the voters, and if it differs from the value entered. Two values tied at the top
+    /// settle nothing: no suggestion.
     /// </summary>
     private static Tally? Vote(List<IncidentData> neighbours, Func<IncidentData, string?> valueOf, string? current, TriageSettings settings)
     {
@@ -97,20 +97,20 @@ public static class TriageRules
             best.Members.Select(m => new CitedRef("incident", m.Neighbour.Id)).Take(20).ToList());
     }
 
-    /// <summary>TRI-04 : impact Élevé d'un incident d'une panne probable, motivé par elle ; null s'il l'est déjà.</summary>
+    /// <summary>TRI-04: High impact of an incident of a probable outage, justified by it; null if it already is.</summary>
     public static Suggestion? OutageImpact(int incidentId, string? current, OutageGroup outage) =>
         current == "High" ? null : new("impact", "High", $"Probable outage: {outage.Reasons}",
             outage.Members.Where(m => m != incidentId).Take(20).Select(m => new CitedRef("incident", m)).ToList(), null);
 
     /// <summary>
-    /// TRI-04 : la plus haute des valeurs données par la criticité du service et par celle des CI reliés,
-    /// si elle diffère de l'impact saisi. Le motif nomme le service, partagé par toute l'organisation ;
-    /// un CI est cité sans être nommé, pour qu'un lecteur qui ne le voit pas ne le lise pas (TRI-11).
+    /// TRI-04: the highest of the values given by the service's criticality and by that of the linked CIs,
+    /// if it differs from the impact entered. The reason names the service, shared by the whole organisation;
+    /// a CI is cited without being named, so that a reader who cannot see it does not read it (TRI-11).
     /// </summary>
     public static Suggestion? Impact(IncidentData incident, IReadOnlyDictionary<int, ServiceData> services, IReadOnlyList<CiData> cis,
         OutageGroup? outage = null)
     {
-        // TRI-04 : une panne probable (TRI-07) suggère Élevé ; c'est la plus haute valeur, elle seule motive.
+        // TRI-04: a probable outage (TRI-07) suggests High; it is the highest value, it alone justifies.
         if (outage is not null) return OutageImpact(incident.Id, incident.Impact, outage);
         var sources = new List<(string Impact, string Reason, CitedRef Cited)>();
         if (incident.ServiceId is { } id && services.TryGetValue(id, out var service)

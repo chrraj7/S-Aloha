@@ -3,9 +3,9 @@ using System.Text.Json;
 namespace SAloha.Features.LanguageModel;
 
 /// <summary>
-/// OPT-25 : validation d'une sortie du modèle contre le schéma de la tâche, sous-ensemble de JSON Schema que les tâches
-/// emploient : <c>type</c> (object, array, string, number, integer, boolean), <c>required</c>, <c>properties</c>,
-/// <c>additionalProperties: false</c>, <c>items</c>, <c>enum</c>, <c>maxItems</c>, <c>maxLength</c>. Rend le premier écart, ou null.
+/// OPT-25: validation of a model output against the task's schema, the subset of JSON Schema the tasks
+/// use: <c>type</c> (object, array, string, number, integer, boolean), <c>required</c>, <c>properties</c>,
+/// <c>additionalProperties: false</c>, <c>items</c>, <c>enum</c>, <c>maxItems</c>, <c>maxLength</c>. Returns the first mismatch, or null.
 /// </summary>
 public static class SchemaCheck
 {
