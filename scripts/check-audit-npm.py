@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""Dépendances vulnérables de l'interface : `npm audit`, avec des exceptions datées.
+"""Vulnerable dependencies of the interface: `npm audit`, with dated exceptions.
 
-    python3 scripts/check-audit-npm.py                      # lance npm audit dans frontend/
-    python3 scripts/check-audit-npm.py --rapports COMPLET LIVRE [--date AAAA-MM-JJ]
+    python3 scripts/check-audit-npm.py                      # runs npm audit in frontend/
+    python3 scripts/check-audit-npm.py --rapports FULL SHIPPED [--date YYYY-MM-DD]
 
-Deux audits : `npm audit` (toutes les dépendances) et `npm audit --omit=dev` (celles du
-paquet livré). Sortie non nulle si un avis de gravité haute ou critique :
+Two audits: `npm audit` (all dependencies) and `npm audit --omit=dev` (those of the
+shipped package). Non-zero exit if a high or critical advisory:
 
-- touche une dépendance livrée : aucune exception ne s'y applique ;
-- touche l'outillage de build et de test sans figurer dans EXCEPTIONS, ou avec une
-  exception échue.
+- affects a shipped dependency: no exception applies to it;
+- affects the build and test tooling without appearing in EXCEPTIONS, or with an
+  expired exception.
 
-Une exception porte sur un seul avis (identifiant GHSA), jusqu'à une date au plus : elle
-attend une version corrigée, elle ne l'ignore pas. Ce fichier est de l'outillage de
-vérification : l'ajouter, la prolonger ou la retirer demande l'étiquette `outillage`.
-Une exception sans objet (avis plus relevé) est signalée, sans échec : la retirer.
+An exception covers a single advisory (GHSA identifier), until a date at most: it
+waits for a fixed version, it does not ignore it. This file is verification
+tooling: adding, extending or removing an exception requires the `outillage` label.
+A pointless exception (advisory no longer reported) is flagged, without failing: remove it.
 
-`--rapports` lit deux sorties `npm audit --json` déjà produites (essais du script).
+`--rapports` reads two `npm audit --json` outputs already produced (tests of the script).
 """
 import datetime
 import json
@@ -27,7 +27,7 @@ import sys
 FRONTEND = pathlib.Path(__file__).resolve().parents[1] / 'frontend'
 GRAVES = ('high', 'critical')
 
-# Identifiant GHSA : (dernier jour de validité, raison).
+# GHSA identifier: (last day of validity, reason).
 EXCEPTIONS = {}
 
 
@@ -38,7 +38,7 @@ def audit(*options):
 
 
 def avis(texte, origine):
-    """{GHSA: description} des avis hauts ou critiques d'une sortie `npm audit --json`."""
+    """{GHSA: description} of the high or critical advisories of an `npm audit --json` output."""
     try:
         rapport = json.loads(texte)
     except json.JSONDecodeError:
@@ -49,7 +49,7 @@ def avis(texte, origine):
     trouves = {}
     for paquet in rapport['vulnerabilities'].values():
         for v in paquet['via']:
-            # Une chaîne nomme le paquet intermédiaire ; l'avis lui-même est un objet.
+            # A string names the intermediate package; the advisory itself is an object.
             if isinstance(v, dict) and v.get('severity') in GRAVES:
                 ghsa = v['url'].rstrip('/').rsplit('/', 1)[-1]
                 trouves[ghsa] = f"{v['name']} {v['range']}, {v['severity']} : {v['title']}"

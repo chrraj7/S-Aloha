@@ -1,10 +1,10 @@
-# Agent d'inventaire (CFG-64, ADR-0026). À la publication d'une release par le mainteneur :
-# construit les archives de l'agent (Windows x64 avec install.ps1, Linux x64 avec install.sh,
-# l'unité systemd et la règle tmpfiles), leurs sommes SHA-256 et une attestation de provenance
-# (vérifiable par `gh attestation verify <archive> --repo chrraj7/S-Aloha`), puis les joint à la
-# release. Ni signature de code, ni mise à jour automatique : l'organisation signe si elle le
-# souhaite et déploie par ses outils. Sur une pull request qui touche l'agent, la même
-# construction, sans rien publier. Actions GitHub seulement, épinglées par SHA.
+# Inventory agent (CFG-64, ADR-0026). When the maintainer publishes a release:
+# builds the agent archives (Windows x64 with install.ps1, Linux x64 with install.sh,
+# the systemd unit and the tmpfiles rule), their SHA-256 sums and a provenance attestation
+# (verifiable with `gh attestation verify <archive> --repo chrraj7/S-Aloha`), then attaches them to the
+# release. No code signing, no automatic update: the organisation signs if it
+# wishes and deploys with its own tools. On a pull request that touches the agent, the same
+# build, without publishing anything. GitHub actions only, pinned by SHA.
 name: Agent d'inventaire
 
 on:
@@ -35,12 +35,12 @@ jobs:
 
   publication:
     name: Archives jointes à la release
-    # Comme les images (publication.yml) : une release du mainteneur, sur un tag de version vX.Y.Z.
+    # Like the images (publication.yml): a release by the maintainer, on a vX.Y.Z version tag.
     if: github.event_name == 'release' && github.actor == github.repository_owner
     runs-on: ubuntu-latest
     permissions:
-      contents: write      # joindre les fichiers à la release
-      id-token: write      # attestation de provenance (OIDC)
+      contents: write      # attach the files to the release
+      id-token: write      # provenance attestation (OIDC)
       attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

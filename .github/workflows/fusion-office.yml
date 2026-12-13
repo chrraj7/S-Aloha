@@ -1,12 +1,12 @@
-# Repose l'étiquette `fusion-office` oubliée : le compte du mainteneur commente « Fusion
-# d'office … » sur une PR déjà fusionnée qui ne la porte pas (#254, 2026-11-04). Le suivi
-# des fusions d'office s'appuie sur cette étiquette. Lit et écrit par l'API seulement :
-# rien n'est extrait ni exécuté du dépôt.
+# Sets the forgotten `fusion-office` label again: the maintainer's account comments "Fusion
+# d'office …" on an already merged PR that does not carry it (#254, 2026-11-04). The follow-up
+# of automatic merges relies on this label. Reads and writes through the API only:
+# nothing is checked out or run from the repository.
 name: Fusion d'office
 
 on:
-  # Déclencheur sûr ici : le job ne tourne que pour le propriétaire et n'exécute aucun code
-  # du dépôt ; le texte du commentaire n'est lu que par l'expression `if`.
+  # Safe trigger here: the job runs only for the owner and runs no code
+  # from the repository; the text of the comment is read only by the `if` expression.
   issue_comment:  # zizmor: ignore[dangerous-triggers]
     types: [created]
 

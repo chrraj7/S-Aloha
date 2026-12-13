@@ -1,11 +1,11 @@
-# Filet après fusion : si la CI de main échoue, une issue `main-rouge` (et `a-corriger`)
-# nomme le commit, sa PR, les jobs en échec et la commande d'annulation. L'annulation
-# elle-même passe par une PR comme tout changement (règles de main).
+# Safety net after merge: if the CI of main fails, a `main-rouge` issue (and `a-corriger`)
+# names the commit, its PR, the failing jobs and the revert command. The revert
+# itself goes through a PR like any change (rules of main).
 name: Filet
 
 on:
   workflow_run:  # zizmor: ignore[dangerous-triggers]
-    # Sûr ici : rien n'est extrait ni exécuté du dépôt, seule l'API est lue.
+    # Safe here: nothing is checked out or run from the repository, only the API is read.
     workflows: [CI]
     types: [completed]
     branches: [main]

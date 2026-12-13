@@ -15,16 +15,16 @@ using Testcontainers.PostgreSql;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// L'API réelle sur un PostgreSQL jetable : l'index unique et la concurrence
-/// sont précisément ce que ces tests vérifient, une base en mémoire ne les
-/// reproduirait pas. L'AD n'est pas sollicité : les jetons sont signés ici,
-/// avec la clé de configuration, comme le ferait TokenService.
+/// The real API on a throwaway PostgreSQL: the unique index and concurrency
+/// are precisely what these tests check, an in-memory database would not
+/// reproduce them. The AD is not called: the tokens are signed here,
+/// with the configuration key, as TokenService would do.
 /// </summary>
 public sealed class ApiFixture : IAsyncLifetime
 {
     internal const string JwtKey = "cle-de-test-uniquement-0123456789abcdef0123456789abcdef0123";
 
-    // Image déjà présente localement : aucun téléchargement au lancement.
+    // Image already present locally: no download at start-up.
     private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("pgvector/pgvector:0.8.7-pg18").Build();
 
     private WebApplicationFactory<Program> _factory = null!;
@@ -36,31 +36,31 @@ public sealed class ApiFixture : IAsyncLifetime
             .UseSetting("ConnectionStrings:Default", _db.GetConnectionString())
             .UseSetting("Jwt:Key", JwtKey)
             .UseSetting("Jwt:Issuer", "S-Aloha")
-            // Découverte : pas de lancement planifié (seuls les lancements des tests), coffre configuré.
+            // Discovery: no scheduled run (only the tests' runs), vault configured.
             .UseSetting("Discovery:IntervalMinutes", "0")
             .UseSetting("Discovery:VaultKey", "cle-du-coffre-de-test-uniquement-0123456789")
-            // Embeddings déterministes à la place du service Ollama (ADR-0013).
+            // Deterministic embeddings instead of the Ollama service (ADR-0013).
             .ConfigureTestServices(s =>
             {
                 s.RemoveAll<IEmbeddingClient>();
                 s.AddSingleton<IEmbeddingClient, FakeEmbeddingClient>();
-                // Rôle d'un autre compte (INC-13) : annuaire de test, sans LDAP.
+                // Role of another account (INC-13): test directory, without LDAP.
                 s.RemoveAll<SAloha.Api.Core.Auth.IUserDirectory>();
                 s.AddSingleton<SAloha.Api.Core.Auth.IUserDirectory, FakeUserDirectory>();
-                // Connexion (S5) : mot de passe de test, sinon le vrai service LDAP (injoignable).
+                // Sign-in (S5): test password, otherwise the real LDAP service (unreachable).
                 s.AddSingleton<FakeUserDirectory>();
                 s.RemoveAll<SAloha.Api.Core.Auth.IAuthenticator>();
                 s.AddSingleton<SAloha.Api.Core.Auth.IAuthenticator, FakeAuthenticator>();
                 s.RemoveAll<SAloha.Api.Core.Auth.IDirectoryRoster>();
                 s.AddSingleton<SAloha.Api.Core.Auth.IDirectoryRoster, FakeRoster>();
-                // Collecteurs de découverte factices : ni réseau ni annuaire pendant les tests.
+                // Fake discovery collectors: neither network nor directory during the tests.
                 s.RemoveAll<SAloha.Api.Modules.ServiceConfigurationManagement.Discovery.IDiscoveryCollector>();
                 foreach (var type in SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveryJob.ScanTypes)
                     s.AddScoped<SAloha.Api.Modules.ServiceConfigurationManagement.Discovery.IDiscoveryCollector>(_ => new FakeCollector(type));
             }));
     }
 
-    /// <summary>Accès direct à la base, pour simuler ce que l'API ne fait pas (nouvelle version embarquée…).</summary>
+    /// <summary>Direct access to the database, to simulate what the API does not do (new built-in version…).</summary>
     public SAloha.Api.Core.Data.AppDbContext Database() =>
         new(new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<SAloha.Api.Core.Data.AppDbContext>()
             .UseNpgsql(_db.GetConnectionString()).Options);
@@ -72,7 +72,7 @@ public sealed class ApiFixture : IAsyncLifetime
         return client;
     }
 
-    /// <summary>Client sans jeton, qui garde ses cookies (session du navigateur, S5).</summary>
+    /// <summary>Client without a token, which keeps its cookies (browser session, S5).</summary>
     public HttpClient AnonymousClient() => _factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
 
     internal static string Token(string username, string role, params string[] groups)
@@ -95,33 +95,33 @@ public sealed class ApiFixture : IAsyncLifetime
     }
 }
 
-// Collections des tests d'API, par domaine. Chacune a sa base et son API (sa propre ApiFixture) :
-// xUnit mène les collections en même temps, les classes d'une même collection l'une après l'autre.
-// Une nouvelle classe va dans la collection de son domaine, « api » par défaut. Deux classes qui
-// touchent un même état statique de l'API restent dans la même collection (enrôlement des agents :
-// AgentEnrollGuard, dans « api-cmdb ») ; une classe qui change un état statique des tests, que
-// toutes les API lisent, passe à part (« api-seul »). Un cache d'aide aux tests se garde par fixture
+// API test collections, by domain. Each has its database and its API (its own ApiFixture):
+// xUnit runs the collections at the same time, the classes of a collection one after the other.
+// A new class goes into the collection of its domain, "api" by default. Two classes that
+// touch the same static state of the API stay in the same collection (agent enrolment:
+// AgentEnrollGuard, in "api-cmdb"); a class that changes a static state of the tests, which
+// all the APIs read, goes apart ("api-seul"). A test helper cache is kept per fixture
 // (ChangeTestData).
 
-/// <summary>Socle, administration, droits, recherche, notifications : la collection par défaut.</summary>
+/// <summary>Base, administration, rights, search, notifications: the default collection.</summary>
 [CollectionDefinition("api")]
 public class ApiCollection : ICollectionFixture<ApiFixture>;
 
-/// <summary>CMDB, découverte, agent d'inventaire, cartographie et résilience.</summary>
+/// <summary>CMDB, discovery, inventory agent, map and resilience.</summary>
 [CollectionDefinition("api-cmdb")]
 public class ApiCmdbCollection : ICollectionFixture<ApiFixture>;
 
-/// <summary>Fonctionnalités optionnelles : tri, CMDB et rédaction assistés, modèle de langage, propositions.</summary>
+/// <summary>Optional features: assisted triage, CMDB and drafting, language model, proposals.</summary>
 [CollectionDefinition("api-fonctionnalites")]
 public class ApiFonctionnalitesCollection : ICollectionFixture<ApiFixture>;
 
-/// <summary>Pratiques : incidents, problèmes, changements, demandes, connaissance, niveaux de service, conformité.</summary>
+/// <summary>Practices: incidents, problems, changes, requests, knowledge, service levels, compliance.</summary>
 [CollectionDefinition("api-pratiques")]
 public class ApiPratiquesCollection : ICollectionFixture<ApiFixture>;
 
 /// <summary>
-/// Seule, après les autres : <see cref="FakeRoster.Unavailable"/> et <see cref="FakeEmbeddingClient.Available"/>
-/// sont statiques, et l'annuaire ou le service d'embeddings coupés le seraient pour toutes les API en même temps.
+/// Alone, after the others: <see cref="FakeRoster.Unavailable"/> and <see cref="FakeEmbeddingClient.Available"/>
+/// are static, and the directory or the embedding service switched off would be so for all the APIs at the same time.
 /// </summary>
 [CollectionDefinition("api-seul", DisableParallelization = true)]
 public class ApiSeulCollection : ICollectionFixture<ApiFixture>;

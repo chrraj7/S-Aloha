@@ -1,13 +1,13 @@
-# Retire des textes publiés par le compte du mainteneur un pied de page ajouté
-# automatiquement par un outil (motif dans le secret PIED_A_RETIRER, jamais affiché) :
-# un commentaire d'issue ou de PR est republié propre (sans historique de l'ancien
-# texte), une description de PR, une revue ou un commentaire de ligne est corrigé.
-# scripts/retirer-pied.py ; ne lit que le texte de l'événement, n'exécute rien du dépôt.
+# Removes from the texts published by the maintainer's account a footer added
+# automatically by a tool (pattern in the PIED_A_RETIRER secret, never shown):
+# an issue or PR comment is published again clean (without the history of the old
+# text), a PR description, a review or a line comment is edited.
+# scripts/retirer-pied.py; reads only the text of the event, runs nothing from the repository.
 name: Commentaires
 
 on:
-  # Déclencheur sûr ici : le job ne tourne que pour le propriétaire et n'exécute que le
-  # script de la branche par défaut, jamais le code d'une PR.
+  # Safe trigger here: the job runs only for the owner and runs only the
+  # script of the default branch, never the code of a PR.
   issue_comment:  # zizmor: ignore[dangerous-triggers]
     types: [created]
   pull_request_review:
@@ -41,6 +41,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PIED: ${{ secrets.PIED_A_RETIRER }}
         run: |
-          # Script lu sur la branche par défaut : absent tant que ce workflow n'y est pas fusionné.
+          # Script read from the default branch: missing as long as this workflow is not merged there.
           if [ ! -f scripts/retirer-pied.py ]; then echo "Script absent de la branche par défaut : rien à faire."; exit 0; fi
           python3 scripts/retirer-pied.py

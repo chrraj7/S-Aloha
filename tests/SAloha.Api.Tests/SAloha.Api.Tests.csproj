@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- Même cadre cible que l'API : un hôte de test d'une version antérieure, exécuté sur un
-         runtime plus récent, répond 500 sur toute écriture JSON (PipeWriter.UnflushedBytes). -->
+    <!-- Same target framework as the API: a test host of an earlier version, run on a
+         more recent runtime, answers 500 on any JSON write (PipeWriter.UnflushedBytes). -->
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -20,11 +20,11 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../backend/SAloha.Api.csproj" />
-    <!-- CFG-63 : le vrai agent contre la vraie API (AgentEndToEndTests). -->
+    <!-- CFG-63: the real agent against the real API (AgentEndToEndTests). -->
     <ProjectReference Include="../../agent/SAloha.Agent/SAloha.Agent.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Comme l'API (CFG-57) : NTLM géré par .NET, sans GSSAPI, pour le collecteur WinRM testé ici. -->
+    <!-- Like the API (CFG-57): NTLM managed by .NET, without GSSAPI, for the WinRM collector tested here. -->
     <RuntimeHostConfigurationOption Include="System.Net.Security.UseManagedNtlm" Value="true" />
   </ItemGroup>
 </Project>

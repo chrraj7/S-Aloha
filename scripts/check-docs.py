@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Santé de la base documentaire.
+"""Health of the documentation.
 
-Trois contrôles, là où la documentation peut mentir sans qu'on le voie :
+Three checks, where the documentation can lie without anyone noticing:
 
-  1. liens markdown relatifs   `](chemin.md)`      → la cible existe-t-elle ?
-  2. ancres                    `](fichier.md#x)`   → le titre existe-t-il ?
-  3. chemins du dépôt cités    dans le texte ET dans les blocs de code
+  1. relative markdown links   `](path.md)`        → does the target exist?
+  2. anchors                   `](file.md#x)`      → does the heading exist?
+  3. repository paths cited    in the text AND in the code blocks
 
-Le troisième est le plus utile : un chemin cité dans un bloc de code reste invisible
-pour un contrôleur de liens markdown, et survit donc à toutes les réorganisations.
+The third is the most useful: a path cited in a code block stays invisible
+to a markdown link checker, and therefore survives every reorganisation.
 
-    python3 scripts/check-docs.py                       # toute la doc
+    python3 scripts/check-docs.py                       # all the docs
     python3 scripts/check-docs.py docs/reference/frontend.md
 
-Sortie non nulle si au moins un problème est trouvé.
+Non-zero exit if at least one problem is found.
 """
 import os
 import pathlib
@@ -23,29 +23,29 @@ import sys
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 
-# Racines qui désignent un chemin du dépôt.
+# Roots that designate a path of the repository.
 ROOTS = ('backend/', 'frontend/', 'docs/', 'scripts/', '.github/', 'changelog.d/')
 BARE = ('docker-compose.yml', 'README.md')
 
-# Jetons génériques : gabarits, globs, exemples.
+# Generic tokens: templates, globs, examples.
 PLACEHOLDER = re.compile(r'[<>*{}$]|\.\.\.|YYYY|000X|:\w+$')
 
 PATH_TOKEN = re.compile(r'(?<![\w./-])((?:\.?[\w.-]+/)+[\w.-]+)')
 MD_LINK = re.compile(r'\]\(([^)]+)\)')
 
-# Une entrée de journal par sujet (protocole § 3).
+# One journal entry per subject (protocol § 3).
 JOURNAL = re.compile(r'^\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]*\.md$')
 
-# Références délibérées à ce qui N'EXISTE PLUS — la phrase dit justement que le
-# chemin a disparu (ADR et constats racontent l'arborescence d'avant).
+# Deliberate references to what NO LONGER EXISTS — the sentence says precisely that the
+# path has disappeared (ADRs and findings describe the former tree).
 INTENTIONNEL = {
-    'docs/rules.md',            # devenu docs/reference/regles-metier.md (2026-10-06)
-    'docs/architecture.md',     # devenu docs/reference/architecture.md (2026-10-06)
+    'docs/rules.md',            # became docs/reference/business-rules.md (2026-10-06, then renamed)
+    'docs/architecture.md',     # became docs/reference/architecture.md (2026-10-06)
 }
 
 
 def slug(title):
-    """Identifiant d'ancre GitHub : minuscules, ponctuation retirée, espaces → tirets."""
+    """GitHub anchor identifier: lower case, punctuation removed, spaces → hyphens."""
     s = re.sub(r'[^\w\s-]', '', title.strip().lower(), flags=re.UNICODE)
     return s.replace(' ', '-')
 
@@ -97,8 +97,8 @@ def main(argv):
         if '/archives/journaux/' in f and not JOURNAL.match(posixpath.basename(f)):
             problems.append(f'{f}  nom attendu         → AAAA-MM-JJ-identifiant.md')
 
-        # Les archives sont des relevés datés : elles citent forcément des fichiers
-        # déplacés ou supprimés depuis. Leurs liens markdown restent vérifiés.
+        # The archives are dated records: they necessarily cite files
+        # moved or deleted since. Their markdown links stay checked.
         if '/archives/' in f:
             continue
 

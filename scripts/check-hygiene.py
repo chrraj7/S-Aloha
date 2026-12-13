@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Hygiène d'une pull request : trailers des commits et termes réservés.
+"""Hygiene of a pull request: commit trailers and reserved terms.
 
     python3 scripts/check-hygiene.py <base> <head> [--strict]
 
-- Un commit ne porte qu'un trailer : `Signed-off-by` (ADR-0010). Tout autre trailer
-  (co-auteur, lien de session…) est signalé. Cette règle vaut pour les commits du projet :
-  une contribution externe (pull request venue d'un fork, lue dans l'événement GitHub de
-  GITHUB_EVENT_PATH) garde ses trailers, seulement notés (décision du 2026-12-07).
-- Les termes réservés (noms, adresses internes… que le dépôt public ne doit pas contenir)
-  sont lus dans la variable d'environnement HYGIENE_TERMES : une expression régulière par
-  ligne, sans casse. Ils sont cherchés dans l'auteur, le message des commits et les lignes
-  ajoutées. Un terme n'est jamais affiché : seulement son numéro.
+- A commit carries only one trailer: `Signed-off-by` (ADR-0010). Any other trailer
+  (co-author, session link…) is flagged. This rule applies to the project's commits:
+  an external contribution (pull request from a fork, read in the GitHub event of
+  GITHUB_EVENT_PATH) keeps its trailers, only noted (decision of 2026-12-07).
+- The reserved terms (names, internal addresses… that the public repository must not contain)
+  are read from the HYGIENE_TERMES environment variable: one regular expression per
+  line, case-insensitive. They are searched in the author, the commit messages and the added
+  lines. A term is never shown: only its number.
 
-Sortie : annotations GitHub `::warning` ; code 0, sauf avec --strict (code 1 si un
-problème est trouvé).
+Output: GitHub `::warning` annotations; exit code 0, except with --strict (code 1 if a
+problem is found).
 """
 import json
 import os
@@ -38,7 +38,7 @@ def trouve(motifs, texte):
 
 
 def contribution_externe():
-    """Vrai si l'événement GitHub est une pull request venue d'un fork."""
+    """True if the GitHub event is a pull request from a fork."""
     chemin = os.environ.get('GITHUB_EVENT_PATH')
     if not chemin or not os.path.isfile(chemin):
         return False
@@ -48,7 +48,7 @@ def contribution_externe():
         return False
     tete = (pr.get('head') or {}).get('repo')
     base = (pr.get('base') or {}).get('repo') or {}
-    # Un fork supprimé depuis laisse `head.repo` vide : la PR reste externe.
+    # A fork deleted since leaves `head.repo` empty: the PR stays external.
     return not tete or tete.get('full_name') != base.get('full_name')
 
 

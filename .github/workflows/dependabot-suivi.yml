@@ -1,10 +1,10 @@
-# Suivi des fusions automatiques Dependabot (#325). La fusion programmée par
-# dependabot.yml se fait sous GITHUB_TOKEN : GitHub ne supprime alors pas la branche, et la
-# poussée sur main ne déclenche aucun workflow (ni CI, ni Images edge, ni Filet). Ce job
-# rattrape les deux : il supprime la branche dependabot/* d'une PR fusionnée si sa tête n'a
-# pas bougé et qu'aucune PR ouverte ne s'en sert, puis lance la CI de main si sa tête n'en a
-# aucune (workflow_dispatch est le seul déclencheur que GITHUB_TOKEN peut lancer).
-# Aucune action tierce, rien n'est extrait du dépôt : seule l'API est appelée.
+# Follow-up of the automatic Dependabot merges (#325). The merge scheduled by
+# dependabot.yml happens under GITHUB_TOKEN: GitHub then does not delete the branch, and the
+# push to main triggers no workflow (neither CI, nor edge images, nor Filet). This job
+# catches up on both: it deletes the dependabot/* branch of a merged PR if its head has not
+# moved and no open PR uses it, then runs the CI of main if its head has
+# none (workflow_dispatch is the only trigger that GITHUB_TOKEN can run).
+# No third-party action, nothing is checked out from the repository: only the API is called.
 name: Suivi Dependabot
 
 on:
@@ -20,8 +20,8 @@ jobs:
     name: Branches et CI après fusion
     runs-on: ubuntu-latest
     permissions:
-      contents: write   # supprimer une branche dependabot/* fusionnée
-      actions: write    # lancer la CI de main
+      contents: write   # delete a merged dependabot/* branch
+      actions: write    # run the CI of main
       pull-requests: read
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -36,7 +36,7 @@ jobs:
             if jq -e --arg b "$branche" 'any(.[]; . == $b)' <<<"$ouvertes" >/dev/null; then
               echo "#$numero : $branche sert une PR ouverte, gardée."; continue
             fi
-            # Déjà supprimée : rien à faire.
+            # Already deleted: nothing to do.
             actuelle=$(gh api "repos/$REPO/git/ref/heads/$branche" --jq .object.sha 2>/dev/null) || continue
             if [ "$actuelle" != "$tete" ]; then
               echo "#$numero : $branche a bougé depuis la fusion, gardée."; continue
