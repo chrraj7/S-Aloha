@@ -1,10 +1,10 @@
-## Changement
+## Change
 
-<!-- Quoi et pourquoi. Référencez l'issue : Fixes #123 -->
+<!-- What and why. Reference the issue: Fixes #123 -->
 
-## Contrôles
+## Checks
 
-- [ ] Tests de l'API et de l'interface au vert
-- [ ] Documentation mise à jour dans cette PR (ADR-0002), `scripts/check-docs.py` sans erreur
-- [ ] Aucun secret, aucune donnée réelle
-- [ ] Commits signés (`git commit -s`, [DCO](https://developercertificate.org/))
+- [ ] API and interface tests green
+- [ ] Documentation updated in this PR (ADR-0002), `scripts/check-docs.py` without errors
+- [ ] No secrets, no real data
+- [ ] Commits signed off (`git commit -s`, [DCO](https://developercertificate.org/))

@@ -1,31 +1,31 @@
 name: Bug
-description: Un comportement incorrect de l'application
+description: Incorrect behaviour of the application
 labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: "**Faille de sécurité ?** Ne remplissez pas ce formulaire : utilisez le [signalement privé](https://github.com/chrraj7/S-Aloha/security/advisories/new)."
+      value: "**Security vulnerability?** Do not fill in this form: use [private reporting](https://github.com/chrraj7/S-Aloha/security/advisories/new)."
   - type: textarea
     id: constat
     attributes:
-      label: Constat
-      description: Ce qui se passe, et ce qui était attendu.
+      label: What happens
+      description: What happens, and what was expected.
     validations:
       required: true
   - type: textarea
     id: reproduire
     attributes:
-      label: Pour reproduire
-      placeholder: "1. Se connecter en Manager\n2. Ouvrir…\n3. …"
+      label: Steps to reproduce
+      placeholder: "1. Sign in as Manager\n2. Open…\n3. …"
     validations:
       required: true
   - type: input
     id: version
     attributes:
       label: Version
-      description: Commit ou date de récupération du dépôt.
+      description: Commit, or date the repository was fetched, and edition (French or English).
   - type: dropdown
     id: processus
     attributes:
-      label: Processus concerné
-      options: [Socle (connexion, console, reporting), Problèmes, Incidents, Demandes, Changements, Configuration, Niveaux de service, Connaissances, Amélioration continue, Installation / exploitation]
+      label: Process concerned
+      options: [Core (sign-in, console, reporting), Problems, Incidents, Requests, Changes, Configuration, Service levels, Knowledge, Continual improvement, Installation / operations]
