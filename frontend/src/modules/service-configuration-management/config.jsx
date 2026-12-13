@@ -38,7 +38,7 @@ export const ciConfig = {
     { value: 'Out of service', tone: 'wait' }, { value: 'Retired', tone: 'closed', manager: true },
   ],
   fields: [
-    titleField('Name', 'Ex.: srv-erp-01'),
+    titleField('Name', 'E.g.: srv-erp-01'),
     { key: 'ciType', label: 'Type', type: 'select', options: CI_TYPES, required: true, default: 'Server' },
     { key: 'environment', label: 'Environment', type: 'select', options: ['Production', 'Acceptance', 'Development', 'Other'], required: true, default: 'Production' },
     { key: 'location', label: 'Location', placeholder: 'Site > Building > Room > Rack > U, or cloud',
