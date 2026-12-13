@@ -43,6 +43,17 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); current = referential() })
 const pick = (file) => fireEvent.change(screen.getByLabelText('File'), { target: { files: [file] } })
 
 describe('Référentiel NIS 2 configurable (NIS-26 à NIS-28)', () => {
+  it('NIS-21, NIS-26: the import help names the English columns, and says the French ones are read too', async () => {
+    render(<ReferentialSettings />)
+    expect(await screen.findByText('imported')).toBeTruthy()
+    const help = screen.getByText(/one line per requirement/).textContent
+    for (const column of ['Objective title', 'Pillar', 'Theme', 'Targets', 'ISO controls', 'Level'])
+      expect(help).toContain(column)
+    expect(help).not.toMatch(/Pilier|Thématique|Cibles|Niveau/)
+    expect(help).toMatch(/French headers and pillar names of the ANSSI structure are read too/)
+    expect(screen.getByText(/a column “Reference” \(or “Code”\) and a column “Content” \(or “Text”\)/)).toBeTruthy()
+  })
+
   it('NIS-26 : vérifie un classeur (aperçu), puis enregistre la version', async () => {
     importStructure.mockResolvedValueOnce({
       preview: true, version: 'ReCyF 2.7', objectives: 1, requirements: 2, added: 1, updated: 1, retired: 0,
