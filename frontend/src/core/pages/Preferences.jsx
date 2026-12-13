@@ -13,11 +13,11 @@ const MODES = [
 ]
 
 /**
- * SOC-22 : mes préférences — les notifications par courriel (aucun, immédiat, résumé quotidien) ;
- * l'accès de l'assistant (MCP-03), la fonctionnalité activée (constat 74 de l'audit du 2026-11-30).
+ * SOC-22: my preferences — email notifications (none, immediate, daily summary);
+ * the assistant's access (MCP-03), feature enabled (finding 74 of the 2026-11-30 audit).
  */
 export default function Preferences() {
-  const uid = useId() // identifiants uniques : le composant peut être rendu deux fois
+  const uid = useId() // unique identifiers: the component can be rendered twice
   const [p, setP] = useState(null)
   const [msg, setMsg] = useState(null)
   const mcp = useFeatures().has('mcp-server')
@@ -45,7 +45,7 @@ export default function Preferences() {
           <input id={uid + '-address'} type="email" autoComplete="email" value={p.address ?? ''} onChange={e => setP({ ...p, address: e.target.value })} placeholder="first.last@example.org" /></div>}
         <button className="btn" onClick={save} disabled={p.mode !== 'None' && !p.address?.trim()}>Save</button>
       </div>
-      {/* MCP-03 : les jetons ont leur page (Réglages › Mon compte), la fonctionnalité activée seulement (OPT-04). */}
+      {/* MCP-03: the tokens have their own page (Settings › My account), feature enabled only (OPT-04). */}
       {mcp && <div className="card gap-above">
         <h2 className="card-title">Query S-Aloha from your assistant</h2>
         <p className="muted small">An MCP-compatible assistant reads your tickets, the knowledge base or the impact of a CI, with your permissions, without writing anything. Setting up takes three steps: a token, the configuration, a check.</p>
@@ -55,7 +55,7 @@ export default function Preferences() {
   )
 }
 
-/** MCP-03 : Réglages › Mon compte › Jetons d’accès — la fonctionnalité activée seulement (OPT-04). */
+/** MCP-03: Settings › My account › Access tokens — feature enabled only (OPT-04). */
 export function AccessTokensPage() {
   const mcp = useFeatures().has('mcp-server')
   return (

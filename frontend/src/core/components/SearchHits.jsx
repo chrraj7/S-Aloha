@@ -3,16 +3,16 @@ import { Link } from 'react-router-dom'
 import { api } from '../../api'
 import { ITEM_TYPES, hrefOf } from '../itemTypes'
 
-/** Comment l'élément a été trouvé : par les mots (lexical), par le sens (vectoriel), ou les deux. */
+/** How the item was found: by the words (lexical), by the meaning (vector), or both. */
 function How({ hit }) {
-  // Dit en clair pourquoi le résultat est proposé : il contient les mots cherchés, il parle du même sujet, ou les deux.
+  // Says plainly why the result is offered: it contains the searched words, it is about the same subject, or both.
   const label = hit.lexical && hit.semantic ? 'same words, same topic' : hit.lexical ? 'same words' : 'same topic'
   return <span className="muted small" title="Match found by the words of the text, by closeness of meaning, or both">{label}</span>
 }
 
-/** RAG-09 : relier en un clic l'article ou le problème retenu à l'enregistrement d'origine. */
+/** RAG-09: link in one click the chosen article or problem to the originating record. */
 function LinkButton({ from, hit }) {
-  const [state, setState] = useState(null)   // null, 'ok', message d'erreur
+  const [state, setState] = useState(null)   // null, 'ok', error message
   const link = () => api.links.create({ fromType: from.type, fromId: from.id, toReference: hit.reference })
     .then(() => setState('ok')).catch(e => setState(/already exists/.test(e.message) ? 'ok' : e.message))
   if (state === 'ok') return <span className="badge t-done">Linked</span>
@@ -23,8 +23,8 @@ function LinkButton({ from, hit }) {
 }
 
 /**
- * Résultats de la recherche hybride : type, référence, titre, extrait. `linkFrom` ({ type, id }) :
- * un bouton « Relier » sur les articles et les problèmes (RAG-09).
+ * Hybrid search results: type, reference, title, excerpt. `linkFrom` ({ type, id }):
+ * a "Link" button on articles and problems (RAG-09).
  */
 export default function SearchHits({ hits, empty = 'No result.', linkFrom }) {
   if (hits.length === 0) return <p className="muted small">{empty}</p>

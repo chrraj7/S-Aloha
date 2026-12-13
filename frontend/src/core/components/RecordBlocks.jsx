@@ -7,9 +7,9 @@ import { confirmAction } from './ConfirmDialog'
 import Notice from './Notice'
 
 /**
- * Blocs de la vue de lecture : `config.blocks` ([{ title, fields: [clés] }], les champs non
- * cités vont dans « Autres informations »), sinon les intertitres de la configuration
- * (`type: 'heading'`, dont le `when` vaut pour tout le bloc), sinon un seul bloc.
+ * Blocks of the reading view: `config.blocks` ([{ title, fields: [keys] }], fields not
+ * listed go into "Other information"), otherwise the configuration's subheadings
+ * (`type: 'heading'`, whose `when` applies to the whole block), otherwise a single block.
  */
 export function blocksOf(config) {
   const valued = config.fields.filter(fd => fd.type !== 'heading')
@@ -33,16 +33,16 @@ export function blocksOf(config) {
   return blocks
 }
 
-/** Valeur lisible d'un champ ; null s'il n'est pas renseigné. */
+/** Readable value of a field; null if it is not filled in. */
 export function display(fd, record) {
   const v = record[fd.key]
   if (fd.type === 'person') return record[fd.nameKey] || v || null
-  // Une case décochée répète sa question : « Incident majeur : non », pas un « Non » sous « Gravité ».
+  // An unticked box repeats its question: "Major incident: no", not a "No" under "Severity".
   if (fd.type === 'checkbox') return v ? (fd.checkboxLabel ?? 'Yes') : fd.checkboxLabel ? `${fd.checkboxLabel}: no` : 'No'
   if (v === null || v === undefined || v === '') return null
   if (fd.boolean) return v === true || v === 'true' ? 'Yes' : 'No'
   if (fd.format) return fd.format(v)
-  // ORG-11 : une date du calendrier n'est jamais convertie.
+  // ORG-11: a calendar date is never converted.
   if (fd.type === 'date') return calendarFr(v)
   if (fd.type === 'datetime') return dateTimeFr(v)
   if (fd.type === 'number') return numberFr(v)
@@ -55,10 +55,10 @@ export function display(fd, record) {
 }
 
 /**
- * Informations d'une fiche en lecture, par blocs, avec « Modifier » par bloc (F15, constats 41
- * et 47). Un seul bloc s'édite à la fois ; quitter un bloc modifié demande confirmation. Seuls
- * les champs qui s'appliquent au statut s'affichent ; les motifs d'une étape viennent avec sa
- * boîte (en-tête d'action). Le titre est celui de la page : il se modifie dans son bloc.
+ * Information of a record in reading mode, by blocks, with "Edit" per block (F15, findings 41
+ * and 47). Only one block is edited at a time; leaving a changed block asks for confirmation. Only
+ * the fields that apply to the status are shown; the reasons of a step come with its
+ * dialog (action header). The title is the page's: it is edited in its block.
  */
 export default function RecordBlocks({ config, record, editable, isManager, onSaved, focus }) {
   const [editing, setEditing] = useState(null)
@@ -76,13 +76,13 @@ export default function RecordBlocks({ config, record, editable, isManager, onSa
       .then(ok => ok && then())
     : then())
   const change = patch => { setEdited(prev => ({ ...prev, ...patch })); setF(prev => ({ ...prev, ...patch })) }
-  // Constat 39 : une action d'encadré recharge la fiche pendant la saisie d'un bloc ; les champs
-  // saisis gardent leur valeur, les autres prennent celle de l'enregistrement rechargé.
+  // Finding 39: a panel action reloads the record while a block is being edited; the fields
+  // typed in keep their value, the others take the reloaded record's.
   useEffect(() => {
     if (editing !== null) setF({ ...toForm(config.fields, record), status: record.status, ...edited })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [record])
-  // `focus = { key }` : ouvrir le bloc du champ et y placer le curseur (rubrique manquante d'une déclaration).
+  // `focus = { key }`: open the field's block and put the cursor there (missing section of a notification).
   const blocks = blocksOf(config)
   useEffect(() => {
     if (!focus || !editable) return

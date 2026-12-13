@@ -1,15 +1,13 @@
 import React from 'react'
 
 /*
- * Rendu Markdown sûr (KB-10, issue #25) : titres, paragraphes, listes à puces et
- * numérotées, citations, blocs de code, et en ligne : `code`, **gras**, *italique*,
- * [liens](https://…). Le texte devient des éléments React, jamais du HTML :
- * une balise <script> saisie s'affiche telle quelle. Les liens n'acceptent que
- * http(s), mailto, et les chemins de l'application.
+ * Safe Markdown rendering (KB-10, issue #25): headings, paragraphs, bulleted and numbered lists, quotes, code blocks,
+ * and inline: `code`, **bold**, *italic*, [links](https://…). The text becomes React elements, never HTML: a <script>
+ * tag entered is shown as it is. Links only accept http(s), mailto, and the application's paths.
  */
 
 const SAFE_URL = /^(https?:\/\/|mailto:|\/|#)/i
-// Ordre : code, lien, gras, italique (un seul niveau d'imbrication : gras et italique dans un lien).
+// Order: code, link, bold, italic (a single level of nesting: bold and italic inside a link).
 const INLINE = /(`[^`]+`)|(\[[^\]]+\]\([^)\s]+\))|(\*\*[^*]+\*\*)|(\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g
 
 export function inline(text, key = 'i') {
@@ -33,7 +31,7 @@ export function inline(text, key = 'i') {
   return out
 }
 
-/** Découpe le texte en blocs : { type, … }. */
+/** Splits the text into blocks: { type, … }. */
 export function blocks(source) {
   const lines = (source ?? '').replace(/\r\n?/g, '\n').split('\n')
   const out = []
@@ -47,7 +45,7 @@ export function blocks(source) {
       const code = []
       i++
       while (i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i++])
-      i++   // clôture (absente : jusqu'à la fin)
+      i++   // closing fence (absent: until the end)
       out.push({ type: 'code', text: code.join('\n') })
       continue
     }
@@ -76,7 +74,7 @@ export function blocks(source) {
   return out
 }
 
-/** Contenu Markdown rendu ; les titres commencent au niveau h2 (le h1 est le titre de la fiche). */
+/** Rendered Markdown content; headings start at the h2 level (the h1 is the record's title). */
 export default function Markdown({ source, empty = null }) {
   const list = blocks(source)
   if (list.length === 0) return empty

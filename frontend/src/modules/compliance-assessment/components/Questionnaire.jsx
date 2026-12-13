@@ -11,16 +11,16 @@ const NA = 'na'
 const valueOf = (r) => (r.notApplicable ? NA : r.score ?? '')
 const isAnswered = (r) => r.notApplicable || (r.score !== null && r.score !== undefined)
 
-/** NIS-25, CAR-19 : types des preuves calculées (état de la découverte, de la résilience), sans enregistrement visé. */
+/** NIS-25, CAR-19: types of computed evidence (state of discovery, of resilience), without a targeted record. */
 const DISCOVERY = 'discovery'
 const RESILIENCE = 'resilience'
 const COMPUTED = [DISCOVERY, RESILIENCE]
 
 /**
- * NIS-08 : preuves d'une réponse — enregistrements désignés par leur référence
- * (changement, article, CI…) ; pièces jointes à venir avec SOC-25. NIS-25 : sur une exigence de
- * recensement, de cartographie ou de maintien en condition, l'état de la découverte du
- * périmètre, figé à sa date ; le joindre de nouveau le remplace.
+ * NIS-08: evidence of an answer — records designated by their reference
+ * (change, article, CI…); attachments to come with SOC-25. NIS-25: on an inventory,
+ * mapping or operational maintenance requirement, the state of the perimeter's
+ * discovery, frozen at its date; attaching it again replaces it.
  */
 function Evidence({ assessmentId, req, readOnly }) {
   const [items, setItems] = useState(req.evidence ?? [])
@@ -29,7 +29,7 @@ function Evidence({ assessmentId, req, readOnly }) {
   const [busy, setBusy] = useState(false)
   const add = () => api.assessments.addEvidence(assessmentId, req.id, reference.trim())
     .then(x => { setItems(l => [...l, x]); setReference(''); setError('') }).catch(e => setError(e.message))
-  // Joindre un état calculé : il remplace l'état du même type déjà joint.
+  // Attaching a computed state: it replaces the state of the same type already attached.
   const join = (type, call) => {
     setBusy(true)
     call(assessmentId, req.id)
@@ -46,7 +46,7 @@ function Evidence({ assessmentId, req, readOnly }) {
   return (
     <div className="evidence">
       {items.map(x => x.hidden
-        // PER-08 : preuve d'un autre périmètre, comptée mais ni décrite, ni liée, ni retirable.
+        // PER-08: evidence from another perimeter, counted but neither described, nor linked, nor removable.
         ? <span className="chip muted evidence-hidden" key={x.id}>{x.title}</span>
         : COMPUTED.includes(x.targetType) ? (
         <details key={x.id} className="evidence-computed">
@@ -84,7 +84,7 @@ function Evidence({ assessmentId, req, readOnly }) {
   )
 }
 
-/** Une exigence : identifiant, mesures ISO, texte importé, réponse, justification et preuves. */
+/** A requirement: identifier, ISO controls, imported text, answer, justification and evidence. */
 function RequirementRow({ assessmentId, req, readOnly, onSaved }) {
   const [value, setValue] = useState(valueOf(req))
   const [justification, setJustification] = useState(req.justification)
@@ -130,16 +130,16 @@ function RequirementRow({ assessmentId, req, readOnly, onSaved }) {
 }
 
 /**
- * Questionnaire d'une évaluation, par objectif de sécurité puis thématique
- * (NIS-01, NIS-04). Chaque réponse est enregistrée aussitôt saisie. Constat 61 de l'audit du
- * 2026-11-30 : plusieurs objectifs ouverts à la fois, « Sans réponse seulement » et « Exigence
- * suivante sans réponse » pour finir.
+ * Questionnaire of an assessment, by security objective then theme
+ * (NIS-01, NIS-04). Each answer is saved as soon as it is entered. Finding 61 of the
+ * 2026-11-30 audit: several objectives open at once, "Unanswered only" and "Next
+ * unanswered requirement" to finish.
  */
 export default function Questionnaire({ assessment, onChanged }) {
   const [q, setQ] = useState(null)
   const [error, setError] = useState('')
   const [open, setOpen] = useState(() => new Set())
-  // Exigences sans réponse au moment du filtre : une exigence répondue reste à l'écran, le temps de sa justification.
+  // Requirements unanswered when the filter was set: an answered requirement stays on screen, while it is justified.
   const [only, setOnly] = useState(null)
   const [jump, setJump] = useState(null)
   const cursor = useRef(null)
@@ -162,7 +162,7 @@ export default function Questionnaire({ assessment, onChanged }) {
   const toggle = id => setOpen(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next })
   const shown = r => !only || only.has(r.id)
   const filter = on => setOnly(on ? new Set(all.filter(r => !isAnswered(r)).map(r => r.id)) : null)
-  // L'exigence sans réponse qui suit la dernière atteinte, en reprenant au début ; son objectif s'ouvre.
+  // The unanswered requirement that follows the last one reached, wrapping around to the start; its objective opens.
   const next = () => {
     const from = all.findIndex(r => r.id === cursor.current)
     const target = [...all.slice(from + 1), ...all.slice(0, from + 1)].find(r => !isAnswered(r))
@@ -175,7 +175,7 @@ export default function Questionnaire({ assessment, onChanged }) {
   }
   const left = all.length - answered(all)
   const onSaved = (res) => {
-    // Compteurs à jour sans recharger le questionnaire (saisie en cours ailleurs).
+    // Counters up to date without reloading the questionnaire (entry in progress elsewhere).
     setQ(prev => ({ ...prev, objectives: prev.objectives.map(o => ({ ...o, themes: o.themes.map(t => ({
       ...t, requirements: t.requirements.map(r => r.id === res.requirementId ? { ...r, ...res } : r) })) })) }))
     if (res.assessmentStatus !== assessment.status) onChanged()

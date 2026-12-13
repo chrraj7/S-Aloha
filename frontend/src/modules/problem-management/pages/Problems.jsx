@@ -7,8 +7,8 @@ import { useCategoryConfig } from '../../../core/useCategories'
 import Loading from '../../../core/components/Loading'
 
 /**
- * Registre des problèmes (F15, constat 18) : le registre commun, comme les autres pratiques. Le
- * statut vit dans l'adresse : l'entrée « Erreurs connues » de la navigation est ce registre filtré.
+ * Problem register (F15, finding 18): the shared register, like the other practices. The
+ * status lives in the address: the "Known errors" navigation entry is this filtered register.
  */
 export default function Problems() {
   const config = useCategoryConfig(useServiceConfig(problemConfig), 'problem')

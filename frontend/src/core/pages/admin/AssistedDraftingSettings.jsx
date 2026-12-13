@@ -5,9 +5,9 @@ import DataTable from '../../components/DataTable'
 
 const KEY = 'assisted-drafting'
 
-/** RED-01 : les tâches, dans l'ordre de la règle. */
+/** RED-01: the tasks, in the order of the rule. */
 const TASKS = [{ key: 'article', label: 'Article (resolved incident)' }, { key: 'review', label: 'Major incident review (linked problem)' }]
-/** RED-13 : réglages numériques et leurs bornes (celles de l'API). */
+/** RED-13: numeric settings and their bounds (the API's). */
 const NUMBERS = [
   { key: 'comments', label: 'Comments sent at most', min: 1, max: 50 },
   { key: 'commentChars', label: 'Characters per comment', min: 200, max: 4000 },
@@ -19,9 +19,9 @@ const NUMBERS = [
 const seconds = s => (s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s` : `${s} s`)
 
 /**
- * Administration › Fonctionnalités optionnelles › Rédaction assistée : réglages (RED-13), tracés au journal d'audit, et
- * mesure (RED-11). Visible la rédaction assistée activée seulement (OPT-04). Une tâche retirée ne se demande plus ; une
- * tâche dont les brouillons sont surtout rejetés est signalée.
+ * Administration › Optional features › Assisted drafting: settings (RED-13), traced in the audit log, and
+ * measurement (RED-11). Visible only with assisted drafting enabled (OPT-04). A withdrawn task can no longer be requested; a
+ * task whose drafts are mostly rejected is flagged.
  */
 export default function AssistedDraftingSettings() {
   const [settings, setSettings] = useState(null)
@@ -64,7 +64,7 @@ export default function AssistedDraftingSettings() {
   )
 }
 
-/** RED-11 : par tâche, les décisions des brouillons, la part modifiée, les brouillons écartés, la durée des demandes, les articles publiés. */
+/** RED-11: per task, the decisions on drafts, the share edited, the discarded drafts, the duration of requests, the published articles. */
 function Measure({ metrics, days, setDays, tasks }) {
   const shown = metrics?.windows?.find(w => w.days === days)
   if (!shown) return <p className="muted small">Measurement unavailable.</p>

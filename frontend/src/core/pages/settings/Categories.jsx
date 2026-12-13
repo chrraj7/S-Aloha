@@ -6,7 +6,7 @@ import Loading from '../../components/Loading'
 
 const TABS = [{ id: 'incident', label: 'Incidents' }, { id: 'problem', label: 'Problems' }]
 
-/** Une ligne : renommer, (dés)activer, supprimer tant qu'elle n'est pas utilisée (ADM-50, ADM-53). */
+/** A row: rename, enable or disable, delete as long as it is not used (ADM-50, ADM-53). */
 function Row({ c, onSaved, onError }) {
   const [name, setName] = useState(c.name)
   const save = dto => api.categories.update(c.id, { practice: c.practice, name: c.name, active: c.active, ...dto }).then(onSaved).catch(e => onError(e.message))
@@ -30,8 +30,8 @@ function Row({ c, onSaved, onError }) {
 }
 
 /**
- * Paramétrage → Catégories (ADM-50 à ADM-53, SOC-27) : la liste des catégories d'incident et de
- * problème. Dès qu'une pratique a une catégorie active, la saisie se fait dans la liste.
+ * Settings → Categories (ADM-50 to ADM-53, SOC-27): the list of incident and
+ * problem categories. As soon as a practice has an active category, it is chosen from the list.
  */
 export default function Categories() {
   const [params, setParams] = useSearchParams()

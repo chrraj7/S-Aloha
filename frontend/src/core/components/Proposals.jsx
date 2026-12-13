@@ -3,32 +3,32 @@ import { Link } from 'react-router-dom'
 import { toForm, toPayload } from './RecordForm'
 import { hrefOf } from '../itemTypes'
 
-/** Champ de la proposition (nom de l'API) → champ du formulaire : le responsable est un champ « personne ». */
+/** Proposal field (API name) → form field: the owner is a "person" field. */
 const FORM_KEY = { owner: 'ownerId' }
 
-/** Propositions sur deux enregistrements (CMDB assistée) : leur intitulé, suivi de l'autre CI. */
+/** Proposals on two records (Assisted CMDB): their title, followed by the other CI. */
 const PAIRS = {
   merge: () => 'Merge with',
   relation: p => `Relationship: ${p.after.split('|').slice(1).join('|')}`,
 }
 
-/** Valeur lisible : libellé d'une option (service du catalogue) plutôt que son identifiant. */
+/** Readable value: the label of an option (catalogue service) rather than its identifier. */
 const display = (field, value) => {
   const option = (field?.options ?? []).find(o => String(o?.value ?? o) === String(value))
   return option?.label ?? option ?? value
 }
 
 /**
- * OPT-15 : propositions ouvertes d'une fonctionnalité optionnelle sur une fiche, une ligne par champ, avec leur
- * motif et leurs sources visibles (TRI-08). L'utilisateur accepte, corrige (autre valeur) ou rejette ; accepter
- * passe par la modification de la pratique, toutes ses règles comprises. Un groupe responsable accepté est une
- * escalade (INC-17), au motif prérempli (TRI-09). Une proposition périmée ne s'accepte plus : elle se recalcule.
+ * OPT-15: open proposals of an optional feature on a record, one line per field, with their
+ * reason and their visible sources (TRI-08). The user accepts, corrects (another value) or rejects; accepting
+ * goes through the practice's update, all its rules included. An accepted owner group is an
+ * escalation (INC-17), with a prefilled reason (TRI-09). An outdated proposal can no longer be accepted: it is recomputed.
  */
 export default function Proposals({ config, record, reload, title = 'Suggestions', reasonPrefix = '' }) {
   const [proposals, setProposals] = useState([])
   const [editing, setEditing] = useState(null)   // { id, value, reason }
   const [error, setError] = useState('')
-  // RED-09 : un brouillon de la rédaction assistée a sa relecture propre, côte à côte ; il ne s'applique pas d'ici.
+  // RED-09: an assisted writing draft has its own review, side by side; it is not applied from here.
   const load = () => Promise.resolve().then(() => config.api.proposals(record.id))
     .then(list => setProposals(list.filter(p => p.feature !== 'assisted-drafting'))).catch(() => setProposals([]))
   useEffect(() => { load() }, [record.id, record.updatedAt])
@@ -46,7 +46,7 @@ export default function Proposals({ config, record, reload, title = 'Suggestions
       .then(done).catch(e => setError(e.message))
   }
   const reject = p => config.api.rejectProposal(record.id, p.id).then(done).catch(e => setError(e.message))
-  // TRI-09 : un groupe se confie par une escalade, dont le motif se préremplit et se modifie.
+  // TRI-09: a group is assigned through an escalation, whose reason is prefilled and can be edited.
   const start = (p, value = p.after) => setEditing({ id: p.id, value, reason: p.field === 'owner' ? `${reasonPrefix}${p.reasons}` : undefined })
 
   if (proposals.length === 0) return null
@@ -69,7 +69,7 @@ export default function Proposals({ config, record, reload, title = 'Suggestions
               {p.stale
                 ? <div className="small" role="note">Outdated: the record has changed since; it is being recomputed.</div>
                 : PAIRS[p.field]
-                  // CMA-02, CMA-05 : une fusion ou une relation se décide dans la file de la CMDB assistée (CI conservé, type).
+                  // CMA-02, CMA-05: a merge or a relationship is decided in the Assisted CMDB queue (kept CI, type).
                   ? <div className="toolbar"><Link className="btn small" to="/configuration/assisted">Decide in the queue</Link>
                       <button className="btn ghost small" onClick={() => reject(p)}>Reject</button></div>
                   : !open && <div className="toolbar">

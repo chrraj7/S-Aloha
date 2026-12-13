@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { api } from '../../api'
 import { changeConfig, standardModelField } from './config'
 
-/** Configuration des changements, avec le choix du modèle standard (CHG-26) après le type. */
+/** Change configuration, with the choice of standard template (CHG-26) after the type. */
 export default function useChangeConfig() {
   const [models, setModels] = useState(null)
   useEffect(() => { Promise.resolve().then(() => api.standardChanges.list()).then(setModels).catch(() => setModels([])) }, [])

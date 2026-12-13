@@ -1,11 +1,11 @@
 import React from 'react'
 
 /**
- * Message de retour commun (constat 88 de l'audit du 2026-11-30). Une réussite en vert (`ok`),
- * un avertissement en ambre (`warn`), une information en bleu (`info`), une erreur en rouge
- * (`error`). L'erreur est annoncée tout de suite (`role="alert"`), le reste sans couper la
- * lecture (`role="status"`). Raccourci des pages : `msg` = { ok, text }. Rien n'est rendu sans
- * texte. `className` s'ajoute à la classe du message (marges propres à un écran, à la place d'un style en ligne).
+ * Shared feedback message (finding 88 of the 2026-11-30 audit). A success in green (`ok`),
+ * a warning in amber (`warn`), information in blue (`info`), an error in red
+ * (`error`). The error is announced at once (`role="alert"`), the rest without interrupting
+ * reading (`role="status"`). Page shorthand: `msg` = { ok, text }. Nothing is rendered without
+ * text. `className` is added to the message's class (margins specific to a screen, instead of an inline style).
  */
 export default function Notice({ tone = 'info', msg, children, style, className }) {
   let text = children

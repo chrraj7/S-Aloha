@@ -1,9 +1,9 @@
 import React, { useRef } from 'react'
 
 /**
- * Choix d'un fichier par un vrai bouton, atteignable au clavier, qui ouvre le champ fichier caché (jamais le champ
- * natif « Choisir un fichier / Aucun fichier choisi »). `onFile(file)` reçoit le fichier choisi ; le champ est vidé
- * aussitôt, pour qu'on puisse redéposer le même. `inputLabel` nomme le champ caché ; `id` le relie à un `<label>`.
+ * Choosing a file through a real button, reachable by keyboard, which opens the hidden file field (never the native
+ * "Choose a file / No file chosen" field). `onFile(file)` receives the chosen file; the field is emptied at once, so
+ * that the same file can be uploaded again. `inputLabel` names the hidden field; `id` links it to a `<label>`.
  */
 export default function FileButton({ label, onFile, accept, disabled, busy, inputLabel, id, className = 'btn ghost' }) {
   const input = useRef(null)

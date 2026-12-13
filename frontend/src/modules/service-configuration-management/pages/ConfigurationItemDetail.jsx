@@ -13,7 +13,7 @@ import Notice from '../../../core/components/Notice'
 import Reconstruction from '../components/Reconstruction'
 import DataTable from '../../../core/components/DataTable'
 
-/** Dépendances du CI : relations sortantes (ce CI → autre) et entrantes (autre → ce CI). */
+/** CI dependencies: outgoing relationships (this CI → other) and incoming ones (other → this CI). */
 function Relations({ ci, onChanged }) {
   const [type, setType] = useState(RELATION_TYPES[0])
   const [reference, setReference] = useState('')
@@ -53,7 +53,7 @@ function Relations({ ci, onChanged }) {
   )
 }
 
-/** Une colonne de la vue d'impact : CI atteints, en retrait selon leur distance. */
+/** A column of the impact view: CIs reached, indented according to their distance. */
 function ImpactList({ title, hint, nodes }) {
   return (
     <div>
@@ -70,7 +70,7 @@ function ImpactList({ title, hint, nodes }) {
   )
 }
 
-/** Vue d'impact transitive : ce qui tombe si ce CI tombe (aval), ce dont il dépend (amont). */
+/** Transitive impact view: what fails if this CI fails (downstream), what it depends on (upstream). */
 function Impact({ ci }) {
   const [impact, setImpact] = useState(null)
   const [error, setError] = useState('')
@@ -78,7 +78,7 @@ function Impact({ ci }) {
   return (
     <div className="card gap-above">
       <h3 className="card-title">Impact</h3>
-      {/* CAR-06 : la même vue, dessinée en trois tiers. */}
+      {/* CAR-06: the same view, drawn in three tiers. */}
       <p className="impact-map-link"><Link to={`/configuration/map?ci=${ci.id}`}>See on the map</Link></p>
       {error && <Notice tone="error">{error}</Notice>}
       {impact && (
@@ -94,7 +94,7 @@ function Impact({ ci }) {
   )
 }
 
-/** CFG-21 : services du catalogue touchés (supportés par ce CI ou par un CI en aval). */
+/** CFG-21: catalogue services affected (supported by this CI or by a downstream CI). */
 export function ServicesTouched({ services }) {
   return (
     <div className="services-touched">
@@ -113,8 +113,8 @@ export function ServicesTouched({ services }) {
 }
 
 /**
- * CFG-16 : attributs propres au type du CI (CPU, mémoire, version, éditeur…). L'enregistrement
- * renvoie la fiche entière avec ses attributs ; l'API vérifie les clés, les nombres et les adresses.
+ * CFG-16: attributes specific to the CI type (CPU, memory, version, vendor…). Saving
+ * sends back the whole record with its attributes; the API checks the keys, the numbers and the addresses.
  */
 export function Attributes({ ci, onSaved }) {
   const [types, setTypes] = useState(null)
@@ -148,11 +148,11 @@ export function Attributes({ ci, onSaved }) {
   )
 }
 
-/** CFG-15 : le propriétaire (ou un gestionnaire) atteste que la fiche est exacte. */
+/** CFG-15: the owner (or a manager) attests that the record is accurate. */
 export function Verification({ ci, onSaved }) {
   const [msg, setMsg] = useState(null)
   const user = getUser()
-  // PER-06 : gestionnaire du périmètre du CI, comme `IsManager` de l'API.
+  // PER-06: manager of the CI's perimeter, like the API's `IsManager`.
   const isManager = useManagerOn(ci.perimeterId)
   const can = isManager || ci.ownerType === 'Group'
     || (ci.ownerId ?? '').toLowerCase() === (user?.username ?? '').toLowerCase()
@@ -171,12 +171,12 @@ export function Verification({ ci, onSaved }) {
 }
 
 /**
- * CFG-40 : actifs de la découverte rapprochés de ce CI (gestionnaires) — d'où vient son
- * identification technique, et quand il a été vu pour la dernière fois.
+ * CFG-40: discovery assets reconciled with this CI (managers) — where its
+ * technical identification comes from, and when it was last seen.
  */
 export function DiscoveryTrace({ ci }) {
   const [assets, setAssets] = useState([])
-  // Le sas se filtre sur les périmètres gérés : gestionnaire d'au moins un, comme l'API.
+  // The staging area is filtered on the managed perimeters: manager of at least one, like the API.
   const isManager = useManagesPerimeter()
   useEffect(() => {
     if (isManager) api.discovery.staging.list({ ci: ci.id }).then(setAssets).catch(() => setAssets([]))
@@ -198,19 +198,19 @@ export function DiscoveryTrace({ ci }) {
 }
 
 export default function ConfigurationItemDetail() {
-  // CMA-03 : l'encadré des propositions, la CMDB assistée activée seulement (OPT-04).
+  // CMA-03: the proposals panel, with the Assisted CMDB enabled only (OPT-04).
   const assisted = useFeatures().has('assisted-cmdb')
   return (
-    // F15, constat 57 : les propositions de la CMDB assistée au-dessus du formulaire.
+    // F15, finding 57: the Assisted CMDB proposals above the form.
     <RecordDetail config={ciConfig} urgent={(r, reload) => assisted && <Proposals config={ciConfig} record={r} reload={reload} title="Assisted CMDB proposals" />} tab={[{
       label: 'Relationships and impact',
       render: (r, reload) => <><Relations ci={r} onChanged={reload} /><Impact ci={r} /></>
     }, {
-      // CAR-15, CAR-17 : fiche de reconstruction et tests de restauration.
+      // CAR-15, CAR-17: rebuild sheet and restoration tests.
       label: 'Rebuild',
       render: r => <Reconstruction ci={r} />
     }]}
-    // F15, constat 56 : la vérification et la découverte accompagnent la fiche, dans sa colonne de contexte.
+    // F15, finding 56: verification and discovery go with the record, in its context column.
     aside={(r, reload) => <><Verification ci={r} onSaved={reload} /><DiscoveryTrace ci={r} /></>}>
       {(r, reload) => <Attributes ci={r} onSaved={reload} />}
     </RecordDetail>

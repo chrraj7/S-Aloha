@@ -2,8 +2,8 @@ import React from 'react'
 import { RULE_LABELS, SOURCE_LABELS, STAGING_TONES } from '../config'
 
 /**
- * Score de rapprochement (CFG-41) : jauge et valeur écrite ; la couleur n'est jamais le seul
- * repère (le critère est nommé à côté). Seuil du rapprochement automatique : 80.
+ * Reconciliation score (CFG-41): gauge and written value; colour is never the only
+ * cue (the criterion is named next to it). Threshold for automatic reconciliation: 80.
  */
 export function ScoreMeter({ score, rule }) {
   const tone = score >= 80 ? 'ok' : score >= 50 ? 'warn' : 'none'
@@ -17,10 +17,10 @@ export function ScoreMeter({ score, rule }) {
 
 export const StagingBadge = ({ status }) => <span className={'badge ' + (STAGING_TONES[status] ?? 't-closed')}>{status}</span>
 
-/** Sources qui ont vu l'actif, en clair. */
+/** Sources that have seen the asset, in plain words. */
 export const Sources = ({ value }) => (value || '').split(',').filter(Boolean).map(s => SOURCE_LABELS[s] ?? s).join(', ') || '—'
 
-/** Liste « libellé : valeur » compacte ; une valeur vide s'affiche « — ». */
+/** Compact "label: value" list; an empty value shows as "—". */
 export function KeyValues({ rows }) {
   return (
     <dl className="kv">

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 
 /**
- * Graphe des transitions permises d'une pratique (SOC-05), servi par l'API :
- * { statut: [statuts accessibles] }. Null tant qu'il n'est pas chargé (ou si
- * l'API ne l'expose pas) : la liste des statuts reste alors complète, l'API
- * restant seule juge.
+ * Graph of the allowed transitions of a practice (SOC-05), served by the API:
+ * { status: [reachable statuses] }. Null as long as it is not loaded (or if
+ * the API does not expose it): the status list then stays complete, the API
+ * remaining the sole judge.
  */
 export default function useTransitions(load) {
   const [graph, setGraph] = useState(null)
@@ -17,6 +17,6 @@ export default function useTransitions(load) {
   return graph
 }
 
-/** Le statut courant et ceux qui lui sont accessibles. */
+/** The current status and those reachable from it. */
 export const reachable = (graph, current, status) =>
   status === current || !graph || (graph[current] ?? []).includes(status)

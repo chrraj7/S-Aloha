@@ -3,13 +3,13 @@ import { BrandMark } from './icons'
 import { logoUrl, supportOf } from '../organisation'
 
 /*
- * Co-marquage (ORG-02 à ORG-06, ADR-0029) : le logo et le nom de l'organisation passent en premier, S-Aloha
- * reste nommé. Sans réglage, l'emblème et le nom de S-Aloha, comme avant (ORG-02).
+ * Co-branding (ORG-02 to ORG-06, ADR-0029): the organisation's logo and name come first, S-Aloha
+ * stays named. Without settings, the S-Aloha emblem and name, as before (ORG-02).
  */
 
 /**
- * Logo de l'organisation sur un fond `light`, `dark`, ou celui du thème (`theme` : la version claire sous le
- * thème clair, la sombre sous le thème sombre) ; à défaut de logo, l'emblème de S-Aloha (`fallback`).
+ * Organisation logo on a `light` or `dark` background, or the theme's (`theme`: the light version under the
+ * light theme, the dark one under the dark theme); without a logo, the S-Aloha emblem (`fallback`).
  */
 export function OrganisationLogo({ org, background = 'light', size = 32, fallback = true }) {
   const light = logoUrl(org, 'light')
@@ -21,7 +21,7 @@ export function OrganisationLogo({ org, background = 'light', size = 32, fallbac
   return <>{img(light, 'for-light')}{img(dark, 'for-dark')}</>
 }
 
-/** En-tête du panneau de navigation (fond sombre) : logo et nom de l'organisation, « S-Aloha » dessous. */
+/** Header of the navigation panel (dark background): organisation logo and name, "S-Aloha" below. */
 export function PanelBrand({ org, subtitle }) {
   return (
     <div className="panel-brand">
@@ -32,14 +32,14 @@ export function PanelBrand({ org, subtitle }) {
   )
 }
 
-/** ORG-06 : « Support : courriel · téléphone · lien » ; rien sans contact réglé. */
+/** ORG-06: "Support: email · phone · link"; nothing without a contact set. */
 export function SupportContact({ org, className = 'muted small' }) {
   const s = supportOf(org)
   if (!s) return null
   const items = [
     s.email && <a key="e" href={'mailto:' + s.email}>{s.email}</a>,
     s.phone && <a key="t" href={'tel:' + s.phone.replace(/[^\d+]/g, '')}>{s.phone}</a>,
-    // Un lien http(s) seulement, comme l'API l'exige.
+    // An http(s) link only, as the API requires.
     /^https?:\/\//i.test(s.url) && <a key="u" href={s.url} target="_blank" rel="noreferrer">{s.url.replace(/^https?:\/\//i, '')}</a>,
   ].filter(Boolean)
   return (
@@ -50,8 +50,8 @@ export function SupportContact({ org, className = 'muted small' }) {
 }
 
 /**
- * ORG-03, ORG-04, ORG-06 : en tête de la carte de connexion, le logo et le nom de l'organisation, « avec
- * S-Aloha », puis son message (texte brut) ; rien sans réglage. `background` force un fond pour l'aperçu.
+ * ORG-03, ORG-04, ORG-06: at the top of the sign-in card, the organisation's logo and name, "with
+ * S-Aloha", then its message (plain text); nothing without settings. `background` forces a background for the preview.
  */
 export function LoginIdentity({ org, background = 'theme' }) {
   if (!org.name && !logoUrl(org) && !org.loginMessage) return null

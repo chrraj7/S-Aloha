@@ -5,17 +5,17 @@ import { dateTimeFr } from '../../../core/fields'
 import { IconBox } from '../../../core/components/icons'
 import { declarationConfig, remaining } from '../config'
 
-/** Statut atteint par l'envoi de chaque étape légale (DRG-05). */
+/** Status reached by the submission of each legal step (DRG-05). */
 const STEP_STATUS = { 'Early warning': 'Early warning sent', Notification: 'Notification sent', 'Final report': 'Final report sent' }
 const SIX_HOURS = 6 * 3600 * 1000
-/** Rubriques de l'API (RegulatoryNotification.Rubrics) et leur champ. */
+/** API sections (RegulatoryNotification.Rubrics) and their field. */
 const RUBRIC_KEYS = {
   'Suspected malicious act': 'suspectedMalicious', 'Cross-border effects': 'crossBorderImpact', Severity: 'severity', Impact: 'impact',
   'Indicators of compromise': 'compromiseIndicators', 'Nature of the breach': 'breachNature', 'Categories of data': 'personalDataCategories',
   'Number of people': 'dataSubjectsCount', 'Likely consequences': 'likelyConsequences', 'Measures taken': 'measuresTaken',
 }
 
-/** L'heure qui avance : le temps restant se recalcule chaque minute. */
+/** The time that moves on: the time remaining is recomputed every minute. */
 function useNow() {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -26,8 +26,8 @@ function useNow() {
 }
 
 /**
- * Constat 65 : le temps restant avant la prochaine échéance légale, dans l'en-tête. Ambre sous
- * 6 h, rouge une fois dépassée (DRG-11).
+ * Finding 65: the time remaining before the next legal deadline, in the header. Amber under
+ * 6 h, red once passed (DRG-11).
  */
 export function Countdown({ r }) {
   const now = useNow()
@@ -43,9 +43,9 @@ export function Countdown({ r }) {
 }
 
 /**
- * DRG-10, DRG-11 (constats 64 à 66) : frise des étapes légales sous l'en-tête. Chaque étape dit
- * son état ; l'étape suivante propose « Marquer comme envoyée… », qui ouvre la boîte de l'étape
- * (date d'envoi, aperçu du contenu figé). Les contenus déjà envoyés se relisent tels quels.
+ * DRG-10, DRG-11 (findings 64 to 66): timeline of the legal steps below the header. Each step states
+ * its state; the next step offers "Mark as sent…", which opens the step's dialog
+ * (sending date, preview of the frozen content). The contents already sent can be read again as they are.
  */
 function Timeline({ r, ui }) {
   const now = useNow()
@@ -92,8 +92,8 @@ function Timeline({ r, ui }) {
 }
 
 /**
- * DRG-08 (constat 63) : rubriques attendues par le régime, encore vides, en liste à cocher ;
- * chacune mène à son champ.
+ * DRG-08 (finding 63): sections expected by the regime, still empty, as a checklist;
+ * each leads to its field.
  */
 export function Rubrics({ r, ui }) {
   if (!r.missingRubrics?.length) return null
@@ -115,7 +115,7 @@ export function Rubrics({ r, ui }) {
   )
 }
 
-// Fiche cible : le temps restant dans l'en-tête, puis la frise et les rubriques à compléter, avant les onglets.
+// Target record: the time remaining in the header, then the timeline and the sections to complete, before the tabs.
 const config = { ...declarationConfig, headline: r => <Countdown r={r} /> }
 
 export default function DeclarationDetail() {

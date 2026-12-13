@@ -1,15 +1,15 @@
 import { api } from '../../api'
 import { titleField, descriptionField, ownerField, dateTimeFr } from '../../core/fields'
 
-// Habilitation des changements (ITIL) : maximiser le nombre de changements
-// réussis en évaluant les risques, en autorisant et en gérant le calendrier.
+// Change enablement (ITIL): maximise the number of successful changes
+// by assessing risks, authorising them and managing the schedule.
 export const changeStatuses = [
   { value: 'Requested', tone: 'new' }, { value: 'Assessed', tone: 'wait' },
   { value: 'Authorised', tone: 'progress', manager: true }, { value: 'Rejected', tone: 'bad', manager: true },
   { value: 'Scheduled', tone: 'progress' }, { value: 'Implemented', tone: 'done' }, { value: 'Closed', tone: 'closed' },
 ]
 
-/** Statuts de la mise en œuvre : dates réelles et résultat (CHG-14). */
+/** Implementation statuses: actual dates and outcome (CHG-14). */
 const DONE = ['Implemented', 'Closed']
 
 export const changeConfig = {
@@ -29,23 +29,23 @@ export const changeConfig = {
     descriptionField('Justification and scope'),
     { key: 'implementationPlan', label: 'Implementation plan', type: 'textarea', rows: 3 },
     { key: 'backoutPlan', label: 'Backout plan', type: 'textarea', rows: 3 },
-    // CHG-14 : dates réelles (début exigé pour Mis en œuvre, fin pour Clos).
+    // CHG-14: actual dates (start required for Implemented, end for Closed).
     { key: 'actualStart', label: 'Actual start', type: 'datetime', create: false, requiredIn: ['Implemented'],
       when: f => DONE.includes(f.status) || !!f.actualStart },
     { key: 'actualEnd', label: 'Actual end', type: 'datetime', create: false, requiredIn: ['Closed'], when: f => DONE.includes(f.status) || !!f.actualEnd },
     { key: 'outcome', label: 'Outcome', type: 'select', options: ['Successful', 'Failed'], create: false, when: f => DONE.includes(f.status) || !!f.outcome },
-    // CHG-15 : exigée avant de clore un changement urgent ou échoué.
+    // CHG-15: required before closing an emergency or failed change.
     { key: 'pirNotes', label: 'Post-implementation review', type: 'textarea', rows: 3, create: false, requiredIn: ['Closed'],
       when: f => !!f.pirNotes || (f.status === 'Closed' && (f.changeType === 'Emergency' || f.outcome === 'Failed')),
       placeholder: 'What happened, causes, lessons. Required to close an emergency or failed change.' },
-    // CHG-22 : exigé de l'autorité qui autorise un changement en conflit de calendrier.
+    // CHG-22: required from the authority that authorises a change in a schedule conflict.
     { key: 'conflictComment', label: 'Comment on the schedule conflict', type: 'textarea', rows: 2, create: false, managerOnly: true,
       placeholder: 'Required to authorise a change in conflict: why the conflict is acceptable, or how it will be handled.' },
     { key: 'rejectionReason', label: 'Rejection reason', type: 'textarea', rows: 2, create: false, requiredIn: ['Rejected'],
       when: f => f.status === 'Rejected' || !!f.rejectionReason,
       placeholder: 'Required to reject: passed on to the requester.' },
   ],
-  // F15, étape 6 : fiche cible.
+  // F15, step 6: target record.
   blocks: [
     { title: 'Description', fields: ['title', 'description'] },
     { title: 'Assessment', fields: ['changeType', 'risk', 'serviceId', 'implementationPlan', 'backoutPlan'] },
@@ -53,7 +53,7 @@ export const changeConfig = {
     { title: 'Implementation', fields: ['actualStart', 'actualEnd', 'outcome', 'pirNotes'] },
     { title: 'Decisions', fields: ['conflictComment', 'rejectionReason'] },
   ],
-  // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
+  // Intent of the step (main button of the record): a step that stops or goes back is never the filled button.
   stepIntent: (from, to) => ({ Rejected: 'stop', Requested: 'back' }[to]),
   stepLabel: (from, to) => ({
     Requested: 'Send back to requested', Assessed: 'Assess', Authorised: 'Authorise', Rejected: 'Reject', Scheduled: 'Schedule',
@@ -66,13 +66,13 @@ export const changeConfig = {
   ],
   meta: r => [r.authorizedAt && `Authorised by ${r.authorizedBy} on ${dateTimeFr(r.authorizedAt)}`,
     r.overrun && `Overrun: planned end on ${dateTimeFr(r.plannedEnd)}${r.actualEnd ? `, actual end on ${dateTimeFr(r.actualEnd)}` : ''}`,
-    // CHG-30, CHG-31 : relance en cours.
+    // CHG-30, CHG-31: follow-up in progress.
     r.followUp && `To follow up: ${r.followUp.toLowerCase()}`],
   help: 'Standard: pre-authorised. Normal and emergency: implementation and backout plans for the assessment, then authorisation by a manager. Scheduled: start and end. A rejection is justified. Changing the type, the risk, the plans or the slot of an authorised change asks for a new authorisation. Standard: created from a standard model, whose plans and risk it takes. Normal with high risk: authorised by the CAB (two managers). Scheduling refused within a freeze period, except emergency. Normal and emergency: at least one linked CI (Links tab) for the assessment; the requester does not authorise their own change. Implemented: actual start; Closed: actual end and outcome, post-implementation review for an emergency or failed change. A change in a schedule conflict is authorised with a comment. Followed up when its planned end passes without implementation, or if it stays implemented more than 2 working days without being closed.',
   linkHint: 'Problem or request at the origin, changed CIs…',
 }
 
-/** CHG-26 : choix du modèle standard à la création (obligatoire pour un changement Standard). */
+/** CHG-26: choice of the standard template at creation (mandatory for a Standard change). */
 export const standardModelField = models => ({
   key: 'standardModelId', label: 'Standard model (Standard change)', type: 'select', numeric: true, onlyCreate: true,
   options: models.map(m => ({ value: m.id, label: `${m.name} (risk ${m.risk.toLowerCase()})` })),

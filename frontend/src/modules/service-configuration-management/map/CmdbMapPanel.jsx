@@ -1,5 +1,5 @@
-// Cartographie de la CMDB (F19) : une carte et sa vue en tableau, chargées depuis l'API. La carte
-// (React Flow) est chargée à part, au premier affichage (CAR-10) ; le tableau, non (CAR-11).
+// CMDB map (F19): a map and its table view, loaded from the API. The map
+// (React Flow) is loaded separately, on first display (CAR-10); the table is not (CAR-11).
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Notice from '../../../core/components/Notice'
@@ -18,7 +18,7 @@ function NodeName({ node }) {
   return href ? <Link to={href}><b>{node.reference}</b> {node.title}</Link> : <i>{node.title}</i>
 }
 
-/** CAR-11 : la même carte en tableau — tier, élément, relation, élément relié, distance. */
+/** CAR-11: the same map as a table — tier, item, relationship, related item, distance. */
 export function MapTable({ map, query = '' }) {
   const q = query.trim().toLowerCase()
   const rows = tableRows(map).filter(r => !q || matches(r.node, q) || matches(r.other, q))
@@ -34,14 +34,14 @@ export function MapTable({ map, query = '' }) {
 }
 
 /**
- * Une carte : `load()` la demande à l'API (rechargée quand `reloadKey` change) ; `csvName`, le nom de l'export ;
- * `children`, des filtres au-dessus. Bascule carte et tableau, recherche d'un élément, avertissements.
+ * A map: `load()` requests it from the API (reloaded when `reloadKey` changes); `csvName`, the name of the export;
+ * `children`, filters above. Map and table toggle, search for an item, warnings.
  */
 export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
   const navigate = useNavigate()
   const [map, setMap] = useState(null)
   const [error, setError] = useState('')
-  // Sur téléphone la carte est un trait : la vue en tableau s'ouvre d'abord, la carte reste à un clic.
+  // On a phone the map is a sliver: the table view opens first, the map stays one click away.
   const [mode, setMode] = useState(() => (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px)').matches ? 'tableau' : 'carte'))
   const [query, setQuery] = useState('')
   const [found, setFound] = useState(null)
@@ -67,11 +67,11 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
     title: 'CMDB service mapping', header: ['Tier', 'Item', 'Relation', 'Linked item', 'Distance'],
     rows: tableRows(map).map(r => [tierLabel(r.tier), nodeName(r.node), r.relation, nodeName(r.other), r.distance]),
   }])
-  // CAR-12 : la panne simulée d'un élément de la carte, sans rien modifier ni notifier.
+  // CAR-12: the simulated failure of a map item, without changing or notifying anything.
   const touched = useMemo(() => map && failing ? touchedBy(map, failing) : null, [map, failing])
   const byKey = useMemo(() => new Map((map?.nodes ?? []).map(n => [n.key, n])), [map])
   const touchedServices = touched ? [...touched.nodes].map(k => byKey.get(k)).filter(n => n?.kind === 'service') : []
-  // CAR-13 : écarts de continuité (carte d'un service), marqués sur leurs nœuds.
+  // CAR-13: continuity gaps (map of a service), marked on their nodes.
   const incoherent = useMemo(() => new Set((map?.coherence ?? []).map(i => i.key).filter(Boolean)), [map])
   const counts = useMemo(() => map && TIERS.map(t => ({ ...t, count: map.nodes.filter(n => n.tier === t.tier).length })), [map])
 

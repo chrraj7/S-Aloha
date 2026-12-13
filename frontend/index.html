@@ -8,9 +8,9 @@
   <meta name="theme-color" content="#070d1a" />
   <title>S-Aloha</title>
   <script>
-    // Thème posé AVANT le premier rendu : décidé dans React, il ferait
-    // flasher l'écran au chargement. Sombre par défaut (ADR-0021), sauf choix
-    // explicite du mode clair, mémorisé par la bascule.
+    // Theme set BEFORE the first render: decided in React, it would make the screen
+    // flash on loading. Dark by default (ADR-0021), unless light mode was explicitly
+    // chosen, remembered by the toggle.
     (function () {
       var t = null
       try { t = localStorage.getItem('s-aloha-theme') } catch (e) {}

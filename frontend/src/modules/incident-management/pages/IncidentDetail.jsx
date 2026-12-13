@@ -20,17 +20,17 @@ import StatusBadge from '../../../core/components/StatusBadge'
 import { declarationConfig } from '../../regulatory-notifications/config'
 
 const TRIAGE = 'assisted-ticket-triage'
-/** TRI-01 : le tri suggère tant que l'incident est Nouveau ou En cours. */
+/** TRI-01: triage suggests as long as the incident is New or In progress. */
 const TRIAGED = ['New', 'In progress']
 const BASIS = { ci: 'linked to the same CI', meaning: 'with close descriptions' }
 
-/** « depuis 09:12 » le jour même (jour de l'organisation, ORG-12), la date et l'heure sinon. */
+/** "since 09:12" on the same day (organisation's day, ORG-12), the date and time otherwise. */
 const since = d => (dayOf(d) === todayIso() ? timeFr(d) : dateTimeFr(d))
 
 /**
- * TRI-07 : bandeau « Panne probable » des incidents liés d'un même périmètre. Il propose de rattacher l'incident
- * au parent proposé (le plus ancien, ou son parent, INC-16) et, à un gestionnaire, de déclarer ce parent majeur
- * (INC-13). Les deux suivent leurs propres règles.
+ * TRI-07: "Probable outage" banner for linked incidents of the same perimeter. It offers to attach the incident
+ * to the proposed parent (the oldest, or its parent, INC-16) and, to a manager, to declare that parent major
+ * (INC-13). Both follow their own rules.
  */
 export function OutageBanner({ incident, config, reload }) {
   const [outage, setOutage] = useState(null)
@@ -60,9 +60,9 @@ export function OutageBanner({ incident, config, reload }) {
 }
 
 /**
- * Un incident récurrent ou de cause inconnue ouvre un problème, relié à l'incident (INC-14),
- * dans le périmètre de l'incident : sans lui, l'API refuse pour un utilisateur de plusieurs
- * périmètres et prend le périmètre par défaut pour un Admin (PER-04).
+ * A recurring incident or one of unknown cause opens a problem, linked to the incident (INC-14),
+ * in the incident's perimeter: without it, the API refuses for a user with several
+ * perimeters and takes the default perimeter for an Admin (PER-04).
  */
 export function OpenProblem({ incident }) {
   const [error, setError] = useState('')
@@ -90,8 +90,8 @@ export function OpenProblem({ incident }) {
 }
 
 /**
- * INC-16 : incidents d'une même panne. Un enfant se rattache à un parent par sa référence ;
- * résoudre le parent résout ses enfants avec la même résolution.
+ * INC-16: incidents of the same outage. A child is attached to a parent by its reference;
+ * resolving the parent resolves its children with the same resolution.
  */
 export function Family({ incident, reload }) {
   const [family, setFamily] = useState(null)
@@ -115,7 +115,7 @@ export function Family({ incident, reload }) {
       </>}
       {!family.parent && family.children.length === 0 && !done && (
         <div className="toolbar">
-          {/* Libellé visible, et un exemple qui ne ressemble pas à une valeur déjà saisie. */}
+          {/* Visible label, and an example that does not look like a value already entered. */}
           <label className="inline-field">Reference of the parent incident
             <input value={reference} onChange={e => setReference(e.target.value)} placeholder="E.g.: INC-2026-0042" /></label>
           <button className="btn ghost" onClick={() => attach(reference.trim())} disabled={!reference.trim()}>Attach to this parent incident</button>
@@ -125,13 +125,13 @@ export function Family({ incident, reload }) {
 }
 
 /**
- * INC-41, INC-42 : qualification réglementaire d'un incident de sécurité par un gestionnaire,
- * et ses déclarations (DRG-01). INC-44 : important au sens NIS 2 → proposé comme incident majeur.
+ * INC-41, INC-42: regulatory qualification of a security incident by a manager,
+ * and its notifications (DRG-01). INC-44: significant in the NIS 2 sense → proposed as a major incident.
  */
 export function Regulatory({ incident, config, reload }) {
-  const fid = useId() // libellés associés à leurs champs (accessibilité)
-  // PER-06 : gestionnaire du périmètre de l'incident, comme l'API (ADR-0014 D4 : le rôle par
-  // périmètre prime sur le rôle AD) ; tant que la liste n'est pas chargée, le rôle AD.
+  const fid = useId() // labels tied to their fields (accessibility)
+  // PER-06: manager of the incident's perimeter, like the API (ADR-0014 D4: the per-perimeter
+  // role takes precedence over the AD role); as long as the list is not loaded, the AD role.
   const here = usePerimeters().find(p => p.id === incident.perimeterId)?.role
   const isManager = ['Admin', 'Manager'].includes(here ?? getUser()?.role)
   const [declarations, setDeclarations] = useState(null)
@@ -149,7 +149,7 @@ export function Regulatory({ incident, config, reload }) {
       + (res.proposeMajor ? ' Significant incident within the meaning of NIS 2: to declare as a major incident.' : '') })
     reload()
   }).catch(e => setMsg({ ok: false, text: e.message }))
-  // F15, constat 52 : l'action, plutôt qu'un renvoi à la case du formulaire (INC-13, INC-44).
+  // F15, finding 52: the action, rather than a pointer to the form's checkbox (INC-13, INC-44).
   const declareMajor = () => api.incidents.get(incident.id)
     .then(p => api.incidents.update(p.id, { ...(config.keep?.(p) ?? {}), ...toPayload(config.fields, { ...toForm(config.fields, p), isMajor: true }), status: p.status }))
     .then(() => { setMsg({ ok: true, text: 'Incident declared major.' }); reload() }).catch(e => setMsg({ ok: false, text: e.message }))
@@ -202,15 +202,15 @@ export function Regulatory({ incident, config, reload }) {
 
 export default function IncidentDetail() {
   const config = useCategoryConfig(useServiceConfig(incidentConfig), 'incident')
-  // OPT-04 : le tri coupé, ni bandeau ni encadré.
+  // OPT-04: triage switched off, neither banner nor panel.
   const features = useFeatures()
   const triage = features.has(TRIAGE)
-  // RED-02 : l'encadré « Connaissance », la rédaction assistée activée.
+  // RED-02: the "Knowledge" panel, with assisted drafting enabled.
   const drafting = features.has(DRAFTING)
   if (!config) return <Loading page />
-  // F15, fiche cible : la panne probable sous l'en-tête (constats 40, 49) ; le tri, la même panne, la
-  // cause sous-jacente et les cas similaires dans la colonne de contexte (constat 50) ; la
-  // sécurité et ses déclarations sous les informations.
+  // F15, target record: the probable outage below the header (findings 40, 49); triage, the same outage, the
+  // underlying cause and the similar cases in the context column (finding 50); the
+  // security and its notifications below the information.
   return <RecordDetail config={config}
     urgent={(r, reload) => triage && <OutageBanner incident={r} config={config} reload={reload} />}
     aside={(r, reload) => <>

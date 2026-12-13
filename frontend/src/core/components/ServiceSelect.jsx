@@ -2,8 +2,8 @@ import React from 'react'
 import { serviceLabel } from '../useServices'
 
 /**
- * SLM-10 : choix du service dans le catalogue. Un libellé antérieur inconnu du catalogue
- * (`legacy`) reste affiché tant qu'aucun service n'est choisi.
+ * SLM-10: choice of the service in the catalogue. An earlier label unknown to the catalogue
+ * (`legacy`) stays displayed as long as no service is chosen.
  */
 export default function ServiceSelect({ services, value, onChange, disabled, legacy, id }) {
   return (

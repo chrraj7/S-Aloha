@@ -5,7 +5,7 @@ import { day, fmt } from './exportCsv'
 import { calendarFr } from '../../fields'
 import DataTable from '../../components/DataTable'
 
-/** Onglet Problèmes (REP-20 à REP-25). */
+/** Problems tab (REP-20 to REP-25). */
 export default function ProblemsTab({ data }) {
   const { kpis, actions } = data
   const funnelMax = Math.max(1, ...data.funnel.map(f => f.count))
@@ -58,7 +58,7 @@ export default function ProblemsTab({ data }) {
         )}
       </div>
 
-      {/* PRB-34 : problèmes qui regroupent le plus d'incidents. */}
+      {/* PRB-34: problems that group the most incidents. */}
       <div className="card">
         <h3 className="card-title">Problems with the most incidents</h3>
         {(data.topProblems ?? []).length === 0 ? <p className="muted small">No incident linked to a problem.</p> : (

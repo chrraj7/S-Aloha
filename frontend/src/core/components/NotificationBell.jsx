@@ -10,9 +10,9 @@ const Bell = () => (
 )
 
 /**
- * Cloche des notifications (SOC-21) : compteur des non lues, liste des dernières ;
- * ouvrir une notification la marque lue et mène à la fiche. Relue chaque minute.
- * `placement` : « side » (pied de la barre latérale) ou « top » (barre mobile).
+ * Notification bell (SOC-21): count of unread ones, list of the latest;
+ * opening a notification marks it read and leads to the record. Read again every minute.
+ * `placement`: "side" (foot of the sidebar) or "top" (mobile bar).
  */
 export default function NotificationBell({ placement = 'side', onNavigate }) {
   const [data, setData] = useState({ unread: 0, items: [] })

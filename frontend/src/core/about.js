@@ -1,6 +1,5 @@
-// Licence et code source. S-Aloha est sous AGPLv3 : toute version modifiée mise à
-// disposition par le réseau doit offrir son code source à ses utilisateurs
-// (section 13). Un fork renseigne VITE_SOURCE_URL au build pour pointer vers son
-// propre dépôt — docs/reference/exploitation.md § Licence et code source.
+// Licence and source code. S-Aloha is under the AGPLv3: any modified version made available over the
+// network must offer its source code to its users (section 13). A fork sets VITE_SOURCE_URL at build
+// time to point to its own repository — docs/reference/operations.md § Licence and source code.
 export const SOURCE_URL = import.meta.env.VITE_SOURCE_URL || 'https://github.com/chrraj7/S-Aloha'
 export const LICENSE_LABEL = 'AGPLv3'

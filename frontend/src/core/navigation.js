@@ -1,22 +1,22 @@
-// Arbre de la navigation (ADR-0027) : ce que le rail, le panneau, le tiroir
-// mobile et la palette « Aller à » montrent, calculé une fois depuis le
-// registre (modules/registry.js) pour un rôle et des fonctionnalités activées.
+// Navigation tree (ADR-0027): what the rail, the panel, the mobile
+// drawer and the "Go to" palette show, computed once from the
+// registry (modules/registry.js) for a role and enabled features.
 import { ASSISTANCE, CREATIONS, MODULES, PILOTAGE, SECTIONS, SPACES, groupOf, visibleFor } from '../modules/registry'
 
 
-/** La page ouverte relève-t-elle de ce préfixe d'URL ? « / » ne couvre que la console. */
+/** Does the open page fall under this URL prefix? "/" covers only the console. */
 export const within = (pathname, prefix) =>
   prefix === '/' ? pathname === '/' : pathname === prefix || pathname.startsWith(prefix + '/')
 
 const pure = (href) => !/[?#]/.test(href)
 
 /**
- * Espaces visibles pour ce rôle et ces fonctionnalités (NAV-01), dans l'ordre du rail.
- * Chaque espace porte ses blocs (titre facultatif, ton) et chaque bloc ses entrées :
+ * Spaces visible for this role and these features (NAV-01), in the order of the rail.
+ * Each space carries its blocks (optional title, tone) and each block its entries:
  * { href, label, description, icon, routes?, pages?, counter?, assisted?, group?, end?, soon? }.
- * `role` : rôle de gestionnaire d'un périmètre (ADR-0014 D4) — « Admin », « Manager » ou « User ».
- * Un espace sans entrée visible n'apparaît pas : sans fonctionnalité assistée activée,
- * pas d'Assistance.
+ * `role`: manager role on a perimeter (ADR-0014 D4) — "Admin", "Manager" or "User".
+ * A space without a visible entry does not appear: without an assisted feature enabled,
+ * no Assistance.
  */
 export function navTree(role, features) {
   const see = (e) => visibleFor(e, role, features)
@@ -39,7 +39,7 @@ export function navTree(role, features) {
     .filter((s) => s.blocks.length > 0)
 }
 
-/** Toutes les adresses d'un espace : entrées et sous-entrées. */
+/** All the addresses of a space: entries and sub-entries. */
 function targets(space) {
   const out = []
   for (const block of space.blocks) {
@@ -53,13 +53,13 @@ function targets(space) {
 }
 
 /**
- * Entrée et sous-entrée actives d'un espace pour l'adresse ouverte (NAV-02) : une seule.
- * L'adresse complète d'abord (« Erreurs connues » est le registre filtré ; une ancre
- * désigne une carte d'une page), puis le chemin seul, puis le préfixe le plus long
- * (fiche /problems/12 sous le registre ; fiche d'actif /configuration/staging/3 sous
- * « Sas de staging », pas sous le registre des CI). Une adresse à filtre ou à ancre ne
- * vaut que pour elle-même : « Déclarer un incident » n'est pas actif sur une fiche d'incident.
- * Retourne `{ entry, page }` ou `null`.
+ * Active entry and sub-entry of a space for the open address (NAV-02): only one.
+ * The full address first ("Known errors" is the filtered register; an anchor
+ * designates a card on a page), then the path alone, then the longest prefix
+ * (record /problems/12 under the register; asset record /configuration/staging/3 under
+ * "Staging area", not under the CI register). An address with a filter or an anchor
+ * only counts for itself: "Report an incident" is not active on an incident record.
+ * Returns `{ entry, page }` or `null`.
  */
 export function activeIn(space, { pathname, search = '', hash = '' }) {
   if (!space) return null
@@ -68,7 +68,7 @@ export function activeIn(space, { pathname, search = '', hash = '' }) {
     ?? all.find((t) => t.href === pathname + search && !t.href.includes('#'))
     ?? all.find((t) => t.href === pathname)
   if (hit) return { entry: hit.entry, page: hit.page ?? null }
-  // Préfixe le plus long : chemins purs et préfixes déclarés (`routes`) des modules.
+  // Longest prefix: plain paths and declared prefixes (`routes`) of the modules.
   let best = null
   for (const t of all) {
     const prefixes = t.page ? (pure(t.href) ? [t.href] : []) : t.end ? [] : (t.routes ?? (pure(t.href) ? [t.href] : []))
@@ -81,22 +81,22 @@ export function activeIn(space, { pathname, search = '', hash = '' }) {
   return best && { entry: best.entry, page: best.page }
 }
 
-/** Espace « de rattachement » de la page ouverte : jamais Assistance (NAV-07). */
+/** "Home" space of the open page: never Assistance (NAV-07). */
 export function homeSpace(tree, location) {
   const home = tree.find((s) => s.id !== 'assistance' && activeIn(s, location))
   if (home) return home.id
-  // Page réservée ou désactivée (lien direct) : on la range quand même à sa place.
+  // Restricted or disabled page (direct link): it is still filed in its place.
   if (['/preferences', '/settings', '/admin'].some((p) => within(location.pathname, p)) && tree.some((s) => s.id === 'settings')) return 'settings'
   return 'pilotage'
 }
 
-/** Créations permises (NAV-05), mêmes conditions que le bouton du registre. */
+/** Allowed creations (NAV-05), same conditions as the register's button. */
 export const creationsFor = (role, features) => CREATIONS.filter((c) => visibleFor(c, role, features))
 
 /**
- * Entrées de la palette « Aller à » (NAV-03) : chaque page une fois, avec son chemin
- * dans la navigation (« Pratiques › Problèmes »). L'Assistance ne fait que doubler des
- * pages rangées ailleurs : elle vient en dernier, sans doublon.
+ * Entries of the "Go to" palette (NAV-03): each page once, with its path
+ * in the navigation ("Practices › Problems"). Assistance only duplicates
+ * pages filed elsewhere: it comes last, without duplicates.
  */
 export function destinations(tree) {
   const seen = new Set()
@@ -120,8 +120,8 @@ export function destinations(tree) {
   return out
 }
 
-/** Minuscules sans accents : « reglages » trouve « Réglages ». */
+/** Lower case without accents: "categorie" finds "Catégorie". */
 export const fold = (s) => (s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-/** Référence d'enregistrement : préfixe, année, numéro (« INC-2026-0007 », « ci-2026-0011 »). */
+/** Record reference: prefix, year, number ("INC-2026-0007", "ci-2026-0011"). */
 export const REFERENCE = /^[a-z]{2,3}-\d{4}-\d{3,6}$/i

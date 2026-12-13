@@ -9,8 +9,8 @@ import Loading from '../../../core/components/Loading'
 import DataTable from '../../../core/components/DataTable'
 
 /**
- * SLM-22 : revues du SLA — le gestionnaire enregistre constats et décisions ; la
- * prochaine revue est reportée de 12 mois, sauf date choisie.
+ * SLM-22: SLA reviews — the manager records findings and decisions; the
+ * next review is postponed by 12 months, unless a date is chosen.
  */
 export function AgreementReviews({ agreement, onSaved }) {
   const perimeters = usePerimeters()
@@ -57,8 +57,8 @@ export function AgreementReviews({ agreement, onSaved }) {
 const monthFr = monthYearFr
 
 /**
- * SLM-20 : respect mesuré du SLA sur les six derniers mois — part des incidents du service
- * résolus dans le délai, par priorité ; un mois sous la cible est signalé (SLM-23).
+ * SLM-20: measured compliance of the SLA over the last six months — share of the service's incidents
+ * resolved in time, by priority; a month below the target is flagged (SLM-23).
  */
 export function AgreementCompliance({ agreement }) {
   const [data, setData] = useState(null)
@@ -81,7 +81,7 @@ export function AgreementCompliance({ agreement }) {
           {m.percent == null ? '—' : `${m.percent.toLocaleString('en-GB')} %`}
           {m.met === false && <span className="badge t-bad">below target</span>}</span> },
         { h: 'By priority', className: 'small', cell: 'wide', v: m => m.byPriority.map(p => `${p.priority}: ${p.onTime}/${p.total}`).join(' · ') },
-        // SLM-21 : disponibilité mesurée sur les incidents majeurs du service.
+        // SLM-21: availability measured on the service's major incidents.
         { h: 'Availability', v: m => <span className={m.availability?.met === false ? 'sla-measure is-below' : 'sla-measure'}
           title={m.availability ? `${m.availability.downtimeHours.toLocaleString('en-GB')} h of downtime, ${m.availability.majorIncidents} major incident(s)` : undefined}>
           {m.availability?.percent == null ? '—' : `${m.availability.percent.toLocaleString('en-GB')} %`}

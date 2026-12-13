@@ -4,7 +4,7 @@ import { dateTimeFr } from '../../fields'
 import Notice from '../../components/Notice'
 import Loading from '../../components/Loading'
 
-/** Secret saisi : absent (inchangé), vide (effacé) ou nouvelle valeur. */
+/** Secret entered: absent (unchanged), empty (cleared) or new value. */
 export function SecretField({ id, label, stored, value, onChange }) {
   return (
     <div className="field"><label htmlFor={id}>{label}</label>
@@ -20,7 +20,7 @@ export const Result = ({ r }) => <Notice msg={r && { ok: r.ok, text: r.message }
 
 const Updated = ({ s }) => s.updatedAt ? <p className="muted small updated-note">Changed on {dateTimeFr(s.updatedAt)} by {s.updatedBy}.</p> : null
 
-/** ADM-60, ADM-62 : serveur SMTP des courriels. */
+/** ADM-60, ADM-62: SMTP server for emails. */
 function MailCard() {
   const [f, setF] = useState(null)
   const [password, setPassword] = useState(null)
@@ -71,7 +71,7 @@ function MailCard() {
   )
 }
 
-/** ADM-61, ADM-63 : stockage objet compatible S3 (Garage) des pièces jointes. */
+/** ADM-61, ADM-63: S3-compatible object storage (Garage) for attachments. */
 function StorageCard() {
   const [f, setF] = useState(null)
   const [secret, setSecret] = useState(null)
@@ -114,7 +114,7 @@ function StorageCard() {
   )
 }
 
-/** Administration → Messagerie et stockage (ADM-60 à ADM-63, ADR-0020). */
+/** Administration → Mail and storage (ADM-60 to ADM-63, ADR-0020). */
 export default function PlatformSettings() {
   return (
     <>

@@ -7,7 +7,7 @@ import { dateFr, calendarFr, todayIso } from '../../../core/fields'
 import { knowledgeConfig } from '../config'
 import Notice from '../../../core/components/Notice'
 
-/** KB-13 : « utile / pas utile », un vote par lecteur, modifiable, sur la version publiée. */
+/** KB-13: "helpful / not helpful", one vote per reader, editable, on the published version. */
 export function Feedback({ article }) {
   const [vote, setVote] = useState(null)
   const [counts, setCounts] = useState({ helpful: article.helpfulCount, notHelpful: article.notHelpfulCount })
@@ -27,7 +27,7 @@ export function Feedback({ article }) {
   )
 }
 
-/** Onglet « Reading » : l'article tel que le lecteur le voit, contenu rendu en Markdown (KB-10). */
+/** "Reading" tab: the article as the reader sees it, content rendered in Markdown (KB-10). */
 function Reading({ article }) {
   return (
     <article className="card">
@@ -40,7 +40,7 @@ function Reading({ article }) {
   )
 }
 
-/** KB-15 : versions publiées, de la plus récente à la plus ancienne ; chacune se relit. */
+/** KB-15: published versions, from the most recent to the oldest; each can be read again. */
 export function Versions({ article }) {
   const [versions, setVersions] = useState(null)
   const [open, setOpen] = useState(null)
@@ -60,16 +60,16 @@ export function Versions({ article }) {
 }
 
 /**
- * Cycle de l'article : soumission à publication (KB-21), revue par le
- * responsable ou demande d'archivage (KB-17), utilisation (KB-14). L'API
- * reste juge des droits ; les boutons ne s'affichent qu'à qui peut agir.
+ * Lifecycle of the article: submission for publication (KB-21), review by the
+ * owner or archiving request (KB-17), use (KB-14). The API
+ * stays the judge of the rights; the buttons show only to those who can act.
  */
 export function Lifecycle({ article, onSaved }) {
-  const fid = useId() // libellés associés à leurs champs (accessibilité)
+  const fid = useId() // labels tied to their fields (accessibility)
   const user = getUser()
-  // PER-06 : gestionnaire du périmètre de l'article (`OwnsOrManages` de l'API).
+  // PER-06: manager of the article's perimeter (the API's `OwnsOrManages`).
   const isManager = useManagerOn(article.perimeterId)
-  // Un groupe responsable : l'appartenance est vérifiée par l'API (SOC-10).
+  // An owner group: membership is checked by the API (SOC-10).
   const owns = isManager || article.ownerType === 'Group'
     || (article.ownerId ?? '').toLowerCase() === (user?.username ?? '').toLowerCase()
   const [usage, setUsage] = useState(null)
@@ -118,7 +118,7 @@ export function Lifecycle({ article, onSaved }) {
 
 export default function ArticleDetail() {
   return (
-    // F15, constat 71 : le cycle de l'article et ses versions dans la colonne de contexte de la fiche.
+    // F15, finding 71: the article's lifecycle and its versions in the record's context column.
     <RecordDetail config={knowledgeConfig} tab={{ label: 'Reading', render: r => <Reading article={r} /> }}
       aside={(r, reload) => <><Lifecycle article={r} onSaved={reload} /><Versions article={r} /></>} />
   )

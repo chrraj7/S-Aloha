@@ -2,7 +2,7 @@ import React, { useId } from 'react'
 
 /** data = { problem: string, whys: string[], rootCause: string } */
 export default function FiveWhys({ data, onChange }) {
-  const fid = useId() // libellés associés à leurs champs (accessibilité)
+  const fid = useId() // labels tied to their fields (accessibility)
   const whys = data.whys || ['']
   const set = (patch) => onChange({ ...data, ...patch })
   const setWhy = (i, v) => set({ whys: whys.map((w, idx) => idx === i ? v : w) })

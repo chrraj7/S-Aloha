@@ -7,8 +7,8 @@ import Loading from '../components/Loading'
 import DataTable from '../components/DataTable'
 
 /**
- * Administration → Index de recherche (RAG-08, Admin) : état de l'index et
- * du service d'embeddings, reconstruction complète.
+ * Administration → Search index (RAG-08, Admin): state of the index and
+ * of the embedding service, full rebuild.
  */
 export default function SearchIndexAdmin() {
   const [s, setS] = useState(null)
@@ -23,7 +23,7 @@ export default function SearchIndexAdmin() {
   return (
     <>
       <h1 className="page-title">Search index</h1>
-      {/* Constat 81 : l'introduction en langage d'utilisateur ; le détail technique est dans l'exploitation. */}
+      {/* Finding 81: the introduction in user language; the technical detail is in the operations guide. */}
       <p className="page-sub">Search finds both the words typed and the texts with the same meaning (model {e.model}); both result lists are merged into one.</p>
       {error && <Notice tone="error">{error}</Notice>}
       <div className={'notice ' + (e.reachable ? 'ok' : 'warn')}>

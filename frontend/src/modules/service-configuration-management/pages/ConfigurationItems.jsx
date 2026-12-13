@@ -5,8 +5,8 @@ import { ciConfig } from '../config'
 import FileButton from '../../../core/components/FileButton'
 
 /**
- * CFG-30 : import en masse (Admin). Contrôle d'abord, puis import : une seule ligne refusée et
- * rien n'est créé ; le rapport donne la ligne et le motif.
+ * CFG-30: bulk import (Admin). Check first, then import: a single refused row and
+ * nothing is created; the report gives the row and the reason.
  */
 export function CiImport({ onDone }) {
   const [csv, setCsv] = useState('')

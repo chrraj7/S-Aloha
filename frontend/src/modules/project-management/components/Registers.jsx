@@ -7,11 +7,11 @@ import useIsLead from '../rights'
 const badge = (text, tone) => <span className={'badge t-' + tone}>{text}</span>
 const PHASE_TONE = { 'Upcoming': 'new', 'In progress': 'progress', 'Done': 'done' }
 
-/** Phases (cycle en V) ou étapes de gestion (PRINCE2) — PRJ-10, PRJ-20, PRJ-21. */
+/** Phases (V-model) or management stages (PRINCE2) — PRJ-10, PRJ-20, PRJ-21. */
 export function Phases({ project, stages, onChanged }) {
   const lead = useIsLead(project)
-  // PRJ-21 : seule l'étape courante (la première non terminée) se valide ; PRJ-07 : plus rien
-  // ne se valide sur un projet clôturé ou abandonné.
+  // PRJ-21: only the current stage (the first not finished) can be validated; PRJ-07: nothing
+  // more can be validated on a closed or abandoned project.
   const frozen = ['Closed', 'Abandoned'].includes(project.status)
   const approve = (row, reload, rows) => stages && lead && !frozen && row.id === rows.find(x => x.status !== 'Done')?.id && (
     <button className="btn small" onClick={() => api.projects.approveStage(project.id, row.id).then(() => { reload(); onChanged?.() })}
@@ -41,7 +41,7 @@ export function Phases({ project, stages, onChanged }) {
 
 export function Milestones({ project, onChanged }) {
   const lead = useIsLead(project)
-  const today = todayIso()   // ORG-12 : le jour de l'organisation
+  const today = todayIso()   // ORG-12: the organisation's day
   return (
     <PartTable project={project} segment="milestones" title="Milestones" onChanged={onChanged}
       hint="Key dates of the project; a milestone passed without being reached is flagged as late."
@@ -63,7 +63,7 @@ export function Milestones({ project, onChanged }) {
 
 const DELIVERABLE_TONE = { 'To produce': 'new', 'In progress': 'progress', 'Delivered': 'wait', 'Validated': 'done' }
 
-/** Livrables — PRJ-11 : seul le chef de projet ou un gestionnaire valide. */
+/** Deliverables — PRJ-11: only the project manager or a manager validates. */
 export function Deliverables({ project, onChanged }) {
   const lead = useIsLead(project)
   return (
@@ -85,7 +85,7 @@ export function Deliverables({ project, onChanged }) {
   )
 }
 
-/** Registre des risques — PRJ-15 : score = probabilité × impact, critique à partir de 15. */
+/** Risk register — PRJ-15: score = probability × impact, critical from 15. */
 export function Risks({ project, onChanged }) {
   const lead = useIsLead(project)
   const scale = [1, 2, 3, 4, 5].map(n => ({ value: n, label: String(n) }))
@@ -113,7 +113,7 @@ export function Risks({ project, onChanged }) {
   )
 }
 
-/** Registre des incidents projet (PRINCE2 « issues ») — distincts des incidents ITIL. */
+/** Project issue register (PRINCE2 "issues") — distinct from ITIL incidents. */
 export function Issues({ project, onChanged }) {
   const lead = useIsLead(project)
   return (

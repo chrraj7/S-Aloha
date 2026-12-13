@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react'
 
 /**
- * Copie un texte. Le presse-papiers du navigateur n'existe qu'en contexte sécurisé (https,
- * localhost) : ailleurs, repli par une sélection invisible. Rend vrai si la copie a eu lieu.
+ * Copies a text. The browser's clipboard only exists in a secure context (https, localhost): elsewhere, fallback
+ * through an invisible selection. Returns true if the copy happened.
  */
 export async function copyText(text) {
   try {
     if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return true }
-  } catch { /* repli ci-dessous */ }
+  } catch { /* fallback below */ }
   try {
     const area = document.createElement('textarea')
     area.value = text
@@ -23,9 +23,8 @@ export async function copyText(text) {
 }
 
 /**
- * Bouton « Copier » qui confirme (constat 73 de l'audit du 2026-11-30) : « Copié » deux
- * secondes, annoncé aux lecteurs d'écran ; si la copie échoue, il le dit et invite à copier
- * à la main.
+ * "Copy" button that confirms (finding 73 of the audit of 2026-11-30): "Copied" for two seconds, announced to screen
+ * readers; if the copy fails, it says so and invites to copy by hand.
  */
 export default function CopyButton({ text, label = 'Copy', className = 'btn ghost small' }) {
   const [state, setState] = useState(null)   // null | 'ok' | 'ko'

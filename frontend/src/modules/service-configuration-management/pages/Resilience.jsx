@@ -1,5 +1,5 @@
-// Pratiques › Configuration › Résilience (F19) : composants critiques (CAR-14), tests de restauration à refaire
-// (CAR-17), continuité des services — durée estimée de reconstruction et écarts (CAR-13, CAR-18).
+// Practices › Configuration › Resilience (F19): critical components (CAR-14), restoration tests to redo
+// (CAR-17), service continuity — estimated rebuild duration and gaps (CAR-13, CAR-18).
 import React, { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../../api'
@@ -10,14 +10,14 @@ import Tabs, { useTabs } from '../../../core/components/Tabs'
 import DataTable from '../../../core/components/DataTable'
 import { CRITICALITIES } from '../config'
 
-/** Ce qui manque à une fiche de reconstruction, en mots courts ; le détail au survol et pour les lecteurs d'écran. */
+/** What a rebuild sheet is missing, in short words; the detail on hover and for screen readers. */
 const SHORT = [[/duration/, 'Duration'], [/^procedure/, 'Procedure'], [/test/, 'Test']]
 function Missing({ items }) {
   return <span>Missing: {items.map(m => (
     <span key={m} className="badge t-wait missing-item" title={m}>{SHORT.find(([re]) => re.test(m))?.[1] ?? m}<span className="sr-only"> ({m})</span></span>))}</span>
 }
 
-/** Criticité en badge, au même ton que dans l'inventaire. */
+/** Criticality as a badge, in the same tone as in the inventory. */
 const criticality = c => c && <span className={'badge crit-' + CRITICALITIES.indexOf(c)}>{c}</span>
 
 const TABS = [

@@ -1,8 +1,8 @@
 import React, { useId, useRef } from 'react'
 
 /**
- * Identifiants d'une barre d'onglets et de ses panneaux (constat 90 de l'audit du 2026-11-30) :
- * `panel(id)` donne au panneau son rôle, son identifiant et l'onglet qui le nomme.
+ * Identifiers of a tab bar and its panels (finding 90 of the 2026-11-30 audit):
+ * `panel(id)` gives the panel its role, its identifier and the tab that names it.
  */
 export function useTabs() {
   const base = useId()
@@ -15,14 +15,14 @@ export function useTabs() {
 }
 
 /**
- * Barre d'onglets selon le motif ARIA « Tabs » : `tablist`, `tab` relié à son panneau
- * (`aria-controls`), un seul onglet dans l'ordre de tabulation, flèches gauche et droite (en
- * boucle), Début et Fin ; l'onglet atteint au clavier est aussitôt choisi.
+ * Tab bar following the ARIA "Tabs" pattern: `tablist`, `tab` tied to its panel
+ * (`aria-controls`), a single tab in the tab order, left and right arrows (wrapping
+ * around), Home and End; the tab reached with the keyboard is chosen at once.
  *
- * Une barre plus large que sa place passe à la ligne (`.tabs`) : aucun onglet n'est caché.
+ * A bar wider than its space wraps onto the next line (`.tabs`): no tab is hidden.
  *
- * `tabs` : `[{ id, label, content? }]`, `content` remplaçant le libellé (pastille, tuile) ;
- * `tabClass(tab, on)` : classe d'un onglet (par défaut `on` pour l'onglet choisi).
+ * `tabs`: `[{ id, label, content? }]`, `content` replacing the label (badge, tile);
+ * `tabClass(tab, on)`: class of a tab (by default `on` for the chosen tab).
  */
 export default function Tabs({ ids, tabs, current, onSelect, label, className = 'tabs', tabClass = (t, on) => (on ? 'on' : '') }) {
   const refs = useRef({})

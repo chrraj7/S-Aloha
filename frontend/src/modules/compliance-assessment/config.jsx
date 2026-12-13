@@ -3,15 +3,15 @@ import { titleField, descriptionField, ownerField, dateTimeFr, calendarFr } from
 
 export const CATEGORIES = ['Important entity', 'Essential entity']
 
-// Conformité NIS 2 (ITIL : gestion de la sécurité de l'information) :
-// évaluation d'un périmètre au regard du Référentiel Cyber France (ReCyF) de
-// l'ANSSI. Règles NIS-xx : docs/reference/processus/conformite-nis2.md.
+// NIS 2 compliance (ITIL: information security management):
+// assessment of a perimeter against ANSSI's Référentiel Cyber France (ReCyF).
+// NIS-xx rules: docs/reference/practices/nis2-compliance.md.
 export const assessmentConfig = {
-  // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
-  // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
+  // F15, step 6: target record (action header, information in reading mode by blocks).
+  // Intent of the step (main button of the record): a step that stops or goes back is never the filled button.
   stepIntent: (from, to) => (to === 'Draft' || (to === 'In progress' && from === 'Validated') ? 'back' : undefined),
   stepLabel: (from, to) => ({ 'In progress': 'Start', Validated: 'Validate', Draft: 'Back to draft' }[to]),
-  // F15, constat 60 : on vient répondre au questionnaire : la fiche s'ouvre sur cet onglet.
+  // F15, finding 60: one comes to answer the questionnaire: the record opens on that tab.
   defaultTab: 'Questionnaire',
   title: 'Assessments',
   sub: 'Compliance assessments against ANSSI\'s French Cyber Framework (ReCyF): an answer scored from 0 to 3 for each applicable requirement, score and maturity level.',
@@ -28,7 +28,7 @@ export const assessmentConfig = {
     { key: 'entityCategory', label: 'Entity category', type: 'select', options: CATEGORIES, required: true,
       default: CATEGORIES[0] },
     ownerField('Lead'),
-    // NIS-16 : 12 mois après la validation si vide ; reste modifiable une fois l'évaluation validée.
+    // NIS-16: 12 months after validation if empty; stays editable once the assessment is validated.
     { key: 'nextAssessmentDate', label: 'Next assessment', type: 'date', create: false },
     descriptionField('Perimeter', 'Information systems, sites and activities covered…', 3),
   ],

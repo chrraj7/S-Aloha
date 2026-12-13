@@ -6,12 +6,12 @@ import { numberFr } from '../../fields'
 
 const KEY = 'assisted-cmdb'
 
-/** CMA-02 : les tâches, dans l'ordre de la liste. */
+/** CMA-02: the tasks, in the order of the list. */
 const TASKS = [
   { key: 'rename', label: 'Rename' }, { key: 'normalize', label: 'Normalise' }, { key: 'reclassify', label: 'Reclassify' },
   { key: 'merge', label: 'Merge' }, { key: 'relate', label: 'Link' }, { key: 'criticality', label: 'Criticality' },
 ]
-/** CMA-12 : réglages numériques et leurs bornes. */
+/** CMA-12: numeric settings and their bounds. */
 const NUMBERS = [
   { key: 'maxItems', label: 'CIs at most per analysis', min: 20, max: 500 },
   { key: 'pairsPerRequest', label: 'Pairs at most per request (Merge)', min: 10, max: 50 },
@@ -19,9 +19,9 @@ const NUMBERS = [
 const seconds = s => (s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s` : `${s} s`)
 
 /**
- * Administration › Fonctionnalités optionnelles › CMDB assistée : réglages (CMA-12) et mesure (CMA-10). Visible la CMDB
- * assistée activée seulement (OPT-04). Une tâche dont les propositions sont surtout rejetées est signalée : la retirer
- * se décide ici.
+ * Administration › Optional features › Assisted CMDB: settings (CMA-12) and measurement (CMA-10). Visible only with the
+ * Assisted CMDB enabled (OPT-04). A task whose proposals are mostly rejected is flagged: withdrawing it
+ * is decided here.
  */
 export default function AssistedCmdbSettings() {
   const [settings, setSettings] = useState(null)
@@ -29,7 +29,7 @@ export default function AssistedCmdbSettings() {
   const [days, setDays] = useState(30)
   const [msg, setMsg] = useState(null)
   useEffect(() => {
-    // Une erreur, même à l'appel, se lit comme un refus : la page des fonctionnalités reste affichée.
+    // An error, even on the call, reads as a refusal: the features page stays displayed.
     Promise.resolve().then(() => api.admin.featureSettings(KEY)).then(setSettings).catch(e => setMsg({ ok: false, text: e.message }))
     Promise.resolve().then(() => api.admin.assistedCmdbMetrics()).then(setMetrics).catch(() => setMetrics(null))
   }, [])
@@ -64,7 +64,7 @@ export default function AssistedCmdbSettings() {
 
       <h3 className="card-title measure-title">Measurement</h3>
       {!shown ? <p className="muted small">Measurement unavailable.</p> : <>
-        {/* Constat 90 : un choix de période, pas des onglets. */}
+        {/* Finding 90: a period choice, not tabs. */}
         <div className="toolbar" role="group" aria-label="Measurement period">
           {[30, 90].map(d => <button key={d} type="button" aria-pressed={days === d} className={days === d ? 'btn small' : 'btn ghost small'}
             onClick={() => setDays(d)}>{d} days</button>)}

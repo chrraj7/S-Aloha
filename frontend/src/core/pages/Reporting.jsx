@@ -19,9 +19,9 @@ import Loading from '../components/Loading'
 import { dateTimeFr, dayOf, shiftDay, calendarFr } from '../fields'
 
 /**
- * Onglets du tableau de bord (REP-xx, docs/reference/reporting.md) :
- * `badge` — clé des alertes renvoyées par la synthèse (REP-07) ;
- * `service` — le filtre de service s'applique-t-il à l'onglet.
+ * Dashboard tabs (REP-xx, docs/reference/reporting.md):
+ * `badge` — key of the alerts returned by the summary (REP-07);
+ * `service` — does the service filter apply to the tab.
  */
 export const TABS = [
   { id: 'overview', label: 'Overall summary', short: 'Summary', load: 'overview', View: Overview, csv: overviewCsv, service: true },
@@ -31,7 +31,7 @@ export const TABS = [
   { id: 'changes', label: 'Changes & projects', load: 'changes-projects', View: ChangesProjectsTab, csv: changesProjectsCsv, badge: 'changesProjects', service: false },
   { id: 'compliance', label: 'Compliance & metrics', short: 'Compliance', load: 'compliance', View: ComplianceTab, csv: complianceCsv, badge: 'compliance', service: true },
   { id: 'configuration', label: 'Configuration & inventory', short: 'Configuration', load: 'configuration', View: ConfigurationTab, csv: configurationCsv, badge: 'configuration', service: false },
-  // REP-70 : gestionnaires, une fonctionnalité assistée activée.
+  // REP-70: managers, an assisted feature enabled.
   { id: 'assisted', label: 'Assisted features', short: 'Assisted', load: 'assisted', View: AssistedTab, csv: assistedCsv, service: false,
     when: ({ features, manages }) => manages && ['assisted-ticket-triage', 'assisted-cmdb', 'assisted-drafting'].some(k => features.has(k)) },
 ]
@@ -45,8 +45,8 @@ export const PERIODS = [
 ]
 
 /**
- * Bornes de la période choisie, au format attendu par l'API (bornes incluses) : des jours de
- * l'organisation (ORG-12), que l'API lit dans son fuseau.
+ * Bounds of the chosen period, in the format expected by the API (bounds included): days of the
+ * organisation (ORG-12), which the API reads in its time zone.
  */
 export function periodBounds(period, from, to, today = new Date()) {
   if (period === 'custom' && from && to) return { from, to }
@@ -65,7 +65,7 @@ export default function Reporting() {
   const perimeter = params.get('perimeter') ?? ''
   const perimeters = usePerimeters()
   const bounds = periodBounds(period, params.get('from'), params.get('to'))
-  // PER-09 : les indicateurs portent sur mes périmètres ; on peut n'en retenir qu'un.
+  // PER-09: the indicators cover my perimeters; one can keep just one.
   const query = useMemo(() => ({ ...bounds, ...(service ? { service } : {}), ...(perimeter ? { perimeter } : {}) }),
     [bounds.from, bounds.to, service, perimeter])
 
@@ -74,7 +74,7 @@ export default function Reporting() {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const tabIds = useTabs()
-  const [printing, setPrinting] = useState(null)   // données de tous les onglets, le temps de l'impression
+  const [printing, setPrinting] = useState(null)   // data of all the tabs, while printing
 
   const set = (changes) => setParams(p => {
     const next = new URLSearchParams(p)
@@ -83,7 +83,7 @@ export default function Reporting() {
   }, { replace: true })
 
   useEffect(() => { api.services.list().then(l => setServices(l.map(s => s.title).sort((a, b) => a.localeCompare(b, 'fr')))).catch(() => {}) }, [])
-  // La synthèse alimente aussi les badges des onglets : chargée quel que soit l'onglet ouvert.
+  // The summary also feeds the tab badges: loaded whatever the open tab.
   useEffect(() => { api.reports.dashboard('overview', query).then(setOverview).catch(e => setError(e.message)) }, [query])
   useEffect(() => {
     setError('')
@@ -91,7 +91,7 @@ export default function Reporting() {
     api.reports.dashboard(tab.load, query).then(value => setData({ tab: tab.id, value })).catch(e => setError(e.message))
   }, [tab.id, query])
 
-  // Export PDF (REP-08) : tous les onglets, imprimés par le navigateur.
+  // PDF export (REP-08): all the tabs, printed by the browser.
   const exportPdf = async () => {
     try {
       const all = await Promise.all(tabs.map(t => t.id === 'overview' ? overview : api.reports.dashboard(t.load, query)))
@@ -102,12 +102,12 @@ export default function Reporting() {
     if (!printing) return
     const done = () => setPrinting(null)
     window.addEventListener('afterprint', done, { once: true })
-    const timer = setTimeout(() => window.print(), 300)   // le temps du rendu des graphiques
+    const timer = setTimeout(() => window.print(), 300)   // while the charts render
     return () => { clearTimeout(timer); window.removeEventListener('afterprint', done) }
   }, [printing])
 
-  // Données rattachées à l'onglet qui les a demandées : au changement d'onglet,
-  // la vue ne reçoit jamais celles de l'onglet précédent.
+  // Data tied to the tab that requested it: when the tab changes,
+  // the view never receives the previous tab's data.
   const current = tab.id === 'overview' ? overview : data?.tab === tab.id ? data.value : null
   const exportCsv = () => downloadCsv(`s-aloha-${tab.id}-${bounds.from}-${bounds.to}.csv`, [
     { title: `S-Aloha — ${tab.label}`, header: ['Period', 'Service', 'Perimeter'], rows: [[`${day(bounds.from)} – ${day(bounds.to)}`, tab.service ? service || 'All' : 'Not applicable',
@@ -163,7 +163,7 @@ export default function Reporting() {
         })} />
 
       <p className="print-only report-print-head">
-        {/* Constat 9 : le périmètre, comme dans l'export CSV. */}
+        {/* Finding 9: the perimeter, as in the CSV export. */}
         Period from {calendarFr(bounds.from)} to {calendarFr(bounds.to)} — service: {service || 'all'} — perimeter: {perimeter
           ? perimeterName(perimeters, Number(perimeter)) : 'all my perimeters'} — generated on {dateTimeFr(new Date())}
       </p>

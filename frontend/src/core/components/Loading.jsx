@@ -1,13 +1,12 @@
 import React from 'react'
 
-/** Largeurs des lignes du squelette : un texte, pas un bloc uniforme. */
+/** Widths of the skeleton's lines: a text, not a uniform block. */
 const WIDTHS = [92, 76, 84, 60, 70]
 
 /**
- * Chargement commun (constat 89 de l'audit du 2026-11-30) : un squelette aux dimensions du
- * contenu attendu au lieu de « Chargement… » en texte brut, annoncé aux lecteurs d'écran
- * (`role="status"`, `aria-busy`). `page` : titre et lignes, pour une page ou une fiche entière ;
- * `lines` : nombre de lignes.
+ * Common loading state (finding 89 of the audit of 2026-11-30): a skeleton of the dimensions of the expected content
+ * instead of plain "Loading…" text, announced to screen readers (`role="status"`, `aria-busy`). `page`: title and
+ * lines, for a whole page or record; `lines`: number of lines.
  */
 export default function Loading({ lines = 3, page = false, label = 'Loading…' }) {
   return (

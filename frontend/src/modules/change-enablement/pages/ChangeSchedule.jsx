@@ -10,12 +10,12 @@ import Loading from '../../../core/components/Loading'
 import { IconFreeze } from '../../../core/components/icons'
 import DataTable from '../../../core/components/DataTable'
 
-/** Lundi de la semaine d'un jour du calendrier `AAAA-MM-JJ` (clé de regroupement) ; les semaines sont celles de l'organisation (ORG-12). */
+/** Monday of the week of a calendar day `YYYY-MM-DD` (grouping key); the weeks are the organisation's (ORG-12). */
 const mondayOf = day => shiftDay(day, -((weekdayOf(day) + 6) % 7))
 
 /**
- * CHG-25 : périodes de gel — aucun changement (sauf urgent) ne s'y planifie. Lues par tous,
- * tenues par les gestionnaires.
+ * CHG-25: freeze periods — no change (except emergency) is planned in them. Read by everyone,
+ * maintained by the managers.
  */
 export function Freezes({ onChanged }) {
   const [items, setItems] = useState([])
@@ -24,7 +24,7 @@ export function Freezes({ onChanged }) {
   const manager = useManagesPerimeter()
   const load = () => Promise.resolve().then(() => api.changeFreezes.list()).then(setItems).catch(() => setItems([]))
   useEffect(() => { load() }, [])
-  // ORG-14 : début et fin saisis à l'heure de l'organisation.
+  // ORG-14: start and end entered in the organisation's time.
   const add = () => api.changeFreezes.create({ start: fromZonedInput(f.start), end: fromZonedInput(f.end), reason: f.reason })
     .then(() => { setF({ start: '', end: '', reason: '' }); setError(''); load(); onChanged?.() }).catch(e => setError(e.message))
   const remove = id => api.changeFreezes.remove(id).then(() => { load(); onChanged?.() }).catch(e => setError(e.message))
@@ -57,18 +57,18 @@ export function Freezes({ onChanged }) {
 const WEEKS = 5
 const longDay = calendarLongFr
 const overlaps = (aStart, aEnd, bStart, bEnd) => aStart < bEnd && bStart < aEnd
-/** Fin d'un créneau : la fin planifiée, sinon le début (un instant). */
+/** End of a slot: the planned end, otherwise the start (an instant). */
 const endOf = c => new Date(c.plannedEnd ?? c.plannedStart).getTime() + (c.plannedEnd ? 0 : 1)
 
 /**
- * Calendrier des changements (CHG-25) : cinq semaines à partir de la semaine choisie (`?du=`),
- * navigables (constat 32 de l'audit du 2026-11-30). Les périodes de gel sont posées sur les
- * semaines qu'elles couvrent, et un changement non urgent qui tombe dans un gel est signalé
- * (constat 33), comme un conflit de CI.
+ * Change schedule (CHG-25): five weeks from the chosen week (`?du=`),
+ * navigable (finding 32 of the 2026-11-30 audit). Freeze periods are placed on the
+ * weeks they cover, and a non-emergency change that falls in a freeze is flagged
+ * (finding 33), like a CI conflict.
  */
 export default function ChangeSchedule() {
   const [params, setParams] = useSearchParams()
-  // Semaines de l'organisation : jours du calendrier `AAAA-MM-JJ`, bornées à minuit, heure de l'organisation (ORG-12).
+  // Organisation weeks: calendar days `YYYY-MM-DD`, bounded at midnight, organisation time (ORG-12).
   const thisWeek = mondayOf(todayIso())
   const du = params.get('du')
   const asked = /^\d{4}-\d{2}-\d{2}$/.test(du ?? '') && !Number.isNaN(Date.parse(du)) ? mondayOf(du) : null
@@ -92,7 +92,7 @@ export default function ChangeSchedule() {
   const weeks = Array.from({ length: WEEKS }, (_, i) => {
     const from = shiftDay(start, 7 * i)
     const to = shiftDay(from, 7)
-    // Un changement commencé avant la fenêtre se range dans sa première semaine.
+    // A change started before the window is filed in its first week.
     const items = (data?.items ?? []).filter(c => {
       const monday = mondayOf(dayOf(c.plannedStart))
       return (monday < start ? start : monday) === from
@@ -100,7 +100,7 @@ export default function ChangeSchedule() {
     const freezes = (data?.freezes ?? []).filter(f => overlaps(new Date(f.start), new Date(f.end), startOfDay(from), startOfDay(to)))
     return { from, to, items, freezes }
   })
-  // Les gels que traverse un changement ; aucun pour un urgent, qui peut s'y planifier (CHG-25).
+  // The freezes a change crosses; none for an emergency one, which can be planned in them (CHG-25).
   const frozen = c => (c.changeType === 'Emergency' ? [] : (data?.freezes ?? [])
     .filter(f => overlaps(new Date(c.plannedStart).getTime(), endOf(c), new Date(f.start).getTime(), new Date(f.end).getTime())))
 
@@ -115,7 +115,7 @@ export default function ChangeSchedule() {
         <span className="muted small" aria-live="polite">From {longDay(start)} to {longDay(shiftDay(end, -1))}</span>
       </nav>
       <Notice tone="error">{error}</Notice>
-      {/* CHG-25 : les gestionnaires posent et retirent les gels ; tout le monde les voit sur les semaines. */}
+      {/* CHG-25: managers set and remove freezes; everyone sees them on the weeks. */}
       {manager && <details className="schedule-freezes"><summary>Manage freeze periods</summary>
         <Freezes onChanged={() => setVersion(v => v + 1)} /></details>}
       {!data && !error && <Loading />}

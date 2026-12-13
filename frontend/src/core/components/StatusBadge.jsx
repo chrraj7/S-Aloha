@@ -1,8 +1,8 @@
 import React from 'react'
 
 /**
- * Tonalité des statuts communs à plusieurs pratiques, quand la page n'a pas la configuration du
- * module (console, actions correctives) ; celle du module prime.
+ * Tone of the statuses shared by several practices, when the page does not have the
+ * module configuration (console, corrective actions); the module's takes precedence.
  */
 const COMMON = {
   New: 'new', 'To do': 'new', 'In progress': 'progress', 'Under analysis': 'progress', 'On hold': 'wait', 'Known error': 'wait',
@@ -10,8 +10,8 @@ const COMMON = {
 }
 
 /**
- * Badge de statut coloré selon la tonalité déclarée dans la configuration du module (constat 87 :
- * le seul affichage d'un statut, jamais une classe tirée du libellé ni un texte nu).
+ * Status badge coloured according to the tone declared in the module configuration (finding 87:
+ * the only display of a status, never a class derived from the label nor a bare text).
  */
 export default function StatusBadge({ statuses = [], status }) {
   const tone = statuses.find(s => s.value === status)?.tone ?? COMMON[status] ?? 'closed'

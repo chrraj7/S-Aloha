@@ -7,11 +7,11 @@ import Loading from '../../components/Loading'
 import DataTable from '../../components/DataTable'
 
 /**
- * Administration › Périmètres (PER-01, ADR-0014) : liste des périmètres — supprimés
- * compris, grisés et restaurables —, création. La fiche porte le reste.
+ * Administration › Perimeters (PER-01, ADR-0014): list of perimeters — deleted ones
+ * included, greyed out and restorable —, creation. The record page carries the rest.
  */
 export default function Perimeters() {
-  const fid = useId() // libellés associés à leurs champs (accessibilité)
+  const fid = useId() // labels tied to their fields (accessibility)
   const [list, setList] = useState(null)
   const [error, setError] = useState('')
   const [f, setF] = useState({ name: '', description: '' })

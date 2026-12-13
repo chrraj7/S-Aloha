@@ -3,7 +3,7 @@ import { titleField, descriptionField, ownerField, dateTimeFr, calendarFr } from
 
 export const METHODS = ['Scrum', 'Kanban', 'V-model', 'PRINCE2', 'Hybrid']
 
-/** Composants (PRJ-03) : libellé et rôle, pour le choix d'un projet hybride. */
+/** Components (PRJ-03): label and role, for the choice of a hybrid project. */
 export const COMPONENTS = [
   { id: 'backlog', label: 'Backlog', hint: 'Prioritised user stories, tasks and bugs' },
   { id: 'sprints', label: 'Sprints', hint: 'Goal-driven iterations, one active at a time' },
@@ -23,14 +23,14 @@ export const componentsOf = (project) => (project.components || '').split(',').f
 
 const money = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString('en-GB', { maximumFractionDigits: 2 }))
 
-// Gestion de projet : la méthode active des composants, et les composants
-// décident des onglets de la fiche (docs/reference/processus/gestion-de-projet.md).
+// Project management: the method enables the components, and the components
+// decide the tabs of the record (docs/reference/practices/project-management.md).
 export const projectConfig = {
-  // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
-  // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
+  // F15, step 6: target record (action header, information in reading mode by blocks).
+  // Intent of the step (main button of the record): a step that stops or goes back is never the filled button.
   stepIntent: (from, to) => (['Suspended', 'Abandoned'].includes(to) || (to === 'Closed' && from === 'In progress') ? 'stop' : to === 'Scoping' ? 'back' : undefined),
   stepLabel: (from, to) => (to === 'In progress' ? (from === 'Suspended' ? 'Take back' : 'Launch') : { Suspended: 'Suspend', Closed: 'Close', Abandoned: 'Abandon', Scoping: 'Back to scoping' }[to]),
-  // F15, constat 58 : l’équipe vient pour le tableau ou le backlog : la fiche s'ouvre sur cet onglet.
+  // F15, finding 58: the team comes for the board or the backlog: the record opens on that tab.
   defaultTab: ['Board', 'Backlog'],
   title: 'Projects',
   sub: 'Project tracking according to their method: Scrum, Kanban, V-model, PRINCE2 or hybrid.',
@@ -50,11 +50,11 @@ export const projectConfig = {
     { key: 'budget', label: 'Budget', type: 'number' },
     { key: 'actualCost', label: 'Actual cost', type: 'number', create: false },
     descriptionField('Goal and scope', 'What the project must produce, for whom…', 3),
-    // Le motif n'a de sens que pour un projet abandonné (ou qui l'a été) : ailleurs, le champ ne s'affiche pas.
+    // The reason only makes sense for an abandoned project (or one that was): elsewhere, the field is not shown.
     { key: 'abandonReason', label: 'Abandonment reason', type: 'textarea', rows: 2, create: false,
       placeholder: 'Required to abandon the project.', when: f => f.status === 'Abandoned' || !!f.abandonReason },
   ],
-  // Champs édités hors du formulaire Informations, renvoyés tels quels.
+  // Fields edited outside the Information form, sent back as they are.
   keep: (r) => ({
     components: componentsOf(r), justification: r.justification, expectedBenefits: r.expectedBenefits,
     expectedCosts: r.expectedCosts, majorRisks: r.majorRisks, toleranceDays: r.toleranceDays,

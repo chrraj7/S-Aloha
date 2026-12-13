@@ -1,15 +1,15 @@
 import { useLayoutEffect } from 'react'
 
-// Garde d'une saisie non enregistrée (chantier F15, constat 39) : avant de quitter une fiche
-// modifiée — lien de l'application, palette « Aller à », déconnexion, fermeture ou
-// rechargement de l'onglet —, l'utilisateur confirme. Une seule fiche est modifiée à la fois.
+// Guard for unsaved input (F15 work, finding 39): before leaving a changed
+// record — application link, "Go to" palette, sign-out, closing or
+// reloading the tab —, the user confirms. Only one record is changed at a time.
 let dirty = false
 const QUESTION = 'Some changes are not saved. Leave the record without saving them?'
 
-/** Peut-on quitter la page ? Demande confirmation si une saisie n'est pas enregistrée. */
+/** Can the page be left? Asks for confirmation if some input is not saved. */
 export const confirmLeave = () => !dirty || window.confirm(QUESTION)
 
-/** Un lien interne vers une autre page, ouvert dans cet onglet. */
+/** An internal link to another page, opened in this tab. */
 function leaving(event) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false
   const a = event.target instanceof Element ? event.target.closest('a[href]') : null
@@ -19,14 +19,14 @@ function leaving(event) {
 }
 
 /**
- * Active la garde tant que `active` est vrai. Posée et levée dans la même validation du rendu
- * (`useLayoutEffect`) : l'état de la garde suit exactement ce que l'écran annonce.
+ * Enables the guard as long as `active` is true. Set and lifted in the same render commit
+ * (`useLayoutEffect`): the guard's state follows exactly what the screen announces.
  */
 export function useUnsavedGuard(active) {
   useLayoutEffect(() => {
     if (!active) return undefined
     dirty = true
-    // En capture sur le document : avant le routeur, qui naviguerait sinon.
+    // In capture on the document: before the router, which would navigate otherwise.
     const click = (e) => { if (leaving(e) && !confirmLeave()) { e.preventDefault(); e.stopPropagation() } }
     const unload = (e) => { e.preventDefault(); e.returnValue = '' }
     document.addEventListener('click', click, true)

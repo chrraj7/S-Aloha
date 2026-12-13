@@ -8,7 +8,7 @@ import useChangeConfig from '../useChangeConfig'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
 
-/** Conflits de calendrier : autres changements sur le même CI, créneaux qui se chevauchent. */
+/** Schedule conflicts: other changes on the same CI, overlapping slots. */
 function Conflicts({ change }) {
   const [conflicts, setConflicts] = useState([])
   useEffect(() => { api.changes.conflicts(change.id).then(setConflicts).catch(() => setConflicts([])) }, [change])
@@ -29,7 +29,7 @@ function Conflicts({ change }) {
   )
 }
 
-/** CFG-20 : ce que le changement peut toucher — ses CI, ce qui en dépend en aval, les services. */
+/** CFG-20: what the change can affect — its CIs, what depends on them downstream, the services. */
 export function ChangeImpact({ change }) {
   const [impact, setImpact] = useState(null)
   const [error, setError] = useState('')
@@ -68,8 +68,8 @@ export function ChangeImpact({ change }) {
 }
 
 /**
- * CHG-20 : CAB d'un changement Normal à risque Élevé — décisions des gestionnaires ; deux
- * approbations distinctes l'autorisent, un rejet motivé le rejette. Le demandeur ne siège pas.
+ * CHG-20: CAB of a Normal change with High risk — managers' decisions; two
+ * distinct approvals authorise it, a reasoned rejection rejects it. The requester does not sit on it.
  */
 export function CabCard({ change, onDecided }) {
   const [approvals, setApprovals] = useState([])

@@ -3,25 +3,25 @@ import { useEffect } from 'react'
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), '
   + 'textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
 
-// Boîtes ouvertes, de la plus ancienne à la plus récente : seule la dernière, celle du dessus, tient le focus.
+// Open dialogs, from the oldest to the most recent: only the last one, the one on top, holds the focus.
 const open = []
 
-/** Cette boîte est-elle celle du dessus ? */
+/** Is this dialog the one on top? */
 export const isTopBox = ref => open.length === 0 || open[open.length - 1] === ref
 
 /**
- * Cet appui sur Échap ferme-t-il cette boîte ? Oui si elle est celle du dessus et que la touche n'a pas déjà servi :
- * la palette, qui la traite dans son champ, se referme avant que l'événement n'atteigne la boîte qu'elle couvrait.
+ * Does this Escape press close this dialog? Yes if it is the one on top and the key has not already been used:
+ * the palette, which handles it in its field, closes before the event reaches the dialog it covered.
  */
 export const closesBox = (e, ref) => e.key === 'Escape' && !e.defaultPrevented && isTopBox(ref)
 
 /**
- * Garde le focus du clavier dans une boîte modale : Tab et Maj+Tab y tournent en boucle, et une
- * tabulation partie d'ailleurs y ramène. Sans cela, `aria-modal` annonce une modale alors que le
- * clavier agit sur la page voilée derrière. `ref` : l'élément de la boîte.
+ * Keeps the keyboard focus inside a modal dialog: Tab and Shift+Tab loop within it, and a
+ * tab press coming from elsewhere brings it back. Without this, `aria-modal` announces a modal while the
+ * keyboard acts on the veiled page behind. `ref`: the dialog's element.
  *
- * Deux boîtes l'une sur l'autre (la palette ouverte pendant une boîte d'étape, une confirmation par-dessus une
- * boîte) : seul le piège de la boîte du dessus agit ; à sa fermeture, celui du dessous reprend.
+ * Two dialogs on top of each other (the palette open during a step dialog, a confirmation over a
+ * dialog): only the top dialog's trap acts; when it closes, the one below takes over again.
  */
 export default function useFocusTrap(ref) {
   useEffect(() => {

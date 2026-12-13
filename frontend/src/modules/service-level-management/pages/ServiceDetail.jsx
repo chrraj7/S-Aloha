@@ -8,7 +8,7 @@ import CmdbMapPanel from '../../service-configuration-management/map/CmdbMapPane
 import ServiceReconstruction from '../../service-configuration-management/components/ServiceReconstruction'
 import DataTable from '../../../core/components/DataTable'
 
-/** Accords de niveau de service rattachés au service. */
+/** Service level agreements attached to the service. */
 function Agreements({ service }) {
   return (
     <div className="card">
@@ -27,12 +27,12 @@ function Agreements({ service }) {
   )
 }
 
-/** CFG-18, CAR-09 : un service En service dont un CI de sa carte est Hors service est signalé « dégradé », avec le chemin. */
+/** CFG-18, CAR-09: an In service service with a CI of its map Out of service is flagged "degraded", with the path. */
 export function Degradation({ service }) {
   const [d, setD] = useState(null)
   useEffect(() => { Promise.resolve().then(() => api.services.degradation(service.id)).then(setD).catch(() => setD(null)) }, [service.id, service.status])
   if (!d?.degraded) return null
-  // PER-08, CAR-08 : un CI d'un autre périmètre compte, sans référence ni lien.
+  // PER-08, CAR-08: a CI from another perimeter counts, without a reference or a link.
   const name = c => c.hidden ? <i>{c.title}</i> : <><Link to={'/configuration/' + c.id}>{c.reference}</Link> {c.title}</>
   return (
     <div className="notice warn gap-above" role="alert">
@@ -47,11 +47,11 @@ export function Degradation({ service }) {
 
 export default function ServiceDetail() {
   return <RecordDetail config={serviceConfig} tab={[{ label: 'Accords (SLA)', render: r => <Agreements service={r} /> }, {
-    // CAR-05 : la carte du service, du métier à l'infrastructure.
+    // CAR-05: the map of the service, from business to infrastructure.
     label: 'Service mapping',
     render: r => <CmdbMapPanel reloadKey={r.id} csvName={`s-aloha-map-${r.reference}.csv`} load={() => api.services.map(r.id)} />,
   }, {
-    // CAR-16, CAR-18 : ordre et durée de reconstruction du service.
+    // CAR-16, CAR-18: rebuild order and duration of the service.
     label: 'Rebuild',
     render: r => <ServiceReconstruction service={r} />,
   }]}>

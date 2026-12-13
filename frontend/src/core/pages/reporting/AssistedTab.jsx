@@ -2,14 +2,14 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import DataTable from '../../components/DataTable'
 
-/** Une part en pour cent, ou un tiret sans décision. */
+/** A share in per cent, or a dash without a decision. */
 const share = (n, decided) => (decided ? `${n} %` : '—')
 
 /**
- * Onglet Fonctionnalités assistées (REP-70, constat 10 de l'audit du 2026-11-30) : pour les gestionnaires,
- * la qualité des suggestions du tri assisté par champ (TRI-15), des propositions de la CMDB assistée par
- * tâche (CMA-13) et des brouillons de la rédaction assistée par tâche (RED-11), créés sur la période, dans
- * leurs périmètres. Une fonctionnalité coupée n'a pas sa partie.
+ * Assisted features tab (REP-70, finding 10 of the 2026-11-30 audit): for managers,
+ * the quality of assisted triage suggestions per field (TRI-15), of Assisted CMDB proposals per
+ * task (CMA-13) and of assisted drafting drafts per task (RED-11), created over the period, in
+ * their perimeters. A switched-off feature does not get its part.
  */
 export default function AssistedTab({ data }) {
   return (

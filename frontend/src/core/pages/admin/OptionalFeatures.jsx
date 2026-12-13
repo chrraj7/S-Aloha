@@ -14,7 +14,7 @@ import DataTable from '../../components/DataTable'
 import Loading from '../../components/Loading'
 
 const TONE = { On: 't-done', Off: 't-wait', Unavailable: 't-bad' }
-// L'API dit « Coupée » ; l'écran dit « Désactivée », le mot des autres réglages (modèle, catégorie).
+// The API says "Off"; the screen says "Switched off", the word of the other settings (model, category).
 const STATE_LABEL = { Off: 'Switched off' }
 const stateLabel = state => STATE_LABEL[state] ?? state
 const StateBadge = ({ state }) => <span className={'badge ' + TONE[state]}>{stateLabel(state)}</span>
@@ -25,7 +25,7 @@ const WHAT = {
   'mcp-server': 'Opens S-Aloha read-only to users\' assistants, with each person\'s permissions.',
 }
 
-/** Prérequis réglé sur cette page : le modèle de langage (OPT-03, OPT-20). */
+/** Prerequisite set on this page: the language model (OPT-03, OPT-20). */
 const LANGUAGE_MODEL = 'language-model'
 
 function FeatureCard({ f, onSwitched, open }) {
@@ -34,7 +34,7 @@ function FeatureCard({ f, onSwitched, open }) {
   const [warnings, setWarnings] = useState([])
   const on = f.state === 'On'
   const c = f.containerState
-  // Constat 80 : la boîte commune, plus la confirmation du navigateur.
+  // Finding 80: the shared dialog, plus the browser's confirmation.
   const toggle = () => confirmAction({
     title: `${on ? 'Switch off' : 'Switch on'} “${f.name}”?`,
     body: on ? 'Its screens and routes disappear; what it produced is kept.' : undefined,
@@ -53,16 +53,16 @@ function FeatureCard({ f, onSwitched, open }) {
       <p className="muted small">{WHAT[f.key]}</p>
       {error && <div className="error" role="alert">{error}</div>}
       {warnings.map(w => <div key={w} className="notice warn" role="status">{w}</div>)}
-      {/* Audit de design, A54 : le détail d'exploitation (conteneur, version, index) replié ; ouvert quand le conteneur
-          ne propose pas la fonctionnalité, puisque c'est alors lui qu'il faut regarder. */}
+      {/* Design audit, A54: the operations detail (container, version, index) collapsed; open when the container
+          does not offer the feature, since it is then the one to look at. */}
       <details className="feature-technical" open={!f.available}>
         <summary>Technical details</summary>
         <p className="small"><b>Container “{f.container}”</b>: {c.message}
           {c.reachable && c.tokenAccepted && <> Propose: {c.features.length ? c.features.join(', ') : 'no feature'}.</>}
           <span className="muted"> Checked on {dateTimeFr(c.checkedAt)}.</span>
-          {/* Constat 82 : l'état des conteneurs se lit aussi dans Santé. */}
+          {/* Finding 82: the state of the containers can also be read in Health. */}
           {' '}<Link to="/admin/health">See the health</Link></p>
-        {/* TRI-06 : index des incidents ouverts du tri, tenu dans la mémoire du conteneur. */}
+        {/* TRI-06: index of triage's open incidents, held in the container's memory. */}
         {f.key === 'assisted-ticket-triage' && c.status?.[f.key] && <p className="small"><b>Index of open incidents</b>: {c.status[f.key].indexBuilt
           ? `${c.status[f.key].openIncidents} incident(s), rebuilt on ${dateTimeFr(c.status[f.key].rebuiltAt)}`
           : 'not built yet (at the first save of an incident)'}.</p>}
@@ -80,27 +80,27 @@ function FeatureCard({ f, onSwitched, open }) {
         {busy ? 'Checking…' : on ? 'Switch off' : 'Switch on'}
       </button>
       {!on && !f.available && <p className="muted small">Unavailable as long as its container does not offer it (operations).</p>}
-      {/* Constat 79 : réglages et mesure repliés ; ouverts quand l'adresse vise la carte (NAV-07). La fonctionnalité activée seulement (OPT-04). */}
+      {/* Finding 79: settings and measurement collapsed; open when the address targets the card (NAV-07). Feature enabled only (OPT-04). */}
       {on && <details className="feature-settings" open={open}>
         <summary>{f.key === 'mcp-server' ? 'Tokens of all accounts' : 'Settings and measurement'}</summary>
-        {/* TRI-10, TRI-13 : réglages et mesure du tri. */}
+        {/* TRI-10, TRI-13: triage settings and measurement. */}
         {f.key === 'assisted-ticket-triage' && <TriageSettings />}
-        {/* CMA-10, CMA-12 : réglages et mesure de la Assisted CMDB. */}
+        {/* CMA-10, CMA-12: Assisted CMDB settings and measurement. */}
         {f.key === 'assisted-cmdb' && <AssistedCmdbSettings />}
         {f.key === 'assisted-drafting' && <AssistedDraftingSettings />}
-        {/* MCP-03, MCP-09 : jetons actifs de tous les comptes, révocables. */}
+        {/* MCP-03, MCP-09: active tokens of all accounts, revocable. */}
         {f.key === 'mcp-server' && <AccessTokens admin />}
       </details>}
     </div>
   )
 }
 
-/** Administration → Fonctionnalités optionnelles (OPT-01 à OPT-03, OPT-07, ADR-0023). */
+/** Administration → Optional features (OPT-01 to OPT-03, OPT-07, ADR-0023). */
 export default function OptionalFeatures() {
   const [list, setList] = useState(null)
   const [error, setError] = useState('')
   useEffect(() => { api.admin.features().then(setList).catch(e => setError(e.message)) }, [])
-  // NAV-07 : « Réglages et mesure » de l'Assistance mène à la carte de la fonctionnalité (`#clé`).
+  // NAV-07: "Settings and measurement" in Assistance leads to the feature's card (`#key`).
   const { hash } = useLocation()
   useEffect(() => { if (list && hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView?.({ block: 'start' }) }, [list, hash])
   if (!list) return error ? <Notice tone="error">{error}</Notice> : <Loading label="Checking the containers…" lines={5} />
@@ -111,7 +111,7 @@ export default function OptionalFeatures() {
     <>
       <h1 className="page-title">Optional features</h1>
       <p className="page-sub">They run outside the API, in a separate container: a failure of one of them never reaches the rest. They propose; a person decides, and the audit log keeps the origin of every change.</p>
-      {/* Constat 79 : les trois états en tête, chacun menant à sa carte. Le tableau porte son cadre : pas de carte autour. */}
+      {/* Finding 79: the three states at the top, each leading to its card. The table carries its own frame: no card around it. */}
       <div className="feature-summary"><DataTable caption="State of the optional features" rows={list} rowKey={f => f.key} columns={[
         { h: 'Feature', v: f => <a href={'#' + f.key}>{f.name}</a> },
         { h: 'State', cell: 'status', v: f => <StateBadge state={f.state} /> },
@@ -121,7 +121,7 @@ export default function OptionalFeatures() {
               ? <a key={d.key} href={'#' + LANGUAGE_MODEL}>{d.name.toLowerCase()} to set</a> : <span key={d.key}>{d.name}</span>)}</>
               : 'Ready to switch on' },
       ]} /></div>
-      {/* Constat 78 : le prérequis avant les cartes. OPT-20 à OPT-27 : réglé et essayé avant d’activer la Assisted CMDB, qui en dépend (OPT-03). */}
+      {/* Finding 78: the prerequisite before the cards. OPT-20 to OPT-27: set and tried before enabling the Assisted CMDB, which depends on it (OPT-03). */}
       <section id={LANGUAGE_MODEL} className="feature-prerequisite" aria-label="Prerequisites">
         <LanguageModelSettings />
       </section>

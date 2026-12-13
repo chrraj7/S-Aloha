@@ -10,16 +10,16 @@ import DataTable from './DataTable'
 import Pager from './Pager'
 import EmptyState from './EmptyState'
 
-/** Formulaire de création : champs de la configuration, statut initial si le module le permet. */
+/** Creation form: configuration fields, initial status if the module allows it. */
 function NewRecord({ config, onCreated, initial }) {
-  const fid = useId() // libellés associés à leurs champs (accessibilité)
+  const fid = useId() // labels tied to their fields (accessibility)
   const [f, setF] = useState(() => ({ ...toForm(config.fields), status: '', ...initial }))
   const [perimeterId, setPerimeterId] = useState(null)
   const [error, setError] = useState('')
   const perimeters = usePerimeters()
   const merge = patch => setF(prev => ({ ...prev, ...patch }))
-  // `createDefaults()` : valeurs proposées par l'API (calendrier ouvré de l'organisation pour un
-  // nouveau service, ORG-16) ; elles ne remplacent ni une saisie ni une valeur reçue dans l'adresse.
+  // `createDefaults()`: values offered by the API (the organisation's working calendar for a
+  // new service, ORG-16); they replace neither an entry nor a value received in the address.
   useEffect(() => {
     let live = true
     Promise.resolve().then(() => config.createDefaults?.()).then(d => {
@@ -27,16 +27,16 @@ function NewRecord({ config, onCreated, initial }) {
     }).catch(() => {})
     return () => { live = false }
   }, [])   // eslint-disable-line react-hooks/exhaustive-deps
-  // `createOptions(form)` : en-têtes propres à la pratique (suggestions du tri appliquées, TRI-09) ;
-  // `afterCreate(record, form)` : suite propre à la pratique (rattacher l'incident à son parent, F15 3c).
+  // `createOptions(form)`: practice-specific headers (triage suggestions applied, TRI-09);
+  // `afterCreate(record, form)`: practice-specific follow-up (attach the incident to its parent, F15 3c).
   const submit = () => config.api.create({ ...toPayload(config.fields, f), status: f.status || null, perimeterId }, config.createOptions?.(f))
     .then(async r => { await config.afterCreate?.(r, f); onCreated(r) }).catch(e => setError(e.message))
-  // F15, constat 16 : le bouton dit ce qui manque au lieu de rester grisé sans explication.
+  // F15, finding 16: the button says what is missing instead of staying greyed out without explanation.
   const missing = [
     ...(perimeters.length > 1 && !perimeterId ? ['Perimeter'] : []),
     ...config.fields.filter(fd => fd.required && fd.create !== false && fd.type !== 'checkbox' && applies(fd, f) && !f[fd.key]).map(fd => fd.label),
   ]
-  // PER-04 : avec plusieurs périmètres, le choix est obligatoire.
+  // PER-04: with several perimeters, the choice is mandatory.
   const side = config.suggestOnTyping || config.createExtras
   const form = (
     <>
@@ -61,8 +61,8 @@ function NewRecord({ config, onCreated, initial }) {
       <h2 className="card-title">{config.createTitle}</h2>
       {error && <div className="error" role="alert">{error}</div>}
       {side ? (
-        // F15, constat 51 : suggestions du tri en face des champs qu'elles remplissent, puis les cas
-        // similaires, parfois longs (ils repoussaient les suggestions sous les champs).
+        // F15, finding 51: triage suggestions opposite the fields they fill, then the similar
+        // cases, sometimes long (they pushed the suggestions below the fields).
         <div className="new-record-grid">
           <div>{form}</div>
           <aside aria-label="Typing help">
@@ -78,13 +78,13 @@ function NewRecord({ config, onCreated, initial }) {
 const SIZE = 25
 
 /**
- * Registre d'un processus : recherche, filtre de statut (et filtre propre au module), « mes
- * éléments », création, tableau des enregistrements. F15, étape 3b : filtres, recherche et page
- * vivent dans l'adresse (une vue se partage, le retour depuis une fiche la retrouve, les vues
- * prédéfinies du panneau s'y lisent) ; les lignes sont de vrais liens ; 25 lignes par page avec le
- * total ; un squelette pendant le chargement.
+ * Register of a process: search, status filter (and module-specific filter), "my
+ * items", creation, table of records. F15, step 3b: filters, search and page
+ * live in the address (a view can be shared, coming back from a record finds it again, the
+ * panel's predefined views are read from it); rows are real links; 25 rows per page with the
+ * total; a skeleton while loading.
  */
-/** `intro` : contenu placé sous le titre de la page (ex. « Chercher d'abord » des connaissances). */
+/** `intro`: content placed below the page title (e.g. "Search first" in knowledge). */
 export default function RecordList({ config, intro }) {
   const fid = useId()
   const nav = useNavigate()
@@ -99,21 +99,21 @@ export default function RecordList({ config, intro }) {
   const [data, setData] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [error, setError] = useState('')
-  // PER-06 : l'API tranche sur le périmètre choisi à la création ; le bouton se montre à qui
-  // gère au moins un périmètre, pas selon le rôle AD.
+  // PER-06: the API decides on the perimeter chosen at creation; the button shows to anyone who
+  // manages at least one perimeter, not according to the AD role.
   const manages = useManagesPerimeter()
   const canCreate = !config.noCreate && (!config.managerOnly || manages)
-  // NAV-05 : « + Nouveau » et l'Assistance ouvrent le formulaire par l'adresse (`?new=1`).
+  // NAV-05: "+ New" and the Help desk open the form through the address (`?new=1`).
   const asked = params.get('new') === '1'
-  // Le formulaire suit l'adresse : il s'ouvre quand elle le demande et se referme quand elle ne le demande plus
-  // (retour au registre par le menu). Pendant la saisie, il prend la place de la liste et de ses filtres.
+  // The form follows the address: it opens when the address asks for it and closes when it no longer does
+  // (back to the register through the menu). While typing, it takes the place of the list and its filters.
   useEffect(() => { setShowForm(asked && canCreate) }, [asked, canCreate])
-  // F15, constat 34 : un champ de la fiche dans l'adresse préremplit le formulaire (« Demander » du
-  // catalogue : `?new=1&catalogItemId=3`) ; il ne filtre pas le registre.
+  // F15, finding 34: a record field in the address prefills the form ("Request" from the
+  // catalogue: `?new=1&catalogItemId=3`); it does not filter the register.
   const prefilled = config.fields.filter(fd => params.has(fd.key)).map(fd => fd.key)
   const initial = asked ? Object.fromEntries(prefilled.map(k => [k, params.get(k)])) : {}
 
-  /** Change un filtre dans l'adresse ; tout filtre ramène à la première page. */
+  /** Changes a filter in the address; any filter brings back the first page. */
   const set = (patch) => setParams(prev => {
     const next = new URLSearchParams(prev)
     for (const [k, v] of Object.entries(patch)) { if (v) next.set(k, v); else next.delete(k) }
@@ -123,13 +123,13 @@ export default function RecordList({ config, intro }) {
     return next
   }, { replace: true })
 
-  /** Le retour au registre retire aussi la demande de l'adresse : le formulaire ne revient ni au rechargement ni au retour. */
+  /** Going back to the register also removes the request from the address: the form comes back neither on reload nor on back. */
   const toggleForm = () => {
     if (showForm && asked) set({})
     setShowForm(v => !v)
   }
 
-  // Les paramètres d'une vue prédéfinie (`major`, `sla`…) passent tels quels à l'API.
+  // The parameters of a predefined view (`major`, `sla`…) are passed as they are to the API.
   const query = Object.fromEntries([...params].filter(([k]) => !['new', 'mine', 'page', ...prefilled].includes(k)))
   const key = JSON.stringify([query, mine, page])
   useEffect(() => {
@@ -145,8 +145,8 @@ export default function RecordList({ config, intro }) {
 
   const total = data?.total ?? 0
   const href = r => `${config.basePath}/${r.id}`
-  // Tri (audit de design, A25) : `sort=clé` croissant, `sort=-clé` décroissant, dans l'adresse comme les filtres.
-  // Un en-tête triable fait le tour : croissant, décroissant, puis retour à l'ordre par défaut.
+  // Sorting (design audit, A25): `sort=key` ascending, `sort=-key` descending, in the address like the filters.
+  // A sortable header cycles: ascending, descending, then back to the default order.
   const sort = params.get('sort') ?? ''
   const sortKey = sort.replace(/^-/, '')
   const sortable = c => {
@@ -166,14 +166,14 @@ export default function RecordList({ config, intro }) {
     { h: 'Status', sort: 'status', cell: 'status', v: r => <StatusBadge statuses={config.statuses} status={r.status} /> },
   ].map(sortable)
   const sorted = columns.find(c => c.sort === sortKey)
-  // Un registre vide et un filtre sans résultat ne disent pas la même chose : « Aucun incident enregistré » serait
-  // faux quand la recherche, un filtre ou une vue prédéfinie écarte tout ; on propose alors de les effacer.
+  // An empty register and a filter with no result do not say the same thing: "No incident recorded" would be
+  // wrong when the search, a filter or a predefined view rules everything out; we then offer to clear them.
   const filtered = mine || page > 1 || Object.keys(query).some(k => k !== 'sort')
-  // Audit de design, A16 : la liste vide laisse place à un état vide qui dit pourquoi et mène quelque part — effacer
-  // les filtres, ou créer le premier enregistrement (bouton porté par l'état vide seul : la barre n'en montre pas un second).
+  // Design audit, A16: the empty list gives way to an empty state that says why and leads somewhere — clear
+  // the filters, or create the first record (button carried by the empty state alone: the bar does not show a second one).
   const loadedEmpty = data !== null && (data.items ?? []).length === 0
   const blank = loadedEmpty && !filtered
-  // Une configuration sans `empty` (ou sans titre) garde un état vide lisible plutôt que de faire échouer le rendu.
+  // A configuration without `empty` (or without a title) keeps a readable empty state rather than making the render fail.
   const EMPTY_TITLE = 'No record'
   const emptyOf = typeof config.empty === 'string' ? { title: config.empty.replace(/\.$/, '') || EMPTY_TITLE }
     : { ...config.empty, title: config.empty?.title || EMPTY_TITLE }
@@ -186,7 +186,7 @@ export default function RecordList({ config, intro }) {
       {error && <div className="error" role="alert">{error}</div>}
 
       {showForm ? (
-        // Pendant la saisie, le formulaire prend la place de la liste : une seule chose à l'écran, la liste revient au retour.
+        // While typing, the form takes the place of the list: one thing on screen, the list comes back on back.
         <>
           <p className="registry-back"><button type="button" className="btn ghost small" onClick={toggleForm}>← Back to the register</button></p>
           <NewRecord config={config} initial={initial} onCreated={r => nav(href(r))} />
@@ -220,14 +220,14 @@ export default function RecordList({ config, intro }) {
           {canCreate && !blank && <button type="button" className="btn registry-create" onClick={toggleForm}>{config.createLabel}</button>}
         </form>
 
-        {/* Le registre dit son ordre : la première page n'est pas un échantillon au hasard. */}
+        {/* The register states its order: the first page is not a random sample. */}
         {!blank && <p className="registry-order muted small" role="status">
           {sorted ? <>Sorted by {sorted.h.toLowerCase()}, order {sort.startsWith('-') ? 'descending' : 'ascending'}.{' '}
             <button type="button" className="link-button" onClick={() => set({ sort: '' })}>Back to most recent</button></>
             : 'Most recent first.'}
         </p>}
 
-        {/* Tableau commun : une carte par ligne sur téléphone, trois lignes d'attente pendant le chargement. */}
+        {/* Shared table: one card per row on a phone, three placeholder rows while loading. */}
         {blank ? (
           <EmptyState title={emptyOf.title}
             action={canCreate && <button type="button" className="btn" onClick={toggleForm}>{config.createLabel}</button>}>

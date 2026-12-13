@@ -11,12 +11,12 @@ import { AssigneeIcon } from '../../components/icons'
 import { roleLabel } from '../../roles'
 
 /**
- * Fiche d'un périmètre (PER-01, PER-02, PER-12) : nom et description, enregistrements
- * rattachés par pratique, affectations d'utilisateurs ou de groupes AD (Manager ou
- * User), suppression douce, restauration, suppression définitive si rien n'y est rattaché.
+ * Perimeter record (PER-01, PER-02, PER-12): name and description, records
+ * attached per practice, assignments of AD users or groups (Manager or
+ * User), soft deletion, restoration, permanent deletion if nothing is attached to it.
  */
 export default function PerimeterDetail() {
-  const fid = useId() // libellés associés à leurs champs (accessibilité)
+  const fid = useId() // labels tied to their fields (accessibility)
   const { id } = useParams()
   const nav = useNavigate()
   const [p, setP] = useState(null)

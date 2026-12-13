@@ -5,46 +5,46 @@ import { AssigneeIcon } from './icons'
 import { fromZonedInput, toZonedInput, zoneLabel } from '../fields'
 
 /*
- * Formulaire décrit par une liste de champs (configuration des modules) :
+ * Form described by a list of fields (module configuration):
  *   { key, label, type, options, required, default, full, create, readOnly, managerOnly, placeholder, rows }
- * type : text (défaut), textarea, select, date, datetime, number, checkbox,
- *        person (utilisateur/groupe AD : clés `key` et `nameKey`, `typeKey` facultatif).
- * `create: false` masque le champ dans le formulaire de création, `onlyCreate` hors de
- * la création (donnée de proposition, comme l'enregistrement d'origine) ; `boolean` : liste
- * Oui / Non / non renseigné, envoyée en vrai, faux ou null ; `numeric`
- * envoie la valeur d'une liste comme nombre (identifiant, étape…) ; `managerOnly`
- * fige le champ pour qui n'est ni Manager ni Admin (incident majeur, INC-13) ; en fonction
- * des valeurs saisies, seulement quand elle tient (note d'une amélioration validée, CSI-12).
- * `when(form, record)` n'affiche le champ que si la condition tient (champs du portefeuille pour
- * une application, CFG-43 ; champs d'une étape, selon le statut choisi et celui de
- * l'enregistrement, F15 constat 47) ; `requiredIn` : statuts qui rendent le champ obligatoire ; `hint` : aide sous le champ ; `type: 'heading'` : intertitre d'un
- * bloc de champs (sans valeur), soumis au même `when`. `hint` peut dépendre des valeurs (fonction).
+ * type: text (default), textarea, select, date, datetime, number, checkbox,
+ *       person (AD user/group: keys `key` and `nameKey`, `typeKey` optional).
+ * `create: false` hides the field in the creation form, `onlyCreate` outside
+ * creation (proposal data, such as the originating record); `boolean`: list
+ * Yes / No / not filled in, sent as true, false or null; `numeric`
+ * sends the value of a list as a number (identifier, step…); `managerOnly`
+ * freezes the field for anyone who is neither Manager nor Admin (major incident, INC-13); as a function
+ * of the values typed in, only when it holds (score of a validated improvement, CSI-12).
+ * `when(form, record)` shows the field only if the condition holds (portfolio fields for
+ * an application, CFG-43; fields of a step, according to the chosen status and that of the
+ * record, F15 finding 47); `requiredIn`: statuses that make the field mandatory; `hint`: help below the field; `type: 'heading'`: subheading of a
+ * block of fields (without a value), subject to the same `when`. `hint` can depend on the values (function).
  */
 
 const capitalized = s => s.charAt(0).toUpperCase() + s.slice(1)
 
-/** Champs porteurs d'une valeur (les intertitres n'en ont pas). */
+/** Fields that carry a value (subheadings have none). */
 const valued = fields => fields.filter(fd => fd.type !== 'heading')
 
-/** Le champ s'applique-t-il aux valeurs saisies (et à l'enregistrement, sur une fiche) ? */
+/** Does the field apply to the values typed in (and to the record, on a record page)? */
 export const applies = (fd, form, record) => !fd.when || fd.when(form, record)
 
-/** Le champ est-il obligatoire, toujours ou pour le statut choisi (`requiredIn`) ? */
+/** Is the field mandatory, always or for the chosen status (`requiredIn`)? */
 export const isRequired = (fd, form) => !!fd.required || !!fd.requiredIn?.includes(form.status)
 
-/** Champ réservé aux gestionnaires : toujours, ou selon les valeurs saisies. */
+/** Field reserved for managers: always, or according to the values typed in. */
 const managerOnly = (fd, form) => (typeof fd.managerOnly === 'function' ? fd.managerOnly(form) : !!fd.managerOnly)
 
-/** Aide du champ : texte, ou fonction des valeurs saisies. */
+/** Help of the field: text, or function of the values typed in. */
 const hintOf = (fd, form) => (typeof fd.hint === 'function' ? fd.hint(form) : fd.hint)
 
-/** Valeurs de formulaire à partir d'un enregistrement de l'API (ou de valeurs par défaut). */
+/** Form values from an API record (or from default values). */
 export function toForm(fields, record = {}) {
   const f = {}
   for (const fd of valued(fields)) {
     const v = record[fd.key] ?? fd.default
     if (fd.type === 'date') f[fd.key] = v ? String(v).slice(0, 10) : ''
-    // ORG-14 : un champ « date et heure » se lit et se saisit à l'heure de l'organisation, quel que soit le poste.
+    // ORG-14: a "date and time" field is read and entered in the organisation's time, whatever the workstation.
     else if (fd.type === 'datetime') f[fd.key] = v ? toZonedInput(v) : ''
     else if (fd.type === 'checkbox') f[fd.key] = !!v
     else if (fd.boolean) f[fd.key] = v === true ? 'true' : v === false ? 'false' : ''
@@ -57,12 +57,12 @@ export function toForm(fields, record = {}) {
   return f
 }
 
-/** Corps de requête à partir des valeurs de formulaire. */
+/** Request body from the form values. */
 export function toPayload(fields, form) {
   const p = {}
   for (const fd of valued(fields)) {
     const v = form[fd.key]
-    // ORG-11 : une date du calendrier part à minuit UTC de sa date (« 2026-12-07 » → 2026-12-07T00:00:00Z).
+    // ORG-11: a calendar date is sent at midnight UTC of its date ("2026-12-07" → 2026-12-07T00:00:00Z).
     if (fd.type === 'date') p[fd.key] = v ? new Date(v).toISOString() : null
     else if (fd.type === 'datetime') p[fd.key] = v ? fromZonedInput(v) : null
     else if (fd.type === 'number') p[fd.key] = v === '' || v === null ? null : Number(v)
@@ -97,16 +97,16 @@ function PersonInput({ fd, form, onChange, disabled, id: inputId }) {
 }
 
 function Field({ fd, form, onChange, disabled, record }) {
-  // Constat 46 (audit du 2026-11-30) : le libellé désigne son contrôle, l'obligation et l'aide y sont reliées.
+  // Finding 46 (2026-11-30 audit): the label designates its control, the requirement and the help are tied to it.
   const id = useId()
   const hint = hintOf(fd, form)
   const required = isRequired(fd, form)
-  // ORG-14 : le fuseau de la saisie est dit à côté d'un champ « date et heure ».
+  // ORG-14: the time zone of the entry is stated next to a "date and time" field.
   const zoned = fd.type === 'datetime'
   const describedBy = [hint && id + '-aide', zoned && id + '-fuseau'].filter(Boolean).join(' ') || undefined
   const a11y = { id, 'aria-required': required || undefined, 'aria-describedby': describedBy }
   const v = form[fd.key]
-  // `options(form, record)` : choix qui dépendent de l'enregistrement (codes de clôture d'un problème selon son statut).
+  // `options(form, record)`: choices that depend on the record (closure codes of a problem according to its status).
   const options = typeof fd.options === 'function' ? fd.options(form, record) : fd.options
   const set = e => onChange({ [fd.key]: fd.type === 'checkbox' ? e.target.checked : e.target.value })
   let input
@@ -149,9 +149,9 @@ function Field({ fd, form, onChange, disabled, record }) {
 }
 
 /**
- * Grille de champs ; `onChange` reçoit un objet partiel à fusionner dans `form`.
- * `isManager` : rôle de gestionnaire sur le périmètre de l'enregistrement (PER-06), calculé
- * par la fiche ; sans lui, le rôle AD.
+ * Grid of fields; `onChange` receives a partial object to merge into `form`.
+ * `isManager`: manager role on the record's perimeter (PER-06), computed
+ * by the record page; without it, the AD role.
  */
 export default function RecordForm({ fields, form, onChange, disabled, creating, isManager: managerHere, record }) {
   const isManager = managerHere ?? ['Admin', 'Manager'].includes(getUser()?.role)

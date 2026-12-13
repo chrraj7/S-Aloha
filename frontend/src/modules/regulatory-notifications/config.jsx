@@ -4,7 +4,7 @@ import { titleField, ownerField, dateTimeFr, toZonedInput } from '../../core/fie
 
 const YES_NO = [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }]
 
-/** Statuts d'envoi (DRG-05) et le champ de leur date. */
+/** Sending statuses (DRG-05) and the field of their date. */
 export const SENT = { 'Early warning sent': 'earlyWarningSentAt', 'Notification sent': 'notificationSentAt', 'Final report sent': 'finalReportSentAt' }
 const EARLY = ['Early warning sent']
 const NOTIFIED = ['Notification sent']
@@ -17,7 +17,7 @@ export const remaining = ms => {
   return m >= 60 ? `${Math.floor(m / 60)} h ${pad(m % 60)}` : `${m} min`
 }
 
-/** Contenu figé à l'envoi (DRG-07), tel qu'il partira : aperçu de la boîte « Marquer … envoyée ». */
+/** Content frozen on sending (DRG-07), as it will go: preview of the "Mark … sent" dialog. */
 const FROZEN = [['summary', 'Summary'], ['impact', 'Impact'], ['measuresTaken', 'Measures taken']]
 function FrozenPreview({ form }) {
   return (
@@ -30,21 +30,21 @@ function FrozenPreview({ form }) {
   )
 }
 
-/** Prochaine échéance d'une déclaration : étape et date, en rouge si dépassée (DRG-11). */
+/** Next due date of a notification: step and date, in red if passed (DRG-11). */
 export const nextDue = r => {
   if (!r.nextStep) return '—'
   const late = new Date(r.nextDueAt) < new Date()
   return <span className={late ? 'row-date is-late' : undefined}>{r.nextStep} · {dateTimeFr(r.nextDueAt)}</span>
 }
 
-// Déclarations réglementaires (DRG) : obligations de déclaration des incidents de sécurité
-// (NIS 2, RGPD). S-Aloha calcule les échéances légales et garde la trace des envois faits
-// sur le portail de l'autorité.
+// Regulatory notifications (DRG): obligations to notify security incidents
+// (NIS 2, GDPR). S-Aloha computes the legal deadlines and keeps track of the submissions made
+// on the authority's portal.
 export const declarationConfig = {
   title: 'Regulatory notifications',
   sub: 'Notifications of security incidents to the authorities (NIS 2: ANSSI; GDPR: CNIL): legal deadlines, content and submissions.',
   api: api.regulatoryNotifications, basePath: '/regulatory-notifications', linkType: 'notification',
-  // Créées par la qualification d'un incident de sécurité (INC-42), depuis sa fiche.
+  // Created by the qualification of a security incident (INC-42), from its record.
   noCreate: true,
   empty: { title: 'No notification', text: 'A notification comes from the qualification of a security incident: it is created from the incident.' }, ownerLabel: 'That I own',
   statuses: [
@@ -54,7 +54,7 @@ export const declarationConfig = {
     { value: 'Final report sent', tone: 'progress', manager: true },
     { value: 'Closed', tone: 'done', manager: true }, { value: 'Not required', tone: 'closed', manager: true },
   ],
-  // Champs fixés à la création, renvoyés tels quels.
+  // Fields set at creation, sent back as they are.
   keep: r => ({ incidentId: r.incidentId, regime: r.regime }),
   fields: [
     titleField('Title'),
@@ -70,7 +70,7 @@ export const declarationConfig = {
     { key: 'measuresTaken', label: 'Measures taken', type: 'textarea', rows: 2, requiredIn: NOTIFIED },
     { key: 'suspectedMalicious', label: 'Suspected malicious cause', type: 'select', boolean: true, options: YES_NO, show: r => r.regime === 'NIS 2', requiredIn: EARLY },
     { key: 'crossBorderImpact', label: 'Cross-border effects', type: 'select', boolean: true, options: YES_NO, show: r => r.regime === 'NIS 2', requiredIn: EARLY },
-    // DRG-08 : rubriques du modèle de contenu de chaque régime.
+    // DRG-08: sections of each regime's content template.
     { key: 'severity', label: 'Severity', type: 'select', options: ['Low', 'Moderate', 'Significant', 'Critical'], show: r => r.regime === 'NIS 2' },
     { key: 'compromiseIndicators', label: 'Indicators of compromise', type: 'textarea', rows: 2, show: r => r.regime === 'NIS 2',
       placeholder: 'Addresses, domains, fingerprints, accounts used…' },
@@ -94,18 +94,18 @@ export const declarationConfig = {
     { h: 'Next deadline', v: nextDue },
   ],
   meta: r => [`${r.regime} · ${r.authority}`, `Awareness on ${dateTimeFr(r.awareAt)}`],
-  // F15, étape 6 : fiche cible (constats 63 à 66).
-  // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
+  // F15, step 6: target record (findings 63 to 66).
+  // Intent of the step (main button of the record): a step that stops or goes back is never the filled button.
   stepIntent: (from, to) => (to === 'Not required' ? 'stop' : undefined),
   stepLabel: (from, to) => ({
     'To declare': 'Confirm: to declare', 'Early warning sent': 'Mark the early warning sent',
     'Notification sent': 'Mark the notification sent', 'Final report sent': 'Mark the final report sent',
     Closed: 'Close', 'Not required': 'Declare not required',
   }[to]),
-  // Constat 66 : un envoi ne demande que sa date, proposée à maintenant ; la boîte montre le contenu
-  // qui sera figé et ce qui manque encore (rubriques exigées par l'envoi).
+  // Finding 66: a submission asks only for its date, offered as now; the dialog shows the content
+  // that will be frozen and what is still missing (sections required by the submission).
   stepFields: to => (SENT[to] ? [SENT[to]] : undefined),
-  // ORG-14 : l'heure de l'envoi, à l'heure de l'organisation.
+  // ORG-14: the time of the submission, in the organisation's time.
   stepDefaults: to => (SENT[to] ? { [SENT[to]]: toZonedInput(new Date()) } : undefined),
   stepPreview: (to, form) => (SENT[to] ? <FrozenPreview form={form} /> : null),
   help: 'NIS 2: early warning within 24 h, notification within 72 h, final report one month after the notification. GDPR: notification within 72 h, reasons for the delay beyond. Each submission is made on the authority\'s portal; S-Aloha keeps its date and the content sent.',

@@ -9,13 +9,13 @@ import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
 import DataTable from '../../../core/components/DataTable'
 
-/** CMA-02 : les tâches d'une analyse, toutes exécutées par le conteneur. */
+/** CMA-02: the tasks of an analysis, all run by the container. */
 export const TASKS = { rename: 'Rename', normalize: 'Normalise', reclassify: 'Reclassify', merge: 'Merge', relate: 'Link', criticality: 'Criticality' }
 const OFFERED = ['rename', 'normalize', 'reclassify', 'criticality', 'relate', 'merge']
 const FIELD = { title: 'Name', ciType: 'Type', operatingSystem: 'Operating system', vendor: 'Vendor', model: 'Model', criticality: 'Criticality', merge: 'Merge', relation: 'Relation' }
 const TONE = { 'Queued': 't-wait', 'In progress': 't-wait', Done: 't-done', 'Failed': 't-bad' }
 
-/** CMA-01 : lancer une analyse sur un périmètre géré, avec les tâches que l'Admin propose (CMA-12). */
+/** CMA-01: run an analysis on a managed perimeter, with the tasks the Admin offers (CMA-12). */
 function Launch({ onLaunched, settings }) {
   const managed = usePerimeters().filter(p => ['Admin', 'Manager'].includes(p.role))
   const offered = OFFERED.filter(t => settings.tasks.includes(t))
@@ -52,7 +52,7 @@ function Launch({ onLaunched, settings }) {
   )
 }
 
-/** CMA-01 : les analyses des périmètres gérés. */
+/** CMA-01: the analyses of the managed perimeters. */
 function Analyses({ list }) {
   if (list.length === 0) return <p className="muted small">No analysis yet.</p>
   return (
@@ -70,8 +70,8 @@ function Analyses({ list }) {
 }
 
 /**
- * CMA-03 : accepter passe par la modification du CI, toutes ses règles comprises (OPT-15) : le CI est relu, la valeur
- * proposée remplace la sienne, et l'en-tête de la proposition l'accompagne.
+ * CMA-03: accepting goes through the CI update, all its rules included (OPT-15): the CI is read again, the proposed
+ * value replaces its own, and the proposal header goes with it.
  */
 export async function applyProposal(p) {
   const ci = await api.configurationItems.get(p.ciId)
@@ -80,8 +80,8 @@ export async function applyProposal(p) {
 }
 
 /**
- * CMA-05 : une fusion se décide par sa route, en gardant l'un des deux CI ; sans choix, celui que la proposition suggère.
- * L'autre CI, invisible, ne se fusionne pas : la proposition ne peut qu'être rejetée.
+ * CMA-05: a merge is decided through its route, keeping one of the two CIs; without a choice, the one the proposal suggests.
+ * The other CI, invisible, is not merged: the proposal can only be rejected.
  */
 const decideOne = (p, how, keep) => {
   if (how === 'reject') return api.configurationItems.rejectProposal(p.ciId, p.id)
@@ -90,14 +90,14 @@ const decideOne = (p, how, keep) => {
   return applyProposal(p)
 }
 
-/** Une fusion ou une relation porte sur deux CI : sans l'autre, visible, elle ne peut qu'être rejetée. */
+/** A merge or a relationship involves two CIs: without the other one visible, it can only be rejected. */
 const PAIRS = ['merge', 'relation']
 const relationType = p => p.after.split('|').slice(1).join('|')
 
 /**
- * CMA-03 : file des propositions ; décision une à une ou par sélection. F15, étape 4a : filtres par tâche
- * (pastilles comptées), périmètre et CI ; « tout sélectionner » ; une décision par lot verrouille les
- * boutons et montre sa progression.
+ * CMA-03: proposal queue; decision one by one or by selection. F15, step 4a: filters by task
+ * (counted chips), perimeter and CI; "select all"; a batch decision locks the
+ * buttons and shows its progress.
  */
 function Queue({ version, onDecided }) {
   const managed = usePerimeters().filter(p => ['Admin', 'Manager'].includes(p.role))
@@ -107,7 +107,7 @@ function Queue({ version, onDecided }) {
   const [list, setList] = useState(null)
   const [selected, setSelected] = useState([])
   const [errors, setErrors] = useState([])
-  const [progress, setProgress] = useState(null)   // { label, done, total } pendant une décision par lot
+  const [progress, setProgress] = useState(null)   // { label, done, total } during a batch decision
   const load = () => Promise.resolve().then(() => api.assistedCmdb.proposals(perimeter ? { perimeter } : {}))
     .then(l => { setList(l); setSelected([]) }).catch(e => setErrors([e.message]))
   useEffect(() => { load() }, [perimeter, version])
@@ -126,7 +126,7 @@ function Queue({ version, onDecided }) {
     }
     setErrors(failed)
     setProgress(null)
-    // La file se relit par `version`, que `onDecided` fait avancer (avec les analyses).
+    // The queue is read again by `version`, which `onDecided` moves forward (with the analyses).
     onDecided()
   }
   if (!list) return <Loading />
@@ -201,8 +201,8 @@ function Queue({ version, onDecided }) {
 }
 
 /**
- * Configuration › CMDB assistée (gestionnaires) : décider, puis lancer et suivre (CMA-01, CMA-03). F15, étape 4a :
- * la file vient d'abord ; le lancement s'ouvre à la demande, l'historique est replié.
+ * Configuration › Assisted CMDB (managers): decide, then run and follow (CMA-01, CMA-03). F15, step 4a:
+ * the queue comes first; running opens on demand, the history is collapsed.
  */
 export default function AssistedCmdb() {
   const [analyses, setAnalyses] = useState([])
@@ -213,12 +213,12 @@ export default function AssistedCmdb() {
   const [measure, setMeasure] = useState(null)
   const reload = () => Promise.resolve().then(() => api.assistedCmdb.analyses()).then(setAnalyses).catch(e => setError(e.message))
   useEffect(() => { reload() }, [version])
-  // CMA-12 : tâches proposées et limite réglées par l'Admin ; illisibles, celles par défaut (l'API refuse de toute façon).
+  // CMA-12: tasks offered and limit set by the Admin; unreadable, the default ones (the API refuses anyway).
   useEffect(() => {
     Promise.resolve().then(() => api.assistedCmdb.settings()).then(setSettings)
       .catch(() => setSettings({ tasks: OFFERED, maxItems: 500, stagingHelp: true }))
   }, [])
-  // CMA-10 : la part des propositions acceptées sur 30 jours, en une ligne (mesure réservée à l'Admin).
+  // CMA-10: the share of proposals accepted over 30 days, in one line (measurement reserved for the Admin).
   useEffect(() => {
     if (getUser()?.role !== 'Admin') return
     Promise.resolve().then(() => api.admin.assistedCmdbMetrics()).then(m => {
@@ -228,7 +228,7 @@ export default function AssistedCmdb() {
       if (decided > 0) setMeasure(`Over ${w.days} days: ${Math.round(accepted * 100 / decided)} % accepted`)
     }).catch(() => {})
   }, [])
-  // Une analyse active se suit d'elle-même : relue toutes les 10 secondes.
+  // An active analysis follows itself: read again every 10 seconds.
   const running = analyses.filter(a => ['Queued', 'In progress'].includes(a.status))
   useEffect(() => {
     if (running.length === 0) return undefined
@@ -256,7 +256,7 @@ export default function AssistedCmdb() {
   )
 }
 
-/** Paramétrage › Convention de nommage (CMA-04) : une description et des exemples par type de CI. */
+/** Settings › Naming convention (CMA-04): a description and examples per CI type. */
 export function NamingConventions() {
   const [list, setList] = useState(null)
   const [edits, setEdits] = useState({})
@@ -276,7 +276,7 @@ export function NamingConventions() {
   }).catch(e => setMessage({ ok: false, text: e.message }))
   useEffect(() => { load() }, [])
   if (!list) return message ? <div className="error" role="alert">{message.text}</div> : <Loading />
-  // Constat 76 : un seul « Enregistrer » pour toute la convention ; les types modifiés sont signalés.
+  // Finding 76: a single "Save" for the whole convention; the changed types are flagged.
   const changed = types.filter(t => edits[t] && saved[t]
     && (edits[t].description !== saved[t].description || edits[t].examples !== saved[t].examples))
   const save = async () => {
@@ -288,7 +288,7 @@ export function NamingConventions() {
     } catch (e) { setMessage({ ok: false, text: e.message }); load() } finally { setBusy(false) }
   }
   const set = (t, k) => e => setEdits({ ...edits, [t]: { ...edits[t], [k]: e.target.value } })
-  // La zone grandit avec son texte : deux lignes au moins, toutes les lignes saisies au plus (un exemple n'est plus coupé).
+  // The area grows with its text: two lines at least, all the lines entered at most (an example is no longer cut off).
   const rowsFor = text => Math.min(12, Math.max(2, (text ?? '').split('\n').reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 70)), 0)))
   return (
     <>
@@ -310,7 +310,7 @@ export function NamingConventions() {
           </div>
         )
       })}
-      {/* Audit de design, A48 : l'enregistrement reste sous la main, en bas de l'écran, pendant qu'on parcourt les types. */}
+      {/* Design audit, A48: saving stays at hand, at the bottom of the screen, while going through the types. */}
       <div className="toolbar sticky-save">
         <button className="btn" onClick={save} disabled={busy || changed.length === 0}>
           {changed.length ? `Save the changes (${changed.length})` : 'Save'}</button>

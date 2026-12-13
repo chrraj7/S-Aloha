@@ -21,27 +21,27 @@ import {
   IconPreferences, IconSearch, NAV_ICONS, SPACE_ICONS,
 } from './icons'
 
-// Navigation en espaces (ADR-0027, règles NAV-01 à NAV-09 de docs/reference/frontend.md) :
-// un rail d'espaces toujours visible et un panneau qui montre l'arbre de l'espace choisi.
+// Navigation in areas (ADR-0027, rules NAV-01 to NAV-09 of docs/reference/frontend.md): a rail of areas always
+// visible and a panel that shows the tree of the chosen area.
 
 const SUBTITLE = 'IT service management'
 const RAIL_KEY = 's-aloha-nav-rail'
 
-/** Panneau replié (rail seul), mémorisé dans ce navigateur (confort, pas une donnée). */
+/** Collapsed panel (rail only), remembered in this browser (comfort, not data). */
 function useRailOnly() {
   const [rail, setRail] = useState(() => {
     try { return localStorage.getItem(RAIL_KEY) === '1' } catch { return false }
   })
   const set = (next) => setRail(() => {
-    try { localStorage.setItem(RAIL_KEY, next ? '1' : '0') } catch { /* stockage indisponible : l'état reste en mémoire */ }
+    try { localStorage.setItem(RAIL_KEY, next ? '1' : '0') } catch { /* storage unavailable: the state stays in memory */ }
     return next
   })
   return [rail, set]
 }
 
 /**
- * Position d'un menu volant à droite du rail, à la hauteur de l'élément ; dans le bas de
- * l'écran, il s'ouvre vers le haut.
+ * Position of a flyout menu to the right of the rail, at the height of the element; at the bottom of the screen, it
+ * opens upwards.
  */
 const beside = (el) => {
   const r = el.getBoundingClientRect()
@@ -51,7 +51,7 @@ const beside = (el) => {
     : { left, top: r.top }
 }
 
-/** Ferme un menu ouvert par Échap ou par un clic ailleurs. */
+/** Closes an open menu with Escape or a click elsewhere. */
 function useDismiss(open, ref, close) {
   useEffect(() => {
     if (!open) return undefined
@@ -69,21 +69,21 @@ function SectionLabel({ children, tone }) {
   return <p className={'nav-section' + (tone ? ' ' + tone : '')}><span className="dot" /><span className="nav-section-label">{children}</span></p>
 }
 
-/** NAV-04 : compteur d'une file de travail ; rien à zéro. */
+/** NAV-04: counter of a work queue; nothing at zero. */
 function Count({ n }) {
   if (!(n > 0)) return null
   return <span className="nav-count">{n > 99 ? '99+' : n}<span className="sr-only"> to handle</span></span>
 }
 
-/** Pastille d'une entrée qu'une fonctionnalité assistée activée alimente. */
+/** Dot of an entry fed by an enabled assisted feature. */
 function Assisted({ feature, features }) {
   if (!feature || !features.has(feature)) return null
   return <span className="nav-pill" title="Assisted feature switched on">Assisted</span>
 }
 
 /**
- * Une entrée du panneau et ses sous-entrées, toujours visibles (NAV-02). Une sous-entrée
- * au libellé court (« Registre ») garde son libellé complet comme nom accessible.
+ * An entry of the panel and its sub-entries, always visible (NAV-02). A sub-entry with a short label ("Register") keeps
+ * its full label as its accessible name.
  */
 function Entry({ entry, active, counters, features, onNavigate }) {
   const Icon = iconOf(entry.icon)
@@ -125,7 +125,7 @@ function Entry({ entry, active, counters, features, onNavigate }) {
   )
 }
 
-/** NAV-06 : épinglés et récents de l'espace Pilotage. */
+/** NAV-06: pinned and recent items of the Steering area. */
 function Memory({ location, currentLabel, onNavigate }) {
   const { pinned, recent } = useNavMemory()
   const record = recent.find((r) => r.href === location.pathname)
@@ -158,7 +158,7 @@ function Memory({ location, currentLabel, onNavigate }) {
   )
 }
 
-/** Contenu d'un espace : ses blocs, sous-titres d'Administration compris. */
+/** Content of an area: its blocks, Administration subtitles included. */
 function SpaceContent({ space, location, counters, features, currentLabel, onNavigate }) {
   const active = activeIn(space, location)
   return (
@@ -181,11 +181,11 @@ function SpaceContent({ space, location, counters, features, currentLabel, onNav
   )
 }
 
-/** Rail seul : au survol ou au focus d'un espace, ses entrées dans un menu volant (position fixe, jamais rogné). */
+/** Rail only: on hover or focus of an area, its entries in a flyout menu (fixed position, never clipped). */
 function Flyout({ space, location, onNavigate, children }) {
   const [place, setPlace] = useState(null)
   const show = (e) => setPlace(beside(e.currentTarget))
-  // relatedTarget n'est pas toujours un nœud (sortie de la fenêtre : window, ou null).
+  // relatedTarget is not always a node (leaving the window: window, or null).
   const hide = (e) => { if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) setPlace(null) }
   const active = activeIn(space, location)
   return (
@@ -207,7 +207,7 @@ function Flyout({ space, location, onNavigate, children }) {
   )
 }
 
-/** « + Nouveau » (NAV-05) : les créations permises, vers le formulaire du registre. */
+/** "+ New" (NAV-05): the allowed creations, towards the register's form. */
 function NewMenu({ creations, features }) {
   const [place, setPlace] = useState(null)
   const ref = useRef(null)
@@ -234,7 +234,7 @@ function NewMenu({ creations, features }) {
   )
 }
 
-/** NAV-08 : menu du compte — préférences, thème, déconnexion, code source. */
+/** NAV-08: account menu — preferences, theme, sign-out, source code. */
 function AccountMenu({ user, role, onLogout }) {
   const [place, setPlace] = useState(null)
   const ref = useRef(null)
@@ -273,12 +273,12 @@ export default function Layout() {
   const nav = useNavigate()
   const location = useLocation()
   const role = user?.role
-  // ORG-02 à ORG-05 : co-marquage ; sans réglage, l'en-tête de S-Aloha.
+  // ORG-02 to ORG-05: co-branding; without a setting, the S-Aloha header.
   const org = useOrganisation()
-  // OPT-04 : les entrées d'une fonctionnalité optionnelle n'apparaissent qu'activée.
+  // OPT-04: the entries of an optional feature only appear when it is enabled.
   const features = useFeatures()
-  // ADR-0014 D4, PER-13 : files de travail, Paramétrage et créations réservées suivent le rôle de
-  // gestionnaire d'un périmètre, comme l'API qui les sert (#439) ; l'Administration reste à l'Admin.
+  // ADR-0014 D4, PER-13: work queues, Settings and reserved creations follow the role of manager of a perimeter, like
+  // the API that serves them (#439); Administration stays with the Admin.
   const manages = useManagesPerimeter()
   const managerRole = role === 'Admin' ? role : (manages ? 'Manager' : 'User')
   const tree = useMemo(() => navTree(managerRole, features), [managerRole, features])
@@ -289,12 +289,12 @@ export default function Layout() {
   const [drawer, setDrawer] = useState(false)
   const [palette, setPalette] = useState(false)
   const opener = useRef(null)
-  // L'onglet du navigateur porte le titre de la page ouverte (son `h1`), qui arrive parfois après un chargement.
+  // The browser tab carries the title of the open page (its `h1`), which sometimes arrives after loading.
   const inner = useRef(null)
   useEffect(() => {
     const el = inner.current
     if (!el) return undefined
-    // `data-title` : le nom de la page quand son titre est une salutation (console).
+    // `data-title`: the name of the page when its title is a greeting (console).
     const name = () => { const h = el.querySelector('h1'); setPageTitle(h?.dataset.title ?? h?.textContent ?? '') }
     name()
     const observer = new MutationObserver(name)
@@ -303,8 +303,8 @@ export default function Layout() {
   }, [])
   const drawerBox = useRef(null)
   useFocusTrap(drawerBox)
-  // NAV-02 : l'espace affiché est celui de la page ouverte, ou celui choisi dans le rail
-  // tant qu'il contient la page ouverte.
+  // NAV-02: the area shown is that of the open page, or the one chosen in the rail as long as it contains the open
+  // page.
   const [chosen, setChosen] = useState(null)
   const home = homeSpace(tree, location)
   useEffect(() => {
@@ -316,7 +316,7 @@ export default function Layout() {
 
   const openPalette = () => { opener.current = document.activeElement; setDrawer(false); setPalette(true) }
   const closePalette = () => { setPalette(false); opener.current?.focus?.() }
-  // NAV-03 : Ctrl K (⌘ K) ouvre la palette depuis n'importe quelle page.
+  // NAV-03: Ctrl K (⌘ K) opens the palette from any page.
   useEffect(() => {
     const key = (e) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); openPalette() }
@@ -325,10 +325,10 @@ export default function Layout() {
     return () => document.removeEventListener('keydown', key)
   }, [])
 
-  // S5 : l'API efface le cookie de session ; l'utilisateur affiché est oublié.
+  // S5: the API clears the session cookie; the displayed user is forgotten.
   const logout = () => confirmLeave() && api.logout().catch(() => {}).finally(() => { clearSession(); nav('/login') })
 
-  // Un espace du rail : un clic affiche son panneau ; sur l'espace déjà affiché, il replie le panneau.
+  // An area of the rail: a click shows its panel; on the area already shown, it collapses the panel.
   const pick = (id) => {
     if (railOnly) { setChosen(id); setRailOnly(false) }
     else if (shown?.id === id) setRailOnly(true)
@@ -353,7 +353,7 @@ export default function Layout() {
         <div className="sidebar-inner">
           <div className="sidebar-glow" aria-hidden />
           <div className="space-rail">
-            {/* ORG-05 : le logo de l'organisation à la place de l'emblème, s'il est réglé. */}
+            {/* ORG-05: the organisation's logo instead of the emblem, if it is set. */}
             <Link to="/" className="rail-brand" aria-label={(org.name || 'S-Aloha') + ', my console'}
               title={org.name ? org.name + ' · S-Aloha' : 'S-Aloha · ' + SUBTITLE}><OrganisationLogo org={org} background="dark" size={30} /></Link>
             <button type="button" className="rail-btn" onClick={openPalette} aria-label="Go to (Ctrl K)" title="Go to… (Ctrl K)">
@@ -395,7 +395,7 @@ export default function Layout() {
                 <div className="brand-mark"><OrganisationLogo org={org} background="dark" /></div>
                 <div className="brand-text"><p className="brand-name">{org.name || 'S-Aloha'}</p><p className="brand-sub">{org.name ? 'S-Aloha' : SUBTITLE}</p></div>
               </div>
-              {/* NAV-09 : les espaces en rangée de boutons, le panneau dessous. */}
+              {/* NAV-09: the areas as a row of buttons, the panel below. */}
               <div className="drawer-spaces" role="group" aria-label="Workspaces">
                 {tree.map((s) => {
                   const Icon = SPACE_ICONS[s.id] ?? IconConsole
@@ -434,7 +434,7 @@ export default function Layout() {
           <button className="topbar-btn" onClick={logout} aria-label="Sign out" title="Sign out"><IconLogout /></button>
         </header>
         <main className="main bg-canvas">
-          {/* Une page qui échoue n'emporte pas la navigation ; changer de page réarme la garde. */}
+          {/* A page that fails does not take the navigation with it; changing page rearms the guard. */}
           <div className="main-inner" ref={inner}><ErrorBoundary key={location.pathname}><Outlet /></ErrorBoundary></div>
         </main>
       </div>

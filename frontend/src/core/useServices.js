@@ -1,25 +1,25 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 
-/** Catalogue des services (SLM-10), chargé une fois ; null pendant le chargement. */
+/** Service catalogue (SLM-10), loaded once; null while loading. */
 export default function useServices() {
   const [services, setServices] = useState(null)
   useEffect(() => { Promise.resolve().then(() => api.services.list()).then(setServices).catch(() => setServices([])) }, [])
   return services
 }
 
-/** Libellé d'un service dans une liste : un service retiré ne se choisit plus (SLM-15) mais reste lisible. */
+/** Label of a service in a list: a retired service can no longer be chosen (SLM-15) but stays readable. */
 export const serviceLabel = s => (s.status === 'Retired' ? `${s.title} (retired)` : s.title)
 
-/** SLM-10, INC-20 : champ « service » choisi dans le catalogue, au lieu d'un texte libre. */
+/** SLM-10, INC-20: "service" field chosen from the catalogue, instead of free text. */
 export const serviceField = (services, label = 'Affected service') => ({
   key: 'serviceId', label, type: 'select', numeric: true,
   options: services.map(s => ({ value: s.id, label: serviceLabel(s) })),
 })
 
 /**
- * Configuration d'une pratique dont le service vient du catalogue : le champ texte
- * `affectedService` est remplacé par le choix du service, ou ajouté après `after`.
+ * Configuration of a practice whose service comes from the catalogue: the text field
+ * `affectedService` is replaced by the choice of service, or added after `after`.
  */
 export function withServices(config, services, after) {
   const field = serviceField(services)
@@ -29,7 +29,7 @@ export function withServices(config, services, after) {
   return { ...config, fields }
 }
 
-/** Hook : la configuration complétée du catalogue (null tant qu'il charge). */
+/** Hook: the configuration completed with the catalogue (null while it loads). */
 export function useServiceConfig(config, after) {
   const services = useServices()
   return useMemo(() => (services ? withServices(config, services, after) : null), [services, config, after])

@@ -7,7 +7,7 @@ import DataTable from '../../components/DataTable'
 const LEVEL_TONE = { Good: 't-done', Degraded: 't-wait', Critical: 't-bad' }
 const PRIORITY = { Critical: 'P1', High: 'P2', Medium: 'P3', Low: 'P4' }
 
-/** Onglet Synthèse globale (REP-01 à REP-06). */
+/** Overall summary tab (REP-01 to REP-06). */
 export default function Overview({ data }) {
   const { health, kpis } = data
   return (
@@ -30,7 +30,7 @@ export default function Overview({ data }) {
       </section>
 
       <div className="kpi-row">
-        {/* Constat 7 : un indicateur de l'instant le dit, la période ne le règle pas. */}
+        {/* Finding 7: an indicator of the moment says so, the period does not set it. */}
         <Kpi value={kpis.majorIncidentsOpen} label="Major incidents in progress" sub="Right now, outside the period"
           alert={kpis.majorIncidentsOpen > 0 ? 'Alert: to handle first' : null} />
         <Kpi value={fmt(kpis.slaRate)} suffix=" %" label="Resolution within SLA"
@@ -47,7 +47,7 @@ export default function Overview({ data }) {
           { key: 'changes', label: 'Changes implemented', slot: 3 },
         ]} />
         <figure className="card chart-card">
-          {/* Constat 8 : un compte par priorité, pas une matrice impact × urgence. */}
+          {/* Finding 8: a count per priority, not an impact × urgency matrix. */}
           <figcaption><h3>Open incidents and problems by priority</h3></figcaption>
           <p className="muted small">Right now, outside the period.</p>
           <div className="priority-matrix">

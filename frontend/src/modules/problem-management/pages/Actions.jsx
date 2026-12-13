@@ -7,12 +7,12 @@ import StatusBadge from '../../../core/components/StatusBadge'
 import DataTable from '../../../core/components/DataTable'
 
 /**
- * Suivi transverse des actions correctives. F15, constats 20 et 21 : chaque action mène à sa fiche
- * (le problème, onglet des actions, ancré sur elle) ; le retard s'écrit en toutes lettres.
+ * Cross-cutting follow-up of corrective actions. F15, findings 20 and 21: each action leads to its record
+ * (the problem, actions tab, anchored on it); the delay is spelled out.
  */
 /**
- * Une action corrective est en retard à partir du LENDEMAIN de son échéance, comme côté API (M6) : on compare des
- * dates AAAA-MM-JJ, pas un instant à minuit UTC. Partagé avec la fiche du problème, qui le dit de la même façon.
+ * A corrective action is overdue from the DAY AFTER its due date, as on the API side (M6): we compare
+ * YYYY-MM-DD dates, not an instant at midnight UTC. Shared with the problem record, which says it the same way.
  */
 export const overdue = a => !!a.dueDate && !['Done', 'Cancelled'].includes(a.status) && a.dueDate.slice(0, 10) < todayIso()
 

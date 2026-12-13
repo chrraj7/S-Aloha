@@ -1,5 +1,5 @@
-// Pratiques › Configuration › Cartographie (F19) : la CMDB dessinée en trois tiers (CAR-07), ou
-// la carte d'un CI (`?ci=`, CAR-06), en carte ou en tableau.
+// Practices › Configuration › Map (F19): the CMDB drawn in three tiers (CAR-07), or
+// the map of a CI (`?ci=`, CAR-06), as a map or as a table.
 import React, { useId, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../../api'
@@ -25,7 +25,7 @@ export default function Cartography() {
     if (value === '' || value == null) next.delete(key); else next.set(key, value)
     setParams(next, { replace: true })
   }
-  // Chaque filtre sous son libellé : cinq listes sans titre ne se distinguaient plus une fois réglées.
+  // Each filter under its label: five lists without a title could no longer be told apart once set.
   const select = (key, label, all, options) => (
     <FilterField label={label} width={200}>
       <select value={filters[key]} onChange={e => set(key, e.target.value)}>
@@ -35,8 +35,8 @@ export default function Cartography() {
     </FilterField>
   )
   const reloadKey = ci ? `ci:${ci}:${depth}` : FILTERS.map(k => filters[k]).join('|')
-  // Audit de design, lot 10 : sur téléphone, les filtres se replient sous un bouton qui dit combien sont réglés ;
-  // sur grand écran, le bouton n'apparaît pas et la barre reste ouverte.
+  // Design audit, batch 10: on a phone, the filters collapse under a button that says how many are set;
+  // on a large screen, the button does not appear and the bar stays open.
   const [filtersOpen, setFiltersOpen] = useState(false)
   const filtersId = useId()
   const active = FILTERS.filter(k => filters[k]).length

@@ -1,12 +1,12 @@
 import React, { useState } from 'react'
 import { IconMoon, IconSun } from './icons'
 
-// Le thème initial est posé par le script en tête d'index.html, AVANT le
-// premier rendu : décidé ici, il produirait un flash clair au chargement d'une
-// session sombre. Ce composant ne fait que basculer la classe `dark`.
+// The initial theme is set by the script at the top of index.html, BEFORE the
+// first render: decided here, it would cause a light flash when loading a
+// dark session. This component only toggles the `dark` class.
 const STORAGE_KEY = 's-aloha-theme'
 
-/** `labelled` : ligne de menu avec son libellé (menu du compte, tiroir mobile) au lieu d'une icône seule. */
+/** `labelled`: menu line with its label (account menu, mobile drawer) instead of an icon alone. */
 export default function ThemeToggle({ labelled = false }) {
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
 
@@ -16,7 +16,7 @@ export default function ThemeToggle({ labelled = false }) {
     try {
       localStorage.setItem(STORAGE_KEY, next ? 'dark' : 'light')
     } catch {
-      /* stockage indisponible (navigation privée…) — le thème reste en mémoire */
+      /* storage unavailable (private browsing…) — the theme stays in memory */
     }
     setDark(next)
   }

@@ -1,4 +1,4 @@
-// CAR-15, CAR-17 : l'onglet « Reconstruction » d'un CI — sa fiche de reconstruction, ses tests de restauration.
+// CAR-15, CAR-17: the "Rebuild" tab of a CI — its rebuild sheet, its restoration tests.
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../../api'
@@ -24,8 +24,8 @@ export default function Reconstruction({ ci }) {
   useEffect(() => { api.configurationItems.reconstruction(ci.id).then(setSheet).catch(e => setMsg({ ok: false, text: e.message })) }, [ci.id])
   if (!sheet) return msg ? <Notice msg={msg} /> : <Loading />
 
-  // La procédure se désigne par la référence de l'article (KB-…), cherchée dans le registre des connaissances ;
-  // un article d'un autre périmètre déjà retenu, non affiché, est gardé tel quel.
+  // The procedure is designated by the article's reference (KB-…), searched in the knowledge register;
+  // an article from another perimeter already chosen, not displayed, is kept as is.
   const procedureId = async () => {
     const ref = f.procedure.trim().toUpperCase()
     if (!ref) return sheet.procedure?.hidden ? sheet.procedureArticleId : null

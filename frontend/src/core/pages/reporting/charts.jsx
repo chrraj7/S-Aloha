@@ -2,22 +2,22 @@ import React, { useEffect, useState } from 'react'
 import { dayMonthFr } from '../../fields'
 import Table from '../../components/DataTable'
 
-// Graphiques du tableau de bord (guide de visualisation) : traits de 2 px,
-// grille fine, légende dès deux séries, étiquettes directes en bout de courbe,
-// réticule au survol et vue tableau. Couleurs : --chart-1 à --chart-3,
-// palette catégorielle validée en clair et en sombre (styles.css).
+// Dashboard charts (visualisation guide): 2 px strokes,
+// thin grid, legend from two series, direct labels at the end of the line,
+// crosshair on hover and table view. Colours: --chart-1 to --chart-3,
+// categorical palette validated in light and dark (styles.css).
 
 const day = dayMonthFr
 
-/** Hauteur fixe des graphiques : le tracé suit la largeur de sa carte, jamais le texte. */
+/** Fixed height of the charts: the plot follows the width of its card, never the text. */
 const CHART_H = 220
 
 /**
- * Largeur réelle du conteneur, pour dessiner le SVG à l'échelle 1 : un viewBox
- * étiré agrandirait aussi les graduations (18 px sur une carte pleine largeur).
- * Le nœud passe par un callback ref : le conteneur n'existe pas encore quand
- * le graphique est monté sans données, et il est recréé après la vue tableau.
- * Sans ResizeObserver (tests), largeur de repli.
+ * Real width of the container, to draw the SVG at scale 1: a stretched viewBox
+ * would also enlarge the tick labels (18 px on a full-width card).
+ * The node goes through a callback ref: the container does not exist yet when
+ * the chart is mounted without data, and it is recreated after the table view.
+ * Without ResizeObserver (tests), fallback width.
  */
 function useWidth(fallback = 640) {
   const [node, setNode] = useState(null)
@@ -32,9 +32,9 @@ function useWidth(fallback = 640) {
 }
 
 /**
- * Regroupe des comptes journaliers par semaine au-delà de 45 jours : 90 ou
- * 365 barres d'un pixel ne se lisent pas. Une semaine porte la date de son
- * premier jour.
+ * Groups daily counts by week beyond 45 days: 90 or
+ * 365 one-pixel bars cannot be read. A week carries the date of its
+ * first day.
  */
 export function bucketDays(days, keys) {
   if (days.length <= 45) return { rows: days, unit: 'day' }
@@ -47,7 +47,7 @@ export function bucketDays(days, keys) {
   return { rows, unit: 'week' }
 }
 
-/** Graduations rondes (0, 2, 5, 10…), prolongées jusqu'à la graduation qui couvre le maximum. */
+/** Round ticks (0, 2, 5, 10…), extended up to the tick that covers the maximum. */
 export function ticks(max) {
   const step = max <= 10 ? 2 : max <= 25 ? 5 : max <= 50 ? 10 : Math.ceil(max / 5 / 10) * 10
   const n = Math.ceil(Math.max(max, 1) / step)
@@ -55,9 +55,9 @@ export function ticks(max) {
 }
 
 /**
- * Courbes journalières. `series` : [{ key, label, slot }] — `slot` 1 à 3 choisit
- * la couleur ; chaque série porte aussi son étiquette en bout de courbe : la
- * couleur n'est jamais le seul repère.
+ * Daily lines. `series`: [{ key, label, slot }] — `slot` 1 to 3 chooses
+ * the colour; each series also carries its label at the end of the line: the
+ * colour is never the only cue.
  */
 export function LineChart({ title, days, series, unit = '' }) {
   const [hover, setHover] = useState(null)
@@ -73,10 +73,10 @@ export function LineChart({ title, days, series, unit = '' }) {
   const path = (key) => days.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(d[key]).toFixed(1)}`).join('')
   const labelEvery = Math.ceil(days.length / Math.max(2, Math.floor((W - M.left - M.right) / 64)))
   const last = days.length - 1
-  // Étiquettes de fin écartées d'au moins 13 px pour rester lisibles quand les courbes se rejoignent.
+  // End labels spaced at least 13 px apart to stay readable when the lines meet.
   const ends = series.map(s => ({ s, py: y(days[last][s.key]) })).sort((a, b) => a.py - b.py)
   ends.forEach((e, i) => { if (i && e.py - ends[i - 1].py < 13) e.py = ends[i - 1].py + 13 })
-  // Puis remontées en bloc si la dernière sort du cadre (séries toutes à zéro).
+  // Then moved up together if the last one leaves the frame (series all at zero).
   const overflow = ends.length ? ends[ends.length - 1].py - (H - M.bottom - 2) : 0
   if (overflow > 0) ends.forEach(e => { e.py -= overflow })
 
@@ -133,9 +133,9 @@ function DataTable({ first, rows, series }) {
 }
 
 /**
- * Colonnes empilées : des comptes par jour (ou par semaine, voir bucketDays)
- * se lisent en barres, pas en courbe — une courbe de 0, 1, 2 zigzague. Total
- * de chaque série dans la légende ; détail au survol.
+ * Stacked columns: counts per day (or per week, see bucketDays)
+ * read as bars, not as a line — a line of 0, 1, 2 zigzags. Total
+ * of each series in the legend; detail on hover.
  */
 export function ColumnChart({ title, days, series }) {
   const [hover, setHover] = useState(null)
@@ -146,7 +146,7 @@ export function ColumnChart({ title, days, series }) {
 
   const { rows, unit } = bucketDays(days, series.map(s => s.key))
   const totals = Object.fromEntries(series.map(s => [s.key, rows.reduce((n, d) => n + (d[s.key] ?? 0), 0)]))
-  // Tout à zéro : un axe vide n'apprend rien, on le dit.
+  // All at zero: an empty axis teaches nothing, so we say so.
   if (Object.values(totals).every(t => t === 0)) return <ChartCard title={title}><p className="muted small">No data over the period.</p></ChartCard>
   const sum = (d) => series.reduce((n, s) => n + (d[s.key] ?? 0), 0)
   const yTicks = ticks(Math.max(...rows.map(sum)))
@@ -154,7 +154,7 @@ export function ColumnChart({ title, days, series }) {
   const band = (W - M.left - M.right) / rows.length
   const gap = Math.max(1, Math.min(8, band * 0.3))
   const y = (v) => M.top + (1 - v / top) * (H - M.top - M.bottom)
-  // Segments empilés de bas en haut, dans l'ordre des séries (et de la légende).
+  // Segments stacked from bottom to top, in the order of the series (and of the legend).
   const stack = (d) => series.reduce((acc, s) => {
     const base = acc.length ? acc[acc.length - 1].to : 0
     return [...acc, { s, from: base, to: base + (d[s.key] ?? 0) }]
@@ -202,7 +202,7 @@ export function ColumnChart({ title, days, series }) {
   )
 }
 
-/** Cadre commun : titre, légende, bascule graphique / données. */
+/** Shared frame: title, legend, chart / data toggle. */
 export function ChartCard({ title, legend, onToggle, table, children, note }) {
   return (
     <figure className="card chart-card">
@@ -218,8 +218,8 @@ export function ChartCard({ title, legend, onToggle, table, children, note }) {
 }
 
 /**
- * Barres horizontales étiquetées (valeur écrite au bout de chaque barre) :
- * répartitions, entonnoir. `data` : [{ label, count, hint? }].
+ * Labelled horizontal bars (value written at the end of each bar):
+ * breakdowns, funnel. `data`: [{ label, count, hint? }].
  */
 export function HBars({ title, data, empty = 'No data over the period.', unit = '', max, note, tone }) {
   const top = max ?? Math.max(1, ...data.map(d => d.count))
@@ -240,13 +240,13 @@ export function HBars({ title, data, empty = 'No data over the period.', unit = 
 }
 
 /**
- * Chiffre clé : libellé au-dessus, chiffre, puis précision. `alert` : liseré
- * et chiffre rouges, et la mention écrite de l'alerte (la couleur n'est
- * jamais le seul repère).
+ * Key figure: label above, figure, then detail. `alert`: red edge
+ * and figure, and the written mention of the alert (colour is
+ * never the only cue).
  */
 export function Kpi({ value, label, sub, alert, suffix = '', onSelect, pressed }) {
   const className = `kpi${alert ? ' alert' : ''}${value == null ? ' empty' : ''}`
-  // Une tuile qui filtre (constat 31) est un bouton à bascule ; son contenu reste du texte en ligne.
+  // A tile that filters (finding 31) is a toggle button; its content stays inline text.
   if (onSelect) return (
     <button type="button" className={className + ' kpi-filter'} aria-pressed={!!pressed} onClick={onSelect}>
       <span className="l">{label}</span>
@@ -264,11 +264,11 @@ export function Kpi({ value, label, sub, alert, suffix = '', onSelect, pressed }
   )
 }
 
-/** Intertitre d'un onglet : regroupe ses widgets par thème. */
+/** Subheading of a tab: groups its widgets by theme. */
 export const ReportHeading = ({ children, tone }) =>
   <h2 className={'report-heading' + (tone ? ' ' + tone : '')}><span className="dot" aria-hidden />{children}</h2>
 
-/** Jauge circulaire d'un score sur 100 (santé des services). */
+/** Circular gauge of a score out of 100 (service health). */
 export function ScoreRing({ score, tone }) {
   const r = 34, c = 2 * Math.PI * r
   return (
@@ -284,5 +284,5 @@ export function ScoreRing({ score, tone }) {
 }
 
 const TOLERANCE_TONE = { 'On target': 't-done', 'To watch': 't-wait', 'Out of tolerance': 't-bad', 'Not applicable': 't-closed' }
-/** État d'une tolérance de projet (PRJ-31/32). */
+/** State of a project tolerance (PRJ-31/32). */
 export const Tolerance = ({ value }) => <span className={`badge ${TOLERANCE_TONE[value] ?? 't-closed'}`}>{value}</span>

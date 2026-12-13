@@ -9,7 +9,7 @@ import PerimeterSelect from './PerimeterSelect'
 import DeleteDialog from './DeleteDialog'
 import useFocusTrap, { closesBox } from '../useFocusTrap'
 
-/** Verbe d'une étape, quand la pratique n'en donne pas (`config.stepLabel(de, vers)`). */
+/** Verb of a step, when the practice gives none (`config.stepLabel(from, to)`). */
 const VERBS = {
   'In progress': 'Take on', 'On hold': 'Put on hold', Resolved: 'Resolve',
   Closed: 'Close', Rejected: 'Reject', Cancelled: 'Cancel', Approved: 'Approve',
@@ -18,24 +18,24 @@ const VERBS = {
 export const stepLabel = (config, from, to) => config.stepLabel?.(from, to) ?? VERBS[to] ?? `Move to “${to}”`
 
 /**
- * Bouton principal d'une fiche (décision du mainteneur du 2026-12-12) : le premier pas qui avance. Une étape que la
- * pratique déclare `arrête` ou `recule` (`config.stepIntent(de, vers)`) reste en contour ; sans pas qui avance, aucun
- * bouton plein — « Retirer », « Suspendre », « Archiver » ou « Rouvrir » ne sont plus le bouton le plus visible.
+ * Main button of a record (maintainer's decision of 2026-12-12): the first step that moves forward. A step that the
+ * practice declares `stops` or `goes back` (`config.stepIntent(from, to)`) stays outlined; without a forward step, no
+ * filled button — "Withdraw", "Suspend", "Archive" or "Reopen" are no longer the most visible button.
  */
 export const mainStep = (config, from, steps) => steps.find(s => !config.stepIntent?.(from, s))
 
-/** Étapes permises depuis le statut courant (graphe de l'API), sans les statuts de gestionnaire pour un User. */
+/** Steps allowed from the current status (API graph), without the manager statuses for a User. */
 export const nextSteps = (config, graph, record, isManager) => (graph?.[record.status] ?? [])
   .filter(s => s !== record.status && config.statuses.some(x => x.value === s && (!x.manager || isManager)))
 
-/** Valeurs de formulaire d'un enregistrement, au statut donné. */
+/** Form values of a record, at the given status. */
 const formAt = (config, record, status) => ({ ...toForm(config.fields, record), status })
 
 /**
- * Champs d'une étape (F15, constat 38) : ceux que le statut d'arrivée rend obligatoires, et ceux
- * qu'il fait apparaître (motif d'attente, résolution, motif de réouverture…). Rien d'autre :
- * le reste de la fiche se modifie par bloc. `config.stepFields(statut, record)` : les clés de l'étape,
- * quand la pratique les choisit (date d'envoi d'une déclaration, sans son contenu).
+ * Fields of a step (F15, finding 38): those the target status makes mandatory, and those
+ * it reveals (waiting reason, resolution, reopening reason…). Nothing else:
+ * the rest of the record is edited block by block. `config.stepFields(status, record)`: the step's keys,
+ * when the practice chooses them (sending date of a notification, without its content).
  */
 export const stepFields = (config, record, target) => {
   const own = config.stepFields?.(target, record)
@@ -47,18 +47,18 @@ export const stepFields = (config, record, target) => {
 }
 
 /**
- * Enregistre des champs modifiés sur l'enregistrement le plus récent : une action d'encadré qui
- * a rechargé la fiche entre-temps n'est pas effacée (constat 39). `config.keep(record)` : champs
- * hors formulaire renvoyés tels quels.
+ * Saves changed fields onto the most recent record: a panel action that
+ * reloaded the record in the meantime is not overwritten (finding 39). `config.keep(record)`: fields
+ * outside the form sent back as they are.
  */
 export const saveFields = (config, record, edited, status, opts, perimeterId = null) => config.api.update(record.id, {
   ...(config.keep?.(record) ?? {}), ...toPayload(config.fields, { ...formAt(config, record, status), ...edited }), status, perimeterId,
 }, opts)
 
-/** Boîte commune des étapes, actions et transitions forcées. */
+/** Shared dialog for steps, actions and forced transitions. */
 function StepDialog({ title, intro, confirmLabel, config, record, initialStatus, fieldsFor, statusChoices, forced, isManager, onDone, onClose, step }) {
-  const uid = useId() // identifiants uniques : le composant peut être rendu deux fois
-  // `config.stepDefaults(statut, record)` : valeurs proposées par l'étape (date d'envoi : maintenant).
+  const uid = useId() // unique identifiers: the component can be rendered twice
+  // `config.stepDefaults(status, record)`: values offered by the step (sending date: now).
   const defaults = (step && config.stepDefaults?.(initialStatus, record)) ?? {}
   const [f, setF] = useState(() => ({ ...formAt(config, record, initialStatus), ...defaults }))
   const [edited, setEdited] = useState(() => ({ status: initialStatus, ...defaults }))
@@ -77,7 +77,7 @@ function StepDialog({ title, intro, confirmLabel, config, record, initialStatus,
   const fields = fieldsFor(f.status)
   const empty = fd => f[fd.key] === '' || f[fd.key] === null || f[fd.key] === undefined
   const missing = fields.filter(fd => isRequired(fd, f) && applies(fd, f, record) && empty(fd)).map(fd => fd.label)
-  // Exigés par l'étape mais hors de la boîte : à compléter d'abord dans la fiche.
+  // Required by the step but outside the dialog: to be completed first in the record.
   const elsewhere = config.fields.filter(fd => fd.requiredIn?.includes(f.status) && !fields.includes(fd)
     && (!fd.show || fd.show(record)) && applies(fd, f, record) && empty(fd)).map(fd => fd.label)
   const blocked = missing.length > 0 || elsewhere.length > 0 || (forced && (!reason.trim() || f.status === record.status))
@@ -100,7 +100,7 @@ function StepDialog({ title, intro, confirmLabel, config, record, initialStatus,
               {statusChoices.map(s => <option key={s}>{s}</option>)}
             </select></div>)}
         {fields.length > 0 && <RecordForm fields={fields} form={f} onChange={change} isManager={isManager} record={record} />}
-        {/* `config.stepPreview(statut, valeurs, record)` : ce que l'étape fige (contenu d'une déclaration, DRG-07). */}
+        {/* `config.stepPreview(status, values, record)`: what the step freezes (content of a notification, DRG-07). */}
         {step && config.stepPreview?.(f.status, f, record)}
         {forced && (
           <div className="field"><label htmlFor={uid + '-reason'}>Reason for the forced transition *</label>
@@ -119,9 +119,9 @@ function StepDialog({ title, intro, confirmLabel, config, record, initialStatus,
   )
 }
 
-/** Changer de périmètre (PER-07) : vers un périmètre dont on est aussi gestionnaire. */
+/** Change perimeter (PER-07): to a perimeter one also manages. */
 function MoveDialog({ config, record, targets, onDone, onClose }) {
-  const uid = useId() // identifiants uniques : le composant peut être rendu deux fois
+  const uid = useId() // unique identifiers: the component can be rendered twice
   const [perimeterId, setPerimeterId] = useState(record.perimeterId)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -147,16 +147,16 @@ function MoveDialog({ config, record, targets, onDone, onClose }) {
 }
 
 /**
- * En-tête d'action d'une fiche (F15, constats 38 et 48) :
- * - les étapes permises depuis le statut courant, en boutons nommés par l'étape ; chacun ouvre
- *   une boîte qui ne demande que les champs de l'étape (résolution, motif…) ;
- * - `config.actions` : actions sans changement de statut, avec leurs champs
- *   ([{ label, fields: [clés], when(record, { isManager }) }], ex. « Escalader… ») ;
- * - « ⋯ Plus » : transition forcée de l'Admin (motif obligatoire, SOC-05), changement de
- *   périmètre (PER-07), suppression (SOC-14).
- * `graph` : transitions permises (useTransitions) ; `dialog`, `setDialog` : boîte ouverte, tenue par la
- * fiche (une frise peut ouvrir une étape) ; `onChanged(saved, message, error)` recharge la fiche et
- * affiche le message.
+ * Action header of a record (F15, findings 38 and 48):
+ * - the steps allowed from the current status, as buttons named after the step; each opens
+ *   a dialog that asks only for the step's fields (resolution, reason…);
+ * - `config.actions`: actions without a status change, with their fields
+ *   ([{ label, fields: [keys], when(record, { isManager }) }], e.g. "Escalate…");
+ * - "⋯ More": the Admin's forced transition (mandatory reason, SOC-05), perimeter
+ *   change (PER-07), deletion (SOC-14).
+ * `graph`: allowed transitions (useTransitions); `dialog`, `setDialog`: open dialog, held by the
+ * record (a timeline can open a step); `onChanged(saved, message, error)` reloads the record and
+ * shows the message.
  */
 export default function RecordActions({ config, record, graph, onChanged, dialog, setDialog }) {
   const isAdmin = getUser()?.role === 'Admin'
@@ -167,14 +167,14 @@ export default function RecordActions({ config, record, graph, onChanged, dialog
   const readOnly = config.managerOnly && !isManager
   const next = nextSteps(config, graph, record, isManager)
   const main = mainStep(config, record.status, next)
-  // Le bouton principal vient en premier ; les autres gardent l'ordre du cycle.
+  // The main button comes first; the others keep the order of the lifecycle.
   const ordered = main ? [main, ...next.filter(s => s !== main)] : next
   const forceable = isAdmin && graph
     ? config.statuses.map(s => s.value).filter(s => s !== record.status && !reachable(graph, record.status, s)) : []
   const canMove = isManager && targets.length > 1 && targets.some(p => p.id === record.perimeterId)
   const actions = readOnly ? [] : (config.actions ?? []).filter(a => !a.when || a.when(record, { isManager }))
   const open = d => { if (more.current) more.current.open = false; setDialog(d) }
-  // Le menu qui porte « Supprimer… » ne reste pas ouvert : Échap (le focus revient au bouton) ou un clic ailleurs le ferment.
+  // The menu that holds "Delete…" does not stay open: Escape (focus returns to the button) or a click elsewhere closes it.
   useEffect(() => {
     const shut = e => {
       const menu = more.current

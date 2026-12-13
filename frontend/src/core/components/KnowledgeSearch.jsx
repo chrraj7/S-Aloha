@@ -4,9 +4,8 @@ import SearchHits from './SearchHits'
 import Notice from './Notice'
 
 /**
- * « Chercher d'abord » (KB-04, RAG-05) : une seule question interroge les
- * articles publiés, les erreurs connues et problèmes résolus, et les incidents
- * résolus — par les mots et par le sens.
+ * "Search first" (KB-04, RAG-05): a single question queries the published articles, the known errors and resolved
+ * problems, and the resolved incidents — by words and by meaning.
  */
 export default function KnowledgeSearch() {
   const id = useId()
