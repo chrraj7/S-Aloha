@@ -10,10 +10,10 @@ const EARLY = ['Early warning sent']
 const NOTIFIED = ['Notification sent']
 const pad = n => String(n).padStart(2, '0')
 
-/** Temps restant ou dépassé, en mots : « 21 h 14 », « 2 j 5 h », « 35 min ». */
+/** Time left or overrun, in words: "21 h 14", "2 d 5 h", "35 min". */
 export const remaining = ms => {
   const m = Math.floor(Math.abs(ms) / 60000)
-  if (m >= 48 * 60) return `${Math.floor(m / 1440)} j ${Math.floor((m % 1440) / 60)} h`
+  if (m >= 48 * 60) return `${Math.floor(m / 1440)} d ${Math.floor((m % 1440) / 60)} h`
   return m >= 60 ? `${Math.floor(m / 60)} h ${pad(m % 60)}` : `${m} min`
 }
 

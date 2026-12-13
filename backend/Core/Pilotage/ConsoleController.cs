@@ -494,7 +494,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
     public record Item(string Type, int Id, string Reference, string Title, string Status);
 
     /// <summary>Durée lisible : « 5 h 20 », « 2 j 3 h ».</summary>
-    public static string Elapsed(TimeSpan t) => t.TotalHours >= 48 ? $"{(int)t.TotalDays} j {t.Hours} h"
+    public static string Elapsed(TimeSpan t) => t.TotalHours >= 48 ? $"{(int)t.TotalDays} d {t.Hours} h"
         : t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes:00}" : $"{Math.Max(0, t.Minutes)} min";
 
     private static Task<List<Item>> Mine<T>(DbSet<T> set, string type, string meKey, List<string> groups, string[] done,
