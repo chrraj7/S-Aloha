@@ -1,57 +1,57 @@
-# 2026-12-08 — Rédaction assistée, côté API (F17, étape 1)
+# 2026-12-08 — Assisted drafting, API side (F17, step 1)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : fonctionnalité `assisted-drafting` au catalogue (dépendance obligatoire : le modèle
-  de langage, OPT-03) ; demandes de brouillon (`AssistedDraftingRequests`, RED-04) par
-  `POST /api/assisted-drafting/requests` : article depuis un incident Résolu ou Clos dont la
-  résolution est renseignée, pour qui voit l'incident ; revue depuis un problème relié à un
-  incident majeur visible, pour qui peut le modifier (RED-01, RED-03). Une seule demande ouverte
-  par tâche et par fiche (index unique filtré, 409), une limite par utilisateur et par heure (429),
-  l'échec sans compte rendu dans le délai ; événement `drafting.requested` au fil. La demande garde
-  le compte, les groupes et les rôles par périmètre du demandeur : le conteneur lit la demande,
-  puis la fiche (incident avec ses enfants visibles, ou problème), ses liens, ses commentaires
-  (notes de travail selon SOC-24) et sa chronologie avec ces droits, sur le port interne. Le
-  brouillon se dépose par `POST /internal/proposals` avec `requestId` : il porte le demandeur, seul
-  à le voir, l'écarter ou l'accepter, et termine la demande. Champs `article` (incident, JSON du
-  type, titre, résumé, contenu et mots-clés) et `description` (problème) ; `Proposals.After`
-  passe en `text`. Accepter un article : `POST /api/assisted-drafting/proposals/{id}/article`,
-  par la création commune des articles (Brouillon, périmètre de l'incident, lien vers lui) ;
-  accepter une revue : `PUT /api/problems/{id}` avec `X-S-Aloha-Proposal`, acceptée si la
-  description vaut la revue seule ou l'ancienne description suivie de la revue sous
-  « ## Revue de l'incident majeur ». Un brouillon n'est jamais périmé : la liste des propositions
-  le signale `changed` quand la fiche a changé depuis la demande. Origine « Rédaction assistée »
-  au journal. Réglages de l'Admin (RED-13) ; demandes purgées à 90 jours et supprimées avec leur
-  fiche (RED-14). Interface : l'encadré « Suggestions du tri assisté » de la fiche incident ignore
-  les brouillons, qui auront leur relecture propre (étape 3) : sans cela, un brouillon déposé y
-  paraîtrait avec un « Appliquer » refusé.
-- **Pourquoi** : première étape du chantier F17 ([ADR-0030](../../decisions/adr-0030-assisted-drafting.md)),
-  commencée sans attendre le lancement sur décision du mainteneur du 2026-12-07 au soir.
-- **Choix** : les sources se lisent avec les droits gardés à la demande, et non par des
-  périmètres passés en paramètre, pour que les notes de travail suivent la même règle que
-  l'API publique (déclarant, responsable, gestionnaire). La règle des notes est désormais
-  partagée (`CommentsController.NotesAllowed`). Les bornes des réglages, que la spécification ne
-  fixait pas, sont consignées dans RED-13.
-- **Essais** : `AssistedDraftingTests` (9 tests : coupée = absente ; demande, 409, 404 hors
-  périmètre, incident ouvert ou sans résolution, fil ; limite par heure, délai dépassé, tâche
-  retirée, bornes et traçabilité des réglages ; notes de travail lues par le gestionnaire et non
-  par le déclarant, demande finie fermée aux lectures ; revue refusée à l'agent, enfant d'un autre
-  périmètre absent, vu de l'Admin ; brouillon d'article caché aux autres, accepté malgré une
-  clôture, article relié et tracé, publication refusée au seul rédacteur ; brouillon modifié
-  compté corrigé ; revue acceptée sous son intertitre, rejetée puis redemandée ; purge à 90 jours
-  et suppression avec la fiche) ; `OptionalFeaturesTests` (catalogue, OPT-03 pour la rédaction
-  assistée) ; toute la suite de l'API ; `Proposals.test.jsx` (brouillon absent des suggestions,
-  en échec sans le filtre) et toute la suite de l'interface ; construction de l'interface.
-- **Fichiers** : `backend/Core/Features/AssistedDrafting.cs`, `Proposals.cs`,
+- **What**: feature `assisted-drafting` in the catalogue (mandatory dependency: the language
+  model, OPT-03); draft requests (`AssistedDraftingRequests`, RED-04) through
+  `POST /api/assisted-drafting/requests`: article from a Resolved or Closed incident whose
+  resolution is filled in, for whoever sees the incident; review from a problem linked to a
+  visible major incident, for whoever can modify it (RED-01, RED-03). Only one open request
+  per task and per record (filtered unique index, 409), a limit per user and per hour (429),
+  failure without a report within the timeout; event `drafting.requested` in the feed. The request keeps
+  the account, the groups and the roles per perimeter of the requester: the container reads the request,
+  then the record (incident with its visible children, or problem), its links, its comments
+  (work notes according to SOC-24) and its timeline with these rights, on the internal port. The
+  draft is dropped through `POST /internal/proposals` with `requestId`: it carries the requester, the only one
+  to see it, dismiss it or accept it, and ends the request. Fields `article` (incident, JSON of the
+  type, title, summary, content and keywords) and `description` (problem); `Proposals.After`
+  becomes `text`. Accepting an article: `POST /api/assisted-drafting/proposals/{id}/article`,
+  through the common creation of articles (Draft, perimeter of the incident, link to it);
+  accepting a review: `PUT /api/problems/{id}` with `X-S-Aloha-Proposal`, accepted if the
+  description equals the review alone or the old description followed by the review under
+  “## Revue de l'incident majeur”. A draft is never stale: the list of proposals
+  flags it as `changed` when the record has changed since the request. Origin “Assisted drafting”
+  in the log. Admin settings (RED-13); requests purged at 90 days and deleted with their
+  record (RED-14). Interface: the “Assisted triage suggestions” panel of the incident record ignores
+  drafts, which will have their own review (step 3): without it, a dropped draft would
+  appear there with an “Apply” that is refused.
+- **Why**: first step of workstream F17 ([ADR-0030](../../decisions/adr-0030-assisted-drafting.md)),
+  started without waiting for the launch on the maintainer's decision of the evening of 2026-12-07.
+- **Choices**: the sources are read with the rights kept at the request, and not through
+  perimeters passed as parameters, so that work notes follow the same rule as
+  the public API (reporter, owner, manager). The rule on notes is now
+  shared (`CommentsController.NotesAllowed`). The bounds of the settings, which the specification did not
+  set, are recorded in RED-13.
+- **Trials**: `AssistedDraftingTests` (9 tests: off = absent; request, 409, 404 out of
+  perimeter, incident open or without a resolution, feed; limit per hour, timeout exceeded, task
+  withdrawn, bounds and traceability of the settings; work notes read by the manager and not
+  by the reporter, finished request closed to reads; review refused to the agent, child of another
+  perimeter absent, seen by the Admin; article draft hidden from others, accepted despite a
+  closure, article linked and recorded, publication refused to the only author; modified draft
+  counted as corrected; review accepted under its subheading, rejected then requested again; purge at 90 days
+  and deletion with the record); `OptionalFeaturesTests` (catalogue, OPT-03 for assisted
+  drafting); the whole API suite; `Proposals.test.jsx` (draft absent from the suggestions,
+  failing without the filter) and the whole interface suite; build of the interface.
+- **Files**: `backend/Core/Features/AssistedDrafting.cs`, `Proposals.cs`,
   `InternalProposalsController.cs`, `FeatureEvents.cs`, `FeatureSettings.cs`,
   `OptionalFeatures.cs`, `backend/Core/Records/RecordController.cs`,
   `backend/Core/Comments/CommentsController.cs`, `backend/Core/Auth/Principals.cs`,
   `backend/Core/Audit/AuditEntry.cs`, `backend/Core/Data/AppDbContext.cs`, migration
   `AssistedDraftingRequests`, `backend/Modules/KnowledgeManagement/Controllers/KnowledgeController.cs`,
-  `frontend/src/core/components/Proposals.jsx`, leurs tests
-- **Documentation** : `docs/reference/assisted-drafting.md` (RED-10 ✅, part d'API de RED-03,
+  `frontend/src/core/components/Proposals.jsx`, their tests
+- **Documentation**: `docs/reference/assisted-drafting.md` (RED-10 ✅, API part of RED-03,
   RED-04, RED-09, RED-13, RED-14, § 5), `docs/reference/optional-features.md` (OPT-03,
-  OPT-08, OPT-12 à OPT-15), `docs/reference/database.md`,
-  `docs/reference/practices/readme.md` (473 ✅, 13 🔜), `docs/action-plan.md` (§ F17 : le code
-  commence avant le lancement), note du journal des versions
-- **Commit** : F17 étape 1 (#534)
+  OPT-08, OPT-12 to OPT-15), `docs/reference/database.md`,
+  `docs/reference/practices/readme.md` (473 ✅, 13 🔜), `docs/action-plan.md` (§ F17: the code
+  starts before the launch), changelog note
+- **Commit**: F17 step 1 (#534)

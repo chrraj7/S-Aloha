@@ -1,56 +1,56 @@
-# 2026-12-12 — L'application mobile traite les incidents
+# 2026-12-12 — The mobile application handles incidents
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) atteint le jalon « Mobile MVP » de sa
-  feuille de route, hors essais sur appareil (S-Aloha Mobile#16 et #17). L'accueil devient le registre des
-  incidents : recherche par référence ou titre, vues (tous, les miens, majeurs, SLA en risque), filtre de
-  statut, appliqués par l'API, une page de 20 à la fois. La fiche montre l'état et le SLA, l'affectation, la
-  classification, les heures, la résolution et les commentaires, et propose ce que le graphe des statuts de
-  l'API permet : prendre en charge, démarrer, mettre en attente avec son motif, reprendre, résoudre avec la
-  résolution et son code, rouvrir avec un motif, clore ; l'ajout d'un commentaire, public ou note de travail.
-  L'API n'ayant pas de modification partielle, la fiche est relue juste avant l'écriture et tous les autres
-  champs sont renvoyés tels quels. Les heures s'affichent au fuseau de l'organisation, suivies du décalage
-  quand l'appareil est ailleurs (ORG-11, ORG-13).
-- **Défauts corrigés au passage** dans le client : appels sans délai d'attente, réponse non JSON signalée
-  comme une erreur de syntaxe, erreurs 403 et 404 sans message lisible, registre entier téléchargé pour vingt
-  lignes, écran de connexion non défilable, connexion envoyée avec un identifiant vide.
-- **Vérifié** : contrôles du dépôt mobile verts (types, 35 tests unitaires, dépendances, export) ; client
-  exécuté par Node.js contre la pile de démonstration de `main` et, pour la lecture, contre les images
-  publiées de la v1.1.1, avec les trois comptes de démonstration ; une modification sans changement de chaque
-  incident ouvert ne déplace que la date de mise à jour ; écrans déroulés dans un navigateur sans écran en
-  390 × 844. Les écrans n'ont pas été lancés sur un appareil.
-- **Suite, le même jour** (S-Aloha Mobile#18 et #19) : déclaration d'un incident (titre, description, impact,
-  urgence, marque sécurité, et les services, catégories, canal et périmètre proposés par l'organisation) ;
-  affectation à une personne ou à un groupe trouvés dans l'annuaire, le passage à un autre groupe exigeant son
-  motif (INC-17) ; modification des champs d'un incident ouvert, où seuls les champs changés sont écrits sur
-  la fiche relue juste avant. Éprouvé sur le laboratoire (`main` du 2026-12-09) par le client et par les
-  écrans, avec des incidents d'essai supprimés ensuite.
-- **Suite, l'après-midi et le soir** (S-Aloha Mobile#20 à #33) : demandes de service, problèmes et changements
-  (registre avec recherche, « les miens », statut et tri ; fiche et commentaires) ; traitement d'une demande
-  (approuver, rejeter avec son motif, prendre, satisfaire, contester, confirmer, annuler), ses tâches et son
-  enquête de satisfaction, sa soumission depuis le catalogue, pour soi ou pour une personne de l'annuaire ;
-  utilisateur affecté d'un incident ; compteurs en tête de l'accueil, chacun ouvrant sa liste filtrée ;
-  historique d'un enregistrement (journal d'audit) ; écran du compte, avec le rôle sur chaque périmètre ;
-  liens d'un enregistrement (incident parent et enfants, enregistrements reliés dans les deux sens), lier et
-  délier par référence, rattacher un incident ouvert à un parent ou l'en détacher (INC-16) ; incident majeur
-  déclaré ou retiré par un gestionnaire, dès la déclaration ou ensuite, avec ce qu'il implique (INC-13,
-  INC-15) ; modification d'un incident résolu, ou clos par un gestionnaire (SOC-15) ; retrait de son propre
-  commentaire ; vues cumulables du registre des incidents, filtre par personne ou par équipe, tri par
-  priorité, statut ou échéance selon le registre. Le tri (`sort`) n'existe pas dans la v1.1.1 : l'application
-  contrôle l'ordre de la page reçue et dit que le registre reste du plus récent au plus ancien plutôt que
-  d'afficher un ordre qu'il n'a pas.
-- **Décision** (mainteneur, le soir) : **pas d'évolution de l'API pour le mobile**. Le client s'en tient aux
-  routes existantes ; ce qui demanderait une évolution (notifications push, qui supposent d'enregistrer
-  l'appareil auprès du serveur ; filtres par priorité, catégorie ou période ; tri des incidents par échéance ;
-  renouvellement du jeton) n'est pas prévu.
-- **Vérifié** (#20 à #33) : contrôles du dépôt mobile verts à chaque PR (types, 102 tests unitaires en fin de
-  journée, dépendances, export) ; #20 à #25 éprouvées sur le laboratoire (`main` du 2026-12-09) par le client et
-  par les écrans, données d'essai supprimées ensuite ; #26 à #33 déroulées dans un navigateur sans écran,
-  depuis l'export web, contre une API simulée reprenant les formes, les règles et les messages lus dans le code
-  de S-Aloha, et pour le tri contre une API qui l'ignore comme la v1.1.1. Aucun écran lancé sur un appareil.
-- **Reste** : essais sur iOS et Android ; agir sur les problèmes et les changements ; pièces jointes ; mode hors
-  ligne ; accessibilité ; publication dans les magasins.
-- **Documentation** : `docs/action-plan.md` (état, actions en attente, feuille de route), `docs/reference/product.md`,
-  `README.md` ; la suite du soir dans une seule PR de documentation, à la demande du mainteneur
-- **Commit** : L'application mobile traite les incidents
+- **What**: [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) reaches the "Mobile MVP" milestone of its
+  roadmap, apart from device testing (S-Aloha Mobile#16 and #17). The home screen becomes the incident
+  register: search by reference or title, views (all, mine, major, SLA at risk), status filter, applied by the
+  API, one page of 20 at a time. The record shows the state and the SLA, the assignment, the
+  classification, the times, the resolution and the comments, and offers what the API's status graph
+  allows: take ownership, start, put on hold with its reason, resume, resolve with the resolution and its
+  code, reopen with a reason, close; adding a comment, public or work note.
+  As the API has no partial update, the record is reread just before writing and all the other
+  fields are sent back as they were. Times are displayed in the organisation's time zone, followed by the
+  offset when the device is elsewhere (ORG-11, ORG-13).
+- **Defects fixed along the way** in the client: calls without a timeout, a non-JSON response reported
+  as a syntax error, 403 and 404 errors without a readable message, the whole register downloaded for twenty
+  rows, a sign-in screen that could not scroll, sign-in sent with an empty identifier.
+- **Verified**: mobile repository checks green (types, 35 unit tests, dependencies, export); client
+  run by Node.js against the `main` demonstration stack and, for reading, against the published
+  v1.1.1 images, with the three demonstration accounts; an update without changes to each open
+  incident only moves the update date; screens walked through in a headless browser at
+  390 × 844. The screens were not launched on a device.
+- **Continued, the same day** (S-Aloha Mobile#18 and #19): reporting an incident (title, description, impact,
+  urgency, security flag, and the services, categories, channel and perimeter offered by the organisation);
+  assignment to a person or a group found in the directory, moving to another group requiring its
+  reason (INC-17); editing the fields of an open incident, where only the changed fields are written to
+  the record reread just before. Tested on the laboratory (`main` of 2026-12-09) through the client and the
+  screens, with test incidents deleted afterwards.
+- **Continued, in the afternoon and evening** (S-Aloha Mobile#20 to #33): service requests, problems and changes
+  (register with search, "mine", status and sorting; record and comments); handling a request
+  (approve, reject with its reason, take, fulfil, dispute, confirm, cancel), its tasks and its
+  satisfaction survey, its submission from the catalogue, for oneself or for a person in the directory;
+  affected user of an incident; counters at the top of the home screen, each opening its filtered list;
+  history of a record (audit log); account screen, with the role on each perimeter;
+  links of a record (parent and child incidents, records linked in both directions), linking and
+  unlinking by reference, attaching an open incident to a parent or detaching it (INC-16); major incident
+  declared or withdrawn by a manager, at reporting or afterwards, with what it implies (INC-13,
+  INC-15); editing a resolved incident, or a closed one by a manager (SOC-15); removing one's own
+  comment; cumulative views of the incident register, filter by person or by team, sorting by
+  priority, status or due date depending on the register. Sorting (`sort`) does not exist in v1.1.1: the
+  application checks the order of the page received and says that the register stays from newest to oldest
+  rather than displaying an order it does not have.
+- **Decision** (maintainer, in the evening): **no API changes for mobile**. The client sticks to the
+  existing routes; what would require a change (push notifications, which assume registering the
+  device with the server; filters by priority, category or period; sorting incidents by due date;
+  token renewal) is not planned.
+- **Verified** (#20 to #33): mobile repository checks green on every PR (types, 102 unit tests at the end of
+  the day, dependencies, export); #20 to #25 tested on the laboratory (`main` of 2026-12-09) through the client and
+  the screens, test data deleted afterwards; #26 to #33 walked through in a headless browser,
+  from the web export, against a simulated API reproducing the shapes, rules and messages read in the code
+  of S-Aloha, and for sorting against an API that ignores it like v1.1.1. No screen launched on a device.
+- **Remaining**: testing on iOS and Android; acting on problems and changes; attachments; offline
+  mode; accessibility; publication in the stores.
+- **Documentation**: `docs/action-plan.md` (status, pending actions, roadmap), `docs/reference/product.md`,
+  `README.md`; the evening's continuation in a single documentation PR, at the maintainer's request
+- **Commit**: The mobile application handles incidents

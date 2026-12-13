@@ -1,17 +1,17 @@
-# 2026-12-12 — Dette de style, neuvième passe : projet, tri assisté, comparaison, modèles, liens, commentaires
+# 2026-12-12 — Style debt, ninth pass: project, assisted triage, comparison, models, links, comments
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** :
-  1. `PartTable.jsx`, `TriageSuggestions.jsx`, `Comparison.jsx`, `StandardChanges.jsx`, `LinkedItems.jsx` et
-     `Comments.jsx` (5 styles en ligne chacun) passent à des classes aux mêmes valeurs : l'évolution d'un
-     score (couleur calculée) par `.delta.is-up` et `.delta.is-down`, un libellé de case en graisse normale par
-     `label.inline-check.regular`, l'élément lié d'un autre périmètre par `.secondary.other-perimeter` ;
-  2. `core/coherence.f15.test.js` : plafonds abaissés à 115 styles en ligne au total (112 mesurés) et 4 par
-     fichier.
-- **Vérification** : captures pleine page dans les deux thèmes sur une pile d'essai avant et après — tableaux
-  de deux projets (phases, jalons, risques, étapes, formulaire d'ajout ouvert), comparaison de deux
-  évaluations, modèles de changement standard et leur formulaire, liens d'un incident, d'un changement et
-  d'un problème, commentaires d'un incident et d'une demande, suggestions du tri assisté sur un nouvel
-  incident ; comparaisons identiques au pixel près ; attributs autres que `style` comparés, aucun perdu.
-- **Pourquoi** : audit de design du 2026-12-11, lot 8 (A27), suite de #645.
+- **What**:
+  1. `PartTable.jsx`, `TriageSuggestions.jsx`, `Comparison.jsx`, `StandardChanges.jsx`, `LinkedItems.jsx` and
+     `Comments.jsx` (5 inline styles each) move to classes with the same values: the change in a score
+     (computed colour) through `.delta.is-up` and `.delta.is-down`, a checkbox label in normal weight through
+     `label.inline-check.regular`, the linked item from another perimeter through `.secondary.other-perimeter`;
+  2. `core/coherence.f15.test.js`: ceilings lowered to 115 inline styles in total (112 measured) and 4 per
+     file.
+- **Verification**: full-page screenshots in both themes on a test stack before and after — tables
+  of two projects (phases, milestones, risks, stages, add form open), comparison of two
+  assessments, standard change models and their form, links of an incident, a change and a
+  problem, comments of an incident and a request, assisted triage suggestions on a new
+  incident; comparisons identical to the pixel; attributes other than `style` compared, none lost.
+- **Why**: design audit of 2026-12-11, batch 8 (A27), continuation of #645.

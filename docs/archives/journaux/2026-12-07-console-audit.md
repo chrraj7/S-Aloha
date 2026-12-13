@@ -1,30 +1,30 @@
-# 2026-12-07 — Console : quatre défauts corrigés, le design actuel gardé
+# 2026-12-07 — Console: four defects fixed, the current design kept
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : une revue de la console, faite le 2026-12-07 pour étudier un passage en onglets, a
-  relevé des défauts qui ne tiennent pas au design. Le mainteneur a gardé le design actuel et fait
-  corriger ceux-ci :
-  - **C3** : une tuile n'écrivait pas son ancre dans l'adresse (`preventDefault` puis défilement) ;
-    le retour depuis une fiche ramenait en haut de la console. La tuile inscrit maintenant
-    `/#decisions` (sans nouvelle entrée d'historique) et la console rouvre sur le groupe de
-    l'adresse une fois ses listes arrivées.
-  - **C9** : `.sr-only` est en position absolue sans ancêtre positionné ; la légende du tableau des
-    Relances, sous le pli, allongeait tout le document (2 345 px pour 768 à 1366 × 768, mesuré sur
-    une réplique) et la barre latérale défilait avec la page. `.main` devient le cadre des éléments
-    positionnés ; les autres éléments en position absolue avaient déjà un parent positionné.
-  - **C10** : le compteur des listes (`.c-count`) tombait à 4,1:1 en thème clair ; teinte de fond
-    ramenée de 16 % à 8 % en clair (4,6:1 au moins), inchangée en sombre.
-  - **C12** : la tuile Décisions additionnait des vues du sas (une ou deux) et des propositions ;
-    elle compte maintenant les actifs à traiter (à rapprocher ou en conflit), comme le compteur du
-    menu (NAV-04), et l'en-tête de la liste du sas aussi.
-- **Pourquoi** : le bouton Retour doit ramener où l'on était ; le chiffre d'une tuile ne dit
-  qu'une chose ; WCAG 1.4.3.
-- **Hors de ce lot** : les deux horloges de la console (date de l'en-tête au fuseau du
-  navigateur, retards en UTC) relèvent du fuseau de l'organisation
-  ([ORG-12](../../reference/organisation.md), étape 1a de F16).
-- **Tests** : `frontend/src/core/pages/Console.constats.test.jsx` (quatre tests, en échec sur le
-  code d'avant) ; suite de l'interface au vert (412 tests).
-- **Documentation** : `docs/reference/frontend.md` (§ Console), `docs/reference/business-rules.md`
+- **What**: a review of the console, made on 2026-12-07 to study a move to tabs,
+  found defects that have nothing to do with the design. The maintainer kept the current design and had
+  these fixed:
+  - **C3**: a tile did not write its anchor into the address (`preventDefault` then scrolling);
+    returning from a record brought back to the top of the console. The tile now writes
+    `/#decisions` (without a new history entry) and the console reopens on the group of
+    the address once its lists have arrived.
+  - **C9**: `.sr-only` is absolutely positioned without a positioned ancestor; the caption of the
+    Follow-ups table, below the fold, lengthened the whole document (2,345 px for 768 at 1366 × 768, measured on
+    a replica) and the sidebar scrolled with the page. `.main` becomes the frame of the
+    positioned elements; the other absolutely positioned elements already had a positioned parent.
+  - **C10**: the counter of the lists (`.c-count`) fell to 4.1:1 in light theme; background tint
+    brought back from 16 % to 8 % in light (4.6:1 at least), unchanged in dark.
+  - **C12**: the Decisions tile added up views of the staging area (one or two) and proposals;
+    it now counts the assets to handle (to reconcile or in conflict), like the counter of the
+    menu (NAV-04), and the header of the staging area list too.
+- **Why**: the Back button must bring back to where one was; the number of a tile says
+  only one thing; WCAG 1.4.3.
+- **Outside this batch**: the console's two clocks (header date in the
+  browser's time zone, delays in UTC) belong to the organisation's time zone
+  ([ORG-12](../../reference/organisation.md), step 1a of F16).
+- **Tests**: `frontend/src/core/pages/Console.constats.test.jsx` (four tests, failing on the
+  code from before); interface suite green (412 tests).
+- **Documentation**: `docs/reference/frontend.md` (§ Console), `docs/reference/business-rules.md`
   (§ 2), note `changelog.d/console-audit.md`
-- **Commit** : correctifs de la console (ancre, compteur du sas, cadre de `.main`, contraste)
+- **Commit**: fixes to the console (anchor, staging area counter, frame of `.main`, contrast)

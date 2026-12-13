@@ -1,18 +1,18 @@
-# 2026-12-11 — Interface : refus d'accès et fonctionnalité coupée dits en clair
+# 2026-12-11 — Interface: access refusal and disabled feature stated plainly
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : la revue du produit de bout en bout du même jour a relevé deux messages bruts.
-  - Une page réservée ouverte par son adresse (Administration pour un Manager ou un Utilisateur,
-    sas de staging et découverte pour un Utilisateur) affichait « Une erreur est survenue (403) » :
-    le client d'API dit désormais « Accès réservé : votre rôle ne permet pas d'ouvrir cette page
-    ou de faire cette action. », et pour un 404 sans message « Introuvable : cette fiche ou cette
-    page n'existe pas, ou plus. » ; un message de l'API l'emporte toujours.
-  - La CMDB assistée coupée, sa page et la convention de nommage affichaient « Une erreur est
-    survenue (404) » : un composant `FeatureGate` les précède ; coupée, la page dit que la
-    fonctionnalité n'est pas activée et, à l'Admin, où l'activer, sans appeler l'API (OPT-04).
-    Tant que la liste des fonctionnalités n'est pas revenue, rien n'est affiché à tort.
-- **Vérifié** : quatre tests ajoutés (`api.test.js`, `FeatureGate.test.jsx`), qui échouent sur le
-  code d'avant ; suite de l'interface au vert (471 tests).
-- **Documentation** : `docs/reference/frontend.md`, `docs/reference/optional-features.md`
-- **Commit** : Interface, refus d'accès et fonctionnalité coupée dits en clair
+- **What**: the end-to-end product review the same day found two raw messages.
+  - A restricted page opened by its address (Administration for a Manager or a User, staging
+    area and discovery for a User) displayed "An error occurred (403)": the API client now says
+    "Restricted access: your role does not allow you to open this page or perform this action.",
+    and for a 404 without a message "Not found: this record or this page does not exist, or no
+    longer exists."; a message from the API always takes precedence.
+  - With assisted CMDB disabled, its page and the naming convention displayed "An error occurred
+    (404)": a `FeatureGate` component comes before them; when disabled, the page says the feature
+    is not enabled and, to the Admin, where to enable it, without calling the API (OPT-04).
+    As long as the list of features has not come back, nothing is displayed wrongly.
+- **Verified**: four tests added (`api.test.js`, `FeatureGate.test.jsx`), which fail on the
+  previous code; interface suite green (471 tests).
+- **Documentation**: `docs/reference/frontend.md`, `docs/reference/optional-features.md`
+- **Commit**: Interface, access refusal and disabled feature stated plainly

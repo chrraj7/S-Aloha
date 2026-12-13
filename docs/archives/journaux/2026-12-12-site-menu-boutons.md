@@ -1,20 +1,20 @@
-# 2026-12-12 — Site de documentation : menu allégé, boutons de l'accueil, cache du style
+# 2026-12-12 — Documentation site: lighter menu, home page buttons, style cache
 
 <sub>[← Archives](../readme.md)</sub>
 
-Suite de la remise en état du site (PR 622), après relecture du mainteneur sur un aperçu.
+Continuation of the site's overhaul (PR 622), after the maintainer reviewed a preview.
 
-- **Menu** : les onglets « Décisions » et « Projet » sont retirés (choix du mainteneur).
-  Restent Accueil, Découvrir, Pratiques ITIL, Installer et administrer, Technique. Les
-  décisions, le plan d'action et la page de soutien restent publiés : l'index de l'accueil
-  y mène.
-- **Boutons de l'accueil** : « Installer », « Découvrir le produit » et « Code source »
-  passaient à la ligne à côté de la capture, notamment à 1024 px de large. Ils tiennent
-  sur une ligne : boutons resserrés, sans retour à la ligne, colonnes égales jusqu'à
-  1220 px ; ils ne se replient que sous 960 px, quand la vitrine passe en une colonne.
-- **Cache** : la feuille de style du site est appelée avec l'empreinte de son contenu
-  (`site.css?v=…`, posée par `scripts/mkdocs-accueil.py`), pour qu'un navigateur ne garde
-  pas l'ancienne après une publication.
-- **Vérifié sur le nœud d'essai** : construction sans erreur, 69 pages, 6 662 liens
-  internes et ancres contrôlés, aucun mort ; boutons relus à 965, 1024, 1280, 1920 et
-  2560 px de large.
+- **Menu**: the "Decisions" and "Project" tabs are removed (maintainer's choice).
+  Home, Discover, ITIL practices, Install and administer, Technical remain. The
+  decisions, the action plan and the support page stay published: the home page index
+  leads to them.
+- **Home page buttons**: "Install", "Discover the product" and "Source code"
+  wrapped next to the screenshot, notably at 1024 px wide. They fit on one line: tighter
+  buttons, without wrapping, equal columns up to 1220 px; they only fold below 960 px, when
+  the showcase switches to one column.
+- **Cache**: the site's stylesheet is requested with the fingerprint of its content
+  (`site.css?v=…`, set by `scripts/mkdocs-accueil.py`), so that a browser does not keep
+  the old one after a publication.
+- **Verified on the test node**: build without errors, 69 pages, 6,662 internal links
+  and anchors checked, none dead; buttons reread at 965, 1024, 1280, 1920 and
+  2560 px wide.

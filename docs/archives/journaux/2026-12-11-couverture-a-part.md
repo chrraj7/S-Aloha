@@ -1,16 +1,16 @@
-# 2026-12-11 — CI : la couverture dans un job à part
+# 2026-12-11 — CI: coverage in a separate job
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : le job **API** de la CI lance ses tests sans instrumentation ; un nouveau job
-  **Couverture (.NET)** rejoue les mêmes tests (API, conteneurs `features` et `mcp`, agent
-  d'inventaire) instrumentés par coverlet, en parallèle, et publie comme avant le résumé des taux
-  et le rapport `couverture-api` (14 jours), migrations exclues, sans seuil (Q5).
-- **Pourquoi** : revue des workflows du même jour ; l'historique de la CI montre que
-  l'instrumentation ajoute un temps fixe avant le premier test : 2 à 3 s avant son arrivée le
-  2026-11-03 (#235), 20 à 30 s juste après, environ 50 s aujourd'hui, sur le chemin critique de
-  chaque PR. Décision du mainteneur : la garder visible sur chaque PR, hors du chemin critique.
-- **Vérifié** : actionlint et zizmor ; aucun test ni contrôle retiré, le job API exigé rejoue
-  toujours tous les tests. Les durées se relisent sur la CI de la PR.
-- **Documentation** : `docs/reference/architecture.md` (§ 9, Tests ; Intégration continue)
-- **Commit** : CI, couverture dans un job à part
+- **What**: the CI's **API** job runs its tests without instrumentation; a new
+  **Couverture (.NET)** job replays the same tests (API, `features` and `mcp` containers, inventory
+  agent) instrumented by coverlet, in parallel, and publishes as before the summary of the rates
+  and the `couverture-api` report (14 days), migrations excluded, with no threshold (Q5).
+- **Why**: review of the workflows the same day; the CI history shows that instrumentation adds
+  a fixed time before the first test: 2 to 3 s before it arrived on 2026-11-03 (#235), 20 to 30 s
+  just after, about 50 s today, on the critical path of every PR. Maintainer's decision: keep it
+  visible on every PR, off the critical path.
+- **Verified**: actionlint and zizmor; no test or check removed, the required API job still
+  replays all the tests. The durations can be read on the PR's CI.
+- **Documentation**: `docs/reference/architecture.md` (§ 9, Tests; Continuous integration)
+- **Commit**: CI, coverage in a separate job

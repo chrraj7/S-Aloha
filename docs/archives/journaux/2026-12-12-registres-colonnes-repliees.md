@@ -1,16 +1,15 @@
-# 2026-12-12 — Registres : colonnes secondaires repliées sous le titre
+# 2026-12-12 — Registers: secondary columns folded under the title
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : `DataTable` accepte des colonnes `fold`. Quand le cadre du tableau fait 860 px ou
-  moins, elles quittent les colonnes et se lisent sous le titre de la ligne, en ligne grise ; la
-  place rendue va au titre. Les douze registres déclarent leurs colonnes secondaires.
-- **Pourquoi** : audit de design du 2026-12-11 (A2). À 1 024 px avec le panneau ouvert, il reste
-  664 px au tableau ; huit registres sur douze en demandaient plus (682 à 845 px) et, sur cinq,
-  la colonne Statut sortait de l'écran.
-- **Décision du mainteneur** (issue 591) : replier, plutôt que masquer, passer en cartes dès
-  1 024 px ou laisser défiler ; restent en colonnes ce qui dit l'urgence, se replient ce qui dit
-  qui et quoi.
-- **Mesuré sur le laboratoire** à 1 024 px, sur les douze registres : avant, 8 tableaux plus
-  larges que leur cadre, 5 statuts hors écran ; après, aucun débordement, statut visible partout.
-  À 1 440 px, colonnes inchangées ; à 390 px, carte inchangée.
+- **What**: `DataTable` accepts `fold` columns. When the table's frame is 860 px or less, they
+  leave the columns and are read under the row's title, as a grey line; the space freed goes to
+  the title. The twelve registers declare their secondary columns.
+- **Why**: design audit of 2026-12-11 (A2). At 1,024 px with the panel open, 664 px remain for
+  the table; eight registers out of twelve needed more (682 to 845 px) and, on five, the Status
+  column went off the screen.
+- **Maintainer's decision** (issue 591): fold, rather than hide, switch to cards from 1,024 px
+  or let it scroll; what says urgency stays in columns, what says who and what is folded.
+- **Measured on the laboratory** at 1,024 px, on the twelve registers: before, 8 tables wider
+  than their frame, 5 statuses off screen; after, no overflow, status visible everywhere.
+  At 1,440 px, columns unchanged; at 390 px, card unchanged.

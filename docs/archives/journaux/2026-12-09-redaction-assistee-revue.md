@@ -1,54 +1,54 @@
-# 2026-12-09 — Rédaction assistée : corrections de la revue de code (#539, #540, #541)
+# 2026-12-09 — Assisted drafting: fixes from the code review (#539, #540, #541)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : trois défauts relevés par la revue de code des étapes 1 à 4 de F17.
-  - #539 (RED-05, INC-16) : le rattachement d'un enfant n'était jamais tracé (l'audit
-    automatique ignore les identifiants), donc la revue n'avait pas sa date. `SetParent` ajoute
-    une ligne d'audit sur l'enfant, champ « incident parent » (`Incident.ParentField`), avec
-    les références de l'ancien et du nouveau parent ; le conteneur cherche cette ligne par la
-    référence de l'incident majeur, et non plus une ligne `parentId` que l'API n'écrivait pas.
-  - #540 (RED-07) : `Facts` reconnaît les dates et heures à un chiffre (« 8/12/2026 »,
-    « 9:12 ») et « 9 heures », contrôle chaque occurrence d'une autre forme (et non la
-    seule première), et cherche chaque fait entier dans les sources : « 8:12 » n'est plus
-    trouvé dans « 08:12 », ni « INC-2026-004 » dans « INC-2026-0041 ». Une autre forme reste
-    admise si les sources l'écrivent ainsi, mot pour mot.
-  - #541, point 1 (RED-08, OPT-24) : une valeur déclarée au pseudonymiseur n'est remplacée
-    qu'entière (`(?<!\w)…(?!\w)`) ; les courriels sont remplacés avant elle, en entier. Un
-    compte `admin` ne produit plus « COMPTE_1istrateur », une adresse `10.1.2.3` ne coupe
-    plus `10.1.2.34`.
-  - #541, point 2 (RED-08) : un compte `prenom.nom` qui n'était ni auteur, ni demandeur, ni
-    responsable était pris pour un nom d'hôte, donc rétabli dans l'article. Décision du
-    mainteneur du 2026-12-09 : les comptes de l'annuaire. Le conteneur relève les noms en deux
-    parties des sources (`Pseudonymizer.AccountCandidates`, 50 au plus, ni partie d'un
-    courriel, ni nom à trois parties) et les soumet à l'API (`POST …/requests/{id}/accounts`) ;
-    l'API les cherche dans l'annuaire par le compte de service (`IAccountDirectory`, filtre
-    `Ldap:UserFilter`) et rend ceux qui existent, que le conteneur déclare comme comptes.
-    Annuaire injoignable : un article ne part pas au modèle (En échec, à refaire), une revue
-    part avec les seuls motifs (rien n'y est retenu).
-- **Pourquoi** : la revue de code du 2026-12-09 (passe unique) ; les trois règles étaient
-  marquées ✅ alors que le code restait en deçà.
-- **Tests** : `tests/SAloha.Api.Tests/AssistedDraftingTests.cs` —
+- **What**: three defects found by the code review of steps 1 to 4 of F17.
+  - #539 (RED-05, INC-16): attaching a child was never recorded (the automatic
+    audit ignores identifiers), so the review did not have its date. `SetParent` adds
+    an audit row on the child, field “parent incident” (`Incident.ParentField`), with
+    the references of the old and the new parent; the container looks for this row by the
+    reference of the major incident, and no longer a `parentId` row that the API did not write.
+  - #540 (RED-07): `Facts` recognises dates and times with a single digit (“8/12/2026”,
+    “9:12”) and “9 heures”, checks each occurrence of another form (and not only the
+    first one), and looks for each fact whole in the sources: “8:12” is no longer
+    found in “08:12”, nor “INC-2026-004” in “INC-2026-0041”. Another form stays
+    accepted if the sources write it that way, word for word.
+  - #541, point 1 (RED-08, OPT-24): a value declared to the pseudonymiser is replaced
+    only whole (`(?<!\w)…(?!\w)`); emails are replaced before it, whole. An
+    account `admin` no longer produces “COMPTE_1istrateur”, an address `10.1.2.3` no longer cuts
+    `10.1.2.34`.
+  - #541, point 2 (RED-08): an account `prenom.nom` that was neither author, nor requester, nor
+    owner was taken for a host name, hence restored in the article. The maintainer's
+    decision of 2026-12-09: the directory's accounts. The container picks out two-part
+    names from the sources (`Pseudonymizer.AccountCandidates`, 50 at most, neither part of an
+    email, nor a three-part name) and submits them to the API (`POST …/requests/{id}/accounts`);
+    the API looks for them in the directory through the service account (`IAccountDirectory`, filter
+    `Ldap:UserFilter`) and returns those that exist, which the container declares as accounts.
+    Directory unreachable: an article does not go to the model (Failed, to redo), a review
+    goes with the reasons only (nothing is kept there).
+- **Why**: the code review of 2026-12-09 (single pass); the three rules were
+  marked ✅ whereas the code fell short.
+- **Tests**: `tests/SAloha.Api.Tests/AssistedDraftingTests.cs` —
   `RED_05_INC_16_le_rattachement_trace_au_journal_de_l_enfant_date_la_chronologie_de_la_revue`
-  (rattachement par la route INC-16, même parent, autre parent, détachement ; historique
-  public et interne). `tests/SAloha.Features.Tests/AssistedDraftingTests.cs` — six cas
-  de RED-07 en plus, un cas admis (« depuis 8 h » écrit dans les sources), compte déclaré
-  qui ne coupe pas « administrateur », chronologie d'une revue avec son rattachement de
-  bout en bout, compte `prenom.nom` de l'annuaire jamais rétabli dans l'article, annuaire
-  injoignable (l'article ne part pas) ; `LanguageModelTests.cs` — valeur déclarée entière et
-  courriel entier, noms à faire vérifier ; API —
-  `RED_08_les_noms_prenom_nom_des_sources_verifies_dans_l_annuaire` (comptes connus, forme,
-  doublon, plafond, 503, 409, 404 ; annuaire de test `FakeAccountDirectory`) ;
-  `DraftingCalibrationTests.cs` — rattachement au format de l'API. Les nouveaux cas
-  échouent sans les corrections et passent ici. Suite du conteneur : 92 tests ; API : classes
+  (attaching through the INC-16 route, same parent, other parent, detaching; public and internal
+  history). `tests/SAloha.Features.Tests/AssistedDraftingTests.cs` — six more cases
+  of RED-07, one accepted case (“depuis 8 h” written in the sources), declared account
+  that does not cut “administrateur”, timeline of a review with its attaching end
+  to end, account `prenom.nom` of the directory never restored in the article, directory
+  unreachable (the article does not go); `LanguageModelTests.cs` — declared value whole and
+  email whole, names to have checked; API —
+  `RED_08_les_noms_prenom_nom_des_sources_verifies_dans_l_annuaire` (known accounts, form,
+  duplicate, ceiling, 503, 409, 404; test directory `FakeAccountDirectory`);
+  `DraftingCalibrationTests.cs` — attaching in the API's format. The new cases
+  fail without the fixes and pass here. Container suite: 92 tests; API: classes
   `AssistedDraftingTests`, `IncidentLot3Tests`, `AuditTests`, `PerimeterRightsTests`.
-- **Fichiers** : `backend/Modules/IncidentManagement/Controllers/IncidentsController.cs`,
+- **Files**: `backend/Modules/IncidentManagement/Controllers/IncidentsController.cs`,
   `backend/Modules/IncidentManagement/Models/Entities.cs`, `backend/Core/Auth/IUserDirectory.cs`,
   `backend/Core/Auth/LdapService.cs`, `backend/Program.cs`, `backend/Core/Features/AssistedDrafting.cs`,
   `features/SAloha.Features/AssistedDrafting/` (`AssistedDrafting.cs`, `DraftingSources.cs`,
   `Facts.cs`), `features/SAloha.Features/LanguageModel/Pseudonymizer.cs`,
-  `features/SAloha.Features/Host/ApiClient.cs`, leurs tests
-- **Documentation** : `docs/reference/assisted-drafting.md` (RED-05, RED-07, RED-08),
+  `features/SAloha.Features/Host/ApiClient.cs`, their tests
+- **Documentation**: `docs/reference/assisted-drafting.md` (RED-05, RED-07, RED-08),
   `docs/reference/optional-features.md` (OPT-24),
-  `docs/reference/practices/incident-management.md` (INC-16), note du journal des versions
-- **Commit** : revue de code de F17 (#543)
+  `docs/reference/practices/incident-management.md` (INC-16), changelog note
+- **Commit**: code review of F17 (#543)

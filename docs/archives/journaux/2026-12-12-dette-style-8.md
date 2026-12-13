@@ -1,22 +1,22 @@
-# 2026-12-12 — Dette de style, huitième passe : actif du sas, fiche d'un changement
+# 2026-12-12 — Style debt, eighth pass: staging asset, change record
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** :
-  1. `StagingAsset.jsx` (15 styles en ligne) et `ChangeDetail.jsx` (12, il en reste un : le retrait
-     calculé de la vue d'impact) passent à des classes aux mêmes valeurs : utilitaires `.text-xs` et
-     `.form-heading.flush-top` ; classes de composant pour le rapprochement, les formulaires et les
-     logiciels d'un actif, les conflits et le comité d'un changement ;
-  2. `core/coherence.f15.test.js` : plafonds abaissés à 145 styles en ligne au total (142 mesurés) et
-     5 par fichier.
-- **Vérification** : les deux fiches n'avaient pas de données dans la démonstration ; sur décision du
-  mainteneur, des données d'essai ont été chargées sur la pile d'essai (base sauvegardée avant) : cinq
-  actifs fictifs dans le sas, des CI reliés à deux changements qui se chevauchent, un changement à
-  risque élevé. Captures pleine page dans les deux thèmes avant et après — cinq actifs (dont un en
-  conflit et un rapproché), les formulaires « Créer le CI » et « Rapprocher d'un autre CI », quatre
-  changements (fiche, conflits, impact, comité) ; les 28 comparaisons sont identiques au pixel près, après une
-  correction : la liste des conflits, devenue une liste à classe, perdait le retrait que la feuille de style donne aux
-  listes sans classe (`:where(ul, ol):where(:not([class]), .small)`) ; sa classe le reprend ; attributs
-  autres que `style` comparés, aucun perdu. Non visibles : logiciels installés d'un actif et
-  propositions de la CMDB assistée sur un actif (aucune dans les données d'essai).
-- **Pourquoi** : audit de design du 2026-12-11, lot 8 (A27), suite de #644.
+- **What**:
+  1. `StagingAsset.jsx` (15 inline styles) and `ChangeDetail.jsx` (12, one remains: the computed
+     indent of the impact view) move to classes with the same values: `.text-xs` and
+     `.form-heading.flush-top` utilities; component classes for the reconciliation, forms and
+     software of an asset, and the conflicts and board of a change;
+  2. `core/coherence.f15.test.js`: ceilings lowered to 145 inline styles in total (142 measured) and
+     5 per file.
+- **Verification**: the two records had no data in the demonstration; on the maintainer's
+  decision, test data was loaded on the test stack (database backed up first): five fictitious
+  assets in the staging area, CIs linked to two overlapping changes, a high-risk change.
+  Full-page screenshots in both themes before and after — five assets (one in conflict and one
+  reconciled), the "Create the CI" and "Reconcile with another CI" forms, four changes (record,
+  conflicts, impact, board); the 28 comparisons are identical to the pixel, after one fix: the
+  list of conflicts, which had become a list with a class, lost the indent that the stylesheet
+  gives to lists without a class (`:where(ul, ol):where(:not([class]), .small)`); its class
+  restores it; attributes other than `style` compared, none lost. Not visible: installed software
+  of an asset and assisted CMDB proposals on an asset (none in the test data).
+- **Why**: design audit of 2026-12-11, batch 8 (A27), continuation of #644.

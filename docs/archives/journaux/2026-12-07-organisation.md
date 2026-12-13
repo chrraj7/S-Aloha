@@ -1,33 +1,33 @@
-# 2026-12-07 — Organisation : identité et heure réglées par l'Admin (F16, spécification)
+# 2026-12-07 — Organisation: identity and time set by the Admin (F16, specification)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : nouveau chantier **F16**, décidé et spécifié le même jour.
-  [ADR-0029](../../decisions/adr-0029-organisation-identity-and-time.md) (proposé) et
-  [organisation](../../reference/organisation.md) : 16 règles en lot 3, ORG-01 à ORG-07
-  (identité : nom, nom court, logo clair et sombre, message de connexion, contact du support,
-  lecture publique) et ORG-10 à ORG-18 (heure : fuseau de l'organisation, dates du calendrier
-  jamais converties, « aujourd'hui » côté serveur, affichage et saisie, services sans fuseau,
-  calendrier ouvré par défaut, découverte, résumé quotidien à heure fixe).
-- **Constats à l'origine** (`main` d4a2b4e) : « S-Aloha » écrit en dur dans le titre, le panneau,
-  la page de connexion et l'objet des courriels ; aucun logo ; « aujourd'hui » calculé en UTC
-  (une vingtaine d'appels, dont le retard « à partir du lendemain ») ; affichage au fuseau du
-  navigateur, dates sans heure comprises (la veille à l'ouest de Greenwich) ; un service sans
-  fuseau compte ses SLA en UTC ; découverte réglée par `Discovery:TimeZone` ; résumé quotidien
-  en 24 heures glissantes. À Papeete, une action passe « en retard » à 14 h le jour de son
-  échéance.
-- **Décisions du mainteneur** : co-marquage, le lien « Code source · AGPLv3 » ne se règle pas ;
-  heures au fuseau de l'organisation pour tous ; services sans fuseau au fuseau de
-  l'organisation ; sans réglage, rien ne change à l'écran ; identité réglementaire plus tard ;
-  étape « Heure » avant le lancement, « Identité » ensuite ; pas de nom d'organisation dans la
-  démonstration pour les captures de décembre ; objet des courriels « <nom court> : … » ; heure
-  du résumé quotidien réglée par l'Admin seul.
-- **Pourquoi** : que chacun reconnaisse l'outil de son organisation, et que « aujourd'hui »,
-  « en retard » ou une heure affichée désignent la même chose pour tous, quel que soit le poste.
-- **Suite** : étape 1a « Heure » (ORG-10 à ORG-18), puis 1b « Identité » (ORG-01 à ORG-07) ;
-  à vérifier en 1a : tzdata dans l'image de l'API, échéances SLA stockées ou recalculées.
-- **Documentation** : `docs/decisions/` (ADR-0029, index), `docs/reference/organisation.md`,
-  `docs/reference/practices/readme.md` (synthèse : 456 ✅, 16 🔜),
+- **What**: new workstream **F16**, decided and specified the same day.
+  [ADR-0029](../../decisions/adr-0029-organisation-identity-and-time.md) (proposed) and
+  [organisation](../../reference/organisation.md): 16 rules in batch 3, ORG-01 to ORG-07
+  (identity: name, short name, light and dark logo, sign-in message, support contact,
+  public reading) and ORG-10 to ORG-18 (time: organisation's time zone, calendar dates
+  never converted, “today” on the server side, display and entry, services without a time zone,
+  default working calendar, discovery, daily digest at a fixed time).
+- **Findings at the origin** (`main` d4a2b4e): “S-Aloha” hard-coded in the title, the panel,
+  the sign-in page and the subject of emails; no logo; “today” computed in UTC
+  (some twenty calls, including the overdue “from the next day”); display in the
+  browser's time zone, dates without a time included (the day before west of Greenwich); a service without a
+  time zone counts its SLAs in UTC; discovery set by `Discovery:TimeZone`; daily digest
+  over a sliding 24 hours. In Papeete, an action becomes “overdue” at 2 pm on the day of its
+  deadline.
+- **The maintainer's decisions**: co-branding, the “Source code · AGPLv3” link cannot be set;
+  times in the organisation's time zone for everyone; services without a time zone in the organisation's
+  time zone; without a setting, nothing changes on screen; regulatory identity later;
+  “Time” step before the launch, “Identity” afterwards; no organisation name in the
+  demo for the December screenshots; subject of emails “<short name>: …”; time
+  of the daily digest set by the Admin alone.
+- **Why**: that everyone recognises their organisation's tool, and that “today”,
+  “overdue” or a displayed time mean the same thing for everyone, whatever the workstation.
+- **Next**: step 1a “Time” (ORG-10 to ORG-18), then 1b “Identity” (ORG-01 to ORG-07);
+  to check in 1a: tzdata in the API's image, SLA deadlines stored or recomputed.
+- **Documentation**: `docs/decisions/` (ADR-0029, index), `docs/reference/organisation.md`,
+  `docs/reference/practices/readme.md` (summary: 456 ✅, 16 🔜),
   `docs/reference/administration.md`, `docs/reference/operations.md`, `docs/readme.md`,
   `docs/action-plan.md`
-- **Commit** : spécification de l'organisation (F16)
+- **Commit**: specification of the organisation (F16)

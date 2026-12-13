@@ -1,33 +1,33 @@
-# 2026-12-05 — Décisions en suspens : F12 abandonné pour un NIS 2 configurable, agent d'inventaire sur le réseau de l'organisation
+# 2026-12-05 — Pending decisions: F12 abandoned for a configurable NIS 2, inventory agent on the organisation's network
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : les deux chantiers spécifiés le 2026-11-24 et en attente de décision sont tranchés
-  par le mainteneur.
-  - **F12 abandonné** : ADR-0025 rejeté, REF-01 à REF-15 retirées (le document reste pour
-    l'historique). À la place, le **référentiel NIS 2 configurable**
-    ([ADR-0028](../../decisions/adr-0028-configurable-nis2-framework.md), accepté) : la
-    structure embarquée reste le défaut ; l'Admin importe une structure complète en CSV ou
-    XLSX, qui la remplace comme version en vigueur (NIS-26) ; chaque exigence peut porter un
-    niveau, réglé dans l'application ou par l'import (NIS-27) ; la maturité se calcule alors
-    par niveaux, 3 exigé à chaque palier (NIS-28) ; NIS-22 complétée (l'alignement au
-    démarrage ne touche plus une structure importée). ADR-0012 : points 3 et 4 complétés.
-  - **F13 phase 4** : [ADR-0026](../../decisions/adr-0026-nomadic-inventory-agent.md)
-    accepté, sur le réseau de l'organisation seulement (sur site ou par son VPN) : aucune
-    exposition hors du réseau, aucune signature de code ; .NET, aucune donnée d'utilisateur,
-    24 heures par défaut, pas de mise à jour automatique, provenance et SHA-256, Windows x64
-    et Linux x64 confirmés. CFG-63 et la route de l'agent le disent ; « agent nomade » devient
-    « agent d'inventaire » dans la référence, le README et la page Soutenir.
-- **Pourquoi** : la conformité reste centrée sur NIS 2, que l'organisation doit pouvoir suivre
-  ou adapter sans attendre une version de S-Aloha, avec une maturité qui prouve chaque palier
-  au lieu d'une moyenne. L'agent ne justifie ni une exposition de l'API sur Internet ni une
-  signature au nom du projet.
-- **Suite** : NIS-26 à NIS-28 et CFG-58 à CFG-64, NIS-25 sont prêtes à implémenter (lot 3).
-  [#478](https://github.com/chrraj7/S-Aloha/issues/478) ne dépend plus de F12 : la page garde
-  le titre « Référentiel NIS 2 ».
-- **Documentation** : `docs/decisions/` (ADR-0012, ADR-0025, ADR-0026, ADR-0028, index),
+- **What**: the two workstreams specified on 2026-11-24 and waiting for a decision are settled
+  by the maintainer.
+  - **F12 abandoned**: ADR-0025 rejected, REF-01 to REF-15 withdrawn (the document stays for
+    the history). Instead, the **configurable NIS 2 framework**
+    ([ADR-0028](../../decisions/adr-0028-configurable-nis2-framework.md), accepted): the
+    embedded structure stays the default; the Admin imports a complete structure as CSV or
+    XLSX, which replaces it as the current version (NIS-26); each requirement can carry a
+    level, set in the application or by the import (NIS-27); maturity is then computed
+    by levels, 3 required at each tier (NIS-28); NIS-22 completed (the alignment at
+    startup no longer touches an imported structure). ADR-0012: points 3 and 4 completed.
+  - **F13 phase 4**: [ADR-0026](../../decisions/adr-0026-nomadic-inventory-agent.md)
+    accepted, on the organisation's network only (on site or through its VPN): no
+    exposure outside the network, no code signing; .NET, no user data,
+    24 hours by default, no automatic update, provenance and SHA-256, Windows x64
+    and Linux x64 confirmed. CFG-63 and the agent's route say so; “roaming agent” becomes
+    “inventory agent” in the reference, the README and the Support page.
+- **Why**: compliance stays centred on NIS 2, which the organisation must be able to follow
+  or adapt without waiting for a version of S-Aloha, with a maturity that proves each tier
+  instead of an average. The agent justifies neither exposing the API on the Internet nor
+  signing in the project's name.
+- **Next**: NIS-26 to NIS-28 and CFG-58 to CFG-64, NIS-25 are ready to implement (batch 3).
+  [#478](https://github.com/chrraj7/S-Aloha/issues/478) no longer depends on F12: the page keeps
+  the title “NIS 2 framework”.
+- **Documentation**: `docs/decisions/` (ADR-0012, ADR-0025, ADR-0026, ADR-0028, index),
   `docs/reference/practices/nis2-compliance.md`, `imported-framework-assessments.md`,
-  `service-configuration-management.md`, `practices/readme.md` (synthèse : 445 ✅, 11 🔜),
+  `service-configuration-management.md`, `practices/readme.md` (summary: 445 ✅, 11 🔜),
   `docs/reference/business-rules.md`, `docs/reference/frontend.md`, `docs/action-plan.md`,
   `README.md`, `docs/sponsoring.md`
-- **Commit** : décisions F12 et F13 phase 4
+- **Commit**: decisions F12 and F13 phase 4

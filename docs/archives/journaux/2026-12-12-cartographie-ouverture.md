@@ -1,20 +1,20 @@
-# 2026-12-12 — Cartographie : lisible à l'ouverture
+# 2026-12-12 — Service mapping: readable on opening
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** :
-  1. la carte ne s'ajuste plus à la fenêtre quoi qu'il en coûte : son échelle d'ouverture a un
-     plancher (0,6), elle se parcourt en la faisant glisser ; deux boutons dans son coin,
-     « Tout voir » (l'ajustement d'avant) et « Vue lisible » ;
-  2. à 640 px et moins, la vue en tableau s'ouvre par défaut, la carte reste à un clic ;
-  3. le signe d'un écart de continuité sur un nœud est dessiné (pastille « ! »), plus un
-     caractère dont le dessin dépend du système ;
-  4. chaque brique porte l'icône de son type, dans la grammaire du jeu d'icônes (service,
-     application, serveur, base de données, données, réseau, stockage, poste de travail,
-     logiciel, « Autre » à défaut), teintée selon l'élément (CI, service, hors service) ; le
-     type reste écrit (demande du mainteneur après l'avoir vue sur une pile d'essai).
-- **Pourquoi** : audit de design du 2026-12-11, lot 10 (A41, fin d'A19), sur décision du
-  mainteneur du 2026-12-12 (#591). À 1 440 px, un nœud de 210 px était rendu à environ 80 px, son
-  texte à moins de 5 px ; à 390 px, la carte était un trait.
-- **Non changé** : les trois tiers, le tracé des arêtes, la simulation de panne, l'échelle
-  minimale que l'utilisateur peut atteindre à la molette (0,1).
+- **What**:
+  1. the map no longer fits the window at any cost: its opening scale has a floor (0.6), and it
+     is explored by dragging it; two buttons in its corner, "Show all" (the previous fit) and
+     "Readable view";
+  2. at 640 px and below, the table view opens by default, the map stays one click away;
+  3. the sign of a continuity gap on a node is drawn (a "!" dot), no longer a character whose
+     drawing depends on the system;
+  4. each block carries the icon of its type, in the grammar of the icon set (service,
+     application, server, database, data, network, storage, workstation, software, "Other" by
+     default), tinted according to the element (CI, service, out of service); the type stays
+     written (maintainer's request after seeing it on a test stack).
+- **Why**: design audit of 2026-12-11, batch 10 (A41, end of A19), on the maintainer's decision
+  of 2026-12-12 (#591). At 1,440 px, a 210 px node was rendered at about 80 px, its text at less
+  than 5 px; at 390 px, the map was a line.
+- **Not changed**: the three tiers, the drawing of the edges, the outage simulation, the minimum
+  scale the user can reach with the wheel (0.1).

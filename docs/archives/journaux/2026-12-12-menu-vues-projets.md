@@ -1,17 +1,18 @@
-# 2026-12-12 — Projets : vues prédéfinies dans le menu
+# 2026-12-12 — Projects: predefined views in the menu
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : le module Projets de `modules/registry.js` reçoit trois sous-entrées entre le
-  registre et le portefeuille : « Mes projets » (`/projects?mine=1`, les projets que je pilote),
-  « En cadrage » (`?status=Cadrage`) et « En cours » (`?status=En cours`). Elles ouvrent le
-  registre commun, déjà filtrable par l'adresse ; la sous-entrée active suit l'adresse, un autre
-  statut reste au registre.
-- **Pourquoi** : audit de design du 2026-12-11, lot 9 (A57, demande du mainteneur), option A,
-  retenue avec l'option B (le portefeuille, #577). L'espace Projets n'avait que deux entrées ;
-  les vues prédéfinies sont celles qu'offrent déjà les incidents.
-- **Écart avec l'audit** : « À valider » y désignait les projets en cadrage ; l'entrée porte le
-  nom du statut, « En cadrage », pour que le titre de la page et le filtre disent la même chose.
-- **Non retenu ici** : « Hors tolérance », calculée et non filtrable ; l'option C (un point
-  d'accès propre au portefeuille, volumétrie par statut et par méthode) reste à décider.
-- **Non changé** : l'API, le registre, le portefeuille.
+- **What**: the Projects module in `modules/registry.js` receives three sub-entries between the
+  register and the portfolio: "My projects" (`/projects?mine=1`, the projects I lead),
+  "Scoping" (`?status=Scoping`) and "In progress" (`?status=In progress`). They open the common
+  register, already filterable through the address; the active sub-entry follows the address,
+  another status stays on the register.
+- **Why**: design audit of 2026-12-11, batch 9 (A57, maintainer's request), option A, chosen
+  along with option B (the portfolio, #577). The Projects area had only two entries; the
+  predefined views are those the incidents already offer.
+- **Difference from the audit**: "To approve" referred there to the projects in scoping; the
+  entry carries the name of the status, "Scoping", so that the page title and the filter say the
+  same thing.
+- **Not kept here**: "Out of tolerance", computed and not filterable; option C (an endpoint of
+  its own for the portfolio, volume by status and by method) remains to be decided.
+- **Not changed**: the API, the register, the portfolio.

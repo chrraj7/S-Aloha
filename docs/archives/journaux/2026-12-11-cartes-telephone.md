@@ -1,23 +1,23 @@
-# 2026-12-11 — Sur téléphone, une carte par ligne
+# 2026-12-11 — On a phone, one card per row
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : sous 640 px, un tableau qui porte la classe `cards` montre chaque ligne en carte.
-  Première application : le registre commun (incidents, demandes, problèmes, changements, CI,
-  services, accords, articles, améliorations, projets, évaluations), les actions correctives et
-  la file des propositions de la CMDB assistée. Dans un registre : référence et statut en tête,
-  titre, puis les colonnes de la pratique par deux, chacune sous son nom. Rien ne change
-  au-dessus de 640 px.
-- **Pourquoi** : audit de design du jour. À 390 px, un tableau faisait 412 à 872 px de large
-  pour 356 : trois colonnes visibles, le statut, l'échéance ou les boutons « Appliquer » et
-  « Rejeter » hors de l'écran, sans que rien l'annonce.
-- **Décision du mainteneur** : la carte par ligne, plutôt que le défilement gardé avec une
-  colonne figée.
-- **Choix** : des attributs sur les cellules (`data-label`, `data-cell`) et une règle CSS,
-  plutôt qu'un second rendu : le tableau reste le même au-dessus de 640 px, et le motif s'étend
-  tableau par tableau.
-- **Vérifié** sur le laboratoire à 390 px, sur treize pages : aucun tableau ni page plus large
-  que l'écran, aucun lien ni bouton hors écran ; à 1 440 px, tableaux inchangés.
-- **Reste** : les autres tableaux (inventaire, calendrier, journal d'audit, onglets des fiches,
-  réglages) défilent encore de côté sur téléphone ; à 1 024 px, la priorité des colonnes des
-  registres reste à faire.
+- **What**: below 640 px, a table that carries the `cards` class shows each row as a card.
+  First application: the common register (incidents, requests, problems, changes, CIs,
+  services, agreements, articles, improvements, projects, assessments), the corrective actions and
+  the queue of Assisted CMDB proposals. In a register: reference and status at the top,
+  title, then the practice's columns in pairs, each below its name. Nothing changes
+  above 640 px.
+- **Why**: design audit of the day. At 390 px, a table was 412 to 872 px wide
+  for 356: three columns visible, the status, the deadline or the “Apply” and
+  “Reject” buttons off the screen, without anything announcing it.
+- **The maintainer's decision**: the card per row, rather than keeping the scrolling with a
+  frozen column.
+- **Choices**: attributes on the cells (`data-label`, `data-cell`) and a CSS rule,
+  rather than a second render: the table stays the same above 640 px, and the pattern extends
+  table by table.
+- **Checked** on the laboratory at 390 px, on thirteen pages: no table or page wider
+  than the screen, no link or button off screen; at 1,440 px, tables unchanged.
+- **Remaining**: the other tables (inventory, schedule, audit log, record tabs,
+  settings) still scroll sideways on a phone; at 1,024 px, the priority of the register
+  columns remains to be done.

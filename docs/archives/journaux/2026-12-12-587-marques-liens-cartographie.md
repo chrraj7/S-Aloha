@@ -1,15 +1,15 @@
-# 2026-12-12 — Cartographie : deux tableaux de liens disaient encore 🔜
+# 2026-12-12 — Service mapping: two link tables still said 🔜
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : les liens « CI → Cartographie » (gestion de la configuration) et « Service → Cartographie » (gestion des
-  niveaux de service) passent à ✅. Les 21 règles CAR sont faites depuis le 2026-12-09, et ces liens existent : carte
-  et reconstruction d'un service (`GET /api/services/{id}/map`, `GET /api/services/{id}/reconstruction`,
-  `backend/Modules/ServiceLevelManagement/Controllers/ServicesController.cs`), carte d'un CI, onglets « Cartographie » et
-  « Reconstruction ». Le lien « Découverte → Amélioration continue » reste 🔜 : il n'est pas fait.
-- **Pourquoi** : une marque 🔜 fausse fait croire qu'une fonction manque. La synthèse des règles ne compte pas ces
-  tableaux de liens : elle était juste et ne change pas.
-- **Test** : aucun, la documentation seule change ; preuves citées ci-dessus.
-- **Documentation** : `docs/reference/practices/service-configuration-management.md`,
+- **What**: the "CI → Service mapping" (configuration management) and "Service → Service mapping" (service level
+  management) links move to ✅. The 21 CAR rules have been done since 2026-12-09, and these links exist: map
+  and rebuild of a service (`GET /api/services/{id}/map`, `GET /api/services/{id}/reconstruction`,
+  `backend/Modules/ServiceLevelManagement/Controllers/ServicesController.cs`), map of a CI, "Service mapping" and
+  "Rebuild" tabs. The "Discovery → Continual improvement" link stays 🔜: it is not done.
+- **Why**: a wrong 🔜 mark suggests that a function is missing. The summary of the rules does not count these
+  link tables: it was right and does not change.
+- **Test**: none, only the documentation changes; evidence cited above.
+- **Documentation**: `docs/reference/practices/service-configuration-management.md`,
   `docs/reference/practices/service-level-management.md`.
-- **Commit** : #587, marques des liens de la cartographie
+- **Commit**: #587, marks of the service mapping links

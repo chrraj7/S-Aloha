@@ -1,26 +1,26 @@
-# 2026-12-07 — Contributions externes : leurs trailers admis, leurs textes laissés tels quels
+# 2026-12-07 — External contributions: their trailers accepted, their texts left as they are
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : le job **Hygiène** ne refuse plus, dans une pull request venue d'un fork, un
-  trailer autre que `Signed-off-by` (ligne de co-auteur, par exemple) : il le note
-  (`::notice::`). Les termes réservés restent contrôlés partout, et la règle du trailer unique
-  reste entière pour les commits du projet. Le script reconnaît le fork dans l'événement GitHub
-  (`GITHUB_EVENT_PATH`) ; hors CI, il reste strict. Le retrait du pied de page
-  (`commentaires.yml`) ne touche plus qu'aux textes du propriétaire du dépôt : la description
-  d'une PR d'un autre auteur, modifiée par le mainteneur, reste telle quelle.
-- **Pourquoi** : décision du mainteneur du 2026-12-07 : la règle qui retire ces mentions vaut
-  pour les textes et commits du projet, pas pour ceux des contributeurs, qui gardent les leurs.
-  Contexte : première contribution venue d'un fork (#508). Le même jour, le workflow
-  `contributions.yml`, en échec au démarrage depuis le 2026-12-05 (GitHub bloque désormais par
-  défaut `pull_request_target` sur un dépôt public), est autorisé par une politique Actions du
-  dépôt.
-- **Essais** : dépôt jetable, un commit avec une ligne de co-auteur et `Signed-off-by` : événement
-  de fork, code 0, trailer noté ; fork supprimé (`head.repo` vide), code 0 ; PR interne et
-  exécution locale sans événement, code 1, trailer refusé ; fork avec un terme réservé dans une
-  ligne ajoutée, code 1. Retrait du pied : PR d'un contributeur portant le motif, laissée
-  telle quelle ; PR du propriétaire sans motif, rien à faire ; avec motif, appel de l'API.
-- **Fichiers** : `scripts/check-hygiene.py`, `scripts/retirer-pied.py`
-- **Documentation** : `CONTRIBUTING.md` (§ Preuve et garde-fous, résumé en anglais),
-  `docs/reference/architecture.md` (§ Intégration continue)
-- **Commit** : Hygiène, contributions externes
+- **What**: the **Hygiène** job no longer refuses, in a pull request coming from a fork, a
+  trailer other than `Signed-off-by` (a co-author line, for example): it notes it
+  (`::notice::`). Reserved terms stay checked everywhere, and the rule of the single trailer
+  stays whole for the project's commits. The script recognises the fork in the GitHub event
+  (`GITHUB_EVENT_PATH`); outside CI, it stays strict. Removing the footer
+  (`commentaires.yml`) now touches only the texts of the repository's owner: the description
+  of another author's PR, edited by the maintainer, stays as it is.
+- **Why**: the maintainer's decision of 2026-12-07: the rule that removes these mentions applies
+  to the project's texts and commits, not to those of contributors, who keep theirs.
+  Context: first contribution coming from a fork (#508). The same day, the
+  `contributions.yml` workflow, failing at startup since 2026-12-05 (GitHub now blocks by
+  default `pull_request_target` on a public repository), is allowed by an Actions policy of the
+  repository.
+- **Trials**: disposable repository, a commit with a co-author line and `Signed-off-by`: fork
+  event, code 0, trailer noted; deleted fork (`head.repo` empty), code 0; internal PR and
+  local run without an event, code 1, trailer refused; fork with a reserved term in an
+  added line, code 1. Footer removal: a contributor's PR carrying the pattern, left
+  as it is; the owner's PR without the pattern, nothing to do; with the pattern, API call.
+- **Files**: `scripts/check-hygiene.py`, `scripts/retirer-pied.py`
+- **Documentation**: `CONTRIBUTING.md` (§ Preuve and Garde-fous, English summary),
+  `docs/reference/architecture.md` (§ Continuous integration)
+- **Commit**: Hygiène, external contributions

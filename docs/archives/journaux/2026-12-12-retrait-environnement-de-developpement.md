@@ -1,9 +1,9 @@
-# 2026-12-12 — Environnement de développement retiré
+# 2026-12-12 — Development environment removed
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Décision du mainteneur** : Codespaces n'est plus utile au projet.
-- **Retrait** : `.devcontainer/devcontainer.json`, ajouté le matin même, et sa mention dans
-  `CONTRIBUTING.md`. La configuration n'avait jamais été construite : les dernières
-  préconstructions, antérieures à son arrivée, avaient échoué au dépôt de leur image.
-- **Hors du code** : la préconstruction se supprime dans les réglages du dépôt.
+- **Maintainer's decision**: Codespaces is no longer useful to the project.
+- **Removed**: `.devcontainer/devcontainer.json`, added that same morning, and its mention in
+  `CONTRIBUTING.md`. The configuration had never been built: the last prebuilds, earlier than
+  its arrival, had failed when uploading their image.
+- **Outside the code**: the prebuild is deleted in the repository settings.

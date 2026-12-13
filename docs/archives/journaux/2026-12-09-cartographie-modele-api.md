@@ -1,39 +1,39 @@
-# 2026-12-09 — Cartographie et résilience (F19, étape 1) : les trois tiers, le modèle et l'API
+# 2026-12-09 — Service mapping and resilience (F19, step 1): the three tiers, the model and the API
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : étape 1 du chantier [F19](../../action-plan.md#cmdb-mapping-and-resilience-f19)
-  ([référence](../../reference/mapping-and-resilience.md)) :
-  - type de CI « Données », avec un RTO, un RPO et la sensibilité RGPD (CAR-02) ;
-  - relations *Possède*, *Lit* et *Écrit*, d'une application vers des données. Elles propagent
-    la perte des données à l'application, et des données ont un seul propriétaire (CAR-03,
-    aussi pour la CMDB assistée) ;
-  - RTO et RPO cibles d'un service (CAR-04) ;
-  - cartes d'un service, d'un CI et de la CMDB filtrée, en trois tiers, bornées à 500 nœuds.
-    Un CI d'un autre périmètre y figure sans être décrit (CAR-01, CAR-05 à CAR-08) ;
-  - service dégradé de proche en proche, avec le chemin sur la fiche du service (CFG-18
-    étendue, CAR-09) ;
-  - fiche de reconstruction et tests de restauration côté API (CAR-15, CAR-17).
+- **What**: step 1 of workstream [F19](../../action-plan.md#cmdb-mapping-and-resilience-f19)
+  ([reference](../../reference/mapping-and-resilience.md)):
+  - CI type “Data”, with an RTO, an RPO and GDPR sensitivity (CAR-02);
+  - relations *Owns*, *Reads* and *Writes*, from an application to data. They propagate
+    the loss of the data to the application, and data have a single owner (CAR-03,
+    also for the Assisted CMDB);
+  - target RTO and RPO of a service (CAR-04);
+  - maps of a service, of a CI and of the filtered CMDB, in three tiers, bounded to 500 nodes.
+    A CI of another perimeter appears there without being described (CAR-01, CAR-05 to CAR-08);
+  - service degraded step by step, with the path on the service's record (CFG-18
+    extended, CAR-09);
+  - rebuild sheet and restoration tests on the API side (CAR-15, CAR-17).
 
-  Le graphe de propagation, privé à la vue d'impact, devient partagé (`ImpactGraph`), sans
-  changer la vue d'impact. Migration `CartographyResilience`.
-- **Pourquoi** : préparer la carte (étape 2) et la reconstruction dès le modèle, comme décidé à
-  l'ouverture du chantier.
-- **Décision du mainteneur, le même jour** : la carte garde les **trois tiers** de la
-  proposition, sans les changer : Tier 2 Métier, Tier 1 Applications et données, Tier 0
-  Infrastructure et composants techniques. Les quatre bandes spécifiées le matin sont retirées
-  (CAR-01, ADR-0031, plan, glossaire, configuration, interface). Le modèle à trois couches de
-  la CMDB reste tel quel ; le Tier 0 en réunit les couches « Infrastructure technique » et
-  « Matériel ».
-- **Vérification** :
-  - tests de l'API : 552 au vert, dont 6 nouveaux (`CartographyTests`) ;
-  - contrat des réponses : instantané mis à jour (`rtoHours`, `rpoHours` du service) ;
-  - tests de l'interface : 444 au vert, avec le chemin de dégradation ;
-  - `scripts/check-docs.py` et `scripts/changelog.py` sans erreur.
-- **Documentation** : `mapping-and-resilience.md` (trois tiers ; CAR-01 à CAR-09 ✅ ;
-  CAR-15 et CAR-17, API faite), `adr-0031`, `practices/service-configuration-management.md` (droits,
-  socle du CI, CFG-02, CFG-05, CFG-18), `practices/service-level-management.md`,
+  The propagation graph, private to the impact view, becomes shared (`ImpactGraph`), without
+  changing the impact view. Migration `CartographyResilience`.
+- **Why**: prepare the map (step 2) and rebuilding from the model, as decided at
+  the opening of the workstream.
+- **The maintainer's decision, the same day**: the map keeps the **three tiers** of the
+  proposal, without changing them: Tier 2 Business, Tier 1 Applications and data, Tier 0
+  Infrastructure and technical components. The four bands specified in the morning are removed
+  (CAR-01, ADR-0031, plan, glossary, configuration, interface). The CMDB's three-layer model
+  stays as it is; Tier 0 brings together its “Technical infrastructure” and
+  “Hardware” layers.
+- **Verification**:
+  - API tests: 552 green, 6 of them new (`CartographyTests`);
+  - contract of the responses: snapshot updated (`rtoHours`, `rpoHours` of the service);
+  - interface tests: 444 green, with the degradation path;
+  - `scripts/check-docs.py` and `scripts/changelog.py` without errors.
+- **Documentation**: `mapping-and-resilience.md` (three tiers; CAR-01 to CAR-09 ✅;
+  CAR-15 and CAR-17, API done), `adr-0031`, `practices/service-configuration-management.md` (rights,
+  base of the CI, CFG-02, CFG-05, CFG-18), `practices/service-level-management.md`,
   `practices/readme.md` (494 ✅, 13 🔜), `database.md`, `architecture.md`, `frontend.md`,
   `glossary.md`, `docs/readme.md`, `docs/action-plan.md`, note `changelog.d/car-modele-api.md`.
-- **Suite** : étape 2, l'interface de la carte (React Flow) et l'onglet « Reconstruction ».
-- **Commit** : cartographie et résilience, étape 1 (CAR-01 à CAR-09 ; CAR-15, CAR-17 côté API)
+- **Next**: step 2, the interface of the map (React Flow) and the “Rebuild” tab.
+- **Commit**: service mapping and resilience, step 1 (CAR-01 to CAR-09; CAR-15, CAR-17 API side)

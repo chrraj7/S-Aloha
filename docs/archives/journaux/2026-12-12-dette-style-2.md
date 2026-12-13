@@ -1,20 +1,19 @@
-# 2026-12-12 — Dette de style, deuxième passe : fiche d'un problème, découverte du réseau
+# 2026-12-12 — Style debt, second pass: problem record, network discovery
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** :
-  1. `ProblemDetail.jsx` (24 styles en ligne, plus un style calculé) et `DiscoverySettings.jsx` (21) passent à des classes
-     aux mêmes valeurs : utilitaires communs en fin de `styles.css` (`.secondary`, `.push-right`,
-     `.gap-above`, `.gap-below`, `.card-hint`, `.tab-intro`, `.field-date`, `.text-danger`) et
-     classes de composant (analyses et actions correctives d'un problème ; tâches, fins de
-     support, agents et constructeurs de la découverte) ; l'échéance en retard d'une action passe
-     par `.action-due.is-late` ; un `style` qui répétait `.setup-form` est retiré ;
-  2. `core/coherence.f15.test.js` : plafonds abaissés à 335 styles en ligne au total (333
-     mesurés) et 21 par fichier.
-- **Vérification** : captures pleine page des deux pages, dans les deux thèmes, sur une pile
-  d'essai construite avant puis après (8 vues chacune : onglets, formulaires ouverts, états
-  vides) ; identiques au pixel près, à un pixel près sur une vue dont deux séries « avant »
-  diffèrent déjà de ce pixel.
-- **Pourquoi** : audit de design du 2026-12-11, lot 8 (A27), passes après la première (#629).
-- **Reste** : fiche d’un CI (21) et référentiel NIS 2 (20), questionnaire (17), actif du sas
-  (15), puis les autres ; tailles en pixels de `styles.css`.
+- **What**:
+  1. `ProblemDetail.jsx` (24 inline styles, plus one computed style) and `DiscoverySettings.jsx` (21) move to classes
+     with the same values: common utilities at the end of `styles.css` (`.secondary`, `.push-right`,
+     `.gap-above`, `.gap-below`, `.card-hint`, `.tab-intro`, `.field-date`, `.text-danger`) and
+     component classes (analyses and corrective actions of a problem; tasks, end of support dates,
+     agents and manufacturers of discovery); the overdue due date of an action goes through
+     `.action-due.is-late`; a `style` that repeated `.setup-form` is removed;
+  2. `core/coherence.f15.test.js`: ceilings lowered to 335 inline styles in total (333
+     measured) and 21 per file.
+- **Verification**: full-page screenshots of both pages, in both themes, on a test stack built
+  before then after (8 views each: tabs, open forms, empty states); identical to the pixel, to
+  within one pixel on one view whose two "before" series already differ by that pixel.
+- **Why**: design audit of 2026-12-11, batch 8 (A27), passes after the first one (#629).
+- **Remaining**: CI record (21) and NIS 2 framework (20), questionnaire (17), staging asset
+  (15), then the others; pixel sizes in `styles.css`.

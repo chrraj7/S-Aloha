@@ -1,17 +1,17 @@
-# 2026-12-07 — CodeQL : le C# compilé pour l'analyse
+# 2026-12-07 — CodeQL: the C# compiled for the analysis
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : l'analyse CodeQL du C# passe de `build-mode: none` à `build-mode: manual` dans
-  [`codeql.yml`](../../../.github/workflows/codeql.yml) : .NET 10 installé, puis construction des
-  trois projets de tests, qui référencent les sept projets C# (API, conteneurs `features` et `mcp`,
-  agent d'inventaire), sans serveur de compilation partagé. Les workflows et le JavaScript restent
-  sans construction. Le nom du contrôle (« Analyze (csharp) ») ne change pas.
-- **Pourquoi** : alerte « Low C# analysis quality » de code scanning : sans construction, 78 % des
-  appels et 81 % des expressions étaient résolus, sous le seuil de 85 % de CodeQL ; une analyse qui
-  devine des types manque des résultats ou en invente.
-- **Vérifié** : les trois constructions passent en local (.NET 10.0.115, aucune erreur) ; la
-  mesure de qualité se lit dans le journal de l'analyse de la pull request.
-- **Documentation** : `docs/reference/architecture.md` (§ Intégration continue),
+- **What**: the CodeQL analysis of C# moves from `build-mode: none` to `build-mode: manual` in
+  [`codeql.yml`](../../../.github/workflows/codeql.yml): .NET 10 installed, then build of the
+  three test projects, which reference the seven C# projects (API, `features` and `mcp` containers,
+  inventory agent), without a shared compilation server. The workflows and JavaScript stay
+  without a build. The name of the check (“Analyze (csharp)”) does not change.
+- **Why**: “Low C# analysis quality” alert from code scanning: without a build, 78 % of the
+  calls and 81 % of the expressions were resolved, below CodeQL's threshold of 85 %; an analysis that
+  guesses types misses results or invents some.
+- **Checked**: the three builds pass locally (.NET 10.0.115, no error); the
+  quality measurement is read in the log of the pull request's analysis.
+- **Documentation**: `docs/reference/architecture.md` (§ Continuous integration),
   `docs/reference/security.md` (CodeQL)
-- **Commit** : CodeQL, C# compilé pour l'analyse
+- **Commit**: CodeQL, C# compiled for the analysis
