@@ -1,19 +1,19 @@
-# 2026-11-13 — REQ-13 : aucun envoi ne laisse une demande En cours sans responsable (#301)
+# 2026-11-13 — REQ-13: no submission leaves a request In progress without an owner (#301)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : `PUT /api/requests/{id}` refuse (400) de retirer le responsable d'une demande En
-  cours sans en désigner un autre, et de contester une demande Satisfaite (retour En cours,
-  REQ-10) sans responsable. La garde de REQ-13 porte sur le statut visé, plus sur la seule
-  transition Approuvée → En cours.
-- **Pourquoi** : la garde posée avec #227 ne jouait qu'à l'entrée depuis Approuvée ; un
-  enregistrement de la fiche En cours, responsable vidé, répondait 200 et laissait l'état que
-  REQ-13 interdit (revue des commits du 2026-11-11).
-- **Vérifié** : `RequestContestTests.REQ_13_aucun_envoi_ne_laisse_une_demande_en_cours_sans_responsable`
-  (retrait par le responsable et par un gestionnaire, remplacement permis, contestation sans
-  responsable, demande restée sans responsable avant la règle encore modifiable), rouge sans la
-  correction.
-- **Fichiers** : `backend/Modules/ServiceRequestManagement/Controllers/ServiceRequestsController.cs`,
+- **What**: `PUT /api/requests/{id}` refuses (400) to remove the owner of an In
+  progress request without appointing another, and to dispute a Fulfilled request (back to In progress,
+  REQ-10) without an owner. The REQ-13 guard covers the target status, no longer only the
+  transition Approved → In progress.
+- **Why**: the guard set with #227 only applied on entry from Approved; a
+  save of the In progress record, owner emptied, answered 200 and left the state that
+  REQ-13 forbids (review of the commits of 2026-11-11).
+- **Checked**: `RequestContestTests.REQ_13_aucun_envoi_ne_laisse_une_demande_en_cours_sans_responsable`
+  (removal by the owner and by a manager, replacement allowed, dispute without an
+  owner, request left without an owner from before the rule still editable), red without the
+  fix.
+- **Files**: `backend/Modules/ServiceRequestManagement/Controllers/ServiceRequestsController.cs`,
   `tests/SAloha.Api.Tests/RequestContestTests.cs`
-- **Documentation** : spécification des demandes (REQ-13)
-- **Commit** : correction de #301
+- **Documentation**: request specification (REQ-13)
+- **Commit**: fix for #301

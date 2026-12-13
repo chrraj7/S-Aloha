@@ -1,16 +1,16 @@
-# 2026-11-02 — Exports CSV de l'interface : retour chariot entre guillemets (REP-08)
+# 2026-11-02 — CSV exports of the interface: carriage return in quotes (REP-08)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : une cellule des exports de l'interface (reporting, inventaire, synthèse de
-  conformité) qui contient un retour chariot est mise entre guillemets, comme celle qui
-  contient « ; », un guillemet ou un saut de ligne ; l'export du journal d'audit le faisait
-  déjà. Un test de l'interface, qui échoue sans la correction ; fichier produit ouvert dans
-  LibreOffice : une seule cellule, lue comme du texte.
-- **Pourquoi** : le tableur lit un retour chariot seul comme une fin de ligne ; la cellule
-  doit rester entière, et la neutralisation des formules (ADM-31, REP-08) s'appliquer à elle
-  seule.
-- **Fichiers** : `frontend/src/core/pages/reporting/exportCsv.js`,
+- **What**: a cell of the interface's exports (reporting, inventory, compliance
+  summary) that contains a carriage return is put in quotes, like one that
+  contains “;”, a quote or a line feed; the export of the audit log already did so.
+  An interface test, which fails without the fix; file produced opened in
+  LibreOffice: a single cell, read as text.
+- **Why**: the spreadsheet reads a lone carriage return as an end of line; the cell
+  must stay whole, and the neutralisation of formulas (ADM-31, REP-08) apply to it
+  alone.
+- **Files**: `frontend/src/core/pages/reporting/exportCsv.js`,
   `frontend/src/core/pages/reporting/exportCsv.test.js`
-- **Documentation** : reporting (REP-08), CHANGELOG (§ Sécurité)
-- **Commit** : REP-08 (exports CSV)
+- **Documentation**: reporting (REP-08), CHANGELOG (§ Security)
+- **Commit**: REP-08 (CSV exports)

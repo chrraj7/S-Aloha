@@ -1,15 +1,15 @@
-# 2026-10-30 — Spécification des incidents remise sur l'état du code (INC-09, INC-19, INC-23)
+# 2026-10-30 — Incident specification brought back to the state of the code (INC-09, INC-19, INC-23)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : quatre statuts périmés de la spécification des incidents corrigés, sans changement
-  de code : § 4, les transitions sont contraintes (INC-09 ✅, `Incident.Transitions`), plus
-  « libres aujourd'hui » ; § 4, Nouveau → Résolu : résolu au premier contact ✅ (INC-23) ; § 6,
-  les délais sont mesurés (échéances et état SLA, INC-21, INC-22, INC-24), plus « enregistrés,
-  pas mesurés » ; INC-19 : relier en un clic est ✅ (RAG-09 ✅ dans la recherche, comme au § 7).
-- **Pourquoi** : #200, points 3 à 6 ; décision du mainteneur du 2026-10-29 : découpage en
-  trois PR, celle-ci est la partie (a), documentation seule. Les parties (b) (INC-15/INC-16,
-  cascade) et (c) (INC-13, responsable à désigner) suivent à part.
-- **Fichiers** : aucun fichier de code
-- **Documentation** : gestion des incidents (§ 4, § 5 INC-19, § 6)
-- **Commit** : correction de #200, partie (a)
+- **What**: four outdated statuses of the incident specification fixed, without a change
+  of code: § 4, transitions are constrained (INC-09 ✅, `Incident.Transitions`), no longer
+  “free today”; § 4, New → Resolved: first contact resolution ✅ (INC-23); § 6,
+  lead times are measured (deadlines and SLA state, INC-21, INC-22, INC-24), no longer “recorded,
+  not measured”; INC-19: one-click linking is ✅ (RAG-09 ✅ in search, as in § 7).
+- **Why**: #200, points 3 to 6; the maintainer's decision of 2026-10-29: split into
+  three PRs, this one is part (a), documentation only. Parts (b) (INC-15/INC-16,
+  cascade) and (c) (INC-13, owner to appoint) follow separately.
+- **Files**: no code file
+- **Documentation**: incident management (§ 4, § 5 INC-19, § 6)
+- **Commit**: fix for #200, part (a)

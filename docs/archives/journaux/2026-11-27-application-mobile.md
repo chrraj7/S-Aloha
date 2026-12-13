@@ -1,28 +1,28 @@
-# 2026-11-27 — Application mobile référencée ; documentation d'entrée à jour
+# 2026-11-27 — Mobile app referenced; entry documentation up to date
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : l'application mobile [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile)
-  (iOS et Android, Expo, dépôt à part en anglais) n'était citée nulle part. Elle l'est dans le
-  README (section « Application mobile », navigation, feuille de route, « Sous le capot »,
-  contribution, documentation, partie anglaise), le produit (§ Accès : navigateur et mobile),
-  l'architecture (vue d'ensemble, § 4), la sécurité (jeton dans SecureStore, téléphone perdu,
-  HTTPS), l'exploitation (`EXPO_PUBLIC_API_URL`, adresse de l'interface en production), le
-  guide de contribution, la page Soutenir (chantier à sponsoriser), l'accueil de la
-  documentation et du wiki, et le plan d'action (feuille de route, action en attente).
-  Au passage : feuille de route du README et page Soutenir sans la recherche dans les pièces
-  jointes (RAG-12, faite le 2026-11-24) ni le durcissement (S1 à S3 faits côté code) ; vue
-  d'ensemble de l'architecture alignée sur le compose (ASP.NET Core 10 et non 8, pgvector,
-  conteneurs `garage`, `features` et `mcp` avec leurs profils) ; accueil du wiki aligné sur la
-  mise en avant des fonctionnalités assistées (plus de 400 règles, et non 250).
-- **Pourquoi** : demande du mainteneur, en séance : actualiser la base documentaire après la
-  v1.0.0 et lier la version mobile.
-- **Preuve** : ce que la documentation dit du mobile est lu dans son dépôt (README,
-  `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `src/api.ts`) et dans l'API : `returnToken` existe
-  (`Core/Auth/AuthDtos.cs`), le jeton est accepté en `Authorization: Bearer`, le port 8080 de
-  l'API est publié par le compose ; compatibilité du mobile avec la v1.0.0 non éprouvée (action
-  au plan). Wiki généré à blanc ; `scripts/check-docs.py` sans problème.
-- **Fichiers** : `scripts/sync-wiki.py`
-- **Documentation** : `README.md`, `CONTRIBUTING.md`, `docs/readme.md`, `docs/sponsoring.md`,
-  `docs/action-plan.md`, `docs/reference/` (produit, architecture, sécurité, exploitation)
-- **Commit** : application mobile référencée
+- **What**: the mobile app [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile)
+  (iOS and Android, Expo, separate repository in English) was cited nowhere. It now is in the
+  README (“Mobile app” section, navigation, roadmap, “Under the hood”,
+  contribution, documentation, English part), the product (§ Access: browser and mobile),
+  the architecture (overview, § 4), security (token in SecureStore, lost phone,
+  HTTPS), operations (`EXPO_PUBLIC_API_URL`, address of the interface in production), the
+  contribution guide, the Support page (workstream to sponsor), the home of the
+  documentation and of the wiki, and the action plan (roadmap, pending action).
+  Along the way: the README's roadmap and the Support page without search in attachments
+  (RAG-12, done on 2026-11-24) or the hardening (S1 to S3 done on the code side); architecture
+  overview aligned with the compose file (ASP.NET Core 10 and not 8, pgvector,
+  containers `garage`, `features` and `mcp` with their profiles); home of the wiki aligned with the
+  featuring of the assisted features (more than 400 rules, and not 250).
+- **Why**: the maintainer's request, in session: update the documentation base after
+  v1.0.0 and link the mobile version.
+- **Proof**: what the documentation says about the mobile app is read in its repository (README,
+  `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `src/api.ts`) and in the API: `returnToken` exists
+  (`Core/Auth/AuthDtos.cs`), the token is accepted as `Authorization: Bearer`, port 8080 of
+  the API is published by the compose file; compatibility of the mobile app with v1.0.0 not tested (action
+  in the plan). Wiki built as a dry run; `scripts/check-docs.py` without problems.
+- **Files**: `scripts/sync-wiki.py`
+- **Documentation**: `README.md`, `CONTRIBUTING.md`, `docs/readme.md`, `docs/sponsoring.md`,
+  `docs/action-plan.md`, `docs/reference/` (product, architecture, security, operations)
+- **Commit**: mobile app referenced

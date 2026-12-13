@@ -1,21 +1,21 @@
-# 2026-10-31 — Référentiels sans périmètre : les écrans suivent le rôle sur les périmètres (PER-13)
+# 2026-10-31 — Reference data without a perimeter: the screens follow the role on the perimeters (PER-13)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : un calcul partagé, `useManagesPerimeter` (Admin, ou gestionnaire d'au moins un
-  périmètre ; rôle de l'annuaire en repli tant que la liste n'est pas chargée), commande les
-  boutons des modèles de changement standard, des périodes de gel, du catalogue de demandes et
-  des fins de support, et la visibilité de la section Paramétrage du menu. Le référentiel
-  NIS 2 reste réservé à l'Admin. Un test d'interface (User de l'annuaire gestionnaire du
-  Siège, et son témoin Manager de l'annuaire simple utilisateur), qui échoue sans la correction.
-- **Pourquoi** : depuis la correction de #202, l'API décide sur la politique « Manager »
-  (gestionnaire d'au moins un périmètre, ADR-0014 D4) ; les écrans comparaient encore le rôle
-  de l'annuaire : boutons absents pour qui a le droit, présents pour qui reçoit 403.
-- **Fichiers** : `frontend/src/core/useManagesPerimeter.js`,
+- **What**: a shared computation, `useManagesPerimeter` (Admin, or manager of at least one
+  perimeter; directory role as the fallback as long as the list is not loaded), controls the
+  buttons of the standard change models, freeze periods, the request catalogue and
+  end-of-support dates, and the visibility of the Configuration section of the menu. The
+  NIS 2 framework stays reserved for the Admin. An interface test (directory User who manages the
+  head office, and its control case, a directory Manager who is a mere user), which fails without the fix.
+- **Why**: since the fix for #202, the API decides on the “Manager” policy
+  (manager of at least one perimeter, ADR-0014 D4); the screens still compared the directory
+  role: buttons missing for whoever has the right, present for whoever receives 403.
+- **Files**: `frontend/src/core/useManagesPerimeter.js`,
   `frontend/src/core/useManagesPerimeter.test.jsx`, `frontend/src/core/components/Layout.jsx`,
   `frontend/src/modules/change-enablement/pages/StandardChanges.jsx`,
   `frontend/src/modules/change-enablement/pages/ChangeSchedule.jsx`,
   `frontend/src/modules/service-request-management/pages/RequestCatalog.jsx`,
   `frontend/src/modules/service-configuration-management/pages/DiscoverySettings.jsx`
-- **Documentation** : CHANGELOG (§ Corrigé)
-- **Commit** : correction de #219
+- **Documentation**: CHANGELOG (§ Fixed)
+- **Commit**: fix for #219

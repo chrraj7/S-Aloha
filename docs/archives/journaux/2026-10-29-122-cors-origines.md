@@ -1,17 +1,17 @@
-# 2026-10-29 — CORS limité aux origines configurées (S3)
+# 2026-10-29 — CORS limited to the configured origins (S3)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : la politique CORS de l'API passe de `AllowAnyOrigin` à la liste
-  `Cors:AllowedOrigins`, vide par défaut : une origine non listée ne reçoit pas
-  `Access-Control-Allow-Origin`, une origine listée le reçoit (sans cookie : l'appel porte
-  le jeton). Tests d'API : requête de prévol et requête simple, origine listée et deux
-  origines non listées (dont une qui prolonge l'origine admise), et défaut sans origine. Le
-  test a sa propre instance de l'API sur la base de la collection : l'outillage commun
-  (`ApiFixture`) n'est pas modifié.
-- **Pourquoi** : durcissement avant production (sécurité § Points de durcissement) ; le
-  frontend fourni passe par nginx, à la même origine, et n'a besoin d'aucune origine externe.
-- **Fichiers** : `backend/Program.cs`, `tests/SAloha.Api.Tests/CorsTests.cs`
-- **Documentation** : exploitation (§ Configuration), sécurité (points de durcissement), plan
-  d'action (S3), CHANGELOG (§ Sécurité)
-- **Commit** : #122 (S3)
+- **What**: the API's CORS policy moves from `AllowAnyOrigin` to the list
+  `Cors:AllowedOrigins`, empty by default: an origin not listed does not receive
+  `Access-Control-Allow-Origin`, a listed origin receives it (without a cookie: the call carries
+  the token). API tests: preflight request and simple request, listed origin and two
+  origins not listed (one of which extends the allowed origin), and the default without an origin. The
+  test has its own instance of the API on the collection's database: the common tooling
+  (`ApiFixture`) is not modified.
+- **Why**: hardening before production (security § Hardening points); the
+  provided frontend goes through nginx, at the same origin, and needs no external origin.
+- **Files**: `backend/Program.cs`, `tests/SAloha.Api.Tests/CorsTests.cs`
+- **Documentation**: operations (§ Configuration), security (hardening points), action
+  plan (S3), CHANGELOG (§ Security)
+- **Commit**: #122 (S3)

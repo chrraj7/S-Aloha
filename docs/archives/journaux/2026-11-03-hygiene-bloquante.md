@@ -1,12 +1,12 @@
-# 2026-11-03 — Hygiène bloquante
+# 2026-11-03 — Blocking Hygiène
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : le job **Hygiène** passe en mode `--strict` : un trailer autre que
-  `Signed-off-by` ou un terme réservé fait échouer la pull request, au lieu d'un simple
-  avertissement. Le contrôle rejoint les contrôles exigés sur `main`.
-- **Pourquoi** : un avertissement se lit trop tard ; une attribution ou un nom interne
-  publié par erreur ne doit plus pouvoir être fusionné.
-- **Fichiers** : `.github/workflows/ci.yml`
-- **Documentation** : architecture § Intégration continue, CONTRIBUTING
-- **Commit** : hygiène bloquante
+- **What**: the **Hygiène** job moves to `--strict` mode: a trailer other than
+  `Signed-off-by` or a reserved term makes the pull request fail, instead of a mere
+  warning. The check joins the checks required on `main`.
+- **Why**: a warning is read too late; an attribution or an internal name
+  published by mistake must no longer be mergeable.
+- **Files**: `.github/workflows/ci.yml`
+- **Documentation**: architecture § Continuous integration, CONTRIBUTING
+- **Commit**: blocking hygiene

@@ -1,16 +1,16 @@
-# 2026-10-30 — Échéance d'une demande d'un modèle sans délai cible (REQ-22)
+# 2026-10-30 — Deadline of a request from a model without a target lead time (REQ-22)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : la garde de l'échéance passe du modèle (`CatalogItemId`) au délai cible du modèle
-  (`TargetHours`) : un User modifie librement l'échéance souhaitée d'une demande issue d'un
-  modèle sans délai cible ; celle d'un modèle à délai cible reste réservée aux gestionnaires
-  (400 sinon). Le refus se fait à la validation, qui lit le modèle. Un test d'API, qui échoue
-  sans la correction.
-- **Pourquoi** : décision du mainteneur du 2026-10-29 sur #204 (scénario 3) : le § 3 de la
-  spécification fait foi ; le tableau des droits (§ 2) et REQ-22 deviennent « … d'un modèle à
-  délai cible ».
-- **Fichiers** : `backend/Modules/ServiceRequestManagement/Controllers/ServiceRequestsController.cs`,
+- **What**: the guard on the deadline moves from the model (`CatalogItemId`) to the model's target lead time
+  (`TargetHours`): a User freely changes the desired deadline of a request from a
+  model without a target lead time; that of a model with a target lead time remains reserved for managers
+  (400 otherwise). The refusal happens at validation, which reads the model. An API test, which fails
+  without the fix.
+- **Why**: the maintainer's decision of 2026-10-29 on #204 (scenario 3): § 3 of the
+  specification is authoritative; the rights table (§ 2) and REQ-22 become “… of a model with a
+  target lead time”.
+- **Files**: `backend/Modules/ServiceRequestManagement/Controllers/ServiceRequestsController.cs`,
   `tests/SAloha.Api.Tests/RequestCatalogTests.cs`
-- **Documentation** : gestion des demandes (§ 2, REQ-22), CHANGELOG (§ Corrigé)
-- **Commit** : correction de #204 (scénario 3)
+- **Documentation**: request management (§ 2, REQ-22), CHANGELOG (§ Fixed)
+- **Commit**: fix for #204 (scenario 3)

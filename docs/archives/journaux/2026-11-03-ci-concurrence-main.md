@@ -1,14 +1,14 @@
-# 2026-11-03 — CI de main : chaque commit garde son exécution
+# 2026-11-03 — CI of main: each commit keeps its run
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : le groupe de concurrence de `ci.yml` est par commit sur `main` (sans
-  annulation) et par branche sur une pull request (avec annulation). Le job *Images edge* a
-  son propre groupe, une publication à la fois, et ne publie que si son commit est encore
-  la tête de `main`.
-- **Pourquoi** : le 2026-11-03, trois fusions automatiques en quelques minutes (#213, #232,
-  #235) ont annulé les exécutions des deux premières : seule la dernière a eu Recette et DCO,
-  et le filet (`filet.yml`) ne voit pas un commit dont l'exécution est annulée.
-- **Fichiers** : `.github/workflows/ci.yml`
-- **Documentation** : architecture § Intégration continue
-- **Commit** : concurrence de la CI sur main
+- **What**: the concurrency group of `ci.yml` is per commit on `main` (without
+  cancellation) and per branch on a pull request (with cancellation). The *Images edge* job has
+  its own group, one publication at a time, and publishes only if its commit is still
+  the head of `main`.
+- **Why**: on 2026-11-03, three automatic merges within a few minutes (#213, #232,
+  #235) cancelled the runs of the first two: only the last one got Recette and DCO,
+  and the safety net (`filet.yml`) does not see a commit whose run is cancelled.
+- **Files**: `.github/workflows/ci.yml`
+- **Documentation**: architecture § Continuous integration
+- **Commit**: CI concurrency on main

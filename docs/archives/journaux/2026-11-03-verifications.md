@@ -1,23 +1,23 @@
-# 2026-11-03 — Vérifications automatiques : preuve, garde-fous, risque, filet
+# 2026-11-03 — Automatic checks: proof, safeguards, risk, safety net
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : nouveaux contrôles de pull request — **Preuve** (les tests de la PR échouent
-  sur le code de la base), **Garde-fous** (aucun test supprimé, réduit ou désactivé ;
-  outillage de vérification modifié seulement avec l'étiquette `outillage`), **Dépendances
-  ajoutées** (vulnérabilités hautes, licences incompatibles), **Workflows** (actionlint,
-  zizmor) ; classe de risque posée en étiquette ; issue `main-rouge` quand la CI de `main`
-  échoue. Quatre constats de zizmor corrigés : deux injections par expression
-  (`github.actor` dans `docker login`, `ci.yml` et `publication.yml`), condition de bot
-  falsifiable (`dependabot.yml`, remplacée par la lecture des auteurs des commits),
-  déclencheur `issue_comment` justifié (`commentaires.yml`).
-- **Pourquoi** : la vérification d'une PR reposait sur des verdicts déclarés ; la preuve du
-  correctif, l'intégrité des tests et la classe de risque deviennent des faits calculés et
-  rejoués à chaque push.
-- **Fichiers** : `scripts/preuve.py`, `scripts/garde-fous.py`, `.github/workflows/ci.yml`,
+- **What**: new pull request checks — **Preuve** (the PR's tests fail
+  on the base code), **Garde-fous** (no test removed, reduced or disabled;
+  verification tooling modified only with the `outillage` label), **Dépendances
+  ajoutées** (high vulnerabilities, incompatible licences), **Workflows** (actionlint,
+  zizmor); risk class set as a label; `main-rouge` issue when the CI of `main`
+  fails. Four zizmor findings fixed: two expression injections
+  (`github.actor` in `docker login`, `ci.yml` and `publication.yml`), a forgeable bot
+  condition (`dependabot.yml`, replaced by reading the commits' authors),
+  `issue_comment` trigger justified (`commentaires.yml`).
+- **Why**: the verification of a PR relied on declared verdicts; the proof of the
+  fix, the integrity of the tests and the risk class become computed facts,
+  replayed at each push.
+- **Files**: `scripts/preuve.py`, `scripts/garde-fous.py`, `.github/workflows/ci.yml`,
   `.github/workflows/garde-fous.yml`, `.github/workflows/filet.yml`,
   `.github/workflows/dependabot.yml`, `.github/workflows/publication.yml`,
   `.github/workflows/commentaires.yml`
-- **Documentation** : architecture § Intégration continue, sécurité § Contrôles du dépôt,
-  CONTRIBUTING (Preuve et garde-fous)
-- **Commit** : vérifications automatiques
+- **Documentation**: architecture § Continuous integration, security § Repository checks,
+  CONTRIBUTING (Preuve and Garde-fous)
+- **Commit**: automatic checks

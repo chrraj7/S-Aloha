@@ -1,24 +1,24 @@
-# 2026-11-23 — Propositions recalculées et valeurs écartées (OPT-14, OPT-15)
+# 2026-11-23 — Recomputed proposals and dismissed values (OPT-14, OPT-15)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** :
-  - Une proposition ouverte devenue périmée, parce que sa cible a été modifiée, et que le
-    conteneur redépose à l'identique est désormais **rafraîchie** : valeur avant, motifs,
-    sources, confiance et date. Elle redevient acceptable.
-  - Une valeur que l'agent a **écartée**, en la rejetant ou en retenant une autre valeur
-    (proposition corrigée), n'est plus reproposée sur la même cible : l'API répond 200 avec
-    l'identifiant de la proposition écartée, sans rien créer. Une autre valeur du même champ
-    reste proposable.
-- **Pourquoi** : défaut de la partie 2b (#371). Toute modification d'un incident rend ses
-  propositions ouvertes périmées, même l'acceptation d'une autre proposition. Or le
-  dédoublonnage renvoyait l'ancienne proposition, toujours périmée : elle ne pouvait plus
-  jamais s'accepter (409), alors qu'OPT-15 prévoit son recalcul. Le non-retour d'une valeur
-  rejetée a été décidé par le mainteneur le 2026-11-23, avant le vote du tri assisté (#365) ;
-  la valeur corrigée suit la même logique, elle aussi écartée par l'agent.
-- **Preuve** : `ProposalsTests` (2 tests de plus : proposition périmée recalculée à l'identique
-  puis acceptée ; valeur rejetée puis corrigée non reproposée, autre valeur proposable), qui
-  échouent sur `main`.
-- **Fichiers** : `backend/Core/Features/InternalProposalsController.cs`
-- **Documentation** : fonctionnalités optionnelles (OPT-14, OPT-15)
-- **Commit** : #365
+- **What**:
+  - An open proposal that has become stale, because its target was modified, and that the
+    container drops again identically is now **refreshed**: value before, reasons,
+    sources, confidence and date. It becomes acceptable again.
+  - A value that the agent has **dismissed**, by rejecting it or by retaining another value
+    (corrected proposal), is no longer proposed again on the same target: the API answers 200 with
+    the identifier of the dismissed proposal, without creating anything. Another value of the same field
+    remains proposable.
+- **Why**: defect of part 2b (#371). Any modification of an incident makes its
+  open proposals stale, even the acceptance of another proposal. Yet the
+  de-duplication returned the old proposal, still stale: it could never
+  be accepted again (409), whereas OPT-15 provides for its recomputation. Not bringing back a rejected
+  value was decided by the maintainer on 2026-11-23, before the vote of assisted triage (#365);
+  the corrected value follows the same logic, also dismissed by the agent.
+- **Proof**: `ProposalsTests` (2 more tests: stale proposal recomputed identically
+  then accepted; value rejected then corrected not proposed again, another value proposable), which
+  fail on `main`.
+- **Files**: `backend/Core/Features/InternalProposalsController.cs`
+- **Documentation**: optional features (OPT-14, OPT-15)
+- **Commit**: #365

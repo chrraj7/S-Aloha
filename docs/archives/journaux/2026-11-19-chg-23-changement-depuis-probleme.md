@@ -1,18 +1,18 @@
-# 2026-11-19 — Changement créé depuis la fiche d'un problème (CHG-23)
+# 2026-11-19 — Change created from a problem's record (CHG-23)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : l'onglet Informations d'un problème offre « Créer un changement » : le
-  changement (Normal, risque Moyen) reprend le titre et la description du problème, cite sa
-  référence, naît dans le périmètre du problème et lui est relié ; la fiche du changement
-  s'ouvre ensuite. Deux tests d'interface : le changement créé et relié, et un refus de l'API
-  affiché sans lien créé. Le parcours a été rejoué contre l'API (un User crée le changement
-  dans le périmètre du problème, le lien se lit des deux côtés) par un test jetable, hors du
-  dépôt.
-- **Pourquoi** : CHG-23 prévoit la création depuis un problème ou une action corrective ; seule
-  l'action (PRB-27) la proposait, le problème n'avait que le lien manuel.
-- **Fichiers** : `frontend/src/modules/problem-management/pages/ProblemDetail.jsx`,
+- **What**: the Information tab of a problem offers “Create a change”: the
+  change (Normal, Medium risk) takes the title and the description of the problem, cites its
+  reference, is born in the problem's perimeter and is linked to it; the change's record
+  opens next. Two interface tests: the change created and linked, and a refusal from the API
+  shown without a link created. The path was replayed against the API (a User creates the change
+  in the problem's perimeter, the link reads from both sides) by a disposable test, outside the
+  repository.
+- **Why**: CHG-23 provides for creation from a problem or a corrective action; only
+  the action (PRB-27) offered it, the problem had only the manual link.
+- **Files**: `frontend/src/modules/problem-management/pages/ProblemDetail.jsx`,
   `frontend/src/modules/problem-management/pages/ProblemChange.test.jsx`
-- **Documentation** : habilitation des changements (CHG-23, liens), gestion des problèmes
-  (droits, liens), README (Problèmes)
-- **Commit** : CHG-23
+- **Documentation**: change enablement (CHG-23, links), problem management
+  (rights, links), README (Problems)
+- **Commit**: CHG-23

@@ -1,18 +1,18 @@
-# 2026-11-24 — Plan d'action : prochaine séance et journal des versions à jour avant la v1.0.0
+# 2026-11-24 — Action plan: next session and changelog up to date before v1.0.0
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : la « Prochaine séance » du plan d'action datait du 2026-11-04 et annonçait encore
-  la première version « à la fin de ce plan d'action », #126 ouverte et S1, S2 à faire. Elle
-  dit maintenant l'état du 2026-11-24 (413 règles ✅, aucune 🔜, F14 livré), la v1.0.0 au
-  périmètre allégé décidé le 2026-11-09 avec ses réserves, S1 et S2 faits côté code (reste
-  l'exploitant), #120 à #126 faites, et ce qui revient au mainteneur (image de partage, tag).
-  Q4 et C7 suivent ; l'en-tête du journal des versions annonce la 1.0.0 au lieu de « la fin du
-  plan d'action ».
-- **Pourquoi** : documentation d'entrée exacte avant la version stable ; le tableau
-  « feuille de route » a été remis d'accord le même jour (RAG-10 et S2 terminés, F14 clos).
-- **Preuve** : `scripts/check-docs.py` sans problème ; documentation seule.
-- **Fichiers** : —
-- **Documentation** : `docs/action-plan.md`, `CHANGELOG.md`
-- **Soldé du plan d'action** : —
-- **Commit** : prochaine séance
+- **What**: the “Next session” of the action plan dated from 2026-11-04 and still announced
+  the first version “at the end of this action plan”, #126 open and S1, S2 to do. It
+  now states the situation of 2026-11-24 (413 ✅ rules, no 🔜, F14 delivered), v1.0.0 with the
+  lighter scope decided on 2026-11-09 with its caveats, S1 and S2 done on the code side (the
+  operator's part remains), #120 to #126 done, and what falls to the maintainer (social image, tag).
+  Q4 and C7 follow; the header of the changelog announces 1.0.0 instead of “the end of the
+  action plan”.
+- **Why**: accurate entry documentation before the stable version; the
+  “roadmap” table was brought back in line the same day (RAG-10 and S2 finished, F14 closed).
+- **Proof**: `scripts/check-docs.py` without problems; documentation only.
+- **Files**: —
+- **Documentation**: `docs/action-plan.md`, `CHANGELOG.md`
+- **Settled from the action plan**: —
+- **Commit**: next session

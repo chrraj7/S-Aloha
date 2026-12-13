@@ -1,19 +1,19 @@
-# 2026-11-16 — Synthèse des pratiques : comptes des règles remis à jour (#312)
+# 2026-11-16 — Summary of the practices: rule counts brought up to date (#312)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : le tableau de synthèse compte RAG à 12 ✅ et une règle en lot 3 (RAG-12), REP à
-  43 ✅, soit 352 règles ✅ et aucune en lot 1 ; sa note dit ce qui est compté. Le résumé anglais
-  du README renvoie au tableau au lieu d'annoncer « une soixantaine » de règles à faire ; le
-  plan d'action reprend le total ; le guide de contribution ne dit plus « le lot 2 d'abord ».
-- **Pourquoi** : la ligne RAG n'avait pas suivi RAG-10 (✅ depuis le 2026-11-09), et la ligne
-  REP était restée à 34 depuis le 2026-10-21 alors que neuf règles ont été ajoutées au
-  reporting le 2026-10-23 (REP-16, REP-26, REP-35, REP-45, REP-54, REP-60 à REP-63). Les
-  textes d'accueil qui citent un nombre avaient dérivé (revue du 2026-11-15).
-- **Vérifié** : chaque ligne du tableau recomptée sur les tableaux de règles (lignes
-  `| XXX-nn |`, marque ✅ ou 🔜) : seules RAG et REP différaient. L'historique montre que 34
-  était le nombre de lignes REP au 2026-10-21, toutes comptées.
-- **Fichiers** : `docs/reference/practices/readme.md`, `README.md`, `docs/action-plan.md`,
+- **What**: the summary table counts RAG at 12 ✅ and one rule in batch 3 (RAG-12), REP at
+  43 ✅, that is 352 ✅ rules and none in batch 1; its note says what is counted. The English summary
+  of the README refers to the table instead of announcing “some sixty” rules to do; the
+  action plan takes up the total; the contribution guide no longer says “batch 2 first”.
+- **Why**: the RAG row had not followed RAG-10 (✅ since 2026-11-09), and the REP row
+  had stayed at 34 since 2026-10-21 whereas nine rules were added to
+  reporting on 2026-10-23 (REP-16, REP-26, REP-35, REP-45, REP-54, REP-60 to REP-63). The
+  welcome texts that cite a number had drifted (review of 2026-11-15).
+- **Checked**: each row of the table recounted on the rule tables (rows
+  `| XXX-nn |`, mark ✅ or 🔜): only RAG and REP differed. The history shows that 34
+  was the number of REP rows at 2026-10-21, all counted.
+- **Files**: `docs/reference/practices/readme.md`, `README.md`, `docs/action-plan.md`,
   `CONTRIBUTING.md`
-- **Documentation** : aucune règle ne change
-- **Commit** : correction de #312
+- **Documentation**: no rule changes
+- **Commit**: fix for #312

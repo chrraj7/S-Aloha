@@ -1,19 +1,19 @@
-# 2026-10-29 — Champs de gestionnaire d'une fiche selon le rôle sur le périmètre (INC-13, PER-06)
+# 2026-10-29 — Manager fields of a record according to the role on the perimeter (INC-13, PER-06)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : `RecordForm` reçoit de la fiche (`RecordDetail`) le rôle de gestionnaire sur le
-  périmètre de l'enregistrement, déjà calculé pour le statut et le verrouillage ; le rôle AD
-  ne reste que le repli (formulaires de création, liste des périmètres non chargée). Les
-  champs `managerOnly` d'une fiche suivent ainsi la même règle que l'API : case « Incident
-  majeur », commentaire sur un conflit de calendrier d'un changement, champs de gestionnaire
-  d'une déclaration réglementaire. Un test de l'interface couvre trois cas : User AD
-  gestionnaire du périmètre de l'incident (case active), User AD sur un périmètre où il est
-  User (grisée), Manager AD simple User du périmètre (grisée).
-- **Pourquoi** : le rôle par périmètre prime sur le rôle AD (PER-03, ADR-0014 D4) ; l'écran
-  grisait une décision que l'API autorisait, et inversement.
-- **Fichiers** : `frontend/src/core/components/RecordForm.jsx`,
+- **What**: `RecordForm` receives from the record (`RecordDetail`) the manager role on the
+  record's perimeter, already computed for the status and the lock; the AD role
+  remains only the fallback (creation forms, list of perimeters not loaded). The
+  `managerOnly` fields of a record thus follow the same rule as the API: “Major
+  incident” checkbox, comment on a change's schedule conflict, manager fields
+  of a regulatory notification. An interface test covers three cases: AD User
+  manager of the incident's perimeter (checkbox enabled), AD User on a perimeter where they are
+  User (greyed out), AD Manager who is a mere User of the perimeter (greyed out).
+- **Why**: the role per perimeter takes precedence over the AD role (PER-03, ADR-0014 D4); the screen
+  greyed out a decision that the API allowed, and the reverse.
+- **Files**: `frontend/src/core/components/RecordForm.jsx`,
   `frontend/src/core/components/RecordDetail.jsx`,
   `frontend/src/core/components/RecordDetail.perimeter.test.jsx`
-- **Documentation** : CHANGELOG (§ Corrigé)
-- **Commit** : correction de #208
+- **Documentation**: CHANGELOG (§ Fixed)
+- **Commit**: fix for #208

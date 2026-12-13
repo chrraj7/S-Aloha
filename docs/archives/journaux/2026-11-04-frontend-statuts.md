@@ -1,18 +1,18 @@
-# 2026-11-04 — Référence de l'interface : six écrans marqués 🔜 déjà livrés
+# 2026-11-04 — Interface reference: six screens marked 🔜 already delivered
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : dans `docs/reference/frontend.md`, six entrées passent de 🔜 à ✅, avec
-  l'emplacement de l'écran : respect des SLA (SLM-20, SLM-21), catalogue de demandes
-  (REQ-20), modèles de changement standard (CHG-26), périodes de gel (CHG-25), import des CI
-  (CFG-30), heures de service (SLM-14).
-- **Pourquoi** : les règles sont ✅ dans la référence des pratiques et les écrans existent —
+- **What**: in `docs/reference/frontend.md`, six entries move from 🔜 to ✅, with
+  the location of the screen: SLA compliance (SLM-20, SLM-21), request catalogue
+  (REQ-20), standard change models (CHG-26), freeze periods (CHG-25), CI import
+  (CFG-30), service hours (SLM-14).
+- **Why**: the rules are ✅ in the reference of the practices and the screens exist —
   `frontend/src/core/pages/reporting/ComplianceTab.jsx:69`,
-  `frontend/src/modules/registry.js:45` et `:63`,
+  `frontend/src/modules/registry.js:45` and `:63`,
   `frontend/src/modules/change-enablement/pages/ChangeSchedule.jsx:21`,
   `frontend/src/modules/service-configuration-management/pages/ConfigurationItems.jsx:24`,
   `frontend/src/modules/service-level-management/config.jsx:17`.
-- **Non modifié** : les filtres prédéfinis du registre des incidents et les boutons de
-  transition nommés restent « ✅ / 🔜 », faute de preuve qu'ils sont complets.
-- **Fichiers** : `docs/reference/frontend.md`
-- **Commit** : six écrans de l'interface marqués livrés
+- **Not modified**: the predefined filters of the incident register and the named transition
+  buttons stay “✅ / 🔜”, for lack of proof that they are complete.
+- **Files**: `docs/reference/frontend.md`
+- **Commit**: six screens of the interface marked delivered

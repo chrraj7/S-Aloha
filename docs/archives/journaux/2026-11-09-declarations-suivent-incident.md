@@ -1,17 +1,17 @@
-# 2026-11-09 — DRG-01 : les déclarations réglementaires suivent leur incident déplacé
+# 2026-11-09 — DRG-01: regulatory notifications follow their moved incident
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : au changement de périmètre d'un incident (`PUT /api/incidents/{id}`, PER-07),
-  ses déclarations réglementaires prennent le nouveau périmètre dans le même enregistrement ;
-  `PUT /api/regulatory-notifications/{id}` refuse (400) de déplacer une déclaration hors du
-  périmètre de son incident (la validation de DRG-01 lisait le périmètre d'avant le
-  déplacement).
-- **Pourquoi** : la lecture des déclarations filtre sur le périmètre copié dans chacune ; il
-  restait celui d'avant le déplacement de l'incident, comme pour les notifications avant
+- **What**: when an incident changes perimeter (`PUT /api/incidents/{id}`, PER-07),
+  its regulatory notifications take the new perimeter in the same save;
+  `PUT /api/regulatory-notifications/{id}` refuses (400) to move a notification outside the
+  perimeter of its incident (the DRG-01 validation read the perimeter from before the
+  move).
+- **Why**: reading notifications filters on the perimeter copied into each one; it
+  remained the one from before the incident's move, as for alerts before
   SOC-23 (PER-05).
-- **Fichiers** : `backend/Modules/IncidentManagement/Controllers/IncidentsController.cs`,
+- **Files**: `backend/Modules/IncidentManagement/Controllers/IncidentsController.cs`,
   `backend/Modules/RegulatoryNotifications/Controllers/RegulatoryNotificationsController.cs`,
   `tests/SAloha.Api.Tests/PerimeterRightsTests.cs`
-- **Documentation** : spécification des déclarations réglementaires (DRG-01)
-- **Commit** : DRG-01, déclarations d'un incident déplacé
+- **Documentation**: regulatory notifications specification (DRG-01)
+- **Commit**: DRG-01, notifications of a moved incident
