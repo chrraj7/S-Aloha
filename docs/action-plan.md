@@ -57,8 +57,9 @@ foundation merged on 2026-11-23 (AD sign-in, session in SecureStore, recent inci
 read-only); since 2026-12-12, it handles incidents (register with search, combinable
 views, filters and sorting, record, comments, declaration, change, assignment, status
 changes, major incident, links and history) and service requests (submission from the
-catalogue, for oneself or for someone else, approval, fulfilment, tasks, satisfaction), and it reads and links
-problems and changes. It sticks to the existing API (decision of 2026-12-12). It has been referenced in the README and the reference since 2026-11-27
+catalogue, for oneself or for someone else, approval, fulfilment, tasks, requalification, satisfaction), moves
+problems and changes through their statuses, reads articles, configuration items and services, and gives the
+notifications, the indicators, search and the choice of server. It sticks to the existing API (decision of 2026-12-12). It has been referenced in the README and the reference since 2026-11-27
 ([product](reference/product.md#access-browser-and-mobile)).
 
 **Interface** (decision of 2026-11-30): the navigation moved to workspaces on 2026-11-30 ([#446](https://github.com/chrraj7/S-Aloha/pull/446), [ADR-0027](decisions/adr-0027-navigation-in-workspaces.md)); workstream **F15** then reviewed the content of the pages, in the order of its steps ([§ F15](#content-of-the-pages-f15)), screenshots included (delivered on 2026-12-01). Its remaining findings, opened as eleven issues ([#472](https://github.com/chrraj7/S-Aloha/issues/472) to [#482](https://github.com/chrraj7/S-Aloha/issues/482)), were handled on 2026-12-05 ([#487](https://github.com/chrraj7/S-Aloha/pull/487) to [#496](https://github.com/chrraj7/S-Aloha/pull/496)), except [#478](https://github.com/chrraj7/S-Aloha/issues/478) (NIS 2 labels), which no longer depends on F12, abandoned on 2026-12-05.
@@ -180,6 +181,18 @@ on 2026-12-10 (README, product, Sponsor).
   v1.1.1 is flagged there rather than simulated. #20 to #25 tested on the lab, #26 to #33 against a simulated API derived from the
   code; none on a device. **Maintainer's decision (2026-12-12): no change to the API for the mobile app**; push
   notifications, which require registering the device with the server, are therefore not planned.
+  The rest of the night ([S-Aloha Mobile#34](https://github.com/chrraj7/S-Aloha-mobile/pull/34) to [#47](https://github.com/chrraj7/S-Aloha-mobile/pull/47)) aligns the mobile roadmap with this decision
+  ("Out of Scope" section) and adds, on the existing routes: the notifications that S-Aloha keeps for the
+  user, the warning before the end of the session, articles, configuration items and services
+  read-only, search, requalifying a request (REQ-12) and the assigned task, the statuses of problems
+  (manager) and changes (times entered in the time zone, ORG-13), similar cases to link, the indicators
+  and the counters of problems and changes, taking ownership from the register, the screen covered in
+  the background, the connection test and the choice of server; tested against simulated APIs derived from the code, neither
+  on the lab nor on a device. Then ([S-Aloha Mobile#48](https://github.com/chrraj7/S-Aloha-mobile/pull/48) to [#50](https://github.com/chrraj7/S-Aloha-mobile/pull/50)): filters kept from one session
+  to the next, tablets and landscape, light and dark themes (WCAG AA contrast checked by the tests). Finally
+  ([S-Aloha Mobile#51](https://github.com/chrraj7/S-Aloha-mobile/pull/51) and [#52](https://github.com/chrraj7/S-Aloha-mobile/pull/52)): pinned and recent records, data reread on returning
+  to the foreground. And then ([S-Aloha Mobile#53](https://github.com/chrraj7/S-Aloha-mobile/pull/53) and [#54](https://github.com/chrraj7/S-Aloha-mobile/pull/54)): the lists of the web console ("My work"),
+  and the incidents of a person or a team found in the directory.
 
 ## 1. Functional blockers — the practice is unusable
 
@@ -255,7 +268,7 @@ changes are specified rule by rule in [`reference/practices/`](reference/practic
 | F16 | Core, all practices | ✅ **Organisation**: name, short name, logo, sign-in message and support contact set by the Admin, co-branded with S-Aloha; one organisation time zone for "today", overdue items, the reporting, the display and entry of times, services without a time zone, the discovery and the daily digest. Decided, specified and done on 2026-12-07 (time, then identity); the regulatory identity will come with a real need | [Workstream F16](#organisation-f16) |
 | F17 | Knowledge, Incidents, Problems | 🔜 **Assisted drafting**: optional feature of the `features` container; on request, the draft of a knowledge article drawn from a resolved incident, or of the review of a major incident in the description of the linked problem; returned as a suggestion, visible only to the requester, never recalculated; references, dates, times and numbers checked in the sources; measured and calibrated like the assisted CMDB. Decided and specified on 2026-12-07; code begun on 2026-12-08 (steps 1 to 3: the API, the container, the interface) | [Workstream F17](#assisted-drafting-f17) |
 | F19 | Configuration, Service levels, NIS 2 compliance | ✅ **CMDB mapping and resilience**: three-tier map (Tier 2 Business, Tier 1 Applications and data, Tier 0 Infrastructure and technical components) of a service, a CI or the filtered CMDB, drawn with React Flow; CI type "Data" and relationships *Owns*, *Reads*, *Writes*; target RTO and RPO of the services; step-by-step degradation, critical components, simulation of an outage; rebuild sheet per CI, order in waves, duration estimated through the critical path, restoration tests; calculated NIS 2 evidence. Proposed, specified and done on 2026-12-09 (21 rules); highlighted on 2026-12-10, NIS 2 pillar (README, product, Sponsor) | [Workstream F19](#cmdb-mapping-and-resilience-f19) |
-| Mobile | Incidents, then requests, problems and changes | 🔜 **Mobile application** [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), separate repository: incidents (register, views, filters and sorting, record, declaration, change, assignment, statuses, major, links, history) and service requests (submission, fulfilment, tasks, satisfaction) done on 2026-12-12, problems and changes read-only and linked; what remains: tests on a device, acting on problems and changes, attachments, offline mode, publication in the stores. Client of the API: a business rule stays in the API, never in the mobile app, and the API does not change for it (decision of 2026-12-12: no push notifications) | [Mobile roadmap](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md) |
+| Mobile | Incidents, then requests, problems and changes | 🔜 **Mobile application** [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), separate repository: incidents (register, views, filters and sorting, record, declaration, change, assignment, statuses, major, links, history), service requests (submission, fulfilment, tasks, requalification, satisfaction), statuses of problems and changes, articles, configuration items and services read-only, notifications, indicators, search, choice of server, filters kept, pinned and recent records, lists of the console, people and teams, tablets, light and dark themes done on 2026-12-12; what remains: tests on a device, what requires a native module (attachments, offline mode, biometrics), proven accessibility, publication in the stores. Client of the API: a business rule stays in the API, never in the mobile app, and the API does not change for it (decision of 2026-12-12: no push notifications) | [Mobile roadmap](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md) |
 
 These workstreams are decided: their rules are written and arranged in batches (except the mobile
 application, whose roadmap lives in its repository)

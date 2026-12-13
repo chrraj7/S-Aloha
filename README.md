@@ -223,8 +223,11 @@ documented in English. It connects to your instance with the Active Directory ac
 keeps the session in the phone's secure storage and handles incidents (register with
 search, views, filters and order, details, comments, reporting, editing, assignment,
 status changes, major incidents, links, history) and service requests (submitting from the
-catalogue, for oneself or someone else, approval, fulfilment, tasks, satisfaction); it
-reads and links problems and changes. The S-Aloha API stays the sole judge of sessions,
+catalogue, for oneself or someone else, approval, fulfilment, tasks, requalification,
+satisfaction); it moves problems and changes through their statuses, reads articles,
+configuration items and services, and gives the notifications, the indicators, the lists of the
+console, search and pinned records, in a light or dark theme, on phones and tablets alike.
+The S-Aloha API stays the sole judge of sessions,
 permissions and rules, and the mobile app keeps to the existing API. It targets the French
 edition's API today. Offline mode and device tests are on
 [its roadmap](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md).
@@ -343,9 +346,9 @@ drafting, under way. The next projects:
   on an on-premises model remains before switching it on.
 - 🧭 **More service mapping and resilience**: tracking of recovery and crisis exercises,
   then steering of the organisation's rebuild capability.
-- 📱 **[Mobile app](https://github.com/chrraj7/S-Aloha-mobile)**: incidents and requests
-  already handled on the move; next, acting on problems and changes, attachments, offline
-  mode, tests on iOS and Android.
+- 📱 **[Mobile app](https://github.com/chrraj7/S-Aloha-mobile)**: incidents, requests, problems
+  and changes already handled on the move; next, attachments, offline mode, tests on iOS and
+  Android.
 - 🌐 **English edition**: the translation of this branch, screen by screen.
 
 Details and order: [action plan](docs/action-plan.md#7-functional-roadmap).

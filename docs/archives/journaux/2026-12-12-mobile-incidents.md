@@ -49,8 +49,40 @@
   the screens, test data deleted afterwards; #26 to #33 walked through in a headless browser,
   from the web export, against a simulated API reproducing the shapes, rules and messages read in the code
   of S-Aloha, and for sorting against an API that ignores it like v1.1.1. No screen launched on a device.
-- **Remaining**: testing on iOS and Android; acting on problems and changes; attachments; offline
-  mode; accessibility; publication in the stores.
+- **Continued, at night** (S-Aloha Mobile#34 to #47): the mobile roadmap is aligned with the decision (section
+  "Out of Scope": what would require a new or changed route); notifications that S-Aloha keeps for the
+  user, with the unread counter on the home screen, instead of push notifications; warning in the last
+  30 minutes of the session, the expiry read from the token itself; knowledge articles, configuration
+  items and services read-only, also opened from a link; search by reference or by words; requalifying a
+  request as an incident or a change (REQ-12) and a task assigned to a person or a team; a manager moves a
+  problem forward (analysis, known error and workaround, resolution with the root cause, closure with its code,
+  reopening); a change is assessed with its plans, authorised or rejected, scheduled with times entered in the
+  organisation's time zone (ORG-13), implemented and closed with its result and, if needed, its post-implementation
+  review; similar cases to link; indicators of the last 30 days (health, key figures, volume, open work by
+  priority) and counters of problems to qualify and changes to authorise; taking ownership from the register;
+  screen covered as soon as the application leaves the foreground; connection test; choice of the S-Aloha
+  server, kept in secure storage.
+- **Verified** (#34 to #47): mobile repository checks green on every PR (136 unit tests at the end of the night); each
+  screen walked through in a headless browser, from the web export, against simulated APIs derived from the code of
+  S-Aloha, refusals included. Neither laboratory nor device.
+- **Then** (S-Aloha Mobile#48 to #50): filters and order of each register kept from one session to the next, tied
+  to the server; tablets and landscape (centred reading width, up to five counters per row, device orientation
+  followed); light and dark themes, according to the system's appearance at launch or the choice made on the account
+  screen, the new light theme keeping a contrast of at least 4.5:1 (WCAG AA) checked by the tests. Checks green
+  (144 unit tests), screens walked through in a headless browser; neither laboratory nor device.
+- **Finally** (S-Aloha Mobile#51 and #52): pinned and recently viewed records, on a screen of their own, kept on the
+  device per server and under the 2,048 bytes that some Android versions accept per value; data reread on returning
+  to the foreground after 30 seconds away (call, other application, locked screen), and time of the last update on
+  the registers. Checks green (149 unit tests), screens walked through in a headless browser; neither laboratory nor
+  device.
+- **And then** (S-Aloha Mobile#53 and #54): "My work", the lists of the web console (what is assigned to the user or
+  expected from them; steering for a manager), five rows and the total of each; search for people and teams in the
+  directory, and going from a name (or from the owner of an incident) to their incidents. Checks green (152 unit
+  tests), screens walked through in a headless browser; neither laboratory nor device.
+- **Remaining**: testing on iOS and Android; what requires a native module (attachments, offline mode, local alerts,
+  biometrics, screenshot blocking, self-signed certificates); accessibility proven with a screen reader; theme change
+  without restarting; publication in the stores.
 - **Documentation**: `docs/action-plan.md` (status, pending actions, roadmap), `docs/reference/product.md`,
-  `README.md`; the evening's continuation in a single documentation PR, at the maintainer's request
+  `README.md`; the evening's continuation in a single documentation PR, at the maintainer's request, then the night's
+  (#34 to #47) in a second, #48 to #50 in a third, #51 and #52 in a fourth, #53 and #54 in a fifth
 - **Commit**: The mobile application handles incidents

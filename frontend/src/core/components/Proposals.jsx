@@ -51,7 +51,7 @@ export default function Proposals({ config, record, reload, title = 'Suggestions
 
   if (proposals.length === 0) return null
   return (
-    <section className="card suggestions" style={{ marginTop: 16 }} aria-label={title}>
+    <section className="card suggestions gap-above" aria-label={title}>
       <h3 className="card-title">{title}</h3>
       {error && <div className="error" role="alert">{error}</div>}
       <ul className="proposals">
@@ -60,7 +60,7 @@ export default function Proposals({ config, record, reload, title = 'Suggestions
           const label = field?.label ?? p.field
           const open = editing?.id === p.id
           return (
-            <li key={p.id} style={{ marginBottom: 10 }}>
+            <li key={p.id} className="proposal-item">
               {PAIRS[p.field]
                 ? <b>{PAIRS[p.field](p)} {p.cited?.[0] ? <Link to={hrefOf(p.cited[0].type, p.cited[0].id)}>{p.cited[0].reference}</Link> : 'another CI'}</b>
                 : <><b>{label}: {display(field, p.after)}</b>{p.before ? <span className="small"> (currently {display(field, p.before)})</span> : null}</>}
@@ -78,7 +78,7 @@ export default function Proposals({ config, record, reload, title = 'Suggestions
                     <button className="btn ghost small" onClick={() => reject(p)}>Reject</button>
                   </div>}
               {open && (
-                <div className="form-grid" style={{ marginTop: 6 }}>
+                <div className="form-grid proposal-form">
                   <div className="field"><label htmlFor={`proposal-${p.id}`}>{label}</label>
                     {field?.options
                       ? <select id={`proposal-${p.id}`} value={editing.value} onChange={e => setEditing({ ...editing, value: e.target.value })}>

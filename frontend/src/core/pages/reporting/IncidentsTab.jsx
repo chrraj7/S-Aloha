@@ -55,7 +55,7 @@ export default function IncidentsTab({ data }) {
         {watch.length === 0 ? <p className="muted small">No incident to follow up.</p> : (
           <DataTable compact rows={watch} columns={[
             { h: 'Incident', v: w => <><Link to={`/incidents/${w.id}`}>{w.reference}</Link> {w.title}
-              {w.isMajor && <span className="badge t-bad" style={{ marginLeft: 6 }}>Major</span>}</> },
+              {w.isMajor && <span className="badge t-bad trailing">Major</span>}</> },
             { h: 'Priority', v: w => <span className={`badge ${w.priority}`}>{w.priority}</span> },
             { h: 'Status', v: w => w.status },
             { h: 'Owner', v: w => w.ownerDisplayName },

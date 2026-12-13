@@ -22,14 +22,14 @@ export const BrandMark = ({ size = 32 }) => {
     <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden>
       <defs>
         <linearGradient id={gradient} x1="0" y1="8" x2="0" y2="40" gradientUnits="userSpaceOnUse">
-          <stop offset="0" style={{ stopColor: 'var(--mark-from)' }} />
-          <stop offset="1" style={{ stopColor: 'var(--mark-to)' }} />
+          <stop offset="0" className="mark-stop-from" />
+          <stop offset="1" className="mark-stop-to" />
         </linearGradient>
       </defs>
-      <path d="M24 1.8 43.2 12.9v22.2L24 46.2 4.8 35.1V12.9z" style={{ stroke: 'var(--mark-from)' }} strokeOpacity=".4" strokeWidth="1.2" />
+      <path d="M24 1.8 43.2 12.9v22.2L24 46.2 4.8 35.1V12.9z" className="mark-frame" strokeOpacity=".4" strokeWidth="1.2" />
       <path d="M32 13.4 24 8.8l-8 4.6v6.9l8 4.6 8 4.6v6.9l-8 4.6-8-4.6" stroke={`url(#${gradient})`}
         strokeWidth="3.4" strokeLinejoin="round" strokeLinecap="round" />
-      <path d="M35.2 9.2l2.2 2.2-2.2 2.2-2.2-2.2z" style={{ fill: 'var(--mark-to)' }} />
+      <path d="M35.2 9.2l2.2 2.2-2.2 2.2-2.2-2.2z" className="mark-dot" />
     </svg>
   )
 }

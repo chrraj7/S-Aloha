@@ -42,19 +42,31 @@ it('A27 : aucun alias historique de couleur (--muted, --danger, --line…), ni d
   expect(/^\s*--(ink|muted|line|blue|blue-soft|ok|warn|danger):/m.test(css)).toBe(false)
 })
 
-it('A27 : dans styles.css, une taille de texte qui vaut un jeton s’écrit par lui ; les autres ne se multiplient pas', () => {
-  const css = readFileSync(join(ROOT, 'styles.css'), 'utf8').split('\n').filter(l => !l.trim().startsWith('--fs-'))
-  const px = css.flatMap(l => [...l.matchAll(/font-size:\s*([\d.]+)px/g)].map(m => m[1]))
-  expect(px.filter(v => ['11.5', '12', '13', '15', '16', '20', '28', '32'].includes(v))).toEqual([])
-  expect(px.length).toBeLessThanOrEqual(39) // hors de l'échelle (2026-12-12) : 14 px des cellules et champs, chiffres, graphiques
+it('A27: in the stylesheets, a font size goes through a token of the scale, never through a number of pixels', () => {
+  const sheets = dir => readdirSync(dir).flatMap(name => {
+    const path = join(dir, name)
+    return statSync(path).isDirectory() ? sheets(path) : name.endsWith('.css') ? [path] : []
+  })
+  // The walk does find the stylesheets: empty, the check would pass without reading anything.
+  expect(sheets(ROOT).map(path => relative(ROOT, path))).toEqual(expect.arrayContaining(['styles.css', 'modules/service-configuration-management/map/map.css']))
+  const css = sheets(ROOT).flatMap(path => readFileSync(path, 'utf8').split('\n')
+    .filter(l => !l.trim().startsWith('--fs-')).map(l => ({ path: relative(ROOT, path), l })))
+  expect(css.filter(({ l }) => /font-size:\s*[\d.]+px/.test(l)).map(({ path, l }) => `${path} : ${l.trim()}`)).toEqual([])
 })
 
 it('A27 : une taille de texte en ligne passe par un jeton, jamais par un nombre de pixels', () => {
   expect(offending(/fontSize: (\d|'\d+(\.\d+)?px')/)).toEqual([])
 })
 
-const INLINE_TOTAL = 50 // 11e passe du 2026-12-12 : 50 mesurés (389 à la 1re) ; à abaisser à chaque passe
-const INLINE_PER_FILE = 4 // le fichier le plus chargé après la 11e passe
+const INLINE_TOTAL = 15 // 12th pass of 2026-12-12: 15 measured (389 at the 1st), all computed
+const INLINE_PER_FILE = 3 // the busiest file after the 12th pass
+it('A27: an inline style only carries a computed value (width of a bar, indent by depth…)', () => {
+  // Only literals (`style={{ marginTop: 16 }}`, `style={{ color: 'var(--x)' }}`): that is a class. Read pair by
+  // pair, without nested quantifiers (a single expression backtracked on itself, CodeQL alert).
+  const pair = /^\s*[a-zA-Z]+:\s*(?:'[^'`$]*'|-?\d+(?:\.\d+)?)\s*$/
+  const literal = text => [...text.matchAll(/style=\{\{([^}]*)\}\}/g)].some(m => m[1].split(',').every(p => pair.test(p)))
+  expect(sources.filter(s => literal(s.text)).map(s => s.path)).toEqual([])
+})
 it('A27 : le nombre de styles en ligne ne remonte pas (plafond global et par fichier)', () => {
   const counts = sources.map(s => ({ path: s.path, n: (s.text.match(/style=\{\{/g) ?? []).length }))
   expect(counts.reduce((sum, c) => sum + c.n, 0)).toBeLessThanOrEqual(INLINE_TOTAL)

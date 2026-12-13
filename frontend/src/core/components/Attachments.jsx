@@ -40,13 +40,13 @@ export default function Attachments({ type, id, perimeterId }) {
       {data.items.length === 0 ? <p className="muted small">No attachment.</p> : (
         <ul className="plain-list">
           {data.items.map(a => (
-            <li key={a.id} style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap' }}>
+            <li key={a.id} className="attachment-item">
               <a href={api.attachments.contentUrl(a.id)} download={a.fileName}><b>{a.fileName}</b></a>
               <span className="muted small">{size(a.size)} · {a.createdByDisplayName}, {dateTimeFr(a.createdAt)}</span>
               {canRemove(a) && <button className="btn ghost small" onClick={() => remove(a)} aria-label={`Remove ${a.fileName}`}>Remove</button>}
             </li>))}
         </ul>)}
-      {data.enabled && <div style={{ marginTop: 12 }}>
+      {data.enabled && <div className="gap-above-md">
         {/* Constat 44 : un bouton, atteignable au clavier, ouvre le sélecteur ; le champ fichier reste caché. */}
         <button type="button" className="btn ghost" onClick={() => input.current?.click()} disabled={busy} aria-busy={busy || undefined}>
           {busy ? 'Sending…' : '+ Attach a file'}
