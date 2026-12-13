@@ -5,7 +5,7 @@
 > Rights **scoped by perimeter**: a perimeter is a part of the organisation (department,
 > site, entity); a manager or a technician only acts on the records of their
 > perimeters, the administrator on all of them. Rules prefixed **PER**. <!-- site:hors -->Status: **implemented**
-> (step 6 of the [batch 1 plan](practices/readme.md#plan-dimplémentation-conseillé--lot-1));
+> (step 6 of the [batch 1 plan](practices/readme.md#recommended-implementation-plan--batch-1));
 > the structuring choices are settled in [ADR-0014](../decisions/adr-0014-perimeters-rights-scopes.md) (accepted).
 > **Progress**: model, data migration and administration API (PER-01, PER-02,
 > PER-10 to PER-12); effective role, creation, visibility, decisions and move by

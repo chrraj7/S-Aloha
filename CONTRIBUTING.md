@@ -39,7 +39,7 @@ Changes flow one way, from `main` to `pub/en`:
   [`docs/reference/practices/`](docs/reference/practices/readme.md), whose summary table
   counts the 🔜 "to implement" rules by practice and by batch. Each rule has an identifier
   (`INC-15`) to cite in your pull request and acceptance scenarios that serve as tests; the
-  [how-to](docs/reference/practices/readme.md#mode-demploi-pour-implémenter-une-règle)
+  [how-to](docs/reference/practices/readme.md#how-to-implement-a-rule)
   says what to update in the same pull request.
 - To understand the code: [architecture](docs/reference/architecture.md), and to add a
   screen or a module: [frontend](docs/reference/frontend.md).

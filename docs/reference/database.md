@@ -191,7 +191,7 @@ an unmapped class): each practice has its table, with these shared columns.
 | `Incidents` (`Incident`) | INC | `ResolutionCode`, `FirstResponseAt`, `ReopenCount`, `ReopenReason`, `ResolutionDueAt`, `OccurredAt`, `FirstContactResolution`, `OwnerChanged`, `Impact`, `Urgency`, `Priority` (derived), `Category`, `AffectedService`, `IsMajor`, `Resolution`, `ResolvedAt`, `ClosedAt` |
 | `ServiceRequests` (`ServiceRequest`) | REQ | `RejectionReason`, `RequestedItem`, `RequestedFor`, `RequestedForDisplayName`, `DueDate`, `ApprovedBy`, `ApprovedAt`, `FulfilledAt`, `ClosedAt`, `CancelledAt` |
 | `Changes` (`Change`) | CHG | `RejectionReason`, `ChangeType`, `Risk`, `PlannedStart`, `PlannedEnd`, `ImplementationPlan`, `BackoutPlan`, `Outcome`, `AuthorizedBy`, `AuthorizedAt`, `ClosedAt` |
-| `ConfigurationItems` (`ConfigurationItem`) | CI | `CiType`, `Environment`, `Location`, `LastVerifiedAt`, `LastVerifiedBy`, `IpAddress`, `MacAddress`, `OperatingSystem`; application portfolio (`AppCode`…`AppLifecycle`) and hardware assets (`Vendor`…`EndOfSupport`): [§ 3 of the practice](practices/service-configuration-management.md#3-données); rebuild sheet (`RebuildHours`…`RebuildConfidence`, [CAR-15](mapping-and-resilience.md#33-rebuild)); restore tests in `RestorationTests` (CAR-17) |
+| `ConfigurationItems` (`ConfigurationItem`) | CI | `CiType`, `Environment`, `Location`, `LastVerifiedAt`, `LastVerifiedBy`, `IpAddress`, `MacAddress`, `OperatingSystem`; application portfolio (`AppCode`…`AppLifecycle`) and hardware assets (`Vendor`…`EndOfSupport`): [§ 3 of the practice](practices/service-configuration-management.md#3-data); rebuild sheet (`RebuildHours`…`RebuildConfidence`, [CAR-15](mapping-and-resilience.md#33-rebuild)); restore tests in `RestorationTests` (CAR-17) |
 | `Services` (`ItService`) | SVC | `Criticality`, `ServiceHours`; `RtoHours`, `RpoHours` (continuity targets, [CAR-04](mapping-and-resilience.md#31-model-and-map)) |
 | `Agreements` (`ServiceLevelAgreement`) | SLA | `ServiceId` (FK → `Services`, cascade), `Customer`, `AvailabilityTarget` (decimal 5,2), `ResolutionHoursP1`…`P4`, `ValidFrom`, `ValidTo`, `ReviewDate` |
 | `KnowledgeArticles` (`KnowledgeArticle`) | KB | `ArticleType`, `Content` (Markdown), `Keywords`, `ReviewDate`, `PublishedBy`, `PublishedAt`, `SubmittedAt`, `SubmittedBy`, `LastReviewedAt`, `LastReviewedBy`, `ArchiveRequestedAt`, `ArchiveRequestedBy`, `ArchiveRequestReason` |
@@ -231,7 +231,7 @@ erDiagram
   `Severity`, `Status`, `Resolution`, `ClosedAt`).
 - **`CiRelationships`**: `SourceId`, `TargetId` (FK → `ConfigurationItems`, cascade on both
   sides), `Type` (`Depends on`, `Hosts`, `Part of`, `Connects to`; `Owns`, `Reads`, `Writes` towards a Data CI).
-- **Discovery** (`CmdbDiscovery` migration, [§ 3.5 of the practice](practices/service-configuration-management.md#35-découverte-et-sas-de-staging)):
+- **Discovery** (`CmdbDiscovery` migration, [§ 3.5 of the practice](practices/service-configuration-management.md#35-discovery-and-staging-area)):
   `DiscoveredAssets` (`MatchedCiId` FK → `ConfigurationItems` set to null when it is deleted,
   `JobId` FK → `DiscoveryJobs` set to null; index on perimeter and status),
   `DiscoveryJobs` (`CredentialId` FK → `DiscoveryCredentials`, deletion refused as long

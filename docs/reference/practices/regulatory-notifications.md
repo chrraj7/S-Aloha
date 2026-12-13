@@ -1,172 +1,172 @@
-# 📣 Déclarations réglementaires
+# 📣 Regulatory notifications
 
-> Obligations de déclaration des **incidents de sécurité (cyber)** aux autorités. Relève de
-> la pratique ITIL *Information security management*, aux côtés de la
-> [conformité NIS 2](nis2-compliance.md). Préfixe des règles : **DRG**. Socle commun et
-> conventions (✅ / 🔜, lots) : [règles métier](../business-rules.md). <!-- site:hors -->Lot 2 implémenté le
-> 2026-10-21, modèle de contenu par régime (DRG-08) le 2026-10-23 ; restent deux indicateurs (lot 3).<!-- /site:hors -->
+> Obligations to notify **security (cyber) incidents** to the authorities. Part of
+> the ITIL practice *Information security management*, alongside
+> [NIS 2 compliance](nis2-compliance.md). Rule prefix: **DRG**. Common core and
+> conventions (✅ / 🔜, batches): [business rules](../business-rules.md). <!-- site:hors -->Batch 2 implemented on
+> 2026-10-21, content model per regime (DRG-08) on 2026-10-23; two indicators remain (batch 3).<!-- /site:hors -->
 
-<sub>[← Règles métier](../business-rules.md) · [Toutes les pratiques](readme.md)</sub>
+<sub>[← Business rules](../business-rules.md) · [All practices](readme.md)</sub>
 
-## 1. Objectif et périmètre
+## 1. Purpose and scope
 
-Un incident cyber peut imposer des **déclarations à délais légaux**. S-Aloha associe à
-l'incident une **déclaration réglementaire** par régime applicable, calcule ses
-échéances, les rappelle, et garde la trace de chaque envoi.
+A cyber incident may require **notifications with legal deadlines**. S-Aloha attaches to
+the incident one **regulatory notification** per applicable regime, calculates its
+deadlines, reminds them, and keeps a record of each submission.
 
-| Régime | Quand | Autorité (France) | Échéances, à compter de la prise de connaissance |
+| Regime | When | Authority (France) | Deadlines, from awareness |
 |---|---|---|---|
-| **NIS 2** (directive (UE) 2022/2555, art. 23) | Incident **important** affectant une entité importante ou essentielle | ANSSI | **Alerte précoce sous 24 h** ; **notification d'incident sous 72 h** ; rapport intermédiaire à la demande de l'autorité ; **rapport final au plus tard un mois** après la notification |
-| **RGPD** (règlement (UE) 2016/679, art. 33) | **Violation de données à caractère personnel** présentant un risque pour les personnes | CNIL | **Notification sous 72 h**, si possible ; au-delà, motifs du retard ; informations complémentaires par étapes |
+| **NIS 2** (Directive (EU) 2022/2555, Art. 23) | **Significant** incident affecting an important or essential entity | ANSSI | **Early warning within 24 h**; **incident notification within 72 h**; intermediate report at the authority's request; **final report no later than one month** after the notification |
+| **GDPR** (Regulation (EU) 2016/679, Art. 33) | **Personal data breach** presenting a risk to individuals | CNIL | **Notification within 72 h**, where feasible; beyond that, reasons for the delay; further information in phases |
 
-Ces échéances reprennent les textes européens ; les modalités françaises (seuils
-d'« incident important », portail et formulaires de l'autorité) relèvent des textes de
-transposition et se **vérifient** auprès de l'ANSSI et de la CNIL. Le **régime** est une
-liste fermée extensible : d'autres obligations sectorielles s'ajouteront par la même
-mécanique.
+These deadlines follow the European texts; the national arrangements (thresholds
+of a "significant incident", the authority's portal and forms) come from the
+transposition texts and must be **checked** with the competent authorities (ANSSI and CNIL in France). The **regime** is an
+extensible closed list: other sector-specific obligations will be added through the same
+mechanism.
 
-**Hors périmètre** : l'envoi lui-même. La déclaration se fait sur le **portail de
-l'autorité** ; S-Aloha prépare le contenu, rappelle les échéances et enregistre ce qui a
-été envoyé, quand et sous quelle référence de dossier.
+**Out of scope**: the submission itself. The notification is made on the **authority's
+portal**; S-Aloha prepares the content, reminds the deadlines and records what was
+sent, when and under which case reference.
 
-## 2. Rôles et droits
+## 2. Roles and rights
 
-| Rôle | Rôle applicatif | Responsabilités |
+| Role | Application role | Responsibilities |
 |---|---|---|
-| Responsable de la déclaration (RSSI, responsable conformité) | Manager | Qualifie l'incident, décide de déclarer ou non, enregistre les envois |
-| Délégué à la protection des données | Manager | Mêmes droits pour le régime RGPD |
-| Contributeur | User | Complète le contenu (impact, mesures prises) |
+| Notification owner (CISO, compliance officer) | Manager | Qualifies the incident, decides whether to notify, records the submissions |
+| Data protection officer | Manager | Same rights for the GDPR regime |
+| Contributor | User | Completes the content (impact, measures taken) |
 
-| Action | User | Manager | Admin | Statut |
+| Action | User | Manager | Admin | Status |
 |---|---|---|---|---|
-| Consulter une déclaration | ✔ | ✔ | ✔ | ✅ |
-| Compléter le contenu | ✔ | ✔ | ✔ | ✅ DRG-07 |
-| Qualifier l'incident, créer, décider « non requise », enregistrer un envoi, clore | ✘ | ✔ | ✔ | ✅ DRG-02 |
-| Supprimer | ✘ | ✘ | ✔ | ✅ |
+| View a notification | ✔ | ✔ | ✔ | ✅ |
+| Complete the content | ✔ | ✔ | ✔ | ✅ DRG-07 |
+| Qualify the incident, create, decide "not required", record a submission, close | ✘ | ✔ | ✔ | ✅ DRG-02 |
+| Delete | ✘ | ✘ | ✔ | ✅ |
 
-## 3. Données
+## 3. Data
 
-Déclaration réglementaire (`RegulatoryNotifications`, `DRG-AAAA-NNNN`) ; champs communs :
-[socle](../business-rules.md#5-rules-shared-by-the-practices).
+Regulatory notification (`RegulatoryNotifications`, `DRG-YYYY-NNNN`); common fields:
+[common core](../business-rules.md#5-rules-shared-by-the-practices).
 
-| Champ | Type | Oblig. | Valeurs / règle | Statut |
+| Field | Type | Mand. | Values / rule | Status |
 |---|---|---|---|---|
-| `IncidentId` | lien | ✔ | Incident cyber à l'origine | ✅ |
-| `Regime` | texte 20 | ✔ | NIS 2, RGPD | ✅ |
-| `Authority` | texte 100 | ✔ | Par défaut : ANSSI (NIS 2), CNIL (RGPD) | ✅ |
-| `AwareAt` | date UTC | ✔ | **Prise de connaissance** de l'incident, point de départ des délais ; par défaut la création de l'incident ; modifiable par un Manager, avec motif tracé (SOC-20) | ✅ |
-| `EarlyWarningDueAt`, `NotificationDueAt`, `FinalReportDueAt` | date UTC | calculé | DRG-10 | ✅ |
-| `EarlyWarningSentAt`, `NotificationSentAt`, `FinalReportSentAt` | date UTC | à l'envoi | Date réelle de chaque envoi | ✅ |
-| `AuthorityCaseRef` | texte 100 | | Référence du dossier chez l'autorité | ✅ |
-| `Summary`, `Impact`, `MeasuresTaken` | texte | à la notification | Résumé, impact (services, personnes, durée), mesures prises | ✅ |
-| `LateReason` | texte | RGPD hors délai | Motifs du retard d'une notification envoyée après 72 h (DRG-12) | ✅ |
-| `SentVersions` | JSON | à chaque envoi | Contenu tel qu'envoyé, une version par envoi (étape, date, résumé, impact, mesures) (DRG-07) | ✅ |
-| `SuspectedMalicious`, `CrossBorderImpact` | booléen | NIS 2 | Cause supposée malveillante ; effets transfrontières (contenu de l'alerte précoce) | ✅ |
-| `PersonalDataCategories`, `DataSubjectsCount` | texte, entier | RGPD | Catégories de données, nombre approximatif de personnes | ✅ |
-| `Severity`, `CompromiseIndicators` | texte (Faible, Modérée, Importante, Critique), texte | NIS 2 | Gravité, indicateurs de compromission | ✅ DRG-08 |
-| `BreachNature`, `LikelyConsequences` | texte (Confidentialité, Intégrité, Disponibilité), texte | RGPD | Nature de la violation, conséquences probables pour les personnes | ✅ DRG-08 |
-| `NotRequiredReason` | texte | si non requise | Motif de non-déclaration | ✅ |
+| `IncidentId` | link | ✔ | Originating cyber incident | ✅ |
+| `Regime` | text 20 | ✔ | NIS 2, GDPR | ✅ |
+| `Authority` | text 100 | ✔ | By default: ANSSI (NIS 2), CNIL (GDPR) | ✅ |
+| `AwareAt` | UTC date | ✔ | **Awareness** of the incident, starting point of the deadlines; by default the incident's creation; changeable by a Manager, with a recorded reason (SOC-20) | ✅ |
+| `EarlyWarningDueAt`, `NotificationDueAt`, `FinalReportDueAt` | UTC date | calculated | DRG-10 | ✅ |
+| `EarlyWarningSentAt`, `NotificationSentAt`, `FinalReportSentAt` | UTC date | on submission | Actual date of each submission | ✅ |
+| `AuthorityCaseRef` | text 100 | | Case reference at the authority | ✅ |
+| `Summary`, `Impact`, `MeasuresTaken` | text | on notification | Summary, impact (services, people, duration), measures taken | ✅ |
+| `LateReason` | text | GDPR late | Reasons for the delay of a notification sent after 72 h (DRG-12) | ✅ |
+| `SentVersions` | JSON | at each submission | Content as sent, one version per submission (step — Early warning, Notification, Final report —, date, summary, impact, measures) (DRG-07) | ✅ |
+| `SuspectedMalicious`, `CrossBorderImpact` | boolean | NIS 2 | Suspected malicious cause; cross-border effects (content of the early warning) | ✅ |
+| `PersonalDataCategories`, `DataSubjectsCount` | text, integer | GDPR | Categories of data, approximate number of people | ✅ |
+| `Severity`, `CompromiseIndicators` | text (Low, Moderate, Significant, Critical), text | NIS 2 | Severity, indicators of compromise | ✅ DRG-08 |
+| `BreachNature`, `LikelyConsequences` | text (Confidentiality, Integrity, Availability), text | GDPR | Nature of the breach, likely consequences for the people | ✅ DRG-08 |
+| `NotRequiredReason` | text | if not required | Reason for not notifying | ✅ |
 
-## 4. Cycle de vie
+## 4. Life cycle
 
 ```mermaid
 stateDiagram-v2
     direction LR
-    [*] --> AQualifier : incident cyber qualifié
-    AQualifier --> NonRequise : motif (Manager)
-    AQualifier --> ADeclarer : Manager
-    ADeclarer --> AlerteEnvoyee : NIS 2, alerte précoce
-    AlerteEnvoyee --> NotificationEnvoyee
-    ADeclarer --> NotificationEnvoyee : RGPD
-    NotificationEnvoyee --> RapportFinalEnvoye : NIS 2
-    NotificationEnvoyee --> Close : RGPD
-    RapportFinalEnvoye --> Close
-    AQualifier : À qualifier
-    NonRequise : Non requise
-    ADeclarer : À déclarer
-    AlerteEnvoyee : Alerte précoce envoyée
-    NotificationEnvoyee : Notification envoyée
-    RapportFinalEnvoye : Rapport final envoyé
+    [*] --> ToQualify : cyber incident qualified
+    ToQualify --> NotRequired : reason (Manager)
+    ToQualify --> ToDeclare : Manager
+    ToDeclare --> EarlyWarningSent : NIS 2, early warning
+    EarlyWarningSent --> NotificationSent
+    ToDeclare --> NotificationSent : GDPR
+    NotificationSent --> FinalReportSent : NIS 2
+    NotificationSent --> Closed : GDPR
+    FinalReportSent --> Closed
+    ToQualify : To qualify
+    NotRequired : Not required
+    ToDeclare : To declare
+    EarlyWarningSent : Early warning sent
+    NotificationSent : Notification sent
+    FinalReportSent : Final report sent
 ```
 
-| De → Vers | Qui | Conditions (400 sinon) | Effets |
+| From → To | Who | Conditions (400 otherwise) | Effects |
 |---|---|---|---|
-| — → À qualifier | Auto (INC-41) ou Manager | Incident cyber | Échéances calculées depuis `AwareAt` |
-| À qualifier → Non requise | Manager | Motif | Statut final |
-| À qualifier → À déclarer | Manager | | |
-| À déclarer → Alerte précoce envoyée | Manager | NIS 2 ; date d'envoi ; malveillance supposée et effets transfrontières renseignés | `EarlyWarningSentAt` |
-| Alerte précoce envoyée → Notification envoyée | Manager | Date d'envoi ; résumé, impact et mesures prises | `NotificationSentAt` ; `FinalReportDueAt` recalculée |
-| À déclarer → Notification envoyée | Manager | RGPD ; date d'envoi ; résumé, impact, catégories de données, nombre de personnes | `NotificationSentAt` |
-| Notification envoyée → Rapport final envoyé | Manager | NIS 2 ; date d'envoi | `FinalReportSentAt` |
-| Rapport final envoyé (NIS 2), Notification envoyée (RGPD) → Close | Manager | | Statut final |
+| — → To qualify | Auto (INC-41) or Manager | Cyber incident | Deadlines calculated from `AwareAt` |
+| To qualify → Not required | Manager | Reason | Final status |
+| To qualify → To declare | Manager | | |
+| To declare → Early warning sent | Manager | NIS 2; submission date; suspected malicious cause and cross-border effects filled in | `EarlyWarningSentAt` |
+| Early warning sent → Notification sent | Manager | Submission date; summary, impact and measures taken | `NotificationSentAt`; `FinalReportDueAt` recalculated |
+| To declare → Notification sent | Manager | GDPR; submission date; summary, impact, categories of data, number of people | `NotificationSentAt` |
+| Notification sent → Final report sent | Manager | NIS 2; submission date | `FinalReportSentAt` |
+| Final report sent (NIS 2), Notification sent (GDPR) → Closed | Manager | | Final status |
 
-## 5. Règles de gestion
+## 5. Business rules
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| DRG-01 | Une déclaration est toujours **associée à un incident** de nature cyber (INC-40), et visible sur sa fiche | ✅ (dans le périmètre de l'incident : elle le suit, avec ses notifications (SOC-23), quand l'incident change de périmètre, PER-07, et ne le quitte pas seule, 400) | 2 |
-| DRG-02 | Qualifier, décider, enregistrer un envoi et clore : **Manager** ; transitions selon le § 4 (SOC-05) | ✅ | 2 |
-| DRG-03 | **Une déclaration par régime** et par incident (409 sinon) : un même incident peut appeler une déclaration NIS 2 et une déclaration RGPD | ✅ | 2 |
-| DRG-04 | **Non requise** exige un motif (ex. incident non important au sens NIS 2, absence de risque pour les personnes) ; la décision et son auteur sont tracés | ✅ | 2 |
-| DRG-05 | Chaque **envoi** enregistre sa date réelle ; elle ne peut précéder `AwareAt` ni être dans le futur | ✅ | 2 |
-| DRG-06 | Une déclaration NIS 2 ne passe à **Notification envoyée** qu'après l'alerte précoce | ✅ | 2 |
-| DRG-07 | Tout rôle complète le **contenu** (résumé, impact, mesures) tant que la déclaration n'est pas close ; le contenu envoyé est figé à chaque envoi (version conservée) | ✅ | 2 |
-| DRG-08 | **Modèle de contenu** par régime : la fiche propose les rubriques attendues (NIS 2 : malveillance supposée, effets transfrontières, gravité, impact, indicateurs de compromission ; RGPD : nature de la violation, catégories et nombre de personnes, conséquences probables, mesures) | ✅ (la fiche n'affiche que les rubriques de son régime et signale celles encore vides, `missingRubrics` ; gravité et nature en valeurs fermées ; figées à chaque envoi avec le reste du contenu) | 3 |
+| DRG-01 | A notification is always **attached to an incident** of a cyber nature (INC-40), and visible on its record | ✅ (in the incident's perimeter: it follows it, with its notifications (SOC-23), when the incident changes perimeter, PER-07, and does not leave it on its own, 400) | 2 |
+| DRG-02 | Qualify, decide, record a submission and close: **Manager**; transitions per § 4 (SOC-05) | ✅ | 2 |
+| DRG-03 | **One notification per regime** and per incident (409 otherwise): the same incident may call for a NIS 2 notification and a GDPR notification | ✅ | 2 |
+| DRG-04 | **Not required** requires a reason (e.g. an incident that is not significant within the meaning of NIS 2, no risk to individuals); the decision and its author are recorded | ✅ | 2 |
+| DRG-05 | Each **submission** records its actual date; it cannot precede `AwareAt` nor be in the future | ✅ | 2 |
+| DRG-06 | A NIS 2 notification moves to **Notification sent** only after the early warning | ✅ | 2 |
+| DRG-07 | Any role completes the **content** (summary, impact, measures) as long as the notification is not closed; the content sent is frozen at each submission (version kept) | ✅ | 2 |
+| DRG-08 | **Content model** per regime: the record offers the expected rubrics (NIS 2: suspected malicious cause, cross-border effects, severity, impact, indicators of compromise; GDPR: nature of the breach, categories and number of people, likely consequences, measures) | ✅ (the record shows only the rubrics of its regime and flags those still empty, `missingRubrics`; severity and nature as closed values; frozen at each submission with the rest of the content) | 3 |
 
-## 6. Délais, calculs et alertes
+## 6. Deadlines, calculations and alerts
 
-Les délais légaux se comptent en **heures calendaires**, nuits et jours fériés compris :
-pas en heures de service (contrairement aux SLA, SLM-14).
+Legal deadlines are counted in **calendar hours**, nights and public holidays included:
+not in service hours (unlike SLAs, SLM-14).
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| DRG-10 | **Échéances** : NIS 2 — `EarlyWarningDueAt` = `AwareAt` + 24 h, `NotificationDueAt` = `AwareAt` + 72 h, `FinalReportDueAt` = `NotificationSentAt` + 1 mois (à défaut, `NotificationDueAt` + 1 mois) ; RGPD — `NotificationDueAt` = `AwareAt` + 72 h. Recalculées si `AwareAt` change | ✅ | 2 |
-| DRG-11 | **Échéance proche** (moins de 6 h) ou **dépassée** ⇒ bloc « Urgent » de la console des gestionnaires, avec le temps restant ; une échéance dépassée reste signalée sur la fiche, même après l'envoi | ✅ (fiche : temps restant dans l'en-tête, ambre sous 6 h, rouge dépassé ; frise des étapes légales sous l'en-tête, chacune avec son état ; « Marquer comme envoyée… » propose la date, montre le contenu qui sera figé, et bloque tant qu'une rubrique exigée manque ; les rubriques manquantes mènent à leur champ ; F15, 2026-12-01) | 2 |
-| DRG-12 | **RGPD hors délai** : une notification envoyée après 72 h exige les **motifs du retard** | ✅ | 2 |
-| DRG-13 | Notifications (SOC-21) : déclaration créée → tous les gestionnaires ; échéance à 6 h → responsable et gestionnaires ; échéance dépassée → idem, chaque heure jusqu'à l'envoi | ✅ | 2 |
+| DRG-10 | **Deadlines**: NIS 2 — `EarlyWarningDueAt` = `AwareAt` + 24 h, `NotificationDueAt` = `AwareAt` + 72 h, `FinalReportDueAt` = `NotificationSentAt` + 1 month (failing that, `NotificationDueAt` + 1 month); GDPR — `NotificationDueAt` = `AwareAt` + 72 h. Recalculated if `AwareAt` changes | ✅ | 2 |
+| DRG-11 | **Deadline near** (less than 6 h) or **passed** ⇒ "Urgent" block of the managers' console, with the time remaining; a passed deadline stays flagged on the record, even after the submission | ✅ (record: time remaining in the header, amber under 6 h, red when passed; timeline of the legal steps under the header, each with its state; "Mark as sent…" proposes the date, shows the content that will be frozen, and blocks as long as a required rubric is missing; the missing rubrics lead to their field; F15, 2026-12-01) | 2 |
+| DRG-12 | **GDPR late**: a notification sent after 72 h requires the **reasons for the delay** | ✅ | 2 |
+| DRG-13 | Notifications (SOC-21): notification created → all managers; deadline at 6 h → owner and managers; deadline passed → the same, every hour until the submission | ✅ | 2 |
 
-## 7. Liens avec les autres pratiques
+## 7. Links with other practices
 
-| Lien | Sens | Règle |
+| Link | Direction | Rule |
 |---|---|---|
-| Incident → Déclaration | Incident cyber à déclarer | INC-40 à INC-44, DRG-01 |
-| Déclaration → Problème | Cause racine à établir pour le rapport final | Lien manuel |
-| Déclaration → Changement | Mesures correctives | Lien manuel |
-| Déclaration → Évaluation NIS 2 | Exigences de gestion des incidents du ReCyF concernées | Lien manuel ([conformité NIS 2](nis2-compliance.md)) |
+| Incident → Notification | Cyber incident to notify | INC-40 to INC-44, DRG-01 |
+| Notification → Problem | Root cause to establish for the final report | Manual link |
+| Notification → Change | Corrective measures | Manual link |
+| Notification → NIS 2 assessment | ReCyF incident management requirements concerned | Manual link ([NIS 2 compliance](nis2-compliance.md)) |
 
-## 8. Console et indicateurs
+## 8. Console and indicators
 
-Menu : le registre des déclarations est une entrée de la section **Conformité &
-réglementation**, à côté de NIS 2 (module `group: 'compliance'`,
-[frontend § Navigation cible](../frontend.md#target-navigation)). ✅
+Menu: the register of notifications is an entry of the **Compliance**
+workspace, next to NIS 2 (module `group: 'compliance'`,
+[frontend § Target navigation](../frontend.md#target-navigation)). ✅
 
-Console : incidents cyber à qualifier et déclarations à échéance proche ou dépassée
-(Urgent, gestionnaires, avec le temps restant ou le retard) ✅ ; déclarations en cours (Mon
-travail du responsable) ✅.
+Console: cyber incidents to qualify and notifications with a near or passed deadline
+(Urgent, managers, with the time remaining or the delay) ✅; ongoing notifications (My
+work of the owner) ✅.
 
-| Indicateur | Calcul | Statut |
+| Indicator | Calculation | Status |
 |---|---|---|
-| Respect des délais | Envois faits avant leur échéance / envois, par régime et par étape, sur les déclarations dont la prise de connaissance tombe dans la période ([REP-44](../reporting.md)) | ✅ DRG-20 (lot 2) |
-| Délai moyen de qualification | Qualification − `AwareAt` | ✅ DRG-21 ([REP-45](../reporting.md#7-compliance-and-metrics)) |
-| Déclarations par régime et par issue | Déclarées, non requises | ✅ DRG-22 (REP-45) |
+| Deadline compliance | Submissions made before their deadline / submissions, per regime and per step, over the notifications whose awareness falls within the period ([REP-44](../reporting.md)) | ✅ DRG-20 (batch 2) |
+| Average qualification time | Qualification − `AwareAt` | ✅ DRG-21 ([REP-45](../reporting.md#7-compliance-and-metrics)) |
+| Notifications per regime and per outcome | Notified, not required | ✅ DRG-22 (REP-45) |
 
 ## 9. API
 
-| Route | Policy | Rôle |
+| Route | Policy | Role |
 |---|---|---|
-| `GET /api/regulatory-notifications` (filtres `status`, `regime`), `GET /api/regulatory-notifications/{id}` | User | Registre (filtre `incident` aussi), fiche ✅ |
-| `POST /api/regulatory-notifications`, `PUT /api/regulatory-notifications/{id}` | Manager (contenu : User) | Création, contenu, transitions ✅ |
-| `DELETE /api/regulatory-notifications/{id}` | Admin | Suppression ✅ |
+| `GET /api/regulatory-notifications` (filters `status`, `regime`), `GET /api/regulatory-notifications/{id}` | User | Register (filter `incident` too), record ✅ |
+| `POST /api/regulatory-notifications`, `PUT /api/regulatory-notifications/{id}` | Manager (content: User) | Creation, content, transitions ✅ |
+| `DELETE /api/regulatory-notifications/{id}` | Admin | Deletion ✅ |
 
-Type de lien inter-processus : `notification` (préfixe `DRG`). La qualification d'un incident
-(`POST /api/incidents/{id}/qualification`, [INC-41](incident-management.md)) crée les
-déclarations et les relie à l'incident.
+Inter-practice link type: `notification` (prefix `DRG`). The qualification of an incident
+(`POST /api/incidents/{id}/qualification`, [INC-41](incident-management.md)) creates the
+notifications and links them to the incident.
 
-## 10. Scénarios d'acceptation
+## 10. Acceptance scenarios
 
-- **DRG-10** — *Étant donné* un incident cyber dont la prise de connaissance date du lundi 10 h, *quand* une déclaration NIS 2 est créée, *alors* l'alerte précoce est due le mardi 10 h et la notification le jeudi 10 h, week-end ou non.
-- **DRG-03** — *Étant donné* une déclaration NIS 2 sur un incident, *quand* on en crée une seconde NIS 2, *alors* 409 ; une déclaration RGPD est acceptée.
-- **DRG-06** — *Étant donné* une déclaration NIS 2 À déclarer, *quand* on enregistre la notification sans alerte précoce, *alors* 400.
-- **DRG-11** — *Étant donné* une alerte précoce due dans 5 h, *alors* la déclaration figure dans le bloc Urgent des gestionnaires.
-- **DRG-12** — *Étant donné* une déclaration RGPD dont la prise de connaissance date de 80 h, *quand* on enregistre la notification sans motif de retard, *alors* 400.
-- **INC-43** — *Étant donné* un incident cyber avec une déclaration À déclarer, *quand* un Manager clôt l'incident, *alors* 400 qui cite la déclaration.
+- **DRG-10** — *Given* a cyber incident whose awareness dates from Monday 10:00, *when* a NIS 2 notification is created, *then* the early warning is due on Tuesday 10:00 and the notification on Thursday 10:00, weekend or not.
+- **DRG-03** — *Given* a NIS 2 notification on an incident, *when* a second NIS 2 one is created, *then* 409; a GDPR notification is accepted.
+- **DRG-06** — *Given* a NIS 2 notification To declare, *when* the notification is recorded without an early warning, *then* 400.
+- **DRG-11** — *Given* an early warning due in 5 h, *then* the notification appears in the managers' Urgent block.
+- **DRG-12** — *Given* a GDPR notification whose awareness dates from 80 h ago, *when* the notification is recorded without a reason for the delay, *then* 400.
+- **INC-43** — *Given* a cyber incident with a notification To declare, *when* a Manager closes the incident, *then* 400 citing the notification.

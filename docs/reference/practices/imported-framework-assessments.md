@@ -1,241 +1,239 @@
-# 📋 Évaluations sur référentiels importés
+# 📋 Assessments against imported frameworks
 
-> Évaluer un périmètre sur un référentiel que l'organisation importe elle-même : mesures
-> d'ISO/IEC 27002, modèle de maturité (CR-CMM…), politique interne, référentiel sectoriel.
-> Même outillage que la [conformité NIS 2](nis2-compliance.md) : questionnaire, preuves,
-> scores, écarts, actions d'amélioration, comparaison, export. Code prévu :
+> Assess a perimeter against a framework that the organisation imports itself: ISO/IEC 27002
+> controls, maturity model (CR-CMM…), internal policy, sector-specific framework.
+> Same tooling as [NIS 2 compliance](nis2-compliance.md): questionnaire, evidence,
+> scores, gaps, improvement actions, comparison, export. Planned code:
 > `backend/Modules/ComplianceAssessment`, `frontend/src/modules/compliance-assessment`.
-> Préfixe des règles : **REF**. Socle commun et conventions (✅ / 🔜, lots) :
-> [règles métier](../business-rules.md). Décision :
-> [ADR-0025](../../decisions/adr-0025-imported-compliance-frameworks.md) (rejeté).
-> Chantier F12 du [plan d'action](../../action-plan.md#7-feuille-de-route-fonctionnelle),
-> spécifié le 2026-11-24.
+> Rule prefix: **REF**. Common core and conventions (✅ / 🔜, batches):
+> [business rules](../business-rules.md). Decision:
+> [ADR-0025](../../decisions/adr-0025-imported-compliance-frameworks.md) (rejected).
+> Workstream F12 of the [action plan](../../action-plan.md#7-feuille-de-route-fonctionnelle),
+> specified on 2026-11-24.
 
-> **Abandonné le 2026-12-05** (décision du mainteneur) : la conformité reste centrée sur
-> NIS 2, rendu configurable — structure importable en CSV ou XLSX, niveaux par exigence,
-> maturité par niveaux ([ADR-0028](../../decisions/adr-0028-configurable-nis2-framework.md),
-> [NIS-26 à NIS-28](nis2-compliance.md#5-règles-de-gestion)). Les règles REF-01 à REF-15
-> sont **retirées** ; ce document reste pour l'historique, leurs identifiants ne sont pas
-> réattribués.
+> **Abandoned on 2026-12-05** (maintainer's decision): compliance stays centred on
+> NIS 2, made configurable — structure importable as CSV or XLSX, levels per requirement,
+> maturity by levels ([ADR-0028](../../decisions/adr-0028-configurable-nis2-framework.md),
+> [NIS-26 to NIS-28](nis2-compliance.md#5-business-rules)). Rules REF-01 to REF-15
+> are **withdrawn**; this document remains for the record, their identifiers are not
+> reassigned.
 
-<sub>[← Règles métier](../business-rules.md) · [Toutes les pratiques](readme.md) · [Conformité NIS 2](nis2-compliance.md)</sub>
+<sub>[← Business rules](../business-rules.md) · [All practices](readme.md) · [NIS 2 compliance](nis2-compliance.md)</sub>
 
-## 1. Objectif et périmètre
+## 1. Purpose and scope
 
-*Objectif ITIL (gestion de la sécurité de l'information) : protéger l'information dont
-l'organisation a besoin pour conduire ses activités, en comprenant et en gérant les risques
-pour sa confidentialité, son intégrité et sa disponibilité.*
+*ITIL purpose (information security management): protect the information needed by
+the organisation to conduct its business, by understanding and managing risks
+to its confidentiality, integrity and availability.*
 
-Un **référentiel importé** est une liste de **points de contrôle**, rangés par **domaine**
-(ou pratique), chacun avec un identifiant, une question, et s'il y a lieu un **niveau** et la
-**preuve attendue**. L'administrateur l'importe depuis un CSV, en associant les colonnes du
-fichier à ces rôles, et règle son **échelle de réponse**. Une **évaluation** note chaque
-point, calcule le score, le **niveau atteint** quand le référentiel en définit, liste les
-écarts et alimente le registre d'**amélioration continue**.
+An **imported framework** is a list of **controls**, arranged by **domain**
+(or practice), each with an identifier, a question, and where relevant a **level** and the
+**expected evidence**. The administrator imports it from a CSV, mapping the file's
+columns to these roles, and sets its **answer scale**. An **assessment** scores each
+control, calculates the score, the **level reached** when the framework defines levels, lists the
+gaps and feeds the **continual improvement** register.
 
-**Contenu** : rien du référentiel n'entre dans le dépôt, ni texte ni structure. Les
-intitulés d'ISO/IEC 27002 sont protégés par le droit d'auteur de l'ISO ; CR-CMM est sous
-licence CC BY-NC 4.0 (usage interne libre, œuvre dérivée ou revente soumises à l'accord
-écrit de ses auteurs, vérifié le 2026-10-12). L'organisation importe le référentiel sous sa
-responsabilité et l'administrateur atteste qu'elle peut en faire usage (REF-03).
+**Content**: nothing of the framework enters the repository, neither text nor structure. The
+titles of ISO/IEC 27002 are protected by ISO's copyright; CR-CMM is under the
+CC BY-NC 4.0 licence (free internal use, derivative work or resale subject to the written
+agreement of its authors, checked on 2026-10-12). The organisation imports the framework under its
+own responsibility and the administrator attests that it may use it (REF-03).
 
-Hors périmètre : le référentiel NIS 2, qui garde sa structure embarquée
-([ADR-0012](../../decisions/adr-0012-nis2-framework-versioned-structure-imported-text.md)) ;
-la saisie d'un référentiel point par point dans l'interface ; la certification.
+Out of scope: the NIS 2 framework, which keeps its embedded structure
+([ADR-0012](../../decisions/adr-0012-nis2-framework-versioned-structure-imported-text.md));
+entering a framework control by control in the interface; certification.
 
-## 2. Rôles et droits
+## 2. Roles and rights
 
-| Rôle ITIL | Rôle applicatif | Responsabilités |
+| ITIL role | Application role | Responsibilities |
 |---|---|---|
-| Responsable de la sécurité / de la conformité | Manager | Crée et pilote les évaluations, les valide, les rouvre |
-| Contributeur | User | Répond aux points de contrôle de son domaine |
-| Administrateur | Admin | Importe, publie, retire et supprime les référentiels ; supprime une évaluation |
+| Security / compliance officer | Manager | Creates and drives the assessments, validates them, reopens them |
+| Contributor | User | Answers the controls of their area |
+| Administrator | Admin | Imports, publishes, retires and deletes the frameworks; deletes an assessment |
 
-| Action | User | Manager | Admin | Statut |
+| Action | User | Manager | Admin | Status |
 |---|---|---|---|---|
-| Consulter les référentiels publiés et les évaluations | ✔ | ✔ | ✔ | *retirée* REF-14 |
-| Répondre à un point de contrôle | ✔ | ✔ | ✔ | *retirée* REF-08 |
-| Créer, modifier, valider, rouvrir une évaluation | ✘ | ✔ | ✔ | *retirée* REF-07 |
-| Créer une action d'amélioration depuis un écart | ✘ | ✔ | ✔ | *retirée* REF-11 |
-| Importer, publier, retirer, supprimer un référentiel ; régler son échelle | ✘ | ✘ | ✔ | *retirée* REF-01 à REF-06 |
-| Supprimer une évaluation | ✘ | ✘ | ✔ | *retirée* REF-07 |
+| View the published frameworks and the assessments | ✔ | ✔ | ✔ | *withdrawn* REF-14 |
+| Answer a control | ✔ | ✔ | ✔ | *withdrawn* REF-08 |
+| Create, change, validate, reopen an assessment | ✘ | ✔ | ✔ | *withdrawn* REF-07 |
+| Create an improvement action from a gap | ✘ | ✔ | ✔ | *withdrawn* REF-11 |
+| Import, publish, retire, delete a framework; set its scale | ✘ | ✘ | ✔ | *withdrawn* REF-01 to REF-06 |
+| Delete an assessment | ✘ | ✘ | ✔ | *withdrawn* REF-07 |
 
-## 3. Données
+## 3. Data
 
-### Référentiel (`Frameworks`)
+### Framework (`Frameworks`)
 
-Une ligne par **version** importée d'un référentiel.
+One row per imported **version** of a framework.
 
-| Champ | Type | Oblig. | Valeurs / règle | Statut |
+| Field | Type | Mand. | Values / rule | Status |
 |---|---|---|---|---|
-| `Name` | texte 150 | ✔ | Nom du référentiel (« ISO/IEC 27002:2022 », « CR-CMM ») | *retirée* REF-03 |
-| `Version` | texte 50 | ✔ | Libellé de version, unique pour un nom | *retirée* REF-03, REF-06 |
-| `Publisher` | texte 150 | | Éditeur | *retirée* REF-03 |
-| `Terms` | texte 2 000 | | Conditions d'utilisation, affichées sur le référentiel et ses évaluations | *retirée* REF-03 |
-| `Status` | texte 20 | auto | Brouillon, Publié, Retiré | *retirée* REF-05 |
-| `ScaleJson` | texte (JSON) | ✔ | Valeurs de l'échelle : libellé (50) et poids (0 à 1, au centième), dans l'ordre d'affichage | *retirée* REF-04 |
-| `HasLevels` | booléen | auto | Vrai dès qu'un point porte un niveau | *retirée* REF-10 |
-| `AttestedBy`, `AttestedAt` | texte, date | ✔ | Administrateur qui atteste le droit d'usage, et quand | *retirée* REF-03 |
-| `ImportedBy`, `ImportedAt`, `PublishedAt`, `RetiredAt` | texte, dates | auto | | *retirée* REF-01, REF-05 |
+| `Name` | text 150 | ✔ | Name of the framework ("ISO/IEC 27002:2022", "CR-CMM") | *withdrawn* REF-03 |
+| `Version` | text 50 | ✔ | Version label, unique for a name | *withdrawn* REF-03, REF-06 |
+| `Publisher` | text 150 | | Publisher | *withdrawn* REF-03 |
+| `Terms` | text 2,000 | | Terms of use, shown on the framework and its assessments | *withdrawn* REF-03 |
+| `Status` | text 20 | auto | Draft, Published, Retired | *withdrawn* REF-05 |
+| `ScaleJson` | text (JSON) | ✔ | Values of the scale: label (50) and weight (0 to 1, to the hundredth), in display order | *withdrawn* REF-04 |
+| `HasLevels` | boolean | auto | True as soon as a control carries a level | *withdrawn* REF-10 |
+| `AttestedBy`, `AttestedAt` | text, date | ✔ | Administrator who attests the right of use, and when | *withdrawn* REF-03 |
+| `ImportedBy`, `ImportedAt`, `PublishedAt`, `RetiredAt` | text, dates | auto | | *withdrawn* REF-01, REF-05 |
 
-### Point de contrôle (`FrameworkControls`)
+### Control (`FrameworkControls`)
 
-| Champ | Type | Oblig. | Valeurs / règle | Statut |
+| Field | Type | Mand. | Values / rule | Status |
 |---|---|---|---|---|
-| `Domain` | texte 200 | ✔ | Domaine ou pratique ; les domaines s'affichent dans l'ordre de leur première ligne | *retirée* REF-01 |
-| `Identifier` | texte 50 | ✔ | Unique dans la version ; rapproche les points d'une version à l'autre | *retirée* REF-02, REF-12 |
-| `Question` | texte 4 000 | ✔ | Texte du point, multiligne | *retirée* REF-01 |
-| `Level` | entier | | 1 à 9 | *retirée* REF-02, REF-10 |
-| `ExpectedEvidence` | texte 2 000 | | Preuve attendue, affichée au répondant | *retirée* REF-01 |
-| `Order` | entier | auto | Ordre de la ligne dans le fichier | *retirée* REF-01 |
+| `Domain` | text 200 | ✔ | Domain or practice; the domains are shown in the order of their first row | *withdrawn* REF-01 |
+| `Identifier` | text 50 | ✔ | Unique in the version; matches the controls from one version to another | *withdrawn* REF-02, REF-12 |
+| `Question` | text 4,000 | ✔ | Text of the control, multi-line | *withdrawn* REF-01 |
+| `Level` | integer | | 1 to 9 | *withdrawn* REF-02, REF-10 |
+| `ExpectedEvidence` | text 2,000 | | Expected evidence, shown to the respondent | *withdrawn* REF-01 |
+| `Order` | integer | auto | Order of the row in the file | *withdrawn* REF-01 |
 
-### Évaluation et réponse
+### Assessment and answer
 
-Les évaluations sur un référentiel importé sont des évaluations du registre commun
-(`Assessments`, `EVA-AAAA-NNNN`, [conformité NIS 2 § 3](nis2-compliance.md#3-données)),
-avec ces écarts :
+Assessments against an imported framework are assessments of the shared register
+(`Assessments`, `EVA-YYYY-NNNN`, [NIS 2 compliance § 3](nis2-compliance.md#3-data)),
+with these differences:
 
-| Champ | Règle | Statut |
+| Field | Rule | Status |
 |---|---|---|
-| `FrameworkId` (évaluation) | Version évaluée, choisie à la création parmi les versions publiées ; vide pour une évaluation NIS 2 ; ne change plus | *retirée* REF-07 |
-| `EntityCategory` (évaluation) | Sans objet : tous les points de la version sont applicables | *retirée* REF-07 |
-| `ControlId` (réponse) | Point de contrôle de la version évaluée | *retirée* REF-08 |
-| `ScaleLabel`, `Weight` (réponse) | Libellé et poids de la valeur choisie, recopiés ; vides si non applicable | *retirée* REF-08 |
-| `NotApplicable`, `Justification`, preuves | Comme NIS 2 ([NIS-04, NIS-05, NIS-08](nis2-compliance.md#5-règles-de-gestion)) | *retirée* REF-08 |
+| `FrameworkId` (assessment) | Version assessed, chosen at creation among the published versions; empty for a NIS 2 assessment; no longer changes | *withdrawn* REF-07 |
+| `EntityCategory` (assessment) | Not applicable: all controls of the version are applicable | *withdrawn* REF-07 |
+| `ControlId` (answer) | Control of the assessed version | *withdrawn* REF-08 |
+| `ScaleLabel`, `Weight` (answer) | Label and weight of the chosen value, copied; empty if not applicable | *withdrawn* REF-08 |
+| `NotApplicable`, `Justification`, evidence | As for NIS 2 ([NIS-04, NIS-05, NIS-08](nis2-compliance.md#5-business-rules)) | *withdrawn* REF-08 |
 
-## 4. Cycle de vie
+## 4. Life cycle
 
-### Version d'un référentiel
+### Version of a framework
 
 ```mermaid
 stateDiagram-v2
     direction LR
-    [*] --> Brouillon : import (Admin)
-    Brouillon --> Publie : publication (Admin)
-    Publie --> Retire : retrait (Admin)
-    Brouillon --> [*] : suppression
-    Retire --> [*] : suppression, sans évaluation
-    Publie : Publié
-    Retire : Retiré
+    [*] --> Draft : import (Admin)
+    Draft --> Published : publication (Admin)
+    Published --> Retired : retirement (Admin)
+    Draft --> [*] : deletion
+    Retired --> [*] : deletion, without assessment
 ```
 
-| De → Vers | Qui | Conditions (400 ou 409 sinon) | Effets | Statut |
+| From → To | Who | Conditions (400 or 409 otherwise) | Effects | Status |
 |---|---|---|---|---|
-| — → Brouillon | Admin | Import valide (REF-02), attestation (REF-03) | Points, échelle | *retirée* REF-01 |
-| Brouillon → Publié | Admin | | Ouverte aux nouvelles évaluations | *retirée* REF-05 |
-| Publié → Retiré | Admin | | Plus de nouvelle évaluation ; les existantes restent consultables et se valident encore | *retirée* REF-05 |
-| Brouillon ou Retiré → supprimé | Admin | Aucune évaluation ne vise la version (409) | Points supprimés | *retirée* REF-05 |
+| — → Draft | Admin | Valid import (REF-02), attestation (REF-03) | Controls, scale | *withdrawn* REF-01 |
+| Draft → Published | Admin | | Open to new assessments | *withdrawn* REF-05 |
+| Published → Retired | Admin | | No new assessment; existing ones stay viewable and can still be validated | *withdrawn* REF-05 |
+| Draft or Retired → deleted | Admin | No assessment targets the version (409) | Controls deleted | *withdrawn* REF-05 |
 
-### Évaluation
+### Assessment
 
-Cycle de vie de NIS 2 : Brouillon → En cours (première réponse) → Validée (toutes les
-réponses, non-applicabilités justifiées) → En cours (réouverture)
-([conformité NIS 2 § 4](nis2-compliance.md#4-cycle-de-vie)). La réouverture ne change pas
-la version évaluée (REF-07).
+NIS 2 life cycle: Draft → In progress (first answer) → Validated (all
+answers, non-applicability justified) → In progress (reopening)
+([NIS 2 compliance § 4](nis2-compliance.md#4-life-cycle)). Reopening does not change
+the version assessed (REF-07).
 
-## 5. Règles de gestion
+## 5. Business rules
 
-### Référentiels
+### Frameworks
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| REF-01 | **Import** réservé à l'Admin (Paramétrage › Référentiels importés), en trois étapes : dépôt d'un CSV (séparateur `;` ou `,`, UTF-8 avec ou sans BOM, champs multilignes, 5 Mio et 2 000 lignes de données au plus) ; **association des colonnes** : les en-têtes du fichier, chacun associé à un rôle (domaine, identifiant et question obligatoires ; niveau et preuve attendue facultatifs ; les autres colonnes ignorées), proposés d'après leur nom et modifiables, avec l'aperçu des 20 premières lignes ; enregistrement, qui crée la version en Brouillon | *retirée* | 3 |
-| REF-02 | **Contrôles, tout ou rien** : un domaine, un identifiant ou une question vide, un identifiant en double, un niveau qui n'est pas un entier de 1 à 9 refusent l'import entier (400) ; le compte rendu cite chaque ligne fautive (numéro du fichier, motif ; 50 au plus, puis leur nombre) ; rien n'est enregistré. Un import accepté rend le nombre de points, de domaines et de niveaux | *retirée* | 3 |
-| REF-03 | **Fiche d'une version** : nom, version (unique pour un nom, 409 sinon), éditeur, conditions d'utilisation ; l'Admin **atteste** que l'organisation peut faire usage de ce contenu (case obligatoire, 400 sinon ; nom et date conservés). Les conditions d'utilisation s'affichent sur le référentiel et sur chaque évaluation qui le vise | *retirée* | 3 |
-| REF-04 | **Échelle de réponse** réglée par l'Admin : 2 à 6 valeurs, chacune un libellé (unique) et un poids de 0 à 1 au centième, dont au moins une de poids 1 et une de poids 0 (400 sinon) ; par défaut « Implémenté » 1, « Partiel » 0,5, « Non implémenté » 0. « Non applicable » s'ajoute toujours, hors échelle. L'échelle se modifie tant qu'aucune évaluation ne vise la version (409 ensuite) | *retirée* | 3 |
-| REF-05 | **Statut** d'une version : Brouillon à l'import, invisible aux autres rôles ; **Publié** par l'Admin, seul statut qui accueille une évaluation nouvelle ; **Retiré** par l'Admin : plus d'évaluation nouvelle, les existantes restent consultables, se valident et se rouvrent. Suppression par l'Admin d'une version en Brouillon ou Retirée, sans évaluation (409 sinon) | *retirée* | 3 |
-| REF-06 | **Nouvelle version** : un import sous un nom existant, avec un autre libellé de version, crée une version distincte ; ses points se rapprochent de ceux des versions précédentes par leur identifiant (REF-12). Publier une version ne retire pas les autres | *retirée* | 3 |
-| REF-14 | Tout rôle **consulte** les versions publiées et retirées : domaines, points (question, niveau, preuve attendue), échelle, conditions d'utilisation ; l'Admin voit aussi les brouillons | *retirée* | 3 |
+| REF-01 | **Import** reserved for the Admin (Settings › Imported frameworks), in three steps: upload of a CSV (separator `;` or `,`, UTF-8 with or without BOM, multi-line fields, 5 MiB and 2,000 data rows at most); **column mapping**: the file's headers, each mapped to a role (domain, identifier and question mandatory; level and expected evidence optional; the other columns ignored), suggested from their name and changeable, with a preview of the first 20 rows; saving, which creates the version as a Draft | *withdrawn* | 3 |
+| REF-02 | **Checks, all or nothing**: an empty domain, identifier or question, a duplicate identifier, a level that is not an integer from 1 to 9 refuse the whole import (400); the report cites each faulty row (file row number, reason; 50 at most, then their number); nothing is saved. An accepted import returns the number of controls, domains and levels | *withdrawn* | 3 |
+| REF-03 | **Version record**: name, version (unique for a name, 409 otherwise), publisher, terms of use; the Admin **attests** that the organisation may use this content (mandatory box, 400 otherwise; name and date kept). The terms of use are shown on the framework and on each assessment that targets it | *withdrawn* | 3 |
+| REF-04 | **Answer scale** set by the Admin: 2 to 6 values, each a label (unique) and a weight from 0 to 1 to the hundredth, including at least one of weight 1 and one of weight 0 (400 otherwise); by default "Implemented" 1, "Partial" 0.5, "Not implemented" 0. "Not applicable" is always added, outside the scale. The scale can be changed as long as no assessment targets the version (409 afterwards) | *withdrawn* | 3 |
+| REF-05 | **Status** of a version: Draft at import, invisible to the other roles; **Published** by the Admin, the only status that accepts a new assessment; **Retired** by the Admin: no new assessment, existing ones stay viewable, can be validated and reopened. Deletion by the Admin of a Draft or Retired version, without assessment (409 otherwise) | *withdrawn* | 3 |
+| REF-06 | **New version**: an import under an existing name, with another version label, creates a distinct version; its controls are matched with those of the previous versions by their identifier (REF-12). Publishing a version does not retire the others | *withdrawn* | 3 |
+| REF-14 | Any role **views** the published and retired versions: domains, controls (question, level, expected evidence), scale, terms of use; the Admin also sees the drafts | *withdrawn* | 3 |
 
-### Évaluations
+### Assessments
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| REF-07 | Une évaluation vise **une version publiée**, choisie à la création (400 sinon), et ne change plus de version, réouverture comprise. Elle suit les règles des évaluations NIS 2 : droits, référence et statuts (NIS-02), passage en cours (NIS-03), validation et non-applicabilité justifiée (NIS-05), évaluation validée figée (NIS-06), réouverture (NIS-07), revue périodique (NIS-16), notifications (NIS-24), périmètres ([PER](../perimeters.md)). Tous les points de la version sont applicables : pas de catégorie d'entité | *retirée* | 3 |
-| REF-08 | Tout rôle **répond** à un point de la version évaluée : une valeur de l'échelle (son libellé et son poids sont recopiés dans la réponse) ou « non applicable » avec justification ; un point d'une autre version ⇒ 400. Preuves comme NIS 2 ([NIS-08](nis2-compliance.md#5-règles-de-gestion)) ; la preuve attendue du point s'affiche à côté de la réponse | *retirée* | 3 |
-| REF-12 | **Comparaison** de deux évaluations d'un même référentiel (même nom, versions éventuellement différentes) et d'un même périmètre : score et niveau atteint, global et par domaine ; réponses qui diffèrent, points rapprochés par leur identifiant ; points présents dans une seule des deux versions listés à part. Entre deux référentiels ou deux périmètres : 400 | *retirée* | 3 |
-| REF-13 | **Export** de la synthèse pour les auditeurs (CSV `;`, BOM UTF-8) : une ligne par point évalué — domaine, identifiant, niveau, question, réponse (libellé et poids), non-applicabilité, justification, preuves, écart, action liée et son statut ; en tête, le référentiel, sa version et ses conditions d'utilisation | *retirée* | 3 |
+| REF-07 | An assessment targets **a published version**, chosen at creation (400 otherwise), and no longer changes version, reopening included. It follows the rules of the NIS 2 assessments: rights, reference and statuses (NIS-02), moving to in progress (NIS-03), validation and justified non-applicability (NIS-05), validated assessment frozen (NIS-06), reopening (NIS-07), periodic review (NIS-16), notifications (NIS-24), perimeters ([PER](../perimeters.md)). All controls of the version are applicable: no entity category | *withdrawn* | 3 |
+| REF-08 | Any role **answers** a control of the assessed version: a value of the scale (its label and weight are copied into the answer) or "not applicable" with a justification; a control of another version ⇒ 400. Evidence as for NIS 2 ([NIS-08](nis2-compliance.md#5-business-rules)); the control's expected evidence is shown next to the answer | *withdrawn* | 3 |
+| REF-12 | **Comparison** of two assessments of the same framework (same name, possibly different versions) and of the same perimeter: score and level reached, overall and per domain; answers that differ, controls matched by their identifier; controls present in only one of the two versions listed separately. Between two frameworks or two perimeters: 400 | *withdrawn* | 3 |
+| REF-13 | **Export** of the summary for auditors (CSV `;`, UTF-8 BOM): one row per assessed control — domain, identifier, level, question, answer (label and weight), non-applicability, justification, evidence, gap, linked action and its status; at the top, the framework, its version and its terms of use | *withdrawn* | 3 |
 
-## 6. Délais, calculs et alertes
+## 6. Deadlines, calculations and alerts
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| REF-09 | **Score** (%) = Σ poids des réponses notées / nombre de réponses notées × 100, arrondi au dixième ; « non applicable » et points sans réponse exclus ; par domaine et global, chaque point pesant autant ; vide s'il n'y a aucune réponse notée | *retirée* | 3 |
-| REF-10 | **Niveau atteint**, si la version a des niveaux : le plus haut niveau N tel que tout point applicable de niveau inférieur ou égal à N est noté à une valeur de **poids 1** ; 0 si le niveau 1 n'est pas atteint ; un niveau sans point applicable est franchi. Calculé globalement et par domaine, avec la **progression** du niveau suivant : part de ses points applicables notés à poids 1 (« niveau 2 atteint ; niveau 3 : 60 % »). Les points sans niveau comptent dans le score, pas dans les niveaux. Une version sans niveau n'a qu'un score | *retirée* | 3 |
-| REF-11 | **Écart** d'un point = 1 − poids ; liste des écarts triée par niveau croissant (les écarts qui bloquent le niveau suivant d'abord), puis par écart décroissant. **Action d'amélioration** depuis un écart, comme [NIS-15](nis2-compliance.md#6-délais-calculs-et-alertes) : enregistrement AMI à l'étape 2, priorité Élevée si le poids est inférieur à 0,5, sinon Moyenne, mesure de départ = libellé de la réponse, cible = la valeur de poids 1 ; relié à l'évaluation ; un seul par point (409 avec la référence existante) ; refusé sans écart (400) | *retirée* | 3 |
-| REF-15 | **Reporting**, onglet Conformité : pour chaque référentiel importé, la dernière évaluation validée de chaque périmètre visible, son score, son niveau atteint et l'évolution depuis la précédente ([REP](../reporting.md)) | *retirée* | 3 |
+| REF-09 | **Score** (%) = Σ weights of the scored answers / number of scored answers × 100, rounded to one decimal; "not applicable" and unanswered controls excluded; per domain and overall, each control weighing the same; empty if there is no scored answer | *withdrawn* | 3 |
+| REF-10 | **Level reached**, if the version has levels: the highest level N such that every applicable control of a level lower than or equal to N is scored with a value of **weight 1**; 0 if level 1 is not reached; a level without an applicable control is passed. Calculated overall and per domain, with the **progress** of the next level: share of its applicable controls scored at weight 1 ("level 2 reached; level 3: 60 %"). Controls without a level count in the score, not in the levels. A version without levels only has a score | *withdrawn* | 3 |
+| REF-11 | **Gap** of a control = 1 − weight; list of gaps sorted by increasing level (the gaps that block the next level first), then by decreasing gap. **Improvement action** from a gap, as in [NIS-15](nis2-compliance.md#6-deadlines-calculations-and-alerts): AMI record at step 2, priority High if the weight is below 0.5, otherwise Medium, baseline = label of the answer, target = the value of weight 1; linked to the assessment; only one per control (409 with the existing reference); refused without a gap (400) | *withdrawn* | 3 |
+| REF-15 | **Reporting**, Compliance tab: for each imported framework, the last validated assessment of each visible perimeter, its score, its level reached and the change since the previous one ([REP](../reporting.md)) | *withdrawn* | 3 |
 
-## 7. Liens avec les autres pratiques
+## 7. Links with other practices
 
-| Lien | Sens | Règle | Statut |
+| Link | Direction | Rule | Status |
 |---|---|---|---|
-| Évaluation → Amélioration | Traitement d'un écart | REF-11, [CSI-10](continual-improvement.md) | *retirée* |
-| Évaluation → Changement, Article, CI | Preuves de mise en œuvre | REF-08 | *retirée* |
-| Évaluation → Évaluation | Évaluation précédente du même référentiel et du même périmètre | REF-12 | *retirée* |
+| Assessment → Improvement | Treatment of a gap | REF-11, [CSI-10](continual-improvement.md) | *withdrawn* |
+| Assessment → Change, Article, CI | Evidence of implementation | REF-08 | *withdrawn* |
+| Assessment → Assessment | Previous assessment of the same framework and the same perimeter | REF-12 | *withdrawn* |
 
-## 8. Console et indicateurs
+## 8. Console and indicators
 
-Console : les évaluations sur référentiels importés figurent avec celles de NIS 2 dans Mon
-travail (ouvertes, dont je suis le responsable) et dans Revues échues (à renouveler, NIS-16) *retirée*.
+Console: the assessments against imported frameworks appear with those of NIS 2 in My
+work (open, which I own) and in Overdue reviews (to renew, NIS-16) *withdrawn*.
 
-| Indicateur | Calcul | Statut |
+| Indicator | Calculation | Status |
 |---|---|---|
-| Score global et par domaine | REF-09 | *retirée* |
-| Niveau atteint et progression du niveau suivant | REF-10 | *retirée* |
-| Écarts | REF-11 | *retirée* |
-| Évolution entre deux évaluations | REF-12, REF-15 | *retirée* |
+| Overall score and per domain | REF-09 | *withdrawn* |
+| Level reached and progress of the next level | REF-10 | *withdrawn* |
+| Gaps | REF-11 | *withdrawn* |
+| Change between two assessments | REF-12, REF-15 | *withdrawn* |
 
 ### Interface
 
-- **Réglages › Paramétrage › Référentiels**, onglet « Importés » (Admin ; l'entrée « Référentiel
-  NIS 2 » devient « Référentiels », onglets NIS 2 et Importés, [ADR-0027](../../decisions/adr-0027-navigation-in-workspaces.md)) : versions par référentiel avec leur
-  statut et le nombre d'évaluations ; assistant d'import (fichier, colonnes et aperçu,
-  fiche, échelle et attestation, compte rendu) ; publier, retirer, supprimer ; échelle
-  modifiable tant qu'aucune évaluation ne vise la version.
-- **Conformité › Évaluations** : le registre commun des évaluations (ADR-0025, point 5),
-  filtrable par référentiel ; création (titre, périmètre, version
-  publiée) ; consultation des référentiels publiés.
-- **Fiche** d'une évaluation : Informations · **Questionnaire** · **Synthèse** ·
-  Comparaison · Liens · Pièces jointes.
-  - *Questionnaire* : points regroupés par domaine (blocs repliables), niveau et preuve
-    attendue affichés, filtre par niveau ; réponse par les valeurs de l'échelle ou « non
-    applicable » ; lecture seule si l'évaluation est validée.
-  - *Synthèse* : score global, niveau atteint et progression, couverture, scores et
-    niveaux par domaine, écarts triés avec « Créer une action d'amélioration » ;
-    conditions d'utilisation du référentiel en pied.
+- **Settings › Configuration › Frameworks**, "Imported" tab (Admin; the "NIS 2
+  framework" entry becomes "Frameworks", tabs NIS 2 and Imported, [ADR-0027](../../decisions/adr-0027-navigation-in-workspaces.md)): versions per framework with their
+  status and the number of assessments; import wizard (file, columns and preview,
+  record, scale and attestation, report); publish, retire, delete; scale
+  changeable as long as no assessment targets the version.
+- **Compliance › Assessments**: the shared register of assessments (ADR-0025, point 5),
+  filterable by framework; creation (title, perimeter, published
+  version); viewing of the published frameworks.
+- **Record** of an assessment: Information · **Questionnaire** · **Summary** ·
+  Comparison · Links · Attachments.
+  - *Questionnaire*: controls grouped by domain (collapsible blocks), level and expected
+    evidence shown, filter by level; answer through the values of the scale or "not
+    applicable"; read-only if the assessment is validated.
+  - *Summary*: overall score, level reached and progress, coverage, scores and
+    levels per domain, sorted gaps with "Create an improvement action";
+    terms of use of the framework at the bottom.
 
 ## 9. API
 
-| Route | Policy | Rôle |
+| Route | Policy | Role |
 |---|---|---|
-| `GET /api/frameworks`, `GET /api/frameworks/{id}` | User | Versions publiées et retirées (brouillons pour l'Admin), avec points et échelle (REF-14) |
-| `POST /api/frameworks/import/preview` (fichier) | Admin | En-têtes, 20 premières lignes, association proposée (REF-01) ; rien n'est enregistré |
-| `POST /api/frameworks/import` (fichier, association, fiche, échelle, attestation) | Admin | Crée la version en Brouillon (201) ; 400 avec le compte rendu (REF-02) ; 409 si la version existe (REF-03) |
-| `PUT /api/frameworks/{id}` | Admin | Fiche, échelle (409 si une évaluation vise la version), publication, retrait (REF-03 à REF-05) |
-| `DELETE /api/frameworks/{id}` | Admin | Suppression d'un brouillon ou d'une version retirée sans évaluation (409 sinon) |
-| `POST /api/assessments` (`frameworkId`) et routes de la fiche | Manager, User | Comme NIS 2 ([§ 9](nis2-compliance.md#9-api)) : questionnaire, réponses (`controlId`, `scaleLabel`), score et niveau, comparaison, export, actions d'amélioration (`identifier`) |
+| `GET /api/frameworks`, `GET /api/frameworks/{id}` | User | Published and retired versions (drafts for the Admin), with controls and scale (REF-14) |
+| `POST /api/frameworks/import/preview` (file) | Admin | Headers, first 20 rows, suggested mapping (REF-01); nothing is saved |
+| `POST /api/frameworks/import` (file, mapping, record, scale, attestation) | Admin | Creates the version as a Draft (201); 400 with the report (REF-02); 409 if the version exists (REF-03) |
+| `PUT /api/frameworks/{id}` | Admin | Record, scale (409 if an assessment targets the version), publication, retirement (REF-03 to REF-05) |
+| `DELETE /api/frameworks/{id}` | Admin | Deletion of a draft or of a retired version without assessment (409 otherwise) |
+| `POST /api/assessments` (`frameworkId`) and routes of the record | Manager, User | As for NIS 2 ([§ 9](nis2-compliance.md#9-api)): questionnaire, answers (`controlId`, `scaleLabel`), score and level, comparison, export, improvement actions (`identifier`) |
 
-## 10. Scénarios d'acceptation
+## 10. Acceptance scenarios
 
-- **REF-02** — *Étant donné* un CSV dont deux lignes portent l'identifiant « GV.1 » et une
-  troisième le niveau « 2,5 », *quand* l'Admin l'importe, *alors* 400, le compte rendu cite
-  les trois lignes avec leur motif et aucun point n'est enregistré.
-- **REF-04** — *Étant donné* une échelle « Oui » 1, « En partie » 0,4, *quand* l'Admin
-  l'enregistre, *alors* 400 (aucune valeur de poids 0) ; *étant donné* une évaluation qui
-  vise la version, *quand* il modifie l'échelle, *alors* 409.
-- **REF-05** — *Étant donné* une version en Brouillon, *quand* un Manager crée une
-  évaluation qui la vise, *alors* 400 ; publiée, l'évaluation est créée ; retirée, 400 de
-  nouveau, et les évaluations existantes restent consultables.
-- **REF-09** — *Étant donné* l'échelle par défaut et quatre réponses « Implémenté »,
-  « Partiel », « Non implémenté » et « non applicable », *alors* le score vaut 50,0 %
-  (1,5 / 3).
-- **REF-10** — *Étant donné* les points A et B de niveau 1, C et D de niveau 2, E de
-  niveau 3, *quand* A est « Implémenté », B « non applicable » justifié, C « Implémenté »,
-  D « Partiel » et E « Implémenté », *alors* le niveau atteint vaut 1, la progression du
-  niveau 2 vaut 50 % et le score 87,5 %.
-- **REF-11** — *Étant donné* le point D noté « Partiel », *quand* un Manager crée l'action
-  d'amélioration, *alors* un AMI à l'étape 2, priorité Moyenne, est créé et relié ; une
-  seconde demande renvoie 409 avec la référence existante.
-- **REF-12** — *Étant donné* deux évaluations validées du même périmètre sur les versions
-  2025 et 2026 d'un référentiel, dont la seconde ajoute le point « GV.9 », *alors* la
-  comparaison rapproche les points communs par identifiant et liste « GV.9 » à part.
+- **REF-02** — *Given* a CSV two rows of which carry the identifier "GV.1" and a
+  third the level "2.5", *when* the Admin imports it, *then* 400, the report cites
+  the three rows with their reason and no control is saved.
+- **REF-04** — *Given* a scale "Yes" 1, "Partly" 0.4, *when* the Admin
+  saves it, *then* 400 (no value of weight 0); *given* an assessment that
+  targets the version, *when* they change the scale, *then* 409.
+- **REF-05** — *Given* a Draft version, *when* a Manager creates an
+  assessment that targets it, *then* 400; published, the assessment is created; retired, 400
+  again, and the existing assessments stay viewable.
+- **REF-09** — *Given* the default scale and four answers "Implemented",
+  "Partial", "Not implemented" and "not applicable", *then* the score is 50.0 %
+  (1.5 / 3).
+- **REF-10** — *Given* controls A and B of level 1, C and D of level 2, E of
+  level 3, *when* A is "Implemented", B justified "not applicable", C "Implemented",
+  D "Partial" and E "Implemented", *then* the level reached is 1, the progress of
+  level 2 is 50 % and the score 87.5 %.
+- **REF-11** — *Given* control D scored "Partial", *when* a Manager creates the improvement
+  action, *then* an AMI at step 2, priority Medium, is created and linked; a
+  second request returns 409 with the existing reference.
+- **REF-12** — *Given* two validated assessments of the same perimeter on the 2025 and
+  2026 versions of a framework, the second of which adds the control "GV.9", *then* the
+  comparison matches the common controls by identifier and lists "GV.9" separately.

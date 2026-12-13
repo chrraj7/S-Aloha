@@ -390,7 +390,7 @@ A `soon` module appears greyed out, not clickable, with the “Soon” badge.
 | [Service levels](practices/service-level-management.md) | Service catalogue | Everyone | SLM-01 | ✅ |
 | | Agreements (SLA) | Everyone | SLM-02 | ✅ |
 | | SLA compliance (monthly table): dashboard, Compliance tab, “SLA compliance, per service”; availability on the SLA's record | Everyone | SLM-20, SLM-21 | ✅ |
-| | SLA expiring: console list (Follow-ups, In effect SLAs whose end of validity falls within 30 days) | Manager | SLM-24 | ✅ |
+| | SLA expiring: console list (Follow-ups, Active SLAs whose end of validity falls within 30 days) | Manager | SLM-24 | ✅ |
 | [Knowledge](practices/knowledge-management.md) | Knowledge base, with the “Search first” block (hybrid search) at the top of the register | Everyone | KB-04, RAG-05 | ✅ |
 | | Drafts to publish: “Decisions” block of the console (KB-21); record: **Reading** tab (Markdown, KB-10); “Article lifecycle” (submission, review, archiving requested, usage) and published versions in the context column | Manager, Admin (submission: everyone) | KB-21, KB-10, KB-17 | ✅ (console, record) / 🔜 (menu sub-entry) |
 | [Continual improvement](practices/continual-improvement.md) | Improvement register | Everyone | CSI-01 | ✅ |
@@ -465,7 +465,7 @@ table).
 | Network discovery (`/settings/discovery`): scan jobs (IP sweep, SNMP, Active Directory, SSH, Proxmox VE, vCenter, WinRM; target, port, credential, frequency, window, start, last run; the manager only creates the IP sweep and the directory without a credential, and sees greyed out the type, the target, the port and the credential of a job that uses one, CFG-46), vault credentials (Admin: SNMP v2c communities, SNMP v3 users, SSH accounts by password or key, Proxmox tokens, vCenter and Windows accounts; secret never shown again), ends of support, host keys and certificates kept (acceptance: Admin), vendors by MAC prefix (OUI import: Admin) | Manager, Admin | [CFG-45 to CFG-57](practices/service-configuration-management.md) | ✅ |
 | Service hours (calendars): opening and closing fields of the service's record | Manager, Admin | [SLM-14](practices/service-level-management.md) | ✅ |
 | Naming convention (`/settings/naming`), with the assisted CMDB turned on; “Assisted” badge | Manager, Admin | [CMA-04](assisted-cmdb.md#3-rules) | ✅ |
-| NIS 2 framework (`/settings/nis2`): version in force (shipped or imported), import of the requirements' text, import of the structure as CSV or XLSX (check, then save; refused lines listed), export, return to the shipped structure, level of each requirement | Admin | [NIS-20, NIS-21, NIS-26, NIS-27](practices/nis2-compliance.md#5-règles-de-gestion) | ✅ |
+| NIS 2 framework (`/settings/nis2`): version in force (shipped or imported), import of the requirements' text, import of the structure as CSV or XLSX (check, then save; refused lines listed), export, return to the shipped structure, level of each requirement | Admin | [NIS-20, NIS-21, NIS-26, NIS-27](practices/nis2-compliance.md#5-business-rules) | ✅ |
 
 The **service catalogue** stays in the Service levels practice: it is an object of
 the practice, viewed by everyone, not a setting.

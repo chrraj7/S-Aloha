@@ -46,7 +46,7 @@ la résilience de l'organisation et qui prépare dès maintenant la reconstructi
 5. **Tout se calcule, rien ne se devine.** Le chantier n'emploie pas de modèle de langage :
    couches, chemins, vagues, durées et incohérences se calculent à partir de la CMDB. Ils se
    testent donc en CI, et la preuve NIS 2 est calculée comme celle de la découverte (CAR-19,
-   [NIS-25](../reference/practices/nis2-compliance.md#5-règles-de-gestion)).
+   [NIS-25](../reference/practices/nis2-compliance.md#5-business-rules)).
 6. **Le dessin passe par React Flow** (`@xyflow/react`, licence MIT ; ses dépendances
    `@xyflow/system`, `zustand`, `classcat` et `d3-*` sont sous licence MIT, ISC ou BSD-3-Clause, pour
    `d3-ease`, compatibles avec l'[AGPLv3](adr-0006-agplv3-licence.md)). C'est le choix du mainteneur, pour le zoom, le

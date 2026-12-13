@@ -10,7 +10,7 @@
 
 La découverte de S-Aloha est **sans agent** : l'API va chercher l'information par
 l'annuaire, le balayage IP, SNMP, SSH, WinRM et les hyperviseurs
-([gestion de la configuration § 4.2](../reference/practices/service-configuration-management.md#42-découverte-et-sas-de-staging)).
+([gestion de la configuration § 4.2](../reference/practices/service-configuration-management.md#42-discovery-and-staging-area)).
 Elle ne voit donc que ce qui est joignable depuis le réseau où tourne l'API. Les **postes
 nomades** — portables en télétravail, en déplacement, sur un site sans lien permanent —
 échappent à l'inventaire, alors que ce sont souvent les plus exposés. La phase 4 du chantier
@@ -52,9 +52,9 @@ Contraintes :
    Intune, gestionnaire de paquets). Pas de mise à jour automatique : l'organisation déploie
    les versions ; l'API signale les agents en retard.
 
-La spécification est dans [gestion de la configuration](../reference/practices/service-configuration-management.md#5-règles-de-gestion)
+La spécification est dans [gestion de la configuration](../reference/practices/service-configuration-management.md#5-business-rules)
 (CFG-58 à CFG-64) ; les preuves NIS 2 nourries par la découverte dans
-[conformité NIS 2](../reference/practices/nis2-compliance.md#5-règles-de-gestion) (NIS-25).
+[conformité NIS 2](../reference/practices/nis2-compliance.md#5-business-rules) (NIS-25).
 
 ## Conséquences
 
