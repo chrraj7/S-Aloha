@@ -57,10 +57,17 @@ NOTE = re.compile(
     r'|\bconstats?\s+C?\d+(?:\s+et\s+C?\d+)?\b'
     r'|\bdécisions?\s+du\s+mainteneur(?:\s+du\s+' + DATE + r')?'
     r'|\bdécisions?\s+du\s+' + DATE + r'(?:\s+et\s+du\s+' + DATE + r')?'
-    r'|\bdécidée?s?\s+le\s+' + DATE,
+    r'|\bdécidée?s?\s+le\s+' + DATE +
+    # Édition anglaise : les mêmes notes, écrites en anglais.
+    r'|\b(?:(?:the|of)\s+)?work\s+streams?\s+[A-Z]\d{1,2}\b'
+    r'|\bbatch(?:es)?\s+\d\b'
+    r'|\bfindings?\s+C?\d+(?:\s+and\s+C?\d+)?\b'
+    r"|\b(?:the\s+)?maintainer'?s\s+decisions?(?:\s+of\s+" + DATE + r')?'
+    r'|\bdecisions?\s+of\s+' + DATE + r'(?:\s+and\s+(?:of\s+)?' + DATE + r')?'
+    r'|\bdecided\s+on\s+' + DATE,
     re.I)
 SUITE_DE_NOTE = re.compile(
-    r'\b(?:étapes?|phases?|parties?)\s+\d+[a-z]?(?:-\d)?(?:\s+à\s+\d+[a-z]?)?|' + DATE, re.I)
+    r'\b(?:étapes?|steps?|phases?|parties?|parts?)\s+\d+[a-z]?(?:-\d)?(?:\s+(?:à|to)\s+\d+[a-z]?)?|' + DATE, re.I)
 PARENTHESE = re.compile(r'(✅|🔜)?([ \t]*)\(([^()]{0,900})\)')
 LIEN_DE_CHANTIER = re.compile(r'\[F\d{1,2}\](?=\()')
 # Hors parenthèse, les seules notes qui se retirent sans casser la phrase.
@@ -71,15 +78,21 @@ NOTE_NUE = re.compile(
     r'|\s*,?\s*\bF\d{1,2}\s+étape\s+\d+[a-z]?'
     r'|\s*,?\s*\bF\d{1,2},\s+constats?\s+\d+(?:\s+et\s+\d+)?'
     r'|\b[Dd]écisions?\s+du\s+mainteneur(?:\s+du\s+' + DATE + r')?\s*:?'
-    r'|\b[Dd]écisions?\s+du\s+' + DATE + r'\s*:?', re.I)
+    r'|\b[Dd]écisions?\s+du\s+' + DATE + r'\s*:?'
+    r'|\s*,?\s*\bwork\s+stream\s+[A-Z]\d{1,2}\b'
+    r'|\s*,?\s*\bF\d{1,2}\s+step\s+\d+[a-z]?'
+    r'|\s*,?\s*\bF\d{1,2},\s+findings?\s+\d+(?:\s+and\s+\d+)?'
+    r"|\b(?:[Tt]he\s+)?[Mm]aintainer'?s\s+decisions?(?:\s+of\s+" + DATE + r')?\s*:?'
+    r'|\b[Dd]ecisions?\s+of\s+' + DATE + r'\s*:?', re.I)
 RENVOI_SEUL = re.compile(r'(?<=[.!?])[\s>]+[^.!?:()\n]{0,80}:[\s>]*'
                          r'(?:\x02[^\x03]*\x03(?:[\s>]|,|\bet\b)*)+\.')
 MOT_VIDE = {'de', 'du', 'des', 'la', 'le', 'les', 'et', 'au', 'aux', 'en', 'voir', 'puis', 'avec',
-            'sur', 'par', 'un', 'une', 'ce', 'cf', 'même', 'jour', 'depuis', 'venir'}
-DECISION = re.compile(r'[ \t]*;?[ \t]*\b[Dd]écisions?\s*:(?:[\s>]|,|\bet\b)*'
+            'sur', 'par', 'un', 'une', 'ce', 'cf', 'même', 'jour', 'depuis', 'venir',
+            'of', 'the', 'and', 'to', 'in', 'on', 'by', 'with', 'see', 'then', 'an', 'this', 'same', 'day', 'since', 'come'}
+DECISION = re.compile(r'[ \t]*;?[ \t]*\b(?:[Dd]écisions?|[Dd]ecisions?)\s*:(?:[\s>]|,|\bet\b)*'
                       r'(?:\x02[^\x03]*\x03(?:[\s>]|,|\bet\b)*)+\.?')
-AVIS_D_ADR = re.compile(r'\x03\s*\((?:proposée?|acceptée?|rejetée?)\)')
-DU_CHANTIER = re.compile(r'\s+(?:du|au)\s+chantier\s+\x02?[A-Z]\d{1,2}\x03?')
+AVIS_D_ADR = re.compile(r'\x03\s*\((?:proposée?|acceptée?|rejetée?|proposed|accepted|rejected)\)')
+DU_CHANTIER = re.compile(r'\s+(?:du|au)\s+chantier\s+\x02?[A-Z]\d{1,2}\x03?|\s+(?:of|from)\s+work\s+stream\s+\x02?[A-Z]\d{1,2}\x03?')
 
 
 def _parenthese(m, gardes):
@@ -90,7 +103,7 @@ def _parenthese(m, gardes):
         reste = SUITE_DE_NOTE.sub('', NOTE.sub('', corps))
         reste = re.sub(r'[ \t]+', ' ', reste)
         reste = re.sub(r'\s*([,;:])(?:\s*[,;:])+', r'\1', reste)    # « a, , b » → « a, b »
-        reste = re.sub(r"\s+(?:de l'|du|de|au|le|la|et|:)\s*(?=[,;]|$)", '', reste)
+        reste = re.sub(r"\s+(?:de l'|du|de|au|le|la|et|of|the|and|to|:)\s*(?=[,;]|$)", '', reste)
         reste = reste.strip(' ,;:·/—-\n>')
         mots = [x for x in re.findall(r'[^\W\d_]{2,}|[\x04\x06\x08]', reste)
                 if x.lower() not in MOT_VIDE]
@@ -117,7 +130,7 @@ def _colonne_lot(texte):
             i += 1
             continue
         bloc = lignes[i:j]
-        if len(bloc) >= 2 and cellules(bloc[0])[-1].strip() == 'Lot':
+        if len(bloc) >= 2 and cellules(bloc[0])[-1].strip() in ('Lot', 'Batch'):
             n = len(cellules(bloc[0]))
             if all(len(cellules(ligne)) == n for ligne in bloc):
                 bloc = ['| ' + ' | '.join(c.strip() for c in cellules(ligne)[:-1]) + ' |'
@@ -129,7 +142,7 @@ def _colonne_lot(texte):
 
 def _sans_notes_internes(texte):
     texte = TICKET_LIE.sub(r'\1', texte)
-    texte = LIEN_DE_CHANTIER.sub('[détail]', texte)
+    texte = LIEN_DE_CHANTIER.sub('[details]', texte)
     gardes = []
 
     def garder(m, marque):

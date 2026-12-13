@@ -1,124 +1,124 @@
-# 📖 Glossaire
+# 📖 Glossary
 
-> Les termes ITIL, S-Aloha, techniques et malgaches employés dans l'interface et la documentation.
+> The ITIL, S-Aloha, technical and Malagasy terms used in the interface and the documentation.
 
-<sub>[← Documentation](../readme.md) · [Produit](product.md) · [Règles métier](business-rules.md) · [Architecture](architecture.md) · [Base de données](database.md) · [Frontend](frontend.md) · [Exploitation](operations.md) · [Sécurité](security.md) · [Glossaire](glossary.md)</sub>
+<sub>[← Documentation](../readme.md) · [Product](product.md) · [Business rules](business-rules.md) · [Architecture](architecture.md) · [Database](database.md) · [Frontend](frontend.md) · [Operations](operations.md) · [Security](security.md) · [Glossary](glossary.md)</sub>
 
-## ITIL et processus
+## ITIL and practices
 
-| Terme | Définition |
+| Term | Definition |
 |---|---|
-| **ITIL** | Référentiel de bonnes pratiques de gestion des services IT (PeopleCert/Axelos). Les processus de S-Aloha reprennent les objectifs des **pratiques ITIL** ([ADR-0007](../decisions/adr-0007-itil-practices-and-common-core.md)). |
-| **Pratique** (ITIL) | Ensemble de ressources organisationnelles destiné à accomplir un objectif (gestion des incidents, habilitation des changements…). Dans S-Aloha : un processus, un module. |
-| **Processus** | Ensemble d'activités ITIL (incidents, problèmes, changements…). Un processus = un module S-Aloha. |
-| **Incident** | Interruption ou dégradation d'un service ; l'objectif est de le rétablir au plus vite. |
-| **Incident majeur** | Incident d'impact exceptionnel, suivi en tête de la console des gestionnaires jusqu'à sa résolution. |
-| **Demande de service** | Demande prédéfinie d'un utilisateur (accès, matériel, information), approuvée puis satisfaite. |
-| **Problème** | Cause, inconnue au départ, d'un ou plusieurs incidents. On en cherche la cause racine. |
-| **Erreur connue** (*Known Error*) | Problème dont la cause racine est identifiée et pour lequel un **contournement** est documenté. |
-| **Contournement** (*workaround*) | Moyen de réduire ou supprimer l'impact d'un problème en attendant sa résolution définitive. |
-| **RCA** (*Root Cause Analysis*) | Analyse de cause racine. Trois méthodes dans S-Aloha : 5 Pourquoi, Ishikawa, FTA. |
-| **5 Pourquoi** | Chaîne de questions « pourquoi ? » successives jusqu'à la cause racine. |
-| **Ishikawa (6M)** | Diagramme en arête de poisson ; causes classées en six familles : Méthode, Matériel, Main-d'œuvre, Milieu, Matière, Mesure. |
-| **FTA** (*Fault Tree Analysis*) | Arbre des défaillances : décomposition d'un événement redouté en causes combinées par des portes **ET** / **OU**. |
-| **RACI** | Matrice d'affectation : **R**esponsable (réalise), **A**pprobateur (rend compte, un seul), **C**onsulté, **I**nformé. |
-| **Impact × urgence** | Les deux axes qui déterminent la **priorité** P1 (la plus haute) à P4. |
-| **MTTR** | *Mean Time To Resolve* : durée moyenne de résolution — en jours pour les problèmes (création → clôture), en heures pour les incidents (création → résolution). |
-| **Changement** | Ajout, modification ou retrait de tout ce qui peut affecter un service. Types : **standard** (modèle déjà évalué, pré-autorisé), **normal** (évalué et autorisé), **urgent** (à mettre en œuvre au plus vite). |
-| **Habilitation des changements** (*change enablement*) | Pratique ITIL : évaluer les risques, autoriser les changements, gérer leur calendrier. |
-| **Autorité de changement** | Personne ou instance qui autorise un changement ; dans S-Aloha, un gestionnaire. |
-| **Calendrier des changements** | Planning des changements planifiés (*change schedule*). |
-| **Plan de retour arrière** (*backout plan*) | Procédure de retour à l'état antérieur si un changement échoue. |
-| **CI** (*Configuration Item*) | Élément de configuration : composant à gérer pour délivrer un service (serveur, application, base…), relié à d'autres CI. |
-| **CMDB** | Base de données de configuration : CI et leurs relations (processus Configuration). |
-| **Portefeuille applicatif** (*application portfolio*) | Inventaire des applications, de leur gouvernance (propriétaire métier, responsable DSI, criticité) et de leur cycle de vie ; volet applications de la pratique ITIL *Portfolio management*, tenu dans la CMDB ([configuration](practices/service-configuration-management.md), CFG-43). |
-| **Actifs matériels** (*IT asset management*) | Inventaire du matériel physique (constructeur, numéro de série, emplacement, garantie, fin de support) ; volet matériel de la pratique ITIL *IT asset management*, tenu dans la CMDB, sans le volet financier ([configuration](practices/service-configuration-management.md), CFG-44). |
-| **Actif inconnu** (*Shadow IT*) | Équipement vu sur le réseau par la découverte, sans compte d'ordinateur dans l'annuaire ni CI rapproché (CFG-42). |
-| **Sas de staging** | Zone d'attente des actifs découverts automatiquement, rapprochés des CI existants avant toute entrée dans la CMDB (CFG-40, CFG-41). |
-| **Agent d'inventaire** | Service installé sur un poste Windows ou Linux qui envoie l'inventaire de ce poste au sas de staging, en HTTPS sortant, sur le réseau de l'organisation ; aucune donnée d'utilisateur ([agent d'inventaire](inventory-agent.md), CFG-58 à CFG-64). |
-| **Jeton d'enrôlement** | Secret `sae_…` créé par un gestionnaire pour un périmètre, à durée et usages limités : l'agent l'échange une fois contre son identité, puis l'efface (CFG-58, CFG-59). |
-| **Identité d'agent** | Identifiant et secret `saa_…` propres à un poste, rendus à l'enrôlement : ils ne servent qu'à déposer ses rapports et se révoquent un à un (CFG-59, CFG-62). |
-| **Catalogue des services** | Liste des services délivrés aux métiers, avec leur criticité et leurs heures de service. |
-| **Cartographie** | Dessin de la CMDB en trois tiers (Tier 2 Métier, Tier 1 Applications et données, Tier 0 Infrastructure et composants techniques), à l'échelle d'un service, d'un CI ou de la CMDB filtrée ([cartographie et résilience](mapping-and-resilience.md)). |
-| **RTO, RPO** | Durée maximale d'interruption admissible (*Recovery Time Objective*) et perte de données admissible (*Recovery Point Objective*), en heures ; portés par les applications, les données et, en cible, par les services ([CAR-04](mapping-and-resilience.md#31-modèle-et-carte)). |
-| **Chemin critique** | Plus longue chaîne de durées de reconstruction dans le graphe de dépendances d'un service : elle donne sa durée estimée de reconstruction ([CAR-18](mapping-and-resilience.md#33-reconstruction)). |
-| **SLA** | *Service Level Agreement* : accord de niveau de service entre le fournisseur et un client, avec des cibles (disponibilité, délais de résolution). |
-| **Article de connaissance** | Solution, procédure, erreur connue documentée ou FAQ, publié après validation et revu périodiquement. |
-| **CSI** | *Continual Service Improvement* : amélioration continue des services (pratique *continual improvement* d'ITIL). |
-| **NIS 2** | Directive européenne (UE) 2022/2555 sur la cybersécurité des entités importantes et essentielles ; évaluée dans S-Aloha par la pratique [Conformité NIS 2](practices/nis2-compliance.md). |
-| **ReCyF** | Référentiel Cyber France de l'ANSSI : 20 objectifs, 4 piliers, 152 exigences qui déclinent NIS 2 ; seule sa structure est dans le dépôt ([ADR-0012](../decisions/adr-0012-nis2-framework-versioned-structure-imported-text.md)). |
-| **EI / EE** | Entité importante / entité essentielle au sens de NIS 2 ; une exigence « EI/EE » s'applique aux deux, « EE » aux seules entités essentielles. |
-| **Déclaration réglementaire** | Déclaration d'un incident cyber à une autorité dans un délai légal (NIS 2 : ANSSI ; RGPD : CNIL), associée à l'incident ; voir [déclarations réglementaires](practices/regulatory-notifications.md). |
-| **Incident important** | Au sens de NIS 2, incident dont l'impact sur la fourniture des services oblige à le déclarer ; la qualification revient au gestionnaire (INC-41). |
-| **Prise de connaissance** | Moment où l'organisation apprend l'incident de sécurité : point de départ des délais légaux de déclaration, en heures calendaires ; par défaut, la déclaration de l'incident (DRG-10). |
-| **Alerte précoce** | Premier envoi NIS 2 à l'autorité, sous 24 h après la prise de connaissance d'un incident important (DRG-10). |
-| **Maturité** | Niveau de 1 (Initial) à 5 (Optimisé) déduit du score d'une évaluation NIS 2, sur une échelle inspirée du CMMI (NIS-12). |
-| **Écart** | Pour une exigence évaluée : 3 moins le score obtenu ; base des actions d'amélioration (NIS-13, NIS-15). |
-| **Recherche hybride** | Recherche qui combine les **mots** (plein texte PostgreSQL) et le **sens** (similarité entre vecteurs) ; voir [recherche](search.md). |
-| **Embeddings** | Vecteurs numériques qui représentent le sens d'un texte ; produits par le modèle `bge-m3`, dans le service séparé `embeddings` ([ADR-0013](../decisions/adr-0013-hybrid-search-separate-embeddings-service.md)). |
-| **Cas similaires** | Articles, problèmes et incidents résolus proches d'un incident ou d'un problème, proposés sur sa fiche (RAG-06). |
-| **RRF** | *Reciprocal Rank Fusion* : fusion de deux classements (mots, sens) par la somme de 1 / (k + rang), avec k = 60. |
-| **CAB** | *Change Advisory Board*, comité consultatif des changements : dans S-Aloha, deux gestionnaires distincts qui autorisent un changement normal à risque élevé ([CHG-20](practices/change-enablement.md)). |
-| **Revue post-implémentation** | Retour d'expérience après un changement urgent ou échoué : ce qui s'est passé, causes, enseignements ([CHG-15](practices/change-enablement.md)). |
-| **Période de gel** | Intervalle pendant lequel aucun changement non urgent ne peut être planifié ([CHG-25](practices/change-enablement.md)). |
-| **Heures de service** | Plages pendant lesquelles un service est assuré ; les délais des SLA se comptent dans ces heures ([SLM-14](practices/service-level-management.md)). |
-| **Modèle de demande** | Demande prédéfinie du catalogue de demandes : objet, approbation requise ou non, délai cible, groupe d'exécution ([REQ-20](practices/service-request-management.md)). |
-| **Résolution au premier contact** | Incident résolu sans prise en charge ni changement de responsable ([INC-23](practices/incident-management.md)). |
-| **Registre d'amélioration continue** (CIR) | Liste des opportunités d'amélioration, avec leur valeur attendue, leur priorité et leur avancement. |
-| **Modèle d'amélioration continue** | Démarche ITIL en sept étapes : vision, situation actuelle, cible, plan, action, vérification, maintien de la dynamique. |
-| **Code de résolution** | Nature de la résolution d'un incident : correctif appliqué, contournement, résolu sans action, non reproductible, doublon (relié à l'incident conservé). |
-| **Code de clôture** | Motif de clôture d'un problème : corrigé, erreur connue acceptée (risque accepté sans correctif), doublon (relié au problème conservé), non retenu. |
-| **Référence** | Identifiant d'un enregistrement : préfixe du processus, année, numéro (`INC-2026-0001`). Sert aussi à relier deux enregistrements. |
+| **ITIL** | Framework of good practices for IT service management (PeopleCert/Axelos). S-Aloha's practices take up the purposes of the **ITIL practices** ([ADR-0007](../decisions/adr-0007-itil-practices-and-common-core.md)). |
+| **Practice** (ITIL) | A set of organisational resources designed to achieve a purpose (incident management, change enablement…). In S-Aloha: a practice, a module. |
+| **Process** | A set of ITIL activities (incidents, problems, changes…). In S-Aloha, a practice is implemented by one module. |
+| **Incident** | An interruption or degradation of a service; the purpose is to restore it as quickly as possible. |
+| **Major incident** | An incident of exceptional impact, followed at the top of the managers' console until it is resolved. |
+| **Service request** | A user's predefined request (access, hardware, information), approved then fulfilled. |
+| **Problem** | The cause, unknown at first, of one or more incidents. Its root cause is sought. |
+| **Known error** | A problem whose root cause is identified and for which a **workaround** is documented. |
+| **Workaround** | A way to reduce or remove the impact of a problem while waiting for its permanent resolution. |
+| **RCA** (*Root Cause Analysis*) | Root cause analysis. Three methods in S-Aloha: 5 Whys, Ishikawa, FTA. |
+| **5 Whys** | A chain of successive “why?” questions down to the root cause. |
+| **Ishikawa (6M)** | Fishbone diagram; causes sorted into six families: Method, Machine, Manpower, Milieu, Material, Measurement. |
+| **FTA** (*Fault Tree Analysis*) | Fault tree: breakdown of an undesired event into causes combined by **AND** / **OR** gates. |
+| **RACI** | Assignment matrix: **R**esponsible (does the work), **A**ccountable (answers for it, only one), **C**onsulted, **I**nformed. |
+| **Impact × urgency** | The two axes that set the **priority**, P1 (the highest) to P4. |
+| **MTTR** | *Mean Time To Resolve*: average resolution time — in days for problems (creation → closure), in hours for incidents (creation → resolution). |
+| **Change** | The addition, modification or removal of anything that could affect a service. Types: **standard** (a template already assessed, pre-authorised), **normal** (assessed and authorised), **emergency** (to be implemented as soon as possible). |
+| **Change enablement** | ITIL practice: assess the risks, authorise the changes, manage their schedule. |
+| **Change authority** | The person or body that authorises a change; in S-Aloha, a manager. |
+| **Change schedule** | The calendar of planned changes. |
+| **Back-out plan** | The procedure to return to the previous state if a change fails. |
+| **CI** (*Configuration Item*) | A component to manage in order to deliver a service (server, application, database…), related to other CIs. |
+| **CMDB** | Configuration management database: the CIs and their relations (Configuration practice). |
+| **Application portfolio** | Inventory of the applications, their governance (business owner, IT owner, criticality) and their lifecycle; the applications side of the ITIL *Portfolio management* practice, kept in the CMDB ([configuration](practices/service-configuration-management.md), CFG-43). |
+| **Hardware assets** (*IT asset management*) | Inventory of the physical hardware (vendor, serial number, location, warranty, end of support); the hardware side of the ITIL *IT asset management* practice, kept in the CMDB, without the financial side ([configuration](practices/service-configuration-management.md), CFG-44). |
+| **Unknown asset** (*Shadow IT*) | A device seen on the network by discovery, with no computer account in the directory and no matched CI (CFG-42). |
+| **Staging area** | Waiting area for the automatically discovered assets, matched with the existing CIs before anything enters the CMDB (CFG-40, CFG-41). |
+| **Inventory agent** | A service installed on a Windows or Linux workstation that sends this workstation's inventory to the staging area, over outbound HTTPS, on the organisation's network; no user data ([inventory agent](inventory-agent.md), CFG-58 to CFG-64). |
+| **Enrolment token** | A `sae_…` secret created by a manager for a perimeter, limited in duration and uses: the agent exchanges it once for its identity, then erases it (CFG-58, CFG-59). |
+| **Agent identity** | An identifier and a `saa_…` secret specific to one workstation, returned at enrolment: they only serve to submit its reports and are revoked one by one (CFG-59, CFG-62). |
+| **Service catalogue** | The list of services delivered to the business, with their criticality and their service hours. |
+| **Mapping** | Drawing of the CMDB in three tiers (Tier 2 Business, Tier 1 Applications and data, Tier 0 Infrastructure and technical components), at the scale of a service, a CI or the filtered CMDB ([mapping and resilience](mapping-and-resilience.md)). |
+| **RTO, RPO** | Maximum tolerable downtime (*Recovery Time Objective*) and tolerable data loss (*Recovery Point Objective*), in hours; carried by the applications, the data and, as a target, by the services ([CAR-04](mapping-and-resilience.md#31-modèle-et-carte)). |
+| **Critical path** | The longest chain of rebuild durations in a service's dependency graph: it gives the service's estimated rebuild duration ([CAR-18](mapping-and-resilience.md#33-reconstruction)). |
+| **SLA** | *Service Level Agreement*: an agreement between the provider and a customer, with targets (availability, resolution times). |
+| **Knowledge article** | A solution, procedure, documented known error or FAQ, published after validation and reviewed periodically. |
+| **CSI** | *Continual Service Improvement*: continual improvement of the services (ITIL *continual improvement* practice). |
+| **NIS 2** | European Directive (EU) 2022/2555 on the cybersecurity of important and essential entities; assessed in S-Aloha by the [NIS 2 compliance](practices/nis2-compliance.md) practice. |
+| **ReCyF** | ANSSI's French Cyber Framework: 20 objectives, 4 pillars, 152 requirements that implement NIS 2; only its structure is in the repository ([ADR-0012](../decisions/adr-0012-nis2-framework-versioned-structure-imported-text.md)). |
+| **IE / EE** | Important entity / essential entity within the meaning of NIS 2; an “IE/EE” requirement applies to both, an “EE” one to essential entities only. |
+| **Regulatory notification** | Notification of a cyber incident to an authority within a legal deadline (NIS 2: ANSSI; GDPR: CNIL), attached to the incident; see [regulatory notifications](practices/regulatory-notifications.md). |
+| **Significant incident** | Within the meaning of NIS 2, an incident whose impact on the provision of the services requires it to be notified; the qualification is up to the manager (INC-41). |
+| **Awareness** | The moment the organisation learns about the security incident: starting point of the legal notification deadlines, in calendar hours; by default, the reporting of the incident (DRG-10). |
+| **Early warning** | The first NIS 2 submission to the authority, within 24 h of becoming aware of a significant incident (DRG-10). |
+| **Maturity** | A level from 1 (Initial) to 5 (Optimised) derived from the score of a NIS 2 assessment, on a scale inspired by CMMI (NIS-12). |
+| **Gap** | For an assessed requirement: 3 minus the score obtained; the basis of the improvement actions (NIS-13, NIS-15). |
+| **Hybrid search** | A search that combines **words** (PostgreSQL full text) and **meaning** (similarity between vectors); see [search](search.md). |
+| **Embeddings** | Numeric vectors that represent the meaning of a text; produced by the `bge-m3` model, in the separate `embeddings` service ([ADR-0013](../decisions/adr-0013-hybrid-search-separate-embeddings-service.md)). |
+| **Similar cases** | Articles, problems and resolved incidents close to an incident or a problem, offered on its record (RAG-06). |
+| **RRF** | *Reciprocal Rank Fusion*: merging two rankings (words, meaning) by the sum of 1 / (k + rank), with k = 60. |
+| **CAB** | *Change Advisory Board*: in S-Aloha, two distinct managers who authorise a high-risk normal change ([CHG-20](practices/change-enablement.md)). |
+| **Post-implementation review** | Lessons learned after an emergency or failed change: what happened, causes, lessons ([CHG-15](practices/change-enablement.md)). |
+| **Freeze period** | A period during which no non-emergency change can be scheduled ([CHG-25](practices/change-enablement.md)). |
+| **Service hours** | The time slots during which a service is provided; SLA deadlines are counted in these hours ([SLM-14](practices/service-level-management.md)). |
+| **Request template** | A predefined request of the request catalogue: subject, approval required or not, target time, fulfilment group ([REQ-20](practices/service-request-management.md)). |
+| **First contact resolution** | An incident resolved without being taken on or changing owner ([INC-23](practices/incident-management.md)). |
+| **Continual improvement register** (CIR) | The list of improvement opportunities, with their expected value, their priority and their progress. |
+| **Continual improvement model** | The ITIL approach in seven steps: vision, current situation, target, plan, action, check, keep the momentum going. |
+| **Resolution code** | The nature of an incident's resolution: fix applied, workaround, resolved without action, not reproducible, duplicate (linked to the incident kept). |
+| **Closure code** | The reason for closing a problem: fixed, known error accepted (risk accepted without a fix), duplicate (linked to the problem kept), not pursued. |
+| **Reference** | The identifier of a record: practice prefix, year, number (`INC-2026-0001`). Also used to link two records. |
 
 ## S-Aloha
 
-| Terme | Définition |
+| Term | Definition |
 |---|---|
-| **Socle** (*Core*) | Code transverse à tous les processus : authentification, annuaire, données, pilotage. |
-| **Module** | Implémentation d'un processus ITIL (`Modules/<Processus>`, `modules/<processus>`). |
-| **Registre** | `frontend/src/modules/registry.js`, source unique de la navigation : les processus et leur état. |
-| **Bientôt** | État d'un processus déclaré dans le registre mais sans interface (`status: 'soon'`). |
-| **Pilotage** | Section transverse du menu : Ma console et Reporting. |
-| **Pratiques** | Section du menu qui regroupe les huit pratiques ITIL (registres et vues), visible par tous. |
-| **Paramétrage** | Section du menu réservée aux gestionnaires et administrateurs : ce qui règle le **fonctionnement des pratiques** (catalogues, modèles, périodes de gel, référentiels). |
-| **Administration** | Section du menu réservée à l'administrateur : la **plateforme** elle-même (utilisateurs et rôles, santé, journal d'audit, nettoyage). |
-| **Fonctionnalité optionnelle** | Capacité que l'Admin active ou coupe (tri assisté des tickets, CMDB assistée, serveur MCP), exécutée hors de l'API : dans le conteneur commun `features`, ou, pour le serveur MCP, dans le sien ; coupée, elle est absente ([fonctionnalités optionnelles](optional-features.md)). |
-| **Proposition** | Modification suggérée par une fonctionnalité optionnelle ; elle n'est appliquée que si un utilisateur qui en a le droit l'accepte, et le journal d'audit en garde l'origine ([OPT-14, OPT-15](optional-features.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)). |
-| **Panne probable** | Groupe d'au moins trois incidents ouverts d'un même périmètre, liés par leur service, leur CI ou leur sens, signalé par le tri assisté ([TRI-07](assisted-ticket-triage.md)). |
-| **Ma console** | Page d'accueil par rôle, orientée action : groupes Urgent, Décisions, Relances, Mon travail, À suivre. |
-| **Règle ✅ / 🔜** | Règle fonctionnelle implémentée (✅) ou à implémenter (🔜), identifiée par un code stable (`INC-06`) ; voir les [conventions](business-rules.md#3-conventions-de-ce-référentiel). |
-| **Lot** | Ordre d'implémentation des règles 🔜 : 1 robustesse, 2 pratique ITIL complète, 3 confort<!-- site:hors --> ([plan du lot 1](practices/readme.md#plan-dimplémentation-conseillé--lot-1))<!-- /site:hors -->. |
+| **Core** | Code shared by every practice: authentication, directory, data, steering. |
+| **Module** | Implementation of an ITIL practice (`Modules/<Practice>`, `modules/<practice>`). |
+| **Registry** | `frontend/src/modules/registry.js`, the single source of the navigation: the practices and their status. |
+| **Soon** | Status of a practice declared in the registry but without an interface (`status: 'soon'`). |
+| **Steering** | Cross-cutting section of the menu: My console and Reporting. |
+| **Practices** | Section of the menu that groups the eight ITIL practices (registers and views), visible to everyone. |
+| **Settings** | Section of the menu reserved for managers and administrators: what sets **how the practices work** (catalogues, templates, freeze periods, frameworks). |
+| **Administration** | Section of the menu reserved for the administrator: the **platform** itself (users and roles, health, audit log, clean-up). |
+| **Optional feature** | A capability that the Admin turns on or off (assisted ticket triage, assisted CMDB, MCP server), run outside the API: in the shared `features` container or, for the MCP server, in its own; turned off, it is absent ([optional features](optional-features.md)). |
+| **Proposal** | A change suggested by an optional feature; it is applied only if a user who has the right accepts it, and the audit log keeps its origin ([OPT-14, OPT-15](optional-features.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)). |
+| **Probable outage** | A group of at least three open incidents of one perimeter, linked by their service, their CI or their meaning, reported by assisted triage ([TRI-07](assisted-ticket-triage.md)). |
+| **My console** | Home page per role, action-oriented: Urgent, Decisions, Follow-ups, My work and To follow up groups. |
+| **✅ / 🔜 rule** | A functional rule implemented (✅) or to implement (🔜), identified by a stable code (`INC-06`); see the [conventions](business-rules.md#3-conventions-de-ce-référentiel). |
+| **Batch** | Implementation order of the 🔜 rules: 1 robustness, 2 complete ITIL practice, 3 comfort<!-- site:hors --> ([batch 1 plan](practices/readme.md#plan-dimplémentation-conseillé--lot-1))<!-- /site:hors -->. |
 
-## Technique
+## Technical
 
-| Terme | Définition |
+| Term | Definition |
 |---|---|
-| **AD** | Active Directory, annuaire de l'organisation : source des identités et des rôles. |
-| **LDAP / LDAPS** | Protocole d'accès à l'annuaire ; LDAPS est sa version chiffrée (port 636). |
-| **Bind** | Authentification auprès de l'annuaire LDAP (compte de service, ou utilisateur pour valider son mot de passe). |
-| **`sAMAccountName`** | Identifiant de connexion Windows d'un utilisateur AD ; sert d'identifiant dans S-Aloha. |
-| **JWT** | Jeton signé émis à la connexion, porteur du nom et du rôle, envoyé dans l'en-tête `Authorization: Bearer`. |
-| **Policy** | Règle d'autorisation ASP.NET Core : `User`, `Manager`, `Admin`. |
-| **Jeton de design** | Variable CSS nommée (`--bg-surface`, `--accent-blue`…) redéfinie par thème. |
-| **Relation proposée** | Relation entre deux actifs du sas déduite par la découverte (« hyperviseur Héberge VM », « client Se connecte à serveur ») ; elle n'entre dans la CMDB que si le gestionnaire l'accepte ([CFG-55, CFG-56](practices/service-configuration-management.md)). |
-| **Confiance au premier contact** | *Trust on first use* : la clé SSH ou le certificat autosigné d'un hôte est retenu au premier scan ; s'il change ensuite, aucun identifiant n'est envoyé tant que l'Admin n'a pas accepté la nouvelle clé ([CFG-53](practices/service-configuration-management.md)). |
-| **OUI** | *Organizationally Unique Identifier* : les 24 premiers bits d'une adresse MAC, attribués par l'IEEE à un constructeur ; la découverte en déduit le constructeur d'un équipement ([CFG-50](practices/service-configuration-management.md)). |
-| **Bannière** | Texte qu'un service réseau annonce de lui-même (ligne d'identification SSH, en-tête `Server` HTTP), lu sans authentification pour préciser le système d'un équipement ([CFG-49](practices/service-configuration-management.md)). |
-| **SNMP v3 / USM** | Version de SNMP qui authentifie (SHA-2) et chiffre (AES) les échanges, par utilisateur (*User-based Security Model*) ; la v2c n'a qu'une communauté en clair ([CFG-51](practices/service-configuration-management.md)). |
-| **WinRM / WS-Management** | Accès d'administration à distance de Windows, par messages SOAP sur HTTPS (port 5986) ; la découverte y lit les classes WMI de l'inventaire ([CFG-57](practices/service-configuration-management.md)). |
-| **NTLM** | Protocole d'authentification Windows par défi et réponse, sans envoyer le mot de passe ; utilisé par l'inventaire WinRM. |
-| **Modèle de langage** | Modèle qui produit du texte à partir d'une invite ; la CMDB assistée l'interroge par un connecteur unique, au format `…/v1/chat/completions`, et n'en retient que des propositions validées ([OPT-20 à OPT-28](optional-features.md#4-connecteur-de-modèle-de-langage)). |
-| **Pseudonymisation** | Remplacement, avant l'envoi au modèle de langage, des adresses, noms d'hôte, numéros de série et comptes par des jetons stables (`IP_1`, `HOST_3`), rétablis dans la réponse ([OPT-24](optional-features.md#4-connecteur-de-modèle-de-langage)). |
-| **Rédaction assistée** | Fonctionnalité optionnelle ([rédaction assistée](assisted-drafting.md)) : à la demande d'un utilisateur, un modèle de langage prépare le brouillon d'un article de connaissance ou d'une revue d'incident majeur ; ses dates, références et nombres sont vérifiés par calcul, et le brouillon n'est appliqué que si son demandeur l'accepte. |
-| **MCP** | *Model Context Protocol* : protocole par lequel un assistant (client MCP) appelle les outils et lit les ressources d'un serveur ; le serveur MCP de S-Aloha est en lecture seule ([serveur MCP](mcp-server.md)). |
-| **Jeton d'accès personnel** | Secret créé par un utilisateur pour un client MCP, affiché une fois, à durée limitée, révocable, valable sur les seules routes de lecture ([MCP-03](mcp-server.md)). |
-| **Port interne** | Second port de l'API, publié nulle part, par lequel le conteneur `features` des fonctionnalités optionnelles lit les événements et déposent leurs propositions ([OPT-11](optional-features.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)). |
-| **ADR** | *Architecture Decision Record* : une décision structurante par fichier, dans [`decisions/`](../decisions/). |
+| **AD** | Active Directory, the organisation's directory: source of identities and roles. |
+| **LDAP / LDAPS** | Protocol for accessing the directory; LDAPS is its encrypted version (port 636). |
+| **Bind** | Authentication against the LDAP directory (service account, or a user to validate their password). |
+| **`sAMAccountName`** | The Windows sign-in identifier of an AD user; used as the identifier in S-Aloha. |
+| **JWT** | A signed token issued at sign-in, carrying the name and the role, sent in the `Authorization: Bearer` header. |
+| **Policy** | ASP.NET Core authorisation rule: `User`, `Manager`, `Admin`. |
+| **Design token** | A named CSS variable (`--bg-surface`, `--accent-blue`…) redefined per theme. |
+| **Proposed relation** | A relation between two staging assets deduced by discovery (“hypervisor Hosts VM”, “client Connects to server”); it enters the CMDB only if the manager accepts it ([CFG-55, CFG-56](practices/service-configuration-management.md)). |
+| **Trust on first use** | A host's SSH key or self-signed certificate is kept at the first scan; if it changes later, no credential is sent until the Admin has accepted the new key ([CFG-53](practices/service-configuration-management.md)). |
+| **OUI** | *Organizationally Unique Identifier*: the first 24 bits of a MAC address, assigned by the IEEE to a vendor; discovery deduces a device's vendor from it ([CFG-50](practices/service-configuration-management.md)). |
+| **Banner** | Text that a network service announces about itself (SSH identification line, HTTP `Server` header), read without authentication to refine a device's system ([CFG-49](practices/service-configuration-management.md)). |
+| **SNMP v3 / USM** | The SNMP version that authenticates (SHA-2) and encrypts (AES) the exchanges, per user (*User-based Security Model*); v2c only has a community in clear text ([CFG-51](practices/service-configuration-management.md)). |
+| **WinRM / WS-Management** | Remote administration access to Windows, through SOAP messages over HTTPS (port 5986); discovery reads the inventory's WMI classes there ([CFG-57](practices/service-configuration-management.md)). |
+| **NTLM** | Windows challenge-response authentication protocol, without sending the password; used by the WinRM inventory. |
+| **Language model** | A model that produces text from a prompt; the assisted features query it through a single connector, in the `…/v1/chat/completions` format, and keep only validated proposals from it ([OPT-20 to OPT-28](optional-features.md#4-connecteur-de-modèle-de-langage)). |
+| **Pseudonymisation** | Replacing, before sending to the language model, the addresses, host names, serial numbers and accounts with stable tokens (`IP_1`, `HOST_3`), restored in the response ([OPT-24](optional-features.md#4-connecteur-de-modèle-de-langage)). |
+| **Assisted drafting** | Optional feature ([assisted drafting](assisted-drafting.md)): on a user's request, a language model prepares the draft of a knowledge article or of a major incident review; its dates, references and numbers are checked by computation, and the draft is applied only if its requester accepts it. |
+| **MCP** | *Model Context Protocol*: the protocol through which an assistant (MCP client) calls the tools and reads the resources of a server; S-Aloha's MCP server is read-only ([MCP server](mcp-server.md)). |
+| **Personal access token** | A secret created by a user for an MCP client, shown once, limited in time, revocable, valid only on the read routes ([MCP-03](mcp-server.md)). |
+| **Internal port** | The API's second port, published nowhere, through which the `features` container of the optional features reads the events and submits its proposals ([OPT-11](optional-features.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)). |
+| **ADR** | *Architecture Decision Record*: one structuring decision per file, in [`decisions/`](../decisions/). |
 
-## Vocabulaire malgache
+## Malagasy vocabulary
 
-| Terme | Sens |
+| Term | Meaning |
 |---|---|
-| **Aloha** | « D'abord, avant » — le service passe avant tout. |
-| **Service alohan'ny zavatra rehetra** | « Le service avant toute chose » — explique le nom sur la page de connexion : *aloha* signifie « d'abord » en malgache. |
-| **Ny fahaiza-manao ho amin'ny tolotra tsara kokoa** | « Le savoir-faire au service d'une meilleure offre » — maxime de la page de connexion, affichée avec cette traduction. |
+| **Aloha** | “First, before” — service comes first. |
+| **Service alohan'ny zavatra rehetra** | “Service before all else” — explains the name on the sign-in page: *aloha* means “first” in Malagasy. |
+| **Ny fahaiza-manao ho amin'ny tolotra tsara kokoa** | “Skills for a better service” — the maxim of the sign-in page, shown with this translation. |
