@@ -1,9 +1,13 @@
 name: Documentation & SEO (GitHub Pages)
 
+# Un seul site pour les deux éditions : l'édition française (main) à la racine, l'édition
+# anglaise (pub/en) sous /en/. Pages ne déploie que depuis main (environnement github-pages) :
+# une poussée sur pub/en demande à main de reconstruire, et chaque construction porte les deux.
 on:
   push:
     branches:
       - main
+      - pub/en
     paths:
       - 'docs/**'
       - 'mkdocs.yml'
@@ -16,21 +20,45 @@ permissions:
 
 # Un seul déploiement à la fois ; celui en cours va à son terme.
 concurrency:
-  group: pages
+  group: pages-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
+  dispatch:
+    name: Reconstruire depuis main
+    if: github.ref == 'refs/heads/pub/en'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Demander à main de reconstruire le site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"
+
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
+      - name: Édition anglaise (pub/en)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: pub/en
+          path: en
           persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: '3.12'
       - run: pip install mkdocs-material==9.8.2
       - run: mkdocs build --clean
+      - name: Édition anglaise sous /en/
+        # Un échec de la construction anglaise se voit sur l'exécution sans jamais bloquer le site français.
+        continue-on-error: true
+        working-directory: en
+        run: mkdocs build --clean --site-dir ../site/en
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: site
