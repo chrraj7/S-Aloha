@@ -93,7 +93,7 @@ export default function Login() {
           </div>
           <LoginIdentity org={org} />
           <div>
-            <h2>Connexion</h2>
+            <h2>Sign in</h2>
             <p className="muted small">With your Active Directory account.</p>
           </div>
           {error && <Notice tone="error">{error}</Notice>}
@@ -108,7 +108,7 @@ export default function Login() {
               autoComplete="current-password" required />
           </div>
           <button className="btn block" type="submit" disabled={busy}>
-            {busy ? 'Connexion…' : 'Se connecter'}
+            {busy ? 'Signing in…' : 'Sign in'}
           </button>
           <SupportContact org={org} />
           {/* ORG-04 : ce lien reste, aucun réglage ne l'ôte (ADR-0006). */}

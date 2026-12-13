@@ -77,7 +77,7 @@ describe('Suppression d\'une action (SOC-14)', () => {
     role = 'Manager'
     await renderActions()
     fireEvent.click(await screen.findByRole('button', { name: 'Delete the action Correct la fuite' }))
-    expect((await screen.findByRole('alertdialog')).textContent).toContain('1 affectations RACI')
+    expect((await screen.findByRole('alertdialog')).textContent).toContain('1 RACI assignments')
     fireEvent.click(screen.getByRole('button', { name: 'Delete permanently' }))
     await waitFor(() => expect(removeAction).toHaveBeenCalledWith(7))
   })

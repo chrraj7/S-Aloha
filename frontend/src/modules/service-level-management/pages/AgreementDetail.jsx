@@ -77,7 +77,7 @@ export function AgreementCompliance({ agreement }) {
         { h: 'Month', v: m => monthFr(m.period) },
         { h: 'Incidents', v: m => m.total },
         { h: 'On time', v: m => m.onTime },
-        { h: 'Respect', v: m => <span className={m.met === false ? 'sla-measure is-below' : 'sla-measure'}>
+        { h: 'Compliance', v: m => <span className={m.met === false ? 'sla-measure is-below' : 'sla-measure'}>
           {m.percent == null ? '—' : `${m.percent.toLocaleString('en-GB')} %`}
           {m.met === false && <span className="badge t-bad">below target</span>}</span> },
         { h: 'By priority', className: 'small', cell: 'wide', v: m => m.byPriority.map(p => `${p.priority}: ${p.onTime}/${p.total}`).join(' · ') },

@@ -36,7 +36,9 @@ public class IncidentProblemLot2Tests(ApiFixture api)
     public async Task INC_04_INC_05_canal_et_utilisateur_affecte_notifie_de_la_resolution()
     {
         var agent = api.Client("User", "agent.inc05");
-        Assert.Equal(HttpStatusCode.BadRequest, (await agent.PostAsJsonAsync("/api/incidents", Incident("Canal inconnu", channel: "Pigeon"))).StatusCode);
+        var unknown = await agent.PostAsJsonAsync("/api/incidents", Incident("Canal inconnu", channel: "Pigeon"));
+        Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
+        Assert.Contains("Invalid value for Channel", await unknown.Content.ReadAsStringAsync());
         var i = await Json(await agent.PostAsJsonAsync("/api/incidents", Incident("Messagerie bloquée", channel: "Phone", caller: "utilisateur.inc05")));
         Assert.Equal(("Phone", "utilisateur.inc05", "agent.inc05"), (Str(i, "channel"), Str(i, "callerId"), Str(i, "createdBy")));
         await Json(await agent.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("Messagerie bloquée", "Resolved", channel: "Phone", caller: "utilisateur.inc05")));

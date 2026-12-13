@@ -16,7 +16,7 @@ const page = (r) => render(<MemoryRouter><Requalify request={{ id: 4, createdBy:
 
 it('REQ-12 : le demandeur requalifie sa demande en changement, motif exigé', async () => {
   page()
-  const button = screen.getByRole('button', { name: 'Requalifier' })
+  const button = screen.getByRole('button', { name: 'Requalify' })
   expect(button.disabled).toBe(true)
   fireEvent.change(screen.getByLabelText('Requalification reason'), { target: { value: 'Hors catalogue' } })
   fireEvent.click(button)
@@ -36,7 +36,7 @@ it('REQ-12, PER-06 : le gestionnaire du périmètre requalifie, même User dans 
   user = { username: 'lova', role: 'User' }
   mine = [{ id: 7, role: 'Manager' }]
   page()
-  expect(screen.getByRole('button', { name: 'Requalifier' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Requalify' })).toBeTruthy()
 })
 
 it('REQ-12, PER-06 : un Manager de l’annuaire, simple User du périmètre, ne voit pas le bloc', () => {

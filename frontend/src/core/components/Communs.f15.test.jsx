@@ -40,9 +40,9 @@ it('constat 73 : sans presse-papiers (adresse en http), la copie passe par une s
 
   document.execCommand = vi.fn(() => false)
   render(<CopyButton text="https://s-aloha.test/mcp" />)
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Copier' })) })
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Copy' })) })
   expect(screen.getByRole('alert').textContent).toBe('Copy impossible here: select the text and copy it (Ctrl C).')
-  expect(screen.getByRole('button', { name: 'Copier' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy()
 })
 
 it('constat 73 : un refus du presse-papiers passe aussi par la sélection', async () => {

@@ -28,7 +28,7 @@ export default function SearchIndexAdmin() {
       {error && <Notice tone="error">{error}</Notice>}
       <div className={'notice ' + (e.reachable ? 'ok' : 'warn')}>
         <div>
-          <b>{!e.enabled ? 'Embeddings service not configured' : e.reachable ? 'Service d\'embeddings joignable' : 'Embeddings service unreachable'}</b>
+          <b>{!e.enabled ? 'Embeddings service not configured' : e.reachable ? 'Embeddings service reachable' : 'Embeddings service unreachable'}</b>
           <div className="small">{e.reachable
             ? `${s.vectors} vectorised passage(s), compared in PostgreSQL (pgvector).`
             : 'Search works by keywords only; missing vectors will be computed when the service is back.'}</div>

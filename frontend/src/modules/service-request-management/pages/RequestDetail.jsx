@@ -40,7 +40,7 @@ export function Requalify({ request }) {
           </select></label>
         <label className="inline-field requalify-reason">Requalification reason
           <input value={reason} onChange={e => setReason(e.target.value)} placeholder="E.g.: infrastructure work off catalogue" /></label>
-        <button className="btn ghost" onClick={go} disabled={!reason.trim()}>Requalifier</button>
+        <button className="btn ghost" onClick={go} disabled={!reason.trim()}>Requalify</button>
       </div>
     </section>
   )

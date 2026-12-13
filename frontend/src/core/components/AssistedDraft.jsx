@@ -100,7 +100,7 @@ function Review({ task, draft, record, config, onDone, onRedo }) {
           </>}
           {preview
             ? <Markdown source={text} empty={<p className="muted">—</p>} />
-            : <div className="field"><label htmlFor={`draft-text-${draft.id}`}>{task === 'article' ? 'Content' : 'Revue'}</label>
+            : <div className="field"><label htmlFor={`draft-text-${draft.id}`}>{task === 'article' ? 'Content' : 'Review'}</label>
               <textarea id={`draft-text-${draft.id}`} rows={14} maxLength={8000} value={text}
                 onChange={e => set(task === 'article' ? { content: e.target.value } : { text: e.target.value })} /></div>}
           {task === 'article' && !preview && (

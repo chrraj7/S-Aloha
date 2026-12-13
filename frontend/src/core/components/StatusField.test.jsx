@@ -35,12 +35,12 @@ describe('Transitions et forçage (SOC-05)', () => {
     mount()
     expect(within(screen.getByRole('group', { name: 'Record actions' })).getAllByRole('button').map(b => b.textContent)).toEqual(['Take on…'])
     expect(nextSteps(config, graph, record, true)).toEqual(['In progress'])
-    expect(screen.queryByText('⋯ Plus')).toBeNull()
+    expect(screen.queryByText('⋯ More')).toBeNull()
   })
   it('un Admin force une transition hors du graphe depuis « ⋯ Plus », et doit la motiver', async () => {
     role = 'Admin'
     mount()
-    fireEvent.click(screen.getByText('⋯ Plus'))
+    fireEvent.click(screen.getByText('⋯ More'))
     fireEvent.click(screen.getByRole('button', { name: 'Force a transition…' }))
     const box = await screen.findByRole('dialog', { name: 'Force a transition: X-2026-0003' })
     expect(within(box).getAllByRole('option').map(o => o.textContent)).toEqual(['—', 'Closed'])

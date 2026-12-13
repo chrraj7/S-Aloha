@@ -49,7 +49,7 @@ it('6e, problème : erreur connue, résolution, clôture et réouverture demande
   expect(keys(problemConfig, { status: 'Resolved' }, 'Closed')).toEqual(['closureCode'])
   expect(keys(problemConfig, { status: 'Closed' }, 'Under analysis')).toEqual(['reopenReason'])
   expect(stepLabel(problemConfig, 'Closed', 'Under analysis')).toBe('Reopen')
-  expect(stepLabel(problemConfig, 'New', 'Under analysis')).toBe('Analyser')
+  expect(stepLabel(problemConfig, 'New', 'Under analysis')).toBe('Analyse')
   // Codes de clôture selon l'origine (PRB-13).
   const code = problemConfig.fields.find(fd => fd.key === 'closureCode')
   expect(code.options({}, { status: 'Resolved' })).toEqual(['Fixed'])

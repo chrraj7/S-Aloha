@@ -15,7 +15,7 @@ export async function exportAssessment(id) {
   downloadCsv(`${x.reference}-synthese.csv`, [{
     title: `${x.reference} — ${x.title} (${x.entityCategory}, ${x.referentialVersion}, ${x.status}${x.validatedAt ? ' on ' + date(x.validatedAt) : ''})`
       + (x.maturity ? ` — maturity ${x.maturity.level} ${x.maturity.name}, ${maturityRule(x.maturityRule)}` : ''),
-    header: ['Requirement', 'Objective', 'Pillar', 'Theme', 'Score', 'Non applicable', 'Justification', 'Gap', 'Linked action', 'Action status', 'Evidence', 'Level'],
+    header: ['Requirement', 'Objective', 'Pillar', 'Theme', 'Score', 'Not applicable', 'Justification', 'Gap', 'Linked action', 'Action status', 'Evidence', 'Level'],
     rows: x.rows.map(r => [r.code, `${r.objectiveId}. ${r.objectiveTitle}`, r.pillar, r.theme, r.score,
       r.notApplicable ? 'Yes' : '', r.justification, r.gap, r.action, r.actionStatus, r.evidence, r.level])
   }])

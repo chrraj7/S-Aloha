@@ -38,7 +38,7 @@ it('CAR-05, CAR-10 : dessine la carte, dit qu’elle est tronquée, et trouve un
 
 it('CAR-08, CAR-11 : la vue en tableau ne décrit pas un CI d’un autre périmètre', async () => {
   show()
-  fireEvent.click(await screen.findByRole('button', { name: 'Tableau' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Table' }))
   const table = screen.getByRole('table', { name: 'Map as a table' })
   const rows = within(table).getAllByRole('row').slice(1).map(r => r.textContent)
   expect(rows[0]).toContain('Tier 1 — Applications and data')
@@ -81,7 +81,7 @@ it('A41 : à 640 px et moins, la vue en tableau s’ouvre par défaut, la carte 
   try {
     show()
     expect(await screen.findByRole('table', { name: 'Map as a table' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Tableau' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Table' }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.queryByRole('list', { name: 'CMDB map' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Map' }))
     expect(await screen.findByRole('list', { name: 'CMDB map' })).toBeTruthy()

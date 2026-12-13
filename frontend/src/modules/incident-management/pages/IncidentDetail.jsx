@@ -161,7 +161,7 @@ export function Regulatory({ incident, config, reload }) {
       <Notice msg={msg} />
       {incident.qualifiedAt
         ? <p className="small gap-below-sm">
-            Qualified by {incident.qualifiedBy} on {dateTimeFr(incident.qualifiedAt)} — NIS 2: {incident.nis2Important ? 'incident important' : `non important (${incident.nis2Reason})`};
+            Qualified by {incident.qualifiedBy} on {dateTimeFr(incident.qualifiedAt)} — NIS 2: {incident.nis2Important ? 'significant incident' : `not significant (${incident.nis2Reason})`};
             RGPD: {incident.personalDataBreach ? 'personal data breach' : `no breach (${incident.personalDataBreachReason})`}.
           </p>
         : <p className="small gap-below-sm">
@@ -185,7 +185,7 @@ export function Regulatory({ incident, config, reload }) {
             <input id={fid + '-5'} type="datetime-local" value={f.awareAt} onChange={e => set({ awareAt: e.target.value })} aria-label="Awareness" />
             <small className="field-hint">{zoneLabel().replace(/^h/, 'H')}. Starting point of the deadlines; by default, the incident's report.</small></div>
         </div>)}
-      {isManager && !incident.qualifiedAt && <button className="btn" onClick={qualify} disabled={!ready}>Qualifier</button>}
+      {isManager && !incident.qualifiedAt && <button className="btn" onClick={qualify} disabled={!ready}>Qualify</button>}
       {isManager && config && incident.nis2Important && !incident.isMajor && (
         <p className="small"><button className="btn small" onClick={declareMajor}>Declare a major incident</button>{' '}
           <span className="muted">Significant within the meaning of NIS 2.</span></p>)}

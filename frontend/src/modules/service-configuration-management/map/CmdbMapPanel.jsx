@@ -91,7 +91,7 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
         <div className="map-toolbar">
           <div role="group" aria-label="Display" className="segmented">
             <button className={'btn small' + (mode === 'carte' ? '' : ' ghost')} aria-pressed={mode === 'carte'} onClick={() => setMode('carte')}>Map</button>
-            <button className={'btn small' + (mode === 'tableau' ? '' : ' ghost')} aria-pressed={mode === 'tableau'} onClick={() => setMode('tableau')}>Tableau</button>
+            <button className={'btn small' + (mode === 'tableau' ? '' : ' ghost')} aria-pressed={mode === 'tableau'} onClick={() => setMode('tableau')}>Table</button>
           </div>
           <form onSubmit={search} className="map-search" role="search">
             <input aria-label="Search for an item on the map" placeholder="Reference or name" value={query}

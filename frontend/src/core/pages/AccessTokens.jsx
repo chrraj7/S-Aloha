@@ -14,7 +14,7 @@ const TOOLS = [
   ['Search', 'in records and knowledge, like the S-Aloha search.'],
   ['Open a record', 'by its reference (INC-2026-0042…), with its links and its comments.'],
   ['Find similar cases', 'to an incident, a problem or an article.'],
-  ['Lister mon travail', 'like the “My work” part of the console.'],
+  ['List my work', 'like the “My work” part of the console.'],
   ['Measure the impact of a CI', 'services, dependencies, open incidents and changes.'],
   ['Read assisted triage', 'of an incident, when triage is switched on.'],
   // CAR-21

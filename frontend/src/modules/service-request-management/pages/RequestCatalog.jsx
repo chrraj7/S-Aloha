@@ -153,7 +153,7 @@ export default function RequestCatalog() {
           empty="No template: requests stay free." columns={[
             { h: 'Requested item', v: i => <><b>{i.name}</b>{i.description && <div className="muted small">{i.description}</div>}</> },
             { h: 'Service', v: i => serviceName(i.serviceId) },
-            { h: 'Approbation', v: i => i.requiresApproval ? 'Required' : 'Pre-approved' },
+            { h: 'Approval', v: i => i.requiresApproval ? 'Required' : 'Pre-approved' },
             { h: 'Target time', v: i => i.targetHours ? `${i.targetHours} h` : null },
             { h: 'Fulfilment group', v: i => i.fulfillmentGroup },
             { h: 'Status', cell: 'status', v: i => <StatusBadge status={i.active ? 'Proposed' : 'Switched off'} /> },

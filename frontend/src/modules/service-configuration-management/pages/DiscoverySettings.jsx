@@ -104,7 +104,7 @@ function JobForm({ job, credentials, isAdmin, onSaved, onCancel }) {
         {f.scanType === 'IpSweep' && <div className="field full"><label htmlFor={fid + '-4'}>TCP ports probed</label>
           <input id={fid + '-4'} value={f.portList} onChange={e => set({ portList: e.target.value })} placeholder="Default: 22,80,443,135,445,3389,5985,9100" />
           <small className="field-hint">Separated by commas, 50 at most.</small></div>}
-        {['Ssh', 'WinRm'].includes(f.scanType) && <div className="field"><label htmlFor={fid + '-5'}>{f.scanType === 'Ssh' ? 'Port SSH' : 'Port WinRM (HTTPS)'}</label>
+        {['Ssh', 'WinRm'].includes(f.scanType) && <div className="field"><label htmlFor={fid + '-5'}>{f.scanType === 'Ssh' ? 'SSH port' : 'WinRM port (HTTPS)'}</label>
           <input id={fid + '-5'} value={f.portList} onChange={e => set({ portList: e.target.value })} placeholder={f.scanType === 'Ssh' ? '22' : '5986'} inputMode="numeric"
             disabled={locked} aria-describedby={locked ? fid + '-fixe' : undefined} /></div>}
         {type.credentials.length > 0 && (isAdmin || locked) && <div className="field"><label htmlFor={fid + '-6'}>Vault credential{f.scanType !== 'ActiveDirectory' && ' *'}</label>
@@ -188,7 +188,7 @@ function Jobs({ isAdmin }) {
             {j.lastError && <div className="small text-danger">{j.lastError}</div>}</> },
           { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: j => <>
             <button className="btn small" onClick={() => run(j)} disabled={BUSY.includes(j.lastStatus)}>
-              {BUSY.includes(j.lastStatus) ? j.lastStatus + '…' : 'Lancer'}</button>
+              {BUSY.includes(j.lastStatus) ? j.lastStatus + '…' : 'Run'}</button>
             <button className="btn ghost small" onClick={() => setEditing(j)}>Edit</button>
             {isAdmin && <button className="btn ghost small" onClick={() => remove(j)} aria-label={`Delete ${j.name}`}>Delete</button>}</> },
         ]} />
@@ -354,7 +354,7 @@ function EndOfLife({ canEdit }) {
       <DataTable compact rows={rules ?? []} empty={rules ? 'No end of support recorded.' : undefined} columns={[
         { h: 'Product', v: r => <b>{r.product}</b> },
         { h: 'End of support', v: r => <>{calendarFr(r.endOfSupport)} {r.endOfSupport.slice(0, 10) < today && <span className="badge t-bad">Passed</span>}</> },
-        { h: 'Note', className: 'small', cell: 'wide', v: r => r.notes },
+        { h: 'Notes', className: 'small', cell: 'wide', v: r => r.notes },
         canEdit && { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: r => <button className="btn ghost small" onClick={() => remove(r)}>Remove</button> },
       ]} />
     </>

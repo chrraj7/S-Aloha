@@ -67,7 +67,7 @@ it('constat 39 : la saisie d’un bloc survit au rechargement de la fiche par un
 it('constat 39 : changer d’onglet ne perd pas la saisie du bloc', async () => {
   renderDetail()
   await saisir()
-  fireEvent.click(screen.getByRole('tab', { name: 'Liens' }))
+  fireEvent.click(screen.getByRole('tab', { name: 'Links' }))
   fireEvent.click(screen.getByRole('tab', { name: 'Information' }))
   expect(titre().value).toBe('Messagerie indisponible')
   expect(screen.getByText('Unsaved changes.')).toBeTruthy()

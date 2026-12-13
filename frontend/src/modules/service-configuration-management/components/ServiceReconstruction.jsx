@@ -31,7 +31,7 @@ export default function ServiceReconstruction({ service }) {
         <p className="muted small">A wave is rebuilt in parallel, after the previous one; ★ marks the critical path, which gives the estimated duration.</p>
         <DataTable wrap={false} label="Rebuild waves" rowKey={c => c.key}
           rows={plan.waves.flatMap(w => w.items.map((c, i) => ({ ...c, wave: i === 0 ? w.number : '' })))} columns={[
-            { h: 'Vague', cell: 'ref', v: c => c.wave === '' ? <span aria-hidden="true" /> : c.wave },
+            { h: 'Wave', cell: 'ref', v: c => c.wave === '' ? <span aria-hidden="true" /> : c.wave },
             { h: 'CI', cell: 'title', v: c => <>{c.critical && <span title="Critical path" aria-label="Critical path">★ </span>}
               {c.hidden ? <i>{c.title}</i> : <Link to={'/configuration/' + c.id}><b>{c.reference}</b> {c.title}</Link>}</> },
             { h: 'Type', v: c => c.ciType },

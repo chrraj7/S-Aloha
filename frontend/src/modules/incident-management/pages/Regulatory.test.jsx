@@ -25,7 +25,7 @@ const page = (i = incident) => render(<MemoryRouter><Regulatory incident={i} rel
 
 it('INC-41, INC-44 : un gestionnaire qualifie l’incident de sécurité, majeur proposé si important', async () => {
   page()
-  const button = await screen.findByRole('button', { name: 'Qualifier' })
+  const button = await screen.findByRole('button', { name: 'Qualify' })
   expect(button.disabled).toBe(true)
   fireEvent.change(screen.getByLabelText('NIS 2'), { target: { value: 'true' } })
   fireEvent.change(screen.getByLabelText('GDPR'), { target: { value: 'false' } })
@@ -44,7 +44,7 @@ it('INC-40 : rien pour un incident ordinaire ; un User ne qualifie pas', async (
   role = 'User'
   page()
   expect(await screen.findByText(/To be qualified by a manager/)).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Qualifier' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Qualify' })).toBeNull()
 })
 
 it('PER-06 : le rôle sur le périmètre de l’incident prime sur le rôle AD', async () => {
@@ -54,12 +54,12 @@ it('PER-06 : le rôle sur le périmètre de l’incident prime sur le rôle AD',
   role = 'User'
   mine = [{ id: 2, name: 'Siège', role: 'Manager' }, { id: 3, name: 'Usine', role: 'User' }]
   render(<MemoryRouter><Fresh incident={{ ...incident, perimeterId: 2 }} reload={() => {}} /></MemoryRouter>)
-  expect(await screen.findByRole('button', { name: 'Qualifier' })).toBeTruthy()
+  expect(await screen.findByRole('button', { name: 'Qualify' })).toBeTruthy()
   cleanup()
   role = 'Manager'
   render(<MemoryRouter><Fresh incident={{ ...incident, perimeterId: 3 }} reload={() => {}} /></MemoryRouter>)
   expect(await screen.findByText(/To be qualified by a manager/)).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Qualifier' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Qualify' })).toBeNull()
 })
 
 it('F15, constat 52 : un incident important au sens de NIS 2 se déclare majeur d’un bouton, sans passer par le formulaire', async () => {

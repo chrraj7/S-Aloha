@@ -42,7 +42,7 @@ export function Freezes({ onChanged }) {
         <div className="row3 freeze-form">
           <div className="field"><label htmlFor="freeze-start">Start</label>
             <input id="freeze-start" type="datetime-local" value={f.start} onChange={e => setF({ ...f, start: e.target.value })} aria-describedby="freeze-zone" /></div>
-          <div className="field"><label htmlFor="freeze-end">Fin</label>
+          <div className="field"><label htmlFor="freeze-end">End</label>
             <input id="freeze-end" type="datetime-local" value={f.end} onChange={e => setF({ ...f, end: e.target.value })} aria-describedby="freeze-zone" />
             <small className="field-hint" id="freeze-zone">Start and end in the{zoneLabel()}.</small></div>
           <div className="field"><label htmlFor="freeze-reason">Reason</label>
@@ -130,7 +130,7 @@ export default function ChangeSchedule() {
           {w.items.length === 0 ? <p className="muted small">No change scheduled.</p> : (
             <DataTable rows={w.items} rowClass={c => (c.conflicts.length > 0 || frozen(c).length > 0 ? 'is-flagged' : undefined)} columns={[
               { h: 'Start', v: c => dateTimeFr(c.plannedStart) },
-              { h: 'Fin', v: c => dateTimeFr(c.plannedEnd) },
+              { h: 'End', v: c => dateTimeFr(c.plannedEnd) },
               { h: 'Reference', cell: 'ref', className: 'row-ref', v: c => <Link to={'/changes/' + c.id}>{c.reference}</Link> },
               { h: 'Title', cell: 'title', v: c => <>{c.title}
                 {frozen(c).map(f => <div key={'gel-' + f.id} className="schedule-warning">In the freeze “{f.reason}”</div>)}

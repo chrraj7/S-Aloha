@@ -25,7 +25,7 @@ describe('Registres : titres et sous-titres', () => {
     expect(ciConfig.title).toBe('CI register')
     expect(labelOf(ciConfig.basePath)).toBe(ciConfig.title)
     const agreements = agreementConfig([])
-    expect(agreements.title).toBe('Accords (SLA)')
+    expect(agreements.title).toBe('Agreements (SLA)')
     expect(labelOf(agreements.basePath)).toBe(agreements.title)
   })
 })

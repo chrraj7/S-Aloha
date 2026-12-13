@@ -26,7 +26,7 @@ const config = {
 afterEach(() => { cleanup(); remove.mockClear() })
 // Fiche cible (F15, étape 6) : la suppression de l'Admin est dans « ⋯ Plus ».
 const supprimer = async () => {
-  fireEvent.click(await screen.findByText('⋯ Plus'))
+  fireEvent.click(await screen.findByText('⋯ More'))
   const item = screen.getByRole('button', { name: 'Delete…' })
   expect(item.className).toBe('more-menu-item danger')
   fireEvent.click(item)

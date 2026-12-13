@@ -38,7 +38,7 @@ export function display(fd, record) {
   const v = record[fd.key]
   if (fd.type === 'person') return record[fd.nameKey] || v || null
   // Une case décochée répète sa question : « Incident majeur : non », pas un « Non » sous « Gravité ».
-  if (fd.type === 'checkbox') return v ? (fd.checkboxLabel ?? 'Yes') : fd.checkboxLabel ? `${fd.checkboxLabel}: non` : 'No'
+  if (fd.type === 'checkbox') return v ? (fd.checkboxLabel ?? 'Yes') : fd.checkboxLabel ? `${fd.checkboxLabel}: no` : 'No'
   if (v === null || v === undefined || v === '') return null
   if (fd.boolean) return v === true || v === 'true' ? 'Yes' : 'No'
   if (fd.format) return fd.format(v)

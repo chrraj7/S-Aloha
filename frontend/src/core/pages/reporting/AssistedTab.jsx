@@ -18,7 +18,7 @@ export default function AssistedTab({ data }) {
       {data.triage && (
         <div className="card">
           <h3 className="card-title">Assisted ticket triage</h3>
-          <Table rows={data.triage.fields} first="Champ" label={r => r.label} last="Left" lastShare={r => r.leftShare} />
+          <Table rows={data.triage.fields} first="Field" label={r => r.label} last="Left" lastShare={r => r.leftShare} />
         </div>)}
       {data.cmdb && (
         <div className="card">
@@ -51,7 +51,7 @@ function Table({ rows, first, label, last, lastShare }) {
 }
 
 export const assistedCsv = (d) => [
-  ...(d?.triage ? [{ title: 'Assisted ticket triage', header: ['Champ', 'Decided', 'Accepted (%)', 'Corrected (%)', 'Rejected (%)', 'Left (%)', 'On hold'],
+  ...(d?.triage ? [{ title: 'Assisted ticket triage', header: ['Field', 'Decided', 'Accepted (%)', 'Corrected (%)', 'Rejected (%)', 'Left (%)', 'On hold'],
     rows: d.triage.fields.map(f => [f.label, f.decided, f.acceptedShare, f.correctedShare, f.rejectedShare, f.leftShare, f.pending]) }] : []),
   ...(d?.cmdb ? [{ title: 'Assisted CMDB', header: ['Task', 'Decided', 'Accepted (%)', 'Corrected (%)', 'Rejected (%)', 'Expired (%)', 'On hold'],
     rows: d.cmdb.tasks.map(t => [t.label, t.decided, t.acceptedShare, t.correctedShare, t.rejectedShare, t.expiredShare, t.pending]) }] : []),

@@ -515,7 +515,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         var otherByCode = other.ToDictionary(i => i.Req.Code);
         var currentByCode = current.ToDictionary(i => i.Req.Code);
         var all = current.Select(i => i.Req).Concat(other.Select(i => i.Req).Where(r => !currentByCode.ContainsKey(r.Code))).ToList();
-        string Show(Item? i) => i is null ? "Not assessed" : i.Na ? "Non applicable" : i.Score?.ToString() ?? "No answer";
+        string Show(Item? i) => i is null ? "Not assessed" : i.Na ? "Not applicable" : i.Score?.ToString() ?? "No answer";
 
         return Ok(new
         {

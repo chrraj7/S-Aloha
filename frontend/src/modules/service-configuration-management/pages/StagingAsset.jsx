@@ -15,7 +15,7 @@ const OPEN = ['To reconcile', 'In conflict']
 const COMPARED = [
   ['IP address', 'ipAddress', 'ipAddress'], ['MAC address', 'macAddress', 'macAddress'],
   ['Operating system', 'detectedOs', 'operatingSystem'], ['Vendor', 'vendor', 'vendor'], ['Model', 'model', 'model'],
-  ['Serial number', 'serialNumber', 'serialNumber'], ['Emplacement', 'location', 'location'],
+  ['Serial number', 'serialNumber', 'serialNumber'], ['Location', 'location', 'location'],
 ]
 
 /** Ce que la découverte a vu de l'équipement. */
@@ -26,7 +26,7 @@ function Seen({ asset }) {
       <KeyValues rows={[
         ['Host name', asset.hostname], ['IP address', asset.ipAddress], ['MAC address', asset.macAddress],
         ['Inferred type', asset.detectedType], ['Operating system', asset.detectedOs], ['Vendor', asset.vendor],
-        ['Model', asset.model], ['Serial number', asset.serialNumber], ['Emplacement', asset.location],
+        ['Model', asset.model], ['Serial number', asset.serialNumber], ['Location', asset.location],
         ['Open ports', asset.openPorts],
         ['Banners', asset.banners && <pre className="banners">{asset.banners}</pre>],
         ['Interfaces', asset.interfaces && <pre className="banners">{asset.interfaces}</pre>],
@@ -66,7 +66,7 @@ function Match({ data }) {
   const conflict = suggestion?.conflict ?? asset.conflictReason
   return (
     <section className="card">
-      <h3 className="card-title">Rapprochement</h3>
+      <h3 className="card-title">Reconciliation</h3>
       <p className="para-gap"><ScoreMeter score={score} rule={rule} /></p>
       {conflict && <div className="notice warn small" role="alert">{conflict}</div>}
       {!targetCi ? (
@@ -82,7 +82,7 @@ function Match({ data }) {
             const seen = asset[a] || null, known = targetCi[c] || null
             return { label, seen, known, differs: seen && known && String(seen).toLowerCase() !== String(known).toLowerCase() }
           })} rowKey={r => r.label} rowClass={r => (r.differs ? 'diff' : undefined)} columns={[
-            { h: 'Champ', hidden: true, rowHeader: true, v: r => r.label },
+            { h: 'Field', hidden: true, rowHeader: true, v: r => r.label },
             { h: 'Discovered', v: r => r.seen },
             { h: 'In the CMDB', v: r => r.known == null ? null : <>{r.known}{r.differs && <span className="sr-only"> (different)</span>}</> },
           ]} />

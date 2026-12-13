@@ -17,15 +17,15 @@ public static class CiAttributes
     public static readonly Dictionary<string, CiAttribute[]> ByType = new()
     {
         ["Server"] = [new("cpu", "Processors (cores)", Number), new("memoryGb", "Memory (GB)", Number), new("diskGb", "Disk (GB)", Number),
-                       new("hypervisor", "Hyperviseur"), new("role", "Role")],
+                       new("hypervisor", "Hypervisor"), new("role", "Role")],
         ["Application"] = [new("version", "Version"), new("publisher", "Publisher"), new("url", "Address", Url), new("license", "Licence")],
         ["Database"] = [new("engine", "Engine"), new("version", "Version"), new("sizeGb", "Size (GB)", Number), new("instance", "Instance")],
-        ["Network"] = [new("firmware", "Micrologiciel"), new("ports", "Ports", Number), new("role", "Role")],
+        ["Network"] = [new("firmware", "Firmware"), new("ports", "Ports", Number), new("role", "Role")],
         ["Storage"] = [new("capacityTb", "Capacity (TB)", Number), new("protocol", "Protocol"), new("raid", "RAID")],
         ["Workstation"] = [new("user", "User"), new("cpu", "Processors (cores)", Number), new("memoryGb", "Memory (GB)", Number)],
         ["Software"] = [new("version", "Version"), new("publisher", "Publisher"), new("license", "Licence"), new("installs", "Installations", Number)],
         ["Other"] = [],
-        ["Data"] = [new("format", "Format"), new("volumeGb", "Volume (Go)", Number), new("retention", "Retention period")],
+        ["Data"] = [new("format", "Format"), new("volumeGb", "Volume (GB)", Number), new("retention", "Retention period")],
     };
 
     /// <summary>

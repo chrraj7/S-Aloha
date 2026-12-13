@@ -2,6 +2,7 @@ import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { tabsFor } from '../pages/ProjectDetail'
+import { projectConfig } from '../config'
 import { Board } from './Agile'
 import BurndownChart from './BurndownChart'
 import { Phases } from './Registers'
@@ -26,8 +27,10 @@ const labels = (components) => tabsFor({ components }).map(t => t.label)
 
 describe('Onglets selon les composants (PRJ-03)', () => {
   it('chaque méthode a ses onglets', () => {
-    expect(labels('backlog,sprints,board,burndown')).toEqual(['Backlog', 'Sprints and burndown', 'Tableau'])
-    expect(labels('backlog,board')).toEqual(['Backlog', 'Tableau'])
+    expect(labels('backlog,sprints,board,burndown')).toEqual(['Backlog', 'Sprints and burndown', 'Board'])
+    expect(labels('backlog,board')).toEqual(['Backlog', 'Board'])
+    // Les onglets préférés de la fiche (constat 58) sont ceux que la fiche a : un libellé resté en français n'ouvrait plus le tableau.
+    expect([].concat(projectConfig.defaultTab).sort()).toEqual(labels('board,backlog').sort())
     expect(labels('phases,milestones,deliverables')).toEqual(['Phases', 'Milestones', 'Deliverables'])
     expect(labels('stages,business-case,risks,issues,tolerances')).toEqual(['Steps', 'Business case', 'Risks', 'Project issues'])
   })
@@ -39,7 +42,7 @@ describe('Onglets selon les composants (PRJ-03)', () => {
 describe('Tableau', () => {
   it('Scrum : montre le sprint actif, et déplacer une carte renvoie l\'élément complet', async () => {
     render(<Board project={{ id: 3, status: 'In progress', components: 'backlog,sprints,board' }} />)
-    expect(await screen.findByText('Tableau — S1')).toBeTruthy()
+    expect(await screen.findByText('Board — S1')).toBeTruthy()
     expect(screen.queryByText('Hors sprint')).toBeNull()
     fireEvent.change(screen.getByLabelText('Status of Connexion SSO'), { target: { value: 'In progress' } })
     await waitFor(() => expect(update).toHaveBeenCalled())

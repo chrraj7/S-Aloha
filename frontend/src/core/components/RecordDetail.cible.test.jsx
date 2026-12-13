@@ -55,7 +55,7 @@ it('constats 38, 47 : « Résoudre… » ne demande que la résolution et son co
   // contour ; rien de plus pour le gestionnaire d'un seul périmètre.
   expect(within(actions).getByRole('button', { name: 'Resolve…' }).className).toBe('btn small')
   expect(within(actions).getByRole('button', { name: 'Put on hold…' }).className).toBe('btn small ghost')
-  expect(within(actions).queryByText('⋯ Plus')).toBeNull()
+  expect(within(actions).queryByText('⋯ More')).toBeNull()
   fireEvent.click(within(actions).getByRole('button', { name: 'Resolve…' }))
   const box = await dialog('Resolve: INC-2026-0009')
   expect(within(box).getByText('In progress → Resolved')).toBeTruthy()
@@ -129,7 +129,7 @@ it('constat 39 : quitter un bloc modifié demande confirmation ; annuler garde l
 it('constat 48 : la transition forcée est dans « ⋯ Plus », pour l’Admin, avec un motif obligatoire', async () => {
   role = 'Admin'
   renderAt()
-  fireEvent.click(await screen.findByText('⋯ Plus'))
+  fireEvent.click(await screen.findByText('⋯ More'))
   fireEvent.click(screen.getByRole('button', { name: 'Force a transition…' }))
   const box = await dialog('Force a transition: INC-2026-0009')
   const confirm = within(box).getByRole('button', { name: 'Force the transition' })
@@ -147,7 +147,7 @@ it('constat 48 : la transition forcée est dans « ⋯ Plus », pour l’Admin, 
 it('constat 48 : un gestionnaire n’a ni transition forcée ni suppression ; celui de plusieurs périmètres change le périmètre', async () => {
   perimeters = [{ id: 1, name: 'Siège', role: 'Manager' }, { id: 2, name: 'Usine', role: 'Manager' }]
   renderAt()
-  fireEvent.click(await screen.findByText('⋯ Plus'))
+  fireEvent.click(await screen.findByText('⋯ More'))
   const more = screen.getByRole('group', { name: 'Other actions' })
   expect(within(more).getAllByRole('button').map(b => b.textContent)).toEqual(['Change perimeter…'])
   fireEvent.click(within(more).getByRole('button', { name: 'Change perimeter…' }))
@@ -160,7 +160,7 @@ it('constat 48 : un gestionnaire n’a ni transition forcée ni suppression ; ce
 it('SOC-14 : l’Admin supprime depuis « ⋯ Plus », après la boîte de suppression', async () => {
   role = 'Admin'
   renderAt()
-  fireEvent.click(await screen.findByText('⋯ Plus'))
+  fireEvent.click(await screen.findByText('⋯ More'))
   fireEvent.click(screen.getByRole('button', { name: 'Delete…' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Delete permanently' }))
   await waitFor(() => expect(remove).toHaveBeenCalledWith(9))
@@ -229,9 +229,9 @@ it('constat 90 : les onglets de la fiche suivent le motif ARIA, panneau relié, 
   const infos = await screen.findByRole('tab', { name: 'Information' })
   expect(screen.getByRole('tabpanel', { name: 'Information' }).id).toBe(infos.getAttribute('aria-controls'))
   fireEvent.keyDown(infos, { key: 'ArrowRight' })
-  const links = screen.getByRole('tab', { name: 'Liens' })
+  const links = screen.getByRole('tab', { name: 'Links' })
   expect(links.getAttribute('aria-selected')).toBe('true')
   expect(document.activeElement).toBe(links)
-  expect(screen.getByRole('tabpanel', { name: 'Liens' })).toBeTruthy()
+  expect(screen.getByRole('tabpanel', { name: 'Links' })).toBeTruthy()
 })
 

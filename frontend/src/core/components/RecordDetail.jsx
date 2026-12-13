@@ -89,7 +89,7 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
   // `tab` : objet, liste, ou fonction de l'enregistrement (onglets d'un projet selon ses composants).
   const practice = tab ? [].concat(typeof tab === 'function' ? tab(r) : tab) : []
   const tabs = [['infos', 'Information'], ...practice.map((t, i) => ['practice-' + i, t.label]),
-    config.linkType && ['links', 'Liens'], config.linkType && ['comments', 'Comments'], config.linkType && ['attachments', 'Attachments'],
+    config.linkType && ['links', 'Links'], config.linkType && ['comments', 'Comments'], config.linkType && ['attachments', 'Attachments'],
     config.linkType && ['history', 'History']].filter(Boolean)
   // Un onglet de la pratique dit son compte par la même pastille que les onglets communs (`count`).
   const tabCounts = { ...counts, ...Object.fromEntries(practice.map((t, i) => ['practice-' + i, t.count])) }

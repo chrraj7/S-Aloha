@@ -214,7 +214,7 @@ public class PerimetersController(AppDbContext db, PerimeterAccess access) : Con
         new("Changes", await db.Changes.CountAsync(x => x.PerimeterId == id)),
         new("Configuration", await db.ConfigurationItems.CountAsync(x => x.PerimeterId == id)),
         new("Services", await db.Services.CountAsync(x => x.PerimeterId == id)),
-        new("Accords (SLA)", await db.Agreements.CountAsync(x => x.PerimeterId == id)),
+        new("Agreements (SLA)", await db.Agreements.CountAsync(x => x.PerimeterId == id)),
         new("Knowledge", await db.KnowledgeArticles.CountAsync(x => x.PerimeterId == id)),
         new("Improvements", await db.Improvements.CountAsync(x => x.PerimeterId == id)),
         new("NIS 2 assessments", await db.Assessments.CountAsync(x => x.PerimeterId == id)),

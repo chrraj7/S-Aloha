@@ -78,7 +78,7 @@ export default function LanguageModelSettings() {
       <label className="inline-check">
         <input type="checkbox" checked={f.enabled} onChange={set('enabled')} /> Model switched on</label>
       <div className="row3">
-        <div className="field"><label htmlFor="lm-location">Emplacement</label>
+        <div className="field"><label htmlFor="lm-location">Location</label>
           <select id="lm-location" value={f.location} onChange={set('location')}>
             <option value={IN_SI}>{IN_SI}</option><option value={HOSTED}>{HOSTED}</option>
           </select></div>

@@ -20,7 +20,7 @@ function Agreements({ service }) {
           { h: 'Title', cell: 'title', v: a => a.title },
           { h: 'Customer', v: a => a.customer },
           { h: 'Availability', v: a => a.availabilityTarget != null ? a.availabilityTarget + ' %' : null },
-          { h: 'Revue', v: a => calendarFr(a.reviewDate) },
+          { h: 'Review', v: a => calendarFr(a.reviewDate) },
           { h: 'Status', cell: 'status', v: a => a.status },
         ]} />}
     </div>
@@ -52,7 +52,7 @@ export default function ServiceDetail() {
     render: r => <CmdbMapPanel reloadKey={r.id} csvName={`s-aloha-map-${r.reference}.csv`} load={() => api.services.map(r.id)} />,
   }, {
     // CAR-16, CAR-18 : ordre et durée de reconstruction du service.
-    label: 'Reconstruction',
+    label: 'Rebuild',
     render: r => <ServiceReconstruction service={r} />,
   }]}>
     {r => <Degradation service={r} />}

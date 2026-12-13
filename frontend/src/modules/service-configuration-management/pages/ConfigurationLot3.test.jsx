@@ -36,6 +36,6 @@ it('CFG-30 : le contrôle liste les lignes refusées, l’import confirme', asyn
   fireEvent.change(screen.getByLabelText('CSV content'), { target: { value: 'name;type\nsrv-a;Server' } })
   fireEvent.click(screen.getByText('Check'))
   expect(await screen.findByText(/Line 3 \(srv-b\): Type de CI invalide/)).toBeTruthy()
-  fireEvent.click(screen.getByText('Importer'))
+  fireEvent.click(screen.getByText('Import'))
   expect(await screen.findByText('2 CI importés.')).toBeTruthy()
 })

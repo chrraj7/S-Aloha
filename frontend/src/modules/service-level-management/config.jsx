@@ -52,7 +52,7 @@ export const agreementConfig = (services) => ({
   // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
   stepIntent: (from, to) => ({ Expired: 'stop', Draft: 'back' }[to]),
   stepLabel: (from, to) => ({ 'Active': 'Put in force', Expired: 'Mark expired', Draft: 'Back to draft' }[to]),
-  title: 'Accords (SLA)',
+  title: 'Agreements (SLA)',
   sub: 'Service level agreements: targets agreed with customers (availability, response and resolution times by priority) and reviews.',
   api: api.agreements, basePath: '/agreements', linkType: 'agreement', managerOnly: true,
   createLabel: '+ New SLA', createTitle: 'New service level agreement',
@@ -62,7 +62,7 @@ export const agreementConfig = (services) => ({
     titleField('Title', 'E.g.: Mail SLA — Finance department'),
     { key: 'serviceId', label: 'Service', type: 'select', required: true, numeric: true, default: services[0]?.id,
       options: services.map(s => ({ value: s.id, label: `${s.title} (${s.reference})` })) },
-    { key: 'customer', label: 'Client', placeholder: 'Department, entity, business…' },
+    { key: 'customer', label: 'Customer', placeholder: 'Department, entity, business…' },
     { key: 'availabilityTarget', label: 'Target availability (%)', type: 'number' },
     // SLM-20, SLM-23 : sans cible, le respect est mesuré mais aucune alerte n'est émise.
     { key: 'complianceTarget', label: 'Compliance target (% of incidents resolved on time)', type: 'number' },
@@ -76,9 +76,9 @@ export const agreementConfig = (services) => ({
   ],
   columns: [
     { h: 'Service', v: r => r.service?.title ?? '—' },
-    { h: 'Client', fold: true, v: r => r.customer || '—' },
+    { h: 'Customer', fold: true, v: r => r.customer || '—' },
     { h: 'Availability', fold: true, v: r => (r.availabilityTarget != null ? r.availabilityTarget + ' %' : '—') },
-    { h: 'Revue', v: r => calendarFr(r.reviewDate) },
+    { h: 'Review', v: r => calendarFr(r.reviewDate) },
   ],
   linkHint: 'Services and CIs covered by the agreement…',
 })
