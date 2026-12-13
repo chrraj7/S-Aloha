@@ -1,3 +1,3 @@
-### Modifié
+### Changed
 
-- **Sur téléphone** : la carte par ligne s'étend au calendrier des changements, aux écarts d'une évaluation, aux composants d'un projet (phases, jalons, livrables, risques), au respect mensuel d'un accord, au plan de reconstruction d'un service, aux déclarations d'un incident et aux mesures des fonctionnalités assistées. Dans une carte, le titre vient toujours sous la référence et le statut.
+- **On a phone**: the card per row extends to the change schedule, an assessment's gaps, a project's components (phases, milestones, deliverables, risks), an agreement's monthly compliance, a service's rebuild plan, an incident's notifications and the measurements of the assisted features. In a card, the title always comes below the reference and the status.

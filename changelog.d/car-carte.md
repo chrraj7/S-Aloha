@@ -1,8 +1,8 @@
-### Ajouté
+### Added
 
-- **Cartographie de la CMDB** (F19, étape 2 ; [ADR-0031](docs/decisions/adr-0031-mapping-and-resilience.md)) : Configuration › Cartographie dessine la CMDB en trois tiers (Tier 2 Métier, Tier 1 Applications et données, Tier 0 Infrastructure et composants techniques), avec des filtres (périmètre, environnement, tier, type, criticité, service), la recherche d'un élément, le zoom, une vue d'ensemble et des flèches qui suivent la propagation d'une panne (CAR-07, CAR-10). Chaque carte a sa vue en tableau, exportable en CSV (CAR-11). La fiche d'un service gagne un onglet « Cartographie » (CAR-05) ; celle d'un CI, « Voir sur la carte » (CAR-06). La bibliothèque de dessin (React Flow) n'est chargée qu'à l'affichage d'une carte.
-- **Reconstruction** : la fiche d'un CI gagne un onglet « Reconstruction » : durée, site de secours, procédure désignée par la référence d'un article de connaissance, automatisation, niveau de confiance. La fiche dit ce qui manque pour être complète. Le propriétaire ou un gestionnaire y enregistre les tests de restauration (CAR-15, CAR-17).
+- **CMDB mapping** (F19, step 2; [ADR-0031](docs/decisions/adr-0031-mapping-and-resilience.md)): Configuration › Service mapping draws the CMDB in three tiers (Tier 2 Business, Tier 1 Applications and data, Tier 0 Infrastructure and technical components), with filters (perimeter, environment, tier, type, criticality, service), searching for an element, zoom, an overview and arrows that follow the spread of a failure (CAR-07, CAR-10). Each map has its table view, exportable as CSV (CAR-11). A service's record gains a “Service mapping” tab (CAR-05); a CI's record, “See on the map” (CAR-06). The drawing library (React Flow) is loaded only when a map is shown.
+- **Rebuild**: a CI's record gains a “Rebuild” tab: duration, recovery site, procedure designated by the reference of a knowledge article, automation, confidence level. The record says what is missing for it to be complete. The owner or a manager records the restoration tests there (CAR-15, CAR-17).
 
-### Mise à jour
+### Upgrading
 
-- **Nouvelle dépendance de l'interface** : `@xyflow/react` (React Flow, licence MIT), dans un morceau à part.
+- **New interface dependency**: `@xyflow/react` (React Flow, MIT licence), in a separate chunk.

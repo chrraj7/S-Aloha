@@ -1,3 +1,3 @@
-### Corrigé
+### Fixed
 
-- **Fiches** : une action corrective en retard est signalée dans la fiche du problème (échéance en rouge, badge « en retard »), comme dans la liste des actions ; les champs « Référence de l'incident parent », « Requalifier en » et « Motif de la requalification » ont un libellé visible, et leur exemple commence par « Ex. : ».
+- **Records**: an overdue corrective action is flagged in the problem's record (deadline in red, “late” badge), as in the list of actions; the fields “Reference of the parent incident”, “Requalify as” and “Requalification reason” have a visible label, and their example starts with “e.g.”.

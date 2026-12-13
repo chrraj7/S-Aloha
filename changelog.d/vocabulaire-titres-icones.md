@@ -1,3 +1,3 @@
-### Modifié
+### Changed
 
-- **Interface** : le sous-titre des registres dit ce qu'on y fait (« Déclarez une panne, suivez sa résolution et son SLA. ») ; les pages « Registre des CI » et « Accords (SLA) » portent le nom de leur entrée de menu ; une fonctionnalité optionnelle est « Désactivée » (et non plus « Coupée »), son détail d'exploitation replié sous « Détail technique » ; la console mène au groupe « À suivre » par un lien sous les tuiles ; les émojis (personne, groupe, sablier, flocon) sont remplacés par des icônes au trait.
+- **Interface**: the subtitle of registers says what is done there (“Report an outage, follow its resolution and its SLA.”); the “CI register” and “Agreements (SLA)” pages bear the name of their menu entry; an optional feature is “Switched off” (and no longer “Off”), its operations details folded under “Technical details”; the console leads to the “To follow up” group with a link below the tiles; the emojis (person, group, hourglass, snowflake) are replaced by line icons.

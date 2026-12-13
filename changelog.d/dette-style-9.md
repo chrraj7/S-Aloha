@@ -1,3 +1,3 @@
-### Modifié
+### Changed
 
-- **Interface (interne)** : les tableaux d'un projet, les suggestions du tri assisté, la comparaison d'évaluations, les modèles de changement standard, les liens et les commentaires d'une fiche n'ont plus de style en ligne (30 remplacés par des classes, au rendu identique, vérifié par captures) ; le plafond des styles en ligne passe à 115 au total et 4 par fichier.
+- **Interface (internal)**: a project's boards, the assisted triage suggestions, the comparison of assessments, the standard change models, and a record's links and comments no longer have inline styles (30 replaced by classes, with identical rendering, checked by screenshots); the cap on inline styles moves to 115 in total and 4 per file.

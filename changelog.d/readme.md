@@ -1,32 +1,32 @@
-# Notes du journal des versions en attente
+# Pending changelog notes
 
-Une note par fichier, `<identifiant>.md` (l'issue ou la règle traitée, en minuscules,
-chiffres et tirets), écrite dans la PR du changement. La première ligne donne la rubrique
-de « Non publié » (`### Ajouté`, `### Modifié`, `### Corrigé`, `### Sécurité`, `### Retiré`
-ou `### Mise à jour`), la suite est la liste à puces de la note :
-
-```markdown
-### Corrigé
-
-- **Exports CSV** : une cellule à retour chariot est mise entre guillemets (REP-08).
-```
-
-Une note peut porter plusieurs rubriques, chacune suivie de ses puces ; chaque morceau est
-versé sous la sienne (depuis le 2026-12-05, #485) :
+One note per file, `<identifier>.md` (the issue or the rule handled, in lower case,
+digits and hyphens), written in the PR of the change. The first line gives the section
+of "Unreleased" (`### Added`, `### Changed`, `### Fixed`, `### Security`, `### Removed`
+or `### Upgrading`), the rest is the bulleted list of the note:
 
 ```markdown
-### Modifié
+### Fixed
 
-- **Console** : cinq lignes par liste, avec leur total.
-
-### Corrigé
-
-- **Console** : un incident en risque n'est plus compté deux fois.
+- **CSV exports**: a cell with a carriage return is put in quotes (REP-08).
 ```
 
-Une rubrique inconnue ou sans puces, ou une première ligne qui n'en est pas une, est refusée
-par le contrôle « Documentation » de la CI.
+A note can carry several sections, each followed by its bullets; each piece is
+poured under its own (since 2026-12-05, #485):
 
-`python3 scripts/changelog.py` vérifie les notes ; `--assembler` les verse dans
-[`CHANGELOG.md`](../CHANGELOG.md) et supprime leurs fichiers, à la passe de publication du
-lundi ([protocole](../docs/documentation-protocol.md#3-log-the-subjects-handled)).
+```markdown
+### Changed
+
+- **Console**: five rows per list, with their total.
+
+### Fixed
+
+- **Console**: an incident at risk is no longer counted twice.
+```
+
+An unknown section or one without bullets, or a first line that is not one, is refused
+by the CI's "Documentation" check.
+
+`python3 scripts/changelog.py` checks the notes; `--assembler` pours them into
+[`CHANGELOG.md`](../CHANGELOG.md) and deletes their files, at Monday's publication
+pass ([protocol](../docs/documentation-protocol.md#3-log-the-subjects-handled)).

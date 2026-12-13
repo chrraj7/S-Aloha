@@ -1,3 +1,3 @@
-### Modifié
+### Changed
 
-- **Interface (interne)** : la CMDB assistée, le panneau de la carte, les réglages du modèle de langage et « Chercher d'abord » n'ont plus de style en ligne (25 remplacés par des classes, au rendu identique, vérifié par captures) ; le plafond des styles en ligne passe à 170 au total.
+- **Interface (internal)**: the Assisted CMDB, the map panel, the language model settings and “Search first” no longer have inline styles (25 replaced by classes, with identical rendering, checked by screenshots); the cap on inline styles moves to 170 in total.

@@ -90,7 +90,7 @@ when and why.
 The **changelog** note follows the same rule: one note per file in
 [`changelog.d/`](../changelog.d/readme.md), never in `CHANGELOG.md` directly.
 `python3 scripts/changelog.py` checks the notes (the CI's "Documentation" check);
-`--assembler` pours them into the unreleased section (still headed "Non publié", the heading the tool reads), at Monday's publication pass.
+`--assembler` pours them into the "Unreleased" section, at Monday's publication pass.
 A PR opened before this change converts its entry and its note at the next update
 of its branch.
 

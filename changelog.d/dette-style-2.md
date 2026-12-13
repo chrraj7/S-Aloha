@@ -1,3 +1,3 @@
-### Modifié
+### Changed
 
-- **Interface (interne)** : la fiche d'un problème et la découverte du réseau n'ont plus de style en ligne (45 remplacés par des classes, au rendu identique, vérifié par captures) ; le plafond des styles en ligne de l'interface passe de 400 à 335, et de 25 à 21 par fichier.
+- **Interface (internal)**: a problem's record and network discovery no longer have inline styles (45 replaced by classes, with identical rendering, checked by screenshots); the cap on the interface's inline styles moves from 400 to 335, and from 25 to 21 per file.

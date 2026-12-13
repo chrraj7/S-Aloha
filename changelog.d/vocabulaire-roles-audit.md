@@ -1,3 +1,3 @@
-### Corrigé
+### Fixed
 
-- **Administration** : les rôles se lisent « Administrateur », « Gestionnaire », « Utilisateur » sur les pages Utilisateurs et Périmètres, comme sur la console (ils y étaient « Admin », « Manager », « User ») ; le journal d'audit nomme un champ comme la fiche (« Catégorie », « Assigné à ») et écrit les dates lisiblement, au lieu du nom technique et de la date brute.
+- **Administration**: roles read “Administrator”, “Manager”, “User” on the Users and Perimeters pages, as in the console (they showed the raw role names “Admin”, “Manager”, “User”); the audit log names a field as the record does (“Category”, “Assigned to”) and writes dates readably, instead of the technical name and the raw date.

@@ -1,3 +1,3 @@
-### Corrigé
+### Fixed
 
 - **English edition**: the last French words left in the code are translated. The API names the NIS 2 final report step “Final report” (timeline, next deadline, frozen versions, dashboard; earlier frozen versions are renamed by a migration), the CAB authorisation reads “CAB: …”, the improvement opened by a failed sustainability check is titled “Rework: …”, and the platform health, feature activation and attachment messages no longer carry French words or French spacing. In the interface, linking a similar case that is already linked shows it linked again instead of an error, the resilience page shortens the missing items of a rebuild sheet, the “Proposed” and “Switched off” badges of the request catalogue and the standard change models take their colour, the article's reading tab is named “Reading” and the OUI register button “Import oui.csv”.

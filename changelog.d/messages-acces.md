@@ -1,3 +1,3 @@
-### Corrigé
+### Fixed
 
-- **Interface** : une page réservée ouverte par son adresse dit « Accès réservé » au lieu de « Une erreur est survenue (403) » ; la page d'une fonctionnalité optionnelle coupée dit qu'elle n'est pas activée, et à l'Admin où l'activer.
+- **Interface**: a reserved page opened by its address says “Restricted access” instead of “An error occurred (403)”; the page of a switched-off optional feature says that it is not enabled, and to the Admin where to enable it.

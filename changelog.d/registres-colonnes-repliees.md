@@ -1,3 +1,3 @@
-### Modifié
+### Changed
 
-- **Registres sur un écran de 1 024 px** : les colonnes secondaires (service, assigné, catégorie, propriétaire, méthode…) se lisent sous le titre de la ligne, en gris, au lieu de pousser le statut hors de l'écran ; elles reviennent en colonnes dès que la place suffit.
+- **Registers on a 1,024 px screen**: the secondary columns (service, assignee, category, owner, method…) are read below the row's title, in grey, instead of pushing the status off the screen; they come back as columns as soon as there is room.

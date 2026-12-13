@@ -1,7 +1,7 @@
-### Modifié
+### Changed
 
-- **Images publiées** : `latest` suit la plus haute version publiée ; une version corrective d'une série plus ancienne publie son tag sans faire reculer `latest`. Seul un tag `vX.Y.Z` (trois nombres, sans suffixe) poussé par le mainteneur publie des images.
+- **Published images**: `latest` follows the highest published version; a fix release of an older series publishes its tag without moving `latest` back. Only a `vX.Y.Z` tag (three numbers, no suffix) pushed by the maintainer publishes images.
 
-### Retiré
+### Removed
 
-- **Wiki** : le miroir généré de `docs/` est désactivé ; la documentation se lit dans le dépôt.
+- **Wiki**: the generated mirror of `docs/` is disabled; the documentation is read in the repository.

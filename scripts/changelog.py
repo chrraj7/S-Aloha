@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
-"""Notes du journal des versions, une par fichier.
+"""Changelog notes, one per file.
 
-Chaque PR dépose sa note dans `changelog.d/<identifiant>.md` au lieu d'écrire dans
-`CHANGELOG.md` : deux PR ouvertes en même temps ne se gênent plus. Le fichier commence
-par la rubrique, suivie des puces de la note ; une note peut porter plusieurs rubriques,
-chacune suivie de ses puces, et chaque morceau est versé sous la sienne (#485) :
+Each PR drops its note in `changelog.d/<identifier>.md` instead of writing in
+`CHANGELOG.md`: two PRs open at the same time no longer get in each other's way. The file starts
+with the section, followed by the note's bullets; a note can carry several sections,
+each followed by its bullets, and each piece is poured under its own (#485):
 
-    ### Modifié
+    ### Changed
 
-    - **Console** : cinq lignes par liste, avec leur total.
+    - **Console**: five rows per list, with their total.
 
-    ### Corrigé
+    ### Fixed
 
-    - **Exports CSV** : une cellule à retour chariot est mise entre guillemets (REP-08).
+    - **CSV exports**: a cell with a carriage return is put in quotes (REP-08).
 
-    python3 scripts/changelog.py              # vérifie les notes en attente
-    python3 scripts/changelog.py --assembler  # les verse dans « Non publié », puis les supprime
+    python3 scripts/changelog.py              # checks the pending notes
+    python3 scripts/changelog.py --assembler  # pours them into "Unreleased", then deletes them
 
-Sortie non nulle si une note est mal formée.
+Non-zero exit if a note is malformed.
 """
 import pathlib
 import re
@@ -27,8 +27,8 @@ REPO = pathlib.Path(__file__).resolve().parents[1]
 NOTES = REPO / 'changelog.d'
 CHANGELOG = REPO / 'CHANGELOG.md'
 
-# Rubriques de « Non publié », dans l'ordre du journal des versions.
-RUBRIQUES = ('Ajouté', 'Modifié', 'Corrigé', 'Sécurité', 'Retiré', 'Mise à jour')
+# Sections of "Unreleased", in the changelog's order.
+RUBRIQUES = ('Added', 'Changed', 'Fixed', 'Security', 'Removed', 'Upgrading')
 
 NOM = re.compile(r'^[a-z0-9][a-z0-9-]*\.md$')
 
@@ -38,19 +38,19 @@ def notes():
 
 
 def lire(p):
-    """[(rubrique, corps), …] d'une note, dans son ordre, ou (None, message d'erreur)."""
+    """[(section, body), …] of a note, in its order, or (None, error message)."""
     if not NOM.match(p.name):
-        return None, 'nom attendu : identifiant en minuscules, chiffres et tirets, puis .md'
+        return None, 'expected name: identifier in lower case, digits and hyphens, then .md'
     lignes = p.read_text(encoding='utf-8').strip().split('\n')
     if not re.match(r'^### ', lignes[0]):
-        return None, f'première ligne attendue : « ### <rubrique> », parmi {", ".join(RUBRIQUES)}'
+        return None, f'expected first line: "### <section>", among {", ".join(RUBRIQUES)}'
     morceaux = []
     for ligne in lignes:
         m = re.match(r'^### (.+)$', ligne)
         if m:
             rubrique = m.group(1).strip()
             if rubrique not in RUBRIQUES:
-                return None, f'rubrique « {rubrique} » inconnue : attendue parmi {", ".join(RUBRIQUES)}'
+                return None, f'unknown section "{rubrique}": expected among {", ".join(RUBRIQUES)}'
             morceaux.append((rubrique, []))
         else:
             morceaux[-1][1].append(ligne)
@@ -58,14 +58,14 @@ def lire(p):
     for rubrique, corps in morceaux:
         corps = '\n'.join(corps).strip()
         if not corps.startswith('- '):
-            return None, f'sous « ### {rubrique} », la note est une liste à puces'
+            return None, f'under "### {rubrique}", the note is a bulleted list'
         sections.append((rubrique, corps))
     return sections, None
 
 
 def assembler(lues):
     texte = CHANGELOG.read_text(encoding='utf-8')
-    debut = texte.index('\n## Non publié\n')
+    debut = texte.index('\n## Unreleased\n')
     fin = texte.index('\n## ', debut + 1)
     section = texte[debut:fin]
     for rubrique in reversed(RUBRIQUES):
@@ -74,7 +74,7 @@ def assembler(lues):
             continue
         titre = f'\n### {rubrique}\n'
         if titre not in section:
-            # Rubrique absente : on l'ajoute à sa place dans l'ordre de RUBRIQUES.
+            # Missing section: it is added at its place in the order of RUBRIQUES.
             suivantes = [s for s in RUBRIQUES[RUBRIQUES.index(rubrique) + 1:] if f'\n### {s}\n' in section]
             pos = section.index(f'\n### {suivantes[0]}\n') if suivantes else len(section)
             section = section[:pos] + titre + section[pos:]
@@ -96,13 +96,13 @@ def main(argv):
     for pb in problemes:
         print(pb)
     if problemes:
-        print(f'✖ {len(problemes)} note(s) mal formée(s)')
+        print(f'✖ {len(problemes)} malformed note(s)')
         return 1
     if '--assembler' in argv:
         assembler(lues)
-        print(f'✔ {len(lues)} note(s) versée(s) dans « Non publié » de CHANGELOG.md')
+        print(f'✔ {len(lues)} note(s) poured into "Unreleased" of CHANGELOG.md')
     else:
-        print(f'✔ {len(lues)} note(s) en attente, bien formées')
+        print(f'✔ {len(lues)} pending note(s), well formed')
     return 0
 
 

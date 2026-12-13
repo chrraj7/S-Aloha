@@ -1,3 +1,3 @@
-### Modifié
+### Changed
 
-- **Interface (interne)** : la fiche d'une demande, le catalogue de demandes, la vue d'ensemble d'un projet et les réglages de la plateforme n'ont plus de style en ligne (33 remplacés par des classes, au rendu identique, vérifié par captures) ; le plafond des styles en ligne passe à 195 au total.
+- **Interface (internal)**: a request's record, the request catalogue, a project's overview and the platform settings no longer have inline styles (33 replaced by classes, with identical rendering, checked by screenshots); the cap on inline styles moves to 195 in total.

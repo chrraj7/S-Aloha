@@ -1,3 +1,3 @@
-### Modifié
+### Changed
 
-- **Cartographie** : une relation qui saute une ligne de la carte passe en équerre à droite de la colonne, au lieu de traverser les éléments placés entre ses deux extrémités ; toutes les étiquettes restent lisibles (CAR-10).
+- **Service mapping**: a relation that skips a row of the map turns at a right angle to the right of the column, instead of crossing the elements placed between its two ends; all labels stay readable (CAR-10).

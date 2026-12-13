@@ -1,3 +1,3 @@
-### Modifié
+### Changed
 
-- **Sur téléphone** : la carte par ligne s'étend au sas de staging, aux analyses de la CMDB assistée, à la découverte du réseau (tâches, identifiants, fins de support, clés et certificats, jetons et agents), aux réglages NIS 2 et aux appels du modèle de langage. Les boutons de retrait d'une relation de CI reçoivent un nom lu par les lecteurs d'écran.
+- **On a phone**: the card per row extends to the staging area, the Assisted CMDB analyses, network discovery (tasks, credentials, end-of-support dates, keys and certificates, tokens and agents), the NIS 2 settings and the language model calls. The remove buttons of a CI relation receive a name read by screen readers.

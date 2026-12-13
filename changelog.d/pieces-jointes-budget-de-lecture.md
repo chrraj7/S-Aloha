@@ -1,3 +1,3 @@
-### Corrigé
+### Fixed
 
-- **Recherche, pièces jointes** : le plafond de lecture du XML d'un document Office (20 millions de caractères, RAG-12) vaut pour le fichier entier, toutes ses parties confondues ; au-delà, le texte déjà extrait est gardé.
+- **Search, attachments**: the reading cap for the XML of an Office document (20 million characters, RAG-12) applies to the whole file, all its parts together; beyond it, the text already extracted is kept.

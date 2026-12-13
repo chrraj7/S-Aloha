@@ -1,3 +1,3 @@
-### Modifié
+### Changed
 
-- **Sur téléphone** : la carte par ligne s'étend au reporting, aux onglets Liens et Historique des fiches, à l'inventaire, à la résilience, aux modèles de changement standard, au journal d'audit, aux périmètres, aux utilisateurs, à la santé de la plateforme et aux jetons d'accès. Ces tableaux passent par un composant commun : en-têtes de colonne lus par les lecteurs d'écran, valeur vide écrite « — » partout.
+- **On a phone**: the card per row extends to reporting, the Links and History tabs of records, the inventory, resilience, the standard change models, the audit log, perimeters, users, the platform's health and access tokens. These tables go through a common component: column headers read by screen readers, an empty value written “—” everywhere.

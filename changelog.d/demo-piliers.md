@@ -1,3 +1,3 @@
-### Modifié
+### Changed
 
-- **Mode démonstration** : les données d'exemple comprennent la résilience (cibles de continuité, fiches de reconstruction, tests de restauration), une auto-évaluation NIS 2 renseignée, un incident de sécurité et sa déclaration à l'ANSSI, et deux projets.
+- **Demo mode**: the sample data include resilience (continuity targets, rebuild sheets, restoration tests), a filled-in NIS 2 self-assessment, a security incident and its notification to the ANSSI, and two projects.

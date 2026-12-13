@@ -1,3 +1,3 @@
-### Ajouté
+### Added
 
-- **Registres** : chaque registre dit son ordre (« Les plus récents d'abord ») et se trie par ses en-têtes — Référence et Statut partout, Priorité pour les incidents et les problèmes, Échéance pour les demandes et les améliorations ; le tri se lit dans l'adresse. L'API accepte le paramètre `sort` sur la liste d'une pratique (`sort=priority`, `sort=-dueDate`).
+- **Registers**: each register states its order (“Most recent first”) and is sorted by its headers — Reference and Status everywhere, Priority for incidents and problems, Deadline for requests and improvements; the sort is read in the address. The API accepts the `sort` parameter on a practice's list (`sort=priority`, `sort=-dueDate`).

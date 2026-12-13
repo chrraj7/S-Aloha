@@ -1,3 +1,3 @@
-### Modifié
+### Changed
 
-- **États vides** : une liste vide dit ce qui manque et mène quelque part — un registre vide propose de créer le premier enregistrement (si le rôle le permet), un filtre sans résultat propose de l'effacer, le catalogue de demandes vide mène le gestionnaire à sa gestion, les modèles de changement standard et les actions correctives d'un problème proposent le premier élément ; un seul bouton de création à l'écran.
+- **Empty states**: an empty list says what is missing and leads somewhere — an empty register offers to create the first record (if the role allows it), a filter without results offers to clear it, the empty request catalogue leads the manager to managing it, the standard change models and a problem's corrective actions offer the first item; a single create button on screen.

@@ -1,3 +1,3 @@
-### Modifié
+### Changed
 
-- **Sur téléphone** : la carte par ligne s'étend à la carte de la CMDB en tableau, au catalogue de demandes, aux tâches d'une demande, aux accords d'un service, aux tests de restauration d'un CI et aux affectations d'un périmètre.
+- **On a phone**: the card per row extends to the CMDB map as a table, the request catalogue, a request's tasks, a service's agreements, a CI's restoration tests and a perimeter's assignments.
