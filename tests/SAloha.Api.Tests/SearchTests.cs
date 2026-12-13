@@ -96,6 +96,16 @@ public class SearchTests(ApiFixture api)
         Assert.Equal("Resolved", resolved.GetProperty("status").GetString());
     }
 
+    [Fact]
+    public async Task RAG_05_the_lexical_search_reads_English_stems()
+    {
+        // "english" configuration: "rebooted" has the stem of "reboot"; the "french" one kept "rebooted" whole.
+        var reference = await PublishedArticle("Gateway QX93W rebooted", "The QX93W gateways were rebooted after the outage.");
+        await WaitFor("QX93W", reference);
+        var hit = await WaitFor("reboot", reference);
+        Assert.True(hit.GetProperty("lexical").GetBoolean());
+    }
+
     /// <summary>Attend que la recherche NE voie PLUS la cible (retrait traité en tâche de fond).</summary>
     private async Task WaitGone(string query, string reference)
     {
@@ -217,23 +227,23 @@ public class SearchTests(ApiFixture api)
     [Fact]
     public async Task Cas_similaires_a_un_incident()
     {
-        var reference = await PublishedArticle("VPN : déconnexions des agents nomades",
-            "Mettre à jour le client VPN ; augmenter le délai d'inactivité de la passerelle.");
+        var reference = await PublishedArticle("VPN: disconnections of mobile staff",
+            "Update the VPN client; increase the idle timeout of the gateway.");
         await WaitFor("VPN", reference);
-        // Ne partage avec l'incident que des mots secondaires de sa description.
-        var noise = await PublishedArticle("Toner de l'imprimante du hall", "Mettre en place le toner ; plusieurs minutes de chauffe.");
+        // Shares with the incident only secondary words of its description (English edition: English content).
+        var noise = await PublishedArticle("Toner of the lobby printer", "Put the toner in place; several minutes of warm-up.");
         await WaitFor("toner", noise);
         var user = api.Client("User", "tiana.ravelo");
         var inc = await Json(await user.PostAsJsonAsync("/api/incidents", new
         {
-            title = "Coupures du VPN en télétravail", description = "Plusieurs agents perdent la connexion distante ; il faut plusieurs minutes pour se remettre en place", status = "New",
+            title = "VPN drops while working from home", description = "Several staff lose the remote connection; it takes several minutes to put things back in place", status = "New",
             impact = "Medium", urgency = "Medium", category = "Network", affectedService = "VPN", isMajor = false, resolution = (string?)null
         }));
         var id = inc.GetProperty("id").GetInt32();
         var similar = await Json(await user.GetAsync($"/api/search/similar?type=incident&id={id}"));
         Assert.Contains(similar.EnumerateArray(), h => h.GetProperty("reference").GetString() == reference);
         Assert.DoesNotContain(similar.EnumerateArray(), h => h.GetProperty("type").GetString() == "incident" && h.GetProperty("id").GetInt32() == id);
-        // Lexical sur le titre seul : « minutes », « mettre » ne suffisent pas.
+        // Lexical on the title alone: "minutes", "put" are not enough.
         Assert.DoesNotContain(similar.EnumerateArray(), h => h.GetProperty("reference").GetString() == noise);
     }
 

@@ -228,7 +228,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // pgvector (ADR-0022) : la similarité des vecteurs est calculée dans PostgreSQL.
         b.HasPostgresExtension("vector");
         b.Entity<SearchPassage>()
-            .HasGeneratedTsVectorColumn(p => p.SearchVector, "french", p => new { p.Title, p.Text })
+            .HasGeneratedTsVectorColumn(p => p.SearchVector, "english", p => new { p.Title, p.Text })
             .HasIndex(p => p.SearchVector).HasMethod("GIN");
         b.Entity<SearchPassage>().HasIndex(p => new { p.SourceType, p.SourceId });
 

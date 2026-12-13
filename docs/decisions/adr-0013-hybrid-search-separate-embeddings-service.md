@@ -26,7 +26,7 @@ data** (no file repository); the application must work **without** this service.
    dimensions) served by Ollama, called over HTTP by the API (`Embeddings:Url`,
    `Embeddings:Model`). With no service configured, unreachable or too slow, the search
    stays **lexical**, without error ([RAG-02](../reference/search.md)).
-2. **PostgreSQL full text**: `tsvector` column ("french" configuration, title and
+2. **PostgreSQL full text**: `tsvector` column ("english" configuration in this edition, "french" in the French edition; title and
    passage), GIN index, `ts_rank_cd` ranking.
 3. **Vectors without pgvector**: stored as `real[]` in the database, loaded **in memory** in
    the API (1024 × 4 bytes per passage), cosine similarity calculated in the API.
