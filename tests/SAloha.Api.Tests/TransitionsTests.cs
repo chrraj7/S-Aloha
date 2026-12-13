@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Transitions contraintes (SOC-05) : seules celles du tableau § 4 de chaque pratique.</summary>
+/// <summary>Constrained transitions (SOC-05): only those of the § 4 table of each practice.</summary>
 [Collection("api")]
 public class TransitionsTests(ApiFixture api)
 {
@@ -31,7 +31,7 @@ public class TransitionsTests(ApiFixture api)
     };
 
     [Fact]
-    public async Task Une_transition_non_listee_est_refusee_avec_les_statuts_accessibles()
+    public async Task An_unlisted_transition_is_refused_with_the_reachable_statuses()
     {
         var c = api.Client("Manager");
         var i = await Json(await c.PostAsJsonAsync("/api/incidents", Incident()));
@@ -40,7 +40,7 @@ public class TransitionsTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Un_statut_final_n_a_plus_de_transition()
+    public async Task A_final_status_has_no_more_transitions()
     {
         var c = api.Client("Manager");
         var i = await Json(await c.PostAsJsonAsync("/api/incidents", Incident()));
@@ -51,9 +51,9 @@ public class TransitionsTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Le_gestionnaire_est_lui_aussi_tenu_par_les_transitions()
+    public async Task The_manager_is_also_bound_by_the_transitions()
     {
-        // Demandé → Autorisé saute l'évaluation (CHG-11) : refusé même à un Manager.
+        // Requested → Authorised skips the assessment (CHG-11): refused even to a Manager.
         var m = api.Client("Manager");
         var dto = new
         {
@@ -64,12 +64,12 @@ public class TransitionsTests(ApiFixture api)
         await Refused(await m.PutAsJsonAsync($"/api/changes/{Id(c)}", dto with { status = "Authorised" }));
         await ChangeTestData.LinkCiAsync(m, Id(c));   // CHG-16
         await Json(await m.PutAsJsonAsync($"/api/changes/{Id(c)}", dto with { status = "Assessed" }));
-        // CHG-21 : un autre gestionnaire que le demandeur autorise.
+        // CHG-21: a manager other than the requester authorises.
         await Json(await api.Client("Manager", "chef.transitions").PutAsJsonAsync($"/api/changes/{Id(c)}", dto with { status = "Authorised" }));
     }
 
     [Fact]
-    public async Task Un_article_publie_ne_se_depublie_pas_a_la_main_mais_s_archive()
+    public async Task A_published_article_is_not_unpublished_by_hand_but_archived()
     {
         var m = api.Client("Manager");
         object Dto(string? status) => new { title = "Dépublier", articleType = "FAQ", content = "c", status };
@@ -81,7 +81,7 @@ public class TransitionsTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Probleme_resolu_seulement_apres_analyse_et_rouvrable_une_fois_clos()
+    public async Task Problem_resolved_only_after_analysis_and_reopenable_once_closed()
     {
         var m = api.Client("Manager");
         object Dto(string? status) => new
@@ -105,7 +105,7 @@ public class TransitionsTests(ApiFixture api)
     [InlineData("/api/agreements", "Expired")]
     [InlineData("/api/improvements", "Completed")]
     [InlineData("/api/problems", null)]
-    public async Task Chaque_pratique_expose_son_graphe_de_transitions(string path, string? final)
+    public async Task Each_practice_exposes_its_transition_graph(string path, string? final)
     {
         var graph = await Json(await api.Client("User").GetAsync($"{path}/transitions"));
         Assert.True(graph.EnumerateObject().Count() >= 3);

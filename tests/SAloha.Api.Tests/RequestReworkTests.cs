@@ -5,8 +5,8 @@ using System.Text.Json;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Demande modifiée après l'approbation (décision du 2026-11-09, #257) : retour à Soumise
-/// (REQ-04), demande Satisfaite figée, bénéficiaire changé par le demandeur ou un gestionnaire.
+/// Request edited after approval (decision of 2026-11-09, #257): back to Submitted
+/// (REQ-04), Fulfilled request frozen, beneficiary changed by the requester or a manager.
 /// </summary>
 [Collection("api-pratiques")]
 public class RequestReworkTests(ApiFixture api)
@@ -38,29 +38,29 @@ public class RequestReworkTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task REQ_04_objet_change_apres_l_approbation_ramene_la_demande_a_soumise()
+    public async Task REQ_04_item_changed_after_approval_brings_the_request_back_to_submitted()
     {
         var requester = api.Client("User", "demandeur.req04r");
-        // Approuvée : changer l'objet efface l'approbation.
+        // Approved: changing the item clears the approval.
         var url = await Approved(requester);
         var back = await Json(await requester.PutAsJsonAsync(url, Request("Serveur de calcul GPU", "In progress")));
         Assert.Equal("Submitted", Str(back, "status"));
         Assert.Equal(JsonValueKind.Null, back.GetProperty("approvedBy").ValueKind);
         Assert.Equal(HttpStatusCode.BadRequest, (await requester.PutAsJsonAsync(url, Request("Serveur de calcul GPU", "In progress"))).StatusCode);
-        // Témoin : le titre seul ne touche pas à l'approbation.
+        // Control: the title alone does not touch the approval.
         var other = await Approved(requester);
         var kept = await Json(await requester.PutAsJsonAsync(other, new
         {
             title = "Matériel (précisé)", requestedItem = "Souris", ownerType = "User", ownerId = "tech.req04r", ownerDisplayName = "Tech"
         }));
         Assert.Equal("Approved", Str(kept, "status"));
-        // En cours : même retour, y compris par un gestionnaire.
+        // In progress: same return, including by a manager.
         await Json(await requester.PutAsJsonAsync(other, Request("Souris", "In progress")));
         Assert.Equal("Submitted", Str(await Json(await Manager.PutAsJsonAsync(other, Request("Clavier", "In progress"))), "status"));
     }
 
     [Fact]
-    public async Task REQ_10_le_beneficiaire_ne_change_que_par_le_demandeur_ou_un_gestionnaire()
+    public async Task REQ_10_the_beneficiary_changes_only_through_the_requester_or_a_manager()
     {
         var requester = api.Client("User", "demandeur.req10r");
         var url = await Approved(requester);
@@ -68,31 +68,31 @@ public class RequestReworkTests(ApiFixture api)
         var refused = await tiers.PutAsJsonAsync(url, Request("Souris", requestedFor: "tiers.req10r"));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Contains("beneficiary", await refused.Content.ReadAsStringAsync());
-        // Le demandeur le change : la demande repart à l'approbation.
+        // The requester changes it: the request goes back to approval.
         var moved = await Json(await requester.PutAsJsonAsync(url, Request("Souris", requestedFor: "collegue.req10r")));
         Assert.Equal(("collegue.req10r", "Submitted"), (Str(moved, "requestedFor"), Str(moved, "status")));
     }
 
     [Fact]
-    public async Task Demande_satisfaite_objet_et_beneficiaire_figes()
+    public async Task Fulfilled_request_item_and_beneficiary_frozen()
     {
         var requester = api.Client("User", "demandeur.satr");
         var url = await Approved(requester);
         await Json(await Manager.PutAsJsonAsync(url, Request("Souris", "In progress")));
         await Json(await Manager.PutAsJsonAsync(url, Request("Souris", "Fulfilled")));
-        // Le détour de l'issue : un tiers se fait bénéficiaire pour contester.
+        // The detour from the issue: a third party makes themselves beneficiary to dispute.
         Assert.Equal(HttpStatusCode.BadRequest,
             (await api.Client("User", "tiers.satr").PutAsJsonAsync(url, Request("Souris", requestedFor: "tiers.satr"))).StatusCode);
-        // Ni le demandeur ni un gestionnaire ne changent l'objet d'une demande satisfaite.
+        // Neither the requester nor a manager change the item of a fulfilled request.
         Assert.Equal(HttpStatusCode.BadRequest, (await requester.PutAsJsonAsync(url, Request("Clavier"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Manager.PutAsJsonAsync(url, Request("Souris", requestedFor: "collegue.satr"))).StatusCode);
-        // La contestation, sans rien changer d'autre, reste possible (REQ-10).
+        // The dispute, without changing anything else, stays possible (REQ-10).
         var contested = await Json(await requester.PutAsJsonAsync(url, Request("Souris", "In progress", contestReason: "Souris sans fil attendue")));
         Assert.Equal("In progress", Str(contested, "status"));
     }
 
     /// <summary>
-    /// Corps de la fiche : les champs du formulaire et <c>serviceId</c>, jamais <c>affectedService</c>.
+    /// Body of the record: the form fields and <c>serviceId</c>, never <c>affectedService</c>.
     /// </summary>
     private static object Form(string? status = null, string? contestReason = null, int? serviceId = null) => new
     {
@@ -101,22 +101,22 @@ public class RequestReworkTests(ApiFixture api)
     };
 
     [Fact]
-    public async Task REQ_04_la_fiche_enregistree_sans_rien_toucher_garde_un_service_hors_catalogue()
+    public async Task REQ_04_the_record_saved_without_touching_anything_keeps_a_service_outside_the_catalogue()
     {
         const string label = "Outil maison hors catalogue";
         var requester = api.Client("User", "demandeur.req04s");
         var r = await Json(await requester.PostAsJsonAsync("/api/requests", new { title = "Matériel", requestedItem = "Souris", affectedService = label }));
         var url = $"/api/requests/{Id(r)}";
         await Json(await Manager.PutAsJsonAsync(url, Form("Approved")));
-        // La fiche ouverte puis enregistrée telle quelle : ni service effacé, ni approbation perdue.
+        // The record opened then saved as is: neither service cleared nor approval lost.
         var saved = await Json(await requester.PutAsJsonAsync(url, Form()));
         Assert.Equal((label, "Approved"), (Str(saved, "affectedService"), Str(saved, "status")));
         await Json(await Manager.PutAsJsonAsync(url, Form("In progress")));
         await Json(await Manager.PutAsJsonAsync(url, Form("Fulfilled")));
-        // REQ-10 : la contestation par la fiche reste possible.
+        // REQ-10: the dispute through the record stays possible.
         var contested = await Json(await requester.PutAsJsonAsync(url, Form("In progress", "Souris sans fil attendue")));
         Assert.Equal((label, "In progress"), (Str(contested, "affectedService"), Str(contested, "status")));
-        // Cas voisin : un libellé vide envoyé exprès retire le service, et c'est une modification (REQ-04).
+        // Neighbouring case: an empty label sent on purpose removes the service, and it is a change (REQ-04).
         var cleared = await Json(await requester.PutAsJsonAsync(url, new
         {
             title = "Matériel", requestedItem = "Souris", affectedService = "", ownerType = "User", ownerId = "tech.req04r", ownerDisplayName = "Tech"
@@ -125,7 +125,7 @@ public class RequestReworkTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task REQ_04_la_fiche_retire_encore_un_service_du_catalogue()
+    public async Task REQ_04_the_record_still_removes_a_service_from_the_catalogue()
     {
         var svc = await Json(await api.Client().PostAsJsonAsync("/api/services", new
         {
@@ -134,7 +134,7 @@ public class RequestReworkTests(ApiFixture api)
         var requester = api.Client("User", "demandeur.req04t");
         var r = await Json(await requester.PostAsJsonAsync("/api/requests", Form(serviceId: Id(svc))));
         Assert.Equal("Workstation req04s", Str(r, "affectedService"));
-        // « Aucun service » choisi dans la fiche : le libellé recopié du catalogue ne le rattache pas de nouveau.
+        // "No service" chosen in the record: the label copied from the catalogue does not attach it again.
         var removed = await Json(await requester.PutAsJsonAsync($"/api/requests/{Id(r)}", Form()));
         Assert.Equal(JsonValueKind.Null, removed.GetProperty("serviceId").ValueKind);
         Assert.Equal("", Str(removed, "affectedService"));

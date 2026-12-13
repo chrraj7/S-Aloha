@@ -18,10 +18,10 @@ using SAloha.Api.Core.Features;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Conteneur factice des fonctionnalités : contrôle de santé, jeton, panne à la demande.</summary>
+/// <summary>Fake features container: health check, token, failure on demand.</summary>
 public sealed class FakeFeaturesContainer : IAsyncLifetime
 {
-    public const string Token = "jeton-du-conteneur-de-test-0123456789";   // 32 caractères au moins (OPT-10)
+    public const string Token = "jeton-du-conteneur-de-test-0123456789";   // 32 characters at least (OPT-10)
     private WebApplication _app = null!;
     public string Url { get; private set; } = "";
     public volatile bool Up = true;
@@ -47,17 +47,17 @@ public sealed class FakeFeaturesContainer : IAsyncLifetime
     public async Task DisposeAsync() => await _app.DisposeAsync();
 }
 
-/// <summary>Fonctionnalités optionnelles : activation, coupure, conteneurs, origine du journal (OPT-01 à OPT-08, ADR-0023).</summary>
+/// <summary>Optional features: activation, switch-off, containers, log origin (OPT-01 to OPT-08, ADR-0023).</summary>
 [Collection("api-fonctionnalites")]
 public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer container) : IClassFixture<FakeFeaturesContainer>, IAsyncLifetime
 {
     public Task InitializeAsync() => ResetAsync();
     public Task DisposeAsync() => ResetAsync();
 
-    /// <summary>Chaque test part de fonctionnalités toutes coupées, conteneur en marche.</summary>
+    /// <summary>Each test starts with all features switched off, container running.</summary>
     private async Task ResetAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         container.Up = true;
         container.Features = [FeatureCatalog.AssistedTriage, FeatureCatalog.AssistedCmdb];
@@ -101,7 +101,7 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
     }
 
     [Fact]
-    public async Task OPT_01_sans_conteneur_configure_toutes_sont_indisponibles()
+    public async Task OPT_01_without_a_configured_container_all_are_unavailable()
     {
         var list = await Json(await api.Client().GetAsync("/api/admin/features"));
         Assert.Equal(FeatureCatalog.All.Length, list.GetArrayLength());
@@ -114,18 +114,18 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
     }
 
     [Fact]
-    public async Task TRI_06_l_etat_de_l_index_du_tri_rendu_par_le_conteneur_parvient_a_la_page_d_administration()
+    public async Task TRI_06_the_state_of_the_triage_index_returned_by_the_container_reaches_the_administration_page()
     {
         container.Features = [FeatureCatalog.AssistedTriage];
         using var factory = Factory(container.Url);
         var list = await Json(await Client(factory).GetAsync("/api/admin/features"));
         var status = Feature(list, FeatureCatalog.AssistedTriage).GetProperty("containerState").GetProperty("status");
         Assert.Equal(42, status.GetProperty("assisted-ticket-triage").GetProperty("openIncidents").GetInt32());
-        Assert.False(status.TryGetProperty("unknown", out _));   // seulement les fonctionnalités qu'il déclare
+        Assert.False(status.TryGetProperty("unknown", out _));   // only the features it declares
     }
 
     [Fact]
-    public async Task OPT_01_le_conteneur_qui_declare_une_fonctionnalite_la_rend_disponible()
+    public async Task OPT_01_the_container_that_declares_a_feature_makes_it_available()
     {
         container.Features = [FeatureCatalog.AssistedTriage];
         using var factory = Factory(container.Url);
@@ -134,13 +134,13 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
         Assert.Equal("Off", triage.GetProperty("state").GetString());
         Assert.True(triage.GetProperty("available").GetBoolean());
         Assert.Equal("essai", triage.GetProperty("containerState").GetProperty("version").GetString());
-        // Non déclarée par le conteneur, ou dans un autre conteneur (non configuré) : indisponible.
+        // Not declared by the container, or in another (unconfigured) container: unavailable.
         Assert.Equal("Unavailable", Feature(list, FeatureCatalog.AssistedCmdb).GetProperty("state").GetString());
         Assert.Equal("Unavailable", Feature(list, FeatureCatalog.McpServer).GetProperty("state").GetString());
     }
 
     [Fact]
-    public async Task OPT_02_page_reservee_a_l_admin()
+    public async Task OPT_02_page_reserved_for_the_admin()
     {
         var user = api.Client("User", "fara.rasoa");
         Assert.Equal(HttpStatusCode.Forbidden, (await user.GetAsync("/api/admin/features")).StatusCode);
@@ -149,7 +149,7 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
     }
 
     [Fact]
-    public async Task OPT_03_activation_refusee_sans_conteneur_ou_avec_un_jeton_refuse()
+    public async Task OPT_03_activation_refused_without_a_container_or_with_a_refused_token()
     {
         Assert.Contains("not configured", await Message(await Switch(api.Client(), FeatureCatalog.AssistedTriage, true)));
 
@@ -160,7 +160,7 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
         using (var down = Factory(container.Url))
             Assert.Contains("503", await Message(await Switch(Client(down), FeatureCatalog.AssistedTriage, true)));
 
-        // Port fermé : injoignable.
+        // Closed port: unreachable.
         using (var closed = Factory("http://127.0.0.1:9"))
             Assert.Contains("unreachable", await Message(await Switch(Client(closed), FeatureCatalog.AssistedTriage, true)));
 
@@ -169,23 +169,23 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
     }
 
     [Fact]
-    public async Task OPT_03_dependance_obligatoire_absente_refuse_dependance_facultative_avertit()
+    public async Task OPT_03_missing_mandatory_dependency_refuses_optional_dependency_warns()
     {
         using var factory = Factory(container.Url);
         var admin = Client(factory);
-        // CMDB assistée : modèle de langage non réglé.
+        // Assisted CMDB: language model not set.
         Assert.Contains("Language model", await Message(await Switch(admin, FeatureCatalog.AssistedCmdb, true)));
-        // Rédaction assistée (ADR-0030) : de même.
+        // Assisted drafting (ADR-0030): likewise.
         container.Features = [.. container.Features, FeatureCatalog.AssistedDrafting];
         Assert.Contains("Language model", await Message(await Switch(admin, FeatureCatalog.AssistedDrafting, true)));
-        // Tri assisté : sans service d'embeddings (non configuré ici), activé avec un avertissement.
+        // Assisted triage: without an embedding service (not configured here), enabled with a warning.
         var result = await Json(await Switch(admin, FeatureCatalog.AssistedTriage, true));
         Assert.Equal("On", result.GetProperty("feature").GetProperty("state").GetString());
         Assert.Contains(result.GetProperty("warnings").EnumerateArray(), w => w.GetString()!.StartsWith("Embeddings service: "));
     }
 
     [Fact]
-    public async Task OPT_04_get_features_ne_rend_que_les_cles_activees_et_suit_la_coupure()
+    public async Task OPT_04_get_features_returns_only_the_enabled_keys_and_follows_the_switch_off()
     {
         using var factory = Factory(container.Url);
         var admin = Client(factory);
@@ -196,13 +196,13 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
         var keys = (await Json(await user.GetAsync("/api/features"))).EnumerateArray().Select(k => k.GetString()).ToList();
         Assert.Equal([FeatureCatalog.AssistedTriage], keys);
 
-        // Même instance : la coupure est prise en compte aussitôt (cache invalidé).
+        // Same instance: the switch-off is taken into account at once (cache invalidated).
         await Json(await Switch(admin, FeatureCatalog.AssistedTriage, false));
         Assert.Empty((await Json(await user.GetAsync("/api/features"))).EnumerateArray());
     }
 
     [Fact]
-    public async Task ADM_20_la_sante_dit_en_anglais_ce_que_le_conteneur_joignable_propose()
+    public async Task ADM_20_health_says_in_English_what_the_reachable_container_offers()
     {
         using var factory = Factory(container.Url);
         var health = await Json(await Client(factory).GetAsync("/api/admin/health"));
@@ -234,7 +234,7 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
     }
 
     [Fact]
-    public async Task OPT_04_une_route_d_une_fonctionnalite_coupee_repond_404()
+    public async Task OPT_04_a_route_of_a_switched_off_feature_answers_404()
     {
         var (off, ranOff) = await Filter(new StubGate());
         Assert.IsType<NotFoundResult>(off);
@@ -246,7 +246,7 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
     }
 
     [Fact]
-    public async Task OPT_05_conteneur_perdu_la_fonctionnalite_reste_activee_et_la_sante_le_signale()
+    public async Task OPT_05_container_lost_the_feature_stays_enabled_and_health_flags_it()
     {
         using var factory = Factory(container.Url);
         var admin = Client(factory);
@@ -264,7 +264,7 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
         Assert.Equal("Degraded", host.GetProperty("state").GetString());
         Assert.Contains("Assisted ticket triage", host.GetProperty("message").GetString());
 
-        // Le conteneur revient : la fonctionnalité est de nouveau saine, sans réactivation.
+        // The container comes back: the feature is healthy again, without reactivation.
         container.Up = true;
         components = (await Json(await admin.GetAsync("/api/admin/health"))).GetProperty("components").EnumerateArray().ToList();
         Assert.Equal("OK", components.Single(c => c.GetProperty("name").GetString() == "Feature: Assisted ticket triage")
@@ -272,16 +272,16 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
     }
 
     [Fact]
-    public async Task OPT_07_activation_et_coupure_tracees_au_journal_d_audit()
+    public async Task OPT_07_activation_and_switch_off_traced_in_the_audit_log()
     {
         using var factory = Factory(container.Url);
         var admin = Client(factory);
-        // Repère par identifiant, pas par date : un test précédent a pu tracer une activation la même seconde.
+        // Marker by identifier, not by date: a previous test may have traced an activation in the same second.
         long last;
         await using (var before = api.Database())
             last = await before.AuditEntries.MaxAsync(a => (long?)a.Id) ?? 0;
         await Json(await Switch(admin, FeatureCatalog.AssistedTriage, true));
-        await Json(await Switch(admin, FeatureCatalog.AssistedTriage, true));   // inchangé : rien de plus au journal
+        await Json(await Switch(admin, FeatureCatalog.AssistedTriage, true));   // unchanged: nothing more in the log
         await Json(await Switch(admin, FeatureCatalog.AssistedTriage, false));
 
         await using var db = api.Database();
@@ -298,7 +298,7 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
     }
 
     [Fact]
-    public async Task OPT_08_origine_saisie_par_defaut_portee_par_un_bloc_et_filtrable()
+    public async Task OPT_08_origin_entered_by_default_carried_by_a_block_and_filterable()
     {
         var admin = api.Client();
         var created = await Json(await admin.PostAsJsonAsync("/api/incidents",
@@ -308,7 +308,7 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
         var history = await Json(await admin.GetAsync($"/api/audit?type=incident&id={id}"));
         Assert.All(history.EnumerateArray(), e => Assert.Equal("Manual", e.GetProperty("origin").GetString()));
 
-        // Une modification faite dans un bloc AuditOrigin.Use porte l'origine du bloc, et elle seule.
+        // A change made in an AuditOrigin.Use block carries the block's origin, and only it.
         using var factory = Factory(null);
         using (var scope = factory.Services.CreateScope())
         {

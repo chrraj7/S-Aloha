@@ -12,15 +12,15 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Navigation (ADR-0027) : fiche ouverte par sa référence depuis la palette (NAV-03) et compteurs
-/// des files de travail affichés dans le menu (NAV-04), bornés aux périmètres de l'utilisateur.
+/// Navigation (ADR-0027): record opened by its reference from the palette (NAV-03) and counters
+/// of the work queues shown in the menu (NAV-04), bounded to the user's perimeters.
 /// </summary>
 [Collection("api")]
 public class NavigationTests(ApiFixture api) : IAsyncLifetime
 {
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await using var db = api.Database();
         await db.OptionalFeatures.ExecuteDeleteAsync();
@@ -32,7 +32,7 @@ public class NavigationTests(ApiFixture api) : IAsyncLifetime
         await db.OptionalFeatures.ExecuteDeleteAsync();
     }
 
-    // Hôte neuf : la liste des fonctionnalités activées est gardée 30 secondes par hôte (FeatureGate).
+    // Fresh host: the list of enabled features is kept 30 seconds per host (FeatureGate).
     private WebApplicationFactory<Program> Factory() => new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
         .UseSetting("ConnectionStrings:Default", api.Database().Database.GetConnectionString())
         .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "S-Aloha")
@@ -79,7 +79,7 @@ public class NavigationTests(ApiFixture api) : IAsyncLifetime
     };
 
     [Fact]
-    public async Task NAV_04_les_compteurs_ne_comptent_que_les_files_des_perimetres_geres_et_la_cmdb_assistee_activee()
+    public async Task NAV_04_the_counters_count_only_the_queues_of_the_managed_perimeters_and_the_enabled_assisted_cmdb()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var admin = api.Client();
@@ -91,18 +91,18 @@ public class NavigationTests(ApiFixture api) : IAsyncLifetime
         var away = (await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci($"srv-autre-{tag}", other)))).GetProperty("id").GetInt32();
         await using (var db = api.Database())
         {
-            // Sas : deux actifs à traiter dans le périmètre géré ; un ignoré et un d'ailleurs ne comptent pas.
+            // Staging area: two assets to handle in the managed perimeter; an ignored one and one from elsewhere do not count.
             db.DiscoveredAssets.AddRange(
                 new DiscoveredAsset { PerimeterId = mine, Hostname = $"pc1-{tag}", Status = DiscoveredAsset.ToReconcile },
                 new DiscoveredAsset { PerimeterId = mine, Hostname = $"pc2-{tag}", Status = DiscoveredAsset.InConflict },
                 new DiscoveredAsset { PerimeterId = mine, Hostname = $"pc3-{tag}", Status = DiscoveredAsset.Ignored },
                 new DiscoveredAsset { PerimeterId = other, Hostname = $"pc4-{tag}", Status = DiscoveredAsset.ToReconcile });
-            // Propositions : deux ouvertes ici ; une rejetée et une d'ailleurs ne comptent pas.
+            // Proposals: two open here; a rejected one and one from elsewhere do not count.
             db.Proposals.AddRange(Proposed(ci, mine), Proposed(ci, mine), Proposed(ci, mine, Proposal.Rejected), Proposed(away, other));
             await db.SaveChangesAsync();
         }
 
-        // CMDB assistée coupée : le sas compte, les propositions non (OPT-04).
+        // Assisted CMDB switched off: the staging area counts, the proposals do not (OPT-04).
         using (var off = Factory())
         {
             var counters = await Json(await As(off, manager, "User").GetAsync("/api/console/counters"));
@@ -120,19 +120,19 @@ public class NavigationTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(2, gest.GetProperty("staging").GetInt32());
         Assert.Equal(2, gest.GetProperty("assistedCmdb").GetInt32());
 
-        // Qui ne gère aucun périmètre n'a pas de file : zéro, sans erreur.
+        // Someone who manages no perimeter has no queue: zero, without an error.
         var user = await Json(await As(on, $"simple.{tag}", "User").GetAsync("/api/console/counters"));
         Assert.Equal(0, user.GetProperty("staging").GetInt32());
         Assert.Equal(0, user.GetProperty("assistedCmdb").GetInt32());
 
-        // L'Admin voit tous les périmètres : au moins les files des deux sites.
+        // The Admin sees all perimeters: at least the queues of the two sites.
         var all = await Json(await As(on, $"admin.{tag}", "Admin").GetAsync("/api/console/counters"));
         Assert.True(all.GetProperty("staging").GetInt32() >= 3);
         Assert.True(all.GetProperty("assistedCmdb").GetInt32() >= 3);
     }
 
     [Fact]
-    public async Task NAV_03_une_reference_ouvre_sa_fiche_dans_ses_perimetres_et_n_existe_pas_ailleurs()
+    public async Task NAV_03_a_reference_opens_its_record_within_one_s_perimeters_and_does_not_exist_elsewhere()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var admin = api.Client();
@@ -145,13 +145,13 @@ public class NavigationTests(ApiFixture api) : IAsyncLifetime
         }));
         var reference = incident.GetProperty("reference").GetString()!;
 
-        // Casse indifférente, espaces ignorés : le type et l'identifiant mènent à la fiche.
+        // Case-insensitive, spaces ignored: the type and the identifier lead to the record.
         var found = await Json(await api.Client("User", reader).GetAsync($"/api/links/resolve?reference=%20{reference.ToLower()}%20"));
         Assert.Equal("incident", found.GetProperty("type").GetString());
         Assert.Equal(incident.GetProperty("id").GetInt32(), found.GetProperty("id").GetInt32());
         Assert.Equal(reference, found.GetProperty("reference").GetString());
 
-        // PER-08 : hors de ses périmètres, la référence n'existe pas ; une référence inconnue non plus.
+        // PER-08: outside one's perimeters, the reference does not exist; an unknown reference neither.
         Assert.Equal(HttpStatusCode.NotFound, (await api.Client("User", $"ailleurs.{tag}").GetAsync($"/api/links/resolve?reference={reference}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await api.Client("User", reader).GetAsync("/api/links/resolve?reference=INC-1999-9999")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await api.Client("User", reader).GetAsync("/api/links/resolve?reference=")).StatusCode);

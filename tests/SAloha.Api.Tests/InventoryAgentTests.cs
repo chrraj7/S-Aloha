@@ -9,8 +9,8 @@ using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Agent d'inventaire, côté API (CFG-58 à CFG-62, ADR-0026) : jetons d'enrôlement, enrôlement,
-/// rapports au sas, fréquence d'envoi, suivi et révocation.
+/// Inventory agent, API side (CFG-58 to CFG-62, ADR-0026): enrolment tokens, enrolment,
+/// reports to the staging area, sending frequency, follow-up and revocation.
 /// </summary>
 [Collection("api-cmdb")]
 public class InventoryAgentTests(ApiFixture api)
@@ -24,7 +24,7 @@ public class InventoryAgentTests(ApiFixture api)
 
     private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
 
-    /// <summary>Périmètre propre au test et son gestionnaire.</summary>
+    /// <summary>Perimeter specific to the test and its manager.</summary>
     private async Task<(int Perimeter, HttpClient Manager)> Perimeter(string tag)
     {
         var admin = api.Client("Admin", $"admin.{tag}");
@@ -71,7 +71,7 @@ public class InventoryAgentTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CFG_58_le_jeton_d_enrolement_s_affiche_une_fois_et_se_revoque()
+    public async Task CFG_58_the_enrolment_token_is_shown_once_and_can_be_revoked()
     {
         var (p, manager) = await Perimeter("cfg58");
         var created = await Json(await manager.PostAsJsonAsync("/api/discovery/agent-tokens", new { name = "Postes du siège", perimeterId = p }));
@@ -79,19 +79,19 @@ public class InventoryAgentTests(ApiFixture api)
         Assert.Equal("Active", created.GetProperty("detail").GetProperty("state").GetString());
         var id = Id(created.GetProperty("detail"));
 
-        // La liste ne rend ni le jeton ni son empreinte.
+        // The list returns neither the token nor its hash.
         var list = await manager.GetAsync("/api/discovery/agent-tokens");
         var text = await list.Content.ReadAsStringAsync();
         Assert.DoesNotContain("sae_", text);
         Assert.DoesNotContain("hash", text, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(JsonDocument.Parse(text).RootElement.EnumerateArray(), t => Id(t) == id && t.GetProperty("maxUses").GetInt32() == 100);
 
-        // Bornes : validité 1 à 90 jours, 1 à 10 000 enrôlements.
+        // Bounds: validity 1 to 90 days, 1 to 10,000 enrolments.
         foreach (var dto in new object[] { new { name = "x", perimeterId = p, validityDays = 0 }, new { name = "x", perimeterId = p, validityDays = 91 },
                      new { name = "x", perimeterId = p, maxUses = 0 }, new { name = "x", perimeterId = p, maxUses = 10_001 } })
             Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsJsonAsync("/api/discovery/agent-tokens", dto)).StatusCode);
 
-        // Ni un utilisateur, ni le gestionnaire d'un autre périmètre.
+        // Neither a user, nor the manager of another perimeter.
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", "simple.cfg58").GetAsync("/api/discovery/agent-tokens")).StatusCode);
         var (_, other) = await Perimeter("cfg58b");
         Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync($"/api/discovery/agent-tokens/{id}")).StatusCode);
@@ -102,7 +102,7 @@ public class InventoryAgentTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CFG_59_l_agent_echange_une_fois_le_jeton_contre_son_identite()
+    public async Task CFG_59_the_agent_exchanges_the_token_once_for_its_identity()
     {
         AgentEnrollGuard.Reset();
         var (p, manager) = await Perimeter("cfg59");
@@ -115,7 +115,7 @@ public class InventoryAgentTests(ApiFixture api)
         Assert.StartsWith("saa_", e.GetProperty("secret").GetString());
         Assert.Equal(24, e.GetProperty("intervalHours").GetInt32());
 
-        // Jeton inconnu, épuisé, expiré ou révoqué : 401 sans détail.
+        // Unknown, exhausted, expired or revoked token: 401 without detail.
         Assert.Equal(HttpStatusCode.Unauthorized, (await anon.PostAsJsonAsync("/api/agent/enroll", Enrollment("sae_inconnu"))).StatusCode);
         var single = await Token(manager, p, maxUses: 1);
         await Enroll(single, "pc-02");
@@ -128,12 +128,12 @@ public class InventoryAgentTests(ApiFixture api)
             await db.SaveChangesAsync();
         }
         Assert.Equal(HttpStatusCode.Unauthorized, (await anon.PostAsJsonAsync("/api/agent/enroll", Enrollment(expiring, "pc-04"))).StatusCode);
-        // Un jeton d'enrôlement ne dépose jamais de rapport.
+        // An enrolment token never delivers a report.
         var tokenAsAgent = api.AnonymousClient();
         tokenAsAgent.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Agent", $"1.{token}");
         Assert.Equal(HttpStatusCode.Unauthorized, (await tokenAsAgent.PostAsJsonAsync("/api/agent/report", Report())).StatusCode);
 
-        // Réenrôlé, le même poste reçoit une identité neuve ; l'ancienne est révoquée, l'actif gardé.
+        // Re-enrolled, the same workstation receives a fresh identity; the old one is revoked, the asset kept.
         var first = (e.GetProperty("agentId").GetInt32(), e.GetProperty("secret").GetString()!);
         await Json(await AgentClient(first).PostAsJsonAsync("/api/agent/report", Report()));
         var second = await Enroll(token);
@@ -146,7 +146,7 @@ public class InventoryAgentTests(ApiFixture api)
             Assert.NotNull(agents.Single(a => a.Id == second.Id).AssetId);
         }
 
-        // Dix refus dans la minute : 429, même avec un jeton valable.
+        // Ten refusals within the minute: 429, even with a valid token.
         AgentEnrollGuard.Reset();
         for (var i = 0; i < AgentEnrollGuard.MaxFailures; i++)
             Assert.Equal(HttpStatusCode.Unauthorized, (await anon.PostAsJsonAsync("/api/agent/enroll", Enrollment("sae_faux"))).StatusCode);
@@ -155,14 +155,14 @@ public class InventoryAgentTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CFG_60_CFG_61_le_rapport_entre_au_sas_et_donne_l_intervalle()
+    public async Task CFG_60_CFG_61_the_report_enters_the_staging_area_and_gives_the_interval()
     {
         AgentEnrollGuard.Reset();
         var (p, manager) = await Perimeter("cfg60");
         var agent = await Enroll(await Token(manager, p));
         var client = AgentClient(agent);
 
-        // Sans identité, ou avec un mauvais secret : 401.
+        // Without an identity, or with a wrong secret: 401.
         Assert.Equal(HttpStatusCode.Unauthorized, (await api.AnonymousClient().PostAsJsonAsync("/api/agent/report", Report())).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await AgentClient((agent.Id, "saa_faux")).PostAsJsonAsync("/api/agent/report", Report())).StatusCode);
 
@@ -177,37 +177,37 @@ public class InventoryAgentTests(ApiFixture api)
         Assert.Equal(2, detail.GetProperty("software").GetArrayLength());
         Assert.Contains("Ethernet · 00:1A:2B:3C:4D:5E", detail.GetProperty("asset").GetProperty("interfaces").GetString());
 
-        // Moins de 30 minutes après le précédent : 429 avec Retry-After.
+        // Less than 30 minutes after the previous one: 429 with Retry-After.
         var tooSoon = await client.PostAsJsonAsync("/api/agent/report", Report());
         Assert.Equal((HttpStatusCode)429, tooSoon.StatusCode);
         Assert.True(int.Parse(tooSoon.Headers.GetValues("Retry-After").Single()) > 0);
 
-        // CFG-61 : l'intervalle du périmètre, réglé par le gestionnaire (1 à 168 heures).
+        // CFG-61: the perimeter's interval, set by the manager (1 to 168 hours).
         Assert.Equal(HttpStatusCode.BadRequest, (await manager.PutAsJsonAsync("/api/discovery/agents/settings", new { perimeterId = p, intervalHours = 0 })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await manager.PutAsJsonAsync("/api/discovery/agents/settings", new { perimeterId = p, intervalHours = 169 })).StatusCode);
         await Json(await manager.PutAsJsonAsync("/api/discovery/agents/settings", new { perimeterId = p, intervalHours = 12 }));
 
-        // Le rapport suivant remplace les logiciels, et dit le nouvel intervalle.
+        // The next report replaces the software, and gives the new interval.
         await Rewind(agent.Id, TimeSpan.FromMinutes(31));
         Assert.Equal(12, (await Json(await client.PostAsJsonAsync("/api/agent/report", Report("SN-AGT-1", "LibreOffice")))).GetProperty("intervalHours").GetInt32());
         detail = await Json(await manager.GetAsync($"/api/discovery/staging/{Id(staged)}"));
         Assert.Equal("LibreOffice", Assert.Single(detail.GetProperty("software").EnumerateArray()).GetProperty("name").GetString());
 
-        // Mal formé : 400 ; plus d'1 Mio : 413.
+        // Malformed: 400; more than 1 MiB: 413.
         await Rewind(agent.Id, TimeSpan.FromMinutes(31));
         Assert.Equal(HttpStatusCode.BadRequest,
             (await client.PostAsync("/api/agent/report", new StringContent("{pas du json", Encoding.UTF8, "application/json"))).StatusCode);
         var huge = new StringContent("{\"hostname\":\"" + new string('a', 1024 * 1024) + "\"}", Encoding.UTF8, "application/json");
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await client.PostAsync("/api/agent/report", huge)).StatusCode);
 
-        // Révoqué par le gestionnaire : 401 au rapport suivant, l'actif reste au sas.
+        // Revoked by the manager: 401 at the next report, the asset stays in the staging area.
         Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"/api/discovery/agents/{agent.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/api/agent/report", Report())).StatusCode);
         Assert.Single((await Json(await manager.GetAsync($"/api/discovery/staging?perimeter={p}"))).EnumerateArray());
     }
 
     [Fact]
-    public async Task CFG_62_un_agent_silencieux_est_signale_au_gestionnaire()
+    public async Task CFG_62_a_silent_agent_is_flagged_to_the_manager()
     {
         AgentEnrollGuard.Reset();
         var (p, manager) = await Perimeter("cfg62");
@@ -227,7 +227,7 @@ public class InventoryAgentTests(ApiFixture api)
         Assert.Contains(console.GetProperty("management").GetProperty("agentsToFollow").EnumerateArray(),
             x => Id(x) == agent.Id && x.GetProperty("type").GetString() == "agent");
 
-        // Version : seules des versions lisibles se comparent.
+        // Version: only readable versions are compared.
         Assert.True(AgentReports.Outdated("1.0.2", "1.1.0"));
         Assert.False(AgentReports.Outdated("1.1.0", "1.1.0"));
         Assert.False(AgentReports.Outdated("v1.2.0", "1.1.0"));

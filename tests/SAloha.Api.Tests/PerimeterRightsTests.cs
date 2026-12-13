@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Étape 6 du lot 1, droits par périmètre (PER-03 à PER-07).</summary>
+/// <summary>Step 6 of batch 1, rights per perimeter (PER-03 to PER-07).</summary>
 [Collection("api")]
 public class PerimeterRightsTests(ApiFixture api)
 {
@@ -20,7 +20,7 @@ public class PerimeterRightsTests(ApiFixture api)
     private static string Ref(JsonElement e) => e.GetProperty("reference").GetString()!;
     private static IEnumerable<string> Refs(JsonElement list) => list.EnumerateArray().Select(Ref);
 
-    /// <summary>Siège et Usine ; Lova Manager du Siège et User de l'Usine ; Tiana User du Siège ; le groupe GRP-USINE Manager de l'Usine.</summary>
+    /// <summary>Siège and Usine; Lova Manager of Siège and User of Usine; Tiana User of Siège; the GRP-USINE group Manager of Usine.</summary>
     private async Task<(int Siege, int Usine, string Lova, string Tiana, string Group)> Setup(string tag)
     {
         var admin = api.Client();
@@ -45,13 +45,13 @@ public class PerimeterRightsTests(ApiFixture api)
     };
 
     [Fact]
-    public async Task PER_13_referentiels_sans_perimetre_geres_par_un_gestionnaire_d_au_moins_un_perimetre()
+    public async Task PER_13_reference_data_without_a_perimeter_managed_by_a_manager_of_at_least_one_perimeter()
     {
         var (siege, _, lova, _, group) = await Setup("per13");
         var admin = api.Client();
         await Json(await admin.PostAsJsonAsync($"/api/admin/perimeters/{siege}/assignments",
             new { principalType = "User", principalId = "rado.per13", principalDisplayName = "Rado", role = "User" }));
-        // Corps vides : une écriture autorisée échoue à la validation (400), jamais à l'autorisation.
+        // Empty bodies: an authorised write fails at validation (400), never at authorisation.
         var writes = new (string Method, string Url)[]
         {
             ("POST", "/api/change-freezes"), ("POST", "/api/standard-changes"), ("PUT", "/api/standard-changes/0"),
@@ -61,16 +61,16 @@ public class PerimeterRightsTests(ApiFixture api)
         async Task<HttpStatusCode[]> Try(HttpClient c) => await Task.WhenAll(writes.Select(async w =>
             (await c.SendAsync(new HttpRequestMessage(new HttpMethod(w.Method), w.Url) { Content = JsonContent.Create(new { }) })).StatusCode));
 
-        // Rado : groupe AD Manager, mais seulement User du Siège (D4) — le rôle AD ne suffit pas.
+        // Rado: AD Manager group, but only User of Siège (D4) — the AD role is not enough.
         Assert.All(await Try(api.Client("Manager", "rado.per13")), s => Assert.Equal(HttpStatusCode.Forbidden, s));
         Assert.All(await Try(api.Client("User", "anonyme.per13")), s => Assert.Equal(HttpStatusCode.Forbidden, s));
-        // Gestionnaire d'un périmètre, directement ou par son groupe, quel que soit son rôle AD ; Manager AD sans affectation (PER-10) ; Admin.
+        // Manager of a perimeter, directly or through their group, whatever their AD role; AD Manager without assignment (PER-10); Admin.
         foreach (var c in new[] { api.Client("User", lova), api.Client("User", "membre.per13", group), api.Client("Manager", "chef.per13"), admin })
             Assert.All(await Try(c), s => Assert.NotEqual(HttpStatusCode.Forbidden, s));
     }
 
     [Fact]
-    public async Task PER_06_decisions_de_gestionnaire_limitees_au_perimetre()
+    public async Task PER_06_manager_decisions_limited_to_the_perimeter()
     {
         var (siege, usine, lova, _, group) = await Setup("per06");
         var admin = api.Client();
@@ -81,47 +81,47 @@ public class PerimeterRightsTests(ApiFixture api)
         await Json(await admin.PutAsJsonAsync($"/api/changes/{Id(cs)}", Change("Change Siège", siege, "Assessed")));
         await Json(await admin.PutAsJsonAsync($"/api/changes/{Id(cu)}", Change("Change Usine", usine, "Assessed")));
 
-        // Lova : Manager du Siège, User de l'Usine — son rôle AD (User) ne compte pas (D4).
+        // Lova: Manager of Siège, User of Usine — her AD role (User) does not count (D4).
         var l = api.Client("User", lova);
         Assert.Equal(HttpStatusCode.Forbidden, (await l.PutAsJsonAsync($"/api/changes/{Id(cu)}", Change("Change Usine", usine, "Authorised"))).StatusCode);
         Assert.Equal("Authorised", (await Json(await l.PutAsJsonAsync($"/api/changes/{Id(cs)}", Change("Change Siège", siege, "Authorised"))))
             .GetProperty("status").GetString());
 
-        // Un Manager AD sans affectation reste sur « Organisation » : rien à l'Usine.
+        // An AD Manager without assignment stays on "Organisation": nothing in Usine.
         var chef = api.Client("Manager", "chef.per06");
         Assert.Equal(HttpStatusCode.NotFound, (await chef.GetAsync($"/api/changes/{Id(cu)}")).StatusCode);
 
-        // Le groupe GRP-USINE est Manager de l'Usine (SOC-10).
+        // The GRP-USINE group is Manager of Usine (SOC-10).
         var membre = api.Client("User", "membre.per06", group);
         Assert.Equal("Authorised", (await Json(await membre.PutAsJsonAsync($"/api/changes/{Id(cu)}", Change("Change Usine", usine, "Authorised"))))
             .GetProperty("status").GetString());
     }
 
     [Fact]
-    public async Task PER_04_PER_05_creation_et_visibilite_par_perimetre()
+    public async Task PER_04_PER_05_creation_and_visibility_by_perimeter()
     {
         var (siege, usine, lova, tiana, _) = await Setup("per05");
         var t = api.Client("User", tiana);
         var l = api.Client("User", lova);
 
-        // Tiana n'a que le Siège : il est proposé d'office ; l'Usine lui est fermée.
+        // Tiana has only Siège: it is offered automatically; Usine is closed to her.
         var mine = await Json(await t.PostAsJsonAsync("/api/incidents", new { title = "Imprimante Siège", impact = "Low", urgency = "Low" }));
         Assert.Equal(siege, mine.GetProperty("perimeterId").GetInt32());
         Assert.Equal(HttpStatusCode.Forbidden, (await t.PostAsJsonAsync("/api/incidents",
             new { title = "Hors périmètre", impact = "Low", urgency = "Low", perimeterId = usine })).StatusCode);
-        // Lova a deux périmètres : elle choisit.
+        // Lova has two perimeters: she chooses.
         Assert.Equal(HttpStatusCode.BadRequest, (await l.PostAsJsonAsync("/api/incidents",
             new { title = "Sans périmètre", impact = "Low", urgency = "Low" })).StatusCode);
         var usineInc = await Json(await l.PostAsJsonAsync("/api/incidents",
             new { title = "Presse Usine", impact = "Low", urgency = "Low", perimeterId = usine }));
 
-        // Visibilité : Tiana ne voit pas l'incident de l'Usine.
+        // Visibility: Tiana does not see the incident in Usine.
         var list = await Json(await t.GetAsync("/api/incidents"));
         Assert.Contains(Ref(mine), Refs(list));
         Assert.DoesNotContain(Ref(usineInc), Refs(list));
         Assert.Equal(HttpStatusCode.NotFound, (await t.GetAsync($"/api/incidents/{Id(usineInc)}")).StatusCode);
 
-        // Problèmes : même règle.
+        // Problems: same rule.
         var pu = await Json(await l.PostAsJsonAsync("/api/problems", new
         {
             title = "Problème Usine", description = "d", impact = "Low", urgency = "Low",
@@ -129,14 +129,14 @@ public class PerimeterRightsTests(ApiFixture api)
         }));
         Assert.DoesNotContain(Ref(pu), Refs(await Json(await t.GetAsync("/api/problems"))));
         Assert.Equal(HttpStatusCode.NotFound, (await t.GetAsync($"/api/problems/{Id(pu)}")).StatusCode);
-        // Lova est User de l'Usine : elle ne qualifie pas ce problème.
+        // Lova is User of Usine: she does not qualify this problem.
         Assert.Equal(HttpStatusCode.Forbidden, (await l.PutAsJsonAsync($"/api/problems/{Id(pu)}", new
         {
             title = "Problème Usine", description = "d", status = "Under analysis", impact = "Low", urgency = "Low",
             category = "c", affectedService = "s"
         })).StatusCode);
 
-        // Référentiels partagés (D2) : services et articles publiés de l'Usine lus de tous.
+        // Shared reference data (D2): services and published articles of Usine read by everyone.
         var admin = api.Client();
         var svc = await Json(await admin.PostAsJsonAsync("/api/services", new
         {
@@ -153,7 +153,7 @@ public class PerimeterRightsTests(ApiFixture api)
             title = "Procédure Usine", articleType = "Procedure", content = "Étapes", status = "Published"
         }));
         Assert.Contains(Ref(article), Refs(await Json(await t.GetAsync("/api/knowledge"))));
-        // Lu, mais pas modifiable hors de son périmètre.
+        // Read, but not editable outside one's perimeter.
         Assert.Equal(HttpStatusCode.Forbidden, (await t.PutAsJsonAsync($"/api/knowledge/{Id(article)}", new
         {
             title = "Procédure Usine retouchée", articleType = "Procedure", content = "Étapes"
@@ -161,7 +161,7 @@ public class PerimeterRightsTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task PER_07_changer_de_perimetre_exige_d_etre_gestionnaire_des_deux()
+    public async Task PER_07_changing_perimeter_requires_managing_both()
     {
         var (siege, usine, lova, _, _) = await Setup("per07");
         var l = api.Client("User", lova);
@@ -169,9 +169,9 @@ public class PerimeterRightsTests(ApiFixture api)
             new { title = "À déplacer", impact = "Low", urgency = "Low", perimeterId = siege }));
         object Move(int p) => new { title = "À déplacer", impact = "Low", urgency = "Low", perimeterId = p };
 
-        // Manager du Siège mais User de l'Usine : refusé.
+        // Manager of Siège but User of Usine: refused.
         Assert.Equal(HttpStatusCode.Forbidden, (await l.PutAsJsonAsync($"/api/incidents/{Id(inc)}", Move(usine))).StatusCode);
-        // Admin : permis, et tracé au journal.
+        // Admin: allowed, and traced in the log.
         var moved = await Json(await api.Client().PutAsJsonAsync($"/api/incidents/{Id(inc)}", Move(usine)));
         Assert.Equal(usine, moved.GetProperty("perimeterId").GetInt32());
         var journal = await Json(await api.Client().GetAsync($"/api/audit?type=incident&id={Id(inc)}"));
@@ -180,7 +180,7 @@ public class PerimeterRightsTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task PER_07_INC_16_un_enfant_rattache_ne_change_pas_de_perimetre_avant_d_etre_detache()
+    public async Task PER_07_INC_16_an_attached_child_does_not_change_perimeter_before_being_detached()
     {
         var (siege, usine, _, tiana, _) = await Setup("per07e");
         var t = api.Client("User", tiana);
@@ -193,24 +193,24 @@ public class PerimeterRightsTests(ApiFixture api)
         var child = await Json(await t.PostAsJsonAsync("/api/incidents", Inc("Poste injoignable", siege)));
         await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(child)}/parent", new { parentReference = Ref(parent) }));
 
-        // Rattaché à un parent du Siège : le déplacement vers l'Usine est refusé, rien ne change.
+        // Attached to a parent in Siège: the move to Usine is refused, nothing changes.
         var refused = await admin.PutAsJsonAsync($"/api/incidents/{Id(child)}", Inc("Poste injoignable", usine));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Contains(Ref(parent), await refused.Content.ReadAsStringAsync());
         var kept = await Json(await admin.GetAsync($"/api/incidents/{Id(child)}"));
         Assert.Equal((siege, Id(parent)), (kept.GetProperty("perimeterId").GetInt32(), kept.GetProperty("parentId").GetInt32()));
 
-        // Une modification sans changement de périmètre reste permise.
+        // An update without a change of perimeter stays allowed.
         await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(child)}", Inc("Poste injoignable (2e étage)", siege)));
 
-        // Détaché, il se déplace.
+        // Detached, it moves.
         await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(child)}/parent", new { parentReference = "" }));
         var moved = await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(child)}", Inc("Poste injoignable", usine)));
         Assert.Equal(usine, moved.GetProperty("perimeterId").GetInt32());
     }
 
     [Fact]
-    public async Task PER_07_INC_16_un_parent_ne_change_pas_de_perimetre_tant_qu_il_a_des_enfants_rattaches()
+    public async Task PER_07_INC_16_a_parent_does_not_change_perimeter_as_long_as_it_has_attached_children()
     {
         var (siege, usine, _, tiana, _) = await Setup("per07p");
         var t = api.Client("User", tiana);
@@ -223,7 +223,7 @@ public class PerimeterRightsTests(ApiFixture api)
         var child = await Json(await t.PostAsJsonAsync("/api/incidents", Inc("Poste injoignable", siege)));
         await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(child)}/parent", new { parentReference = Ref(parent) }));
 
-        // Un enfant au Siège : le déplacement du parent vers l'Usine est refusé, rien ne change.
+        // A child in Siège: the move of the parent to Usine is refused, nothing changes.
         var refused = await admin.PutAsJsonAsync($"/api/incidents/{Id(parent)}", Inc("Coupure réseau Siège", usine));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Contains("child", await refused.Content.ReadAsStringAsync());
@@ -231,17 +231,17 @@ public class PerimeterRightsTests(ApiFixture api)
         var family = await Json(await admin.GetAsync($"/api/incidents/{Id(parent)}/family"));
         Assert.Equal([Ref(child)], Refs(family.GetProperty("children")));
 
-        // Une modification sans changement de périmètre reste permise.
+        // An update without a change of perimeter stays allowed.
         await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(parent)}", Inc("Coupure réseau Siège (bâtiment B)", siege)));
 
-        // Enfant détaché, le parent se déplace.
+        // Child detached, the parent moves.
         await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(child)}/parent", new { parentReference = "" }));
         var moved = await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(parent)}", Inc("Coupure réseau Siège", usine)));
         Assert.Equal(usine, moved.GetProperty("perimeterId").GetInt32());
     }
 
     [Fact]
-    public async Task PER_07_INC_16_un_enfant_termine_suit_le_parent_deplace_un_enfant_ouvert_le_retient()
+    public async Task PER_07_INC_16_a_finished_child_follows_the_moved_parent_an_open_child_holds_it_back()
     {
         var (siege, usine, _, tiana, group) = await Setup("per07f");
         var t = api.Client("User", tiana);
@@ -258,22 +258,22 @@ public class PerimeterRightsTests(ApiFixture api)
         var open = await Json(await t.PostAsJsonAsync("/api/incidents", Inc("Imprimante injoignable", siege)));
         foreach (var child in new[] { done, open })
             await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(child)}/parent", new { parentReference = Ref(parent) }));
-        // L'enfant terminé porte une déclaration et des notifications : elles ont une copie du périmètre.
+        // The finished child carries a notification and in-app notifications: they have a copy of the perimeter.
         await Json(await admin.PostAsJsonAsync($"/api/incidents/{Id(done)}/qualification",
             new { nis2Important = true, personalDataBreach = false, personalDataBreachReason = "Aucune donnée" }));
         await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(done)}", Inc("Poste injoignable", siege, "In progress", true)));
         await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(done)}", Inc("Poste injoignable", siege, "Resolved", true)));
-        // Résolu, il ne se détache plus : c'est l'impasse que la règle lève.
+        // Resolved, it can no longer be detached: that is the deadlock the rule lifts.
         Assert.Equal(HttpStatusCode.BadRequest,
             (await t.PutAsJsonAsync($"/api/incidents/{Id(done)}/parent", new { parentReference = "" })).StatusCode);
 
-        // L'enfant ouvert retient le parent, lui seul est compté ; rien ne change.
+        // The open child holds the parent back, only it is counted; nothing changes.
         var refused = await admin.PutAsJsonAsync($"/api/incidents/{Id(parent)}", Inc("Coupure réseau Siège", usine));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Contains("1 open child incident(s)", await refused.Content.ReadAsStringAsync());
         Assert.Equal(siege, (await Json(await admin.GetAsync($"/api/incidents/{Id(done)}"))).GetProperty("perimeterId").GetInt32());
 
-        // L'enfant ouvert détaché, le parent se déplace et emmène l'enfant terminé, toujours rattaché.
+        // With the open child detached, the parent moves and takes the finished child along, still attached.
         await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(open)}/parent", new { parentReference = "" }));
         var moved = await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(parent)}", Inc("Coupure réseau Siège", usine)));
         Assert.Equal(usine, moved.GetProperty("perimeterId").GetInt32());
@@ -282,10 +282,10 @@ public class PerimeterRightsTests(ApiFixture api)
             (followed.GetProperty("perimeterId").GetInt32(), followed.GetProperty("parentId").GetInt32(), followed.GetProperty("status").GetString()));
         Assert.Equal(HttpStatusCode.NotFound, (await t.GetAsync($"/api/incidents/{Id(done)}")).StatusCode);
         Assert.Equal([Ref(done)], Refs((await Json(await usineReader.GetAsync($"/api/incidents/{Id(parent)}/family"))).GetProperty("children")));
-        // L'enfant détaché reste au Siège.
+        // The detached child stays in Siège.
         Assert.Equal(siege, (await Json(await t.GetAsync($"/api/incidents/{Id(open)}"))).GetProperty("perimeterId").GetInt32());
 
-        // L'historique de l'enfant montre le déplacement ; sa déclaration et ses notifications l'ont suivi.
+        // The child's history shows the move; its notification and in-app notifications have followed it.
         var journal = await Json(await usineReader.GetAsync($"/api/audit?type=incident&id={Id(done)}"));
         Assert.Contains(journal.EnumerateArray(), e => e.GetProperty("field").GetString() == "perimeterId");
         var declaration = Assert.Single((await Json(await usineReader.GetAsync($"/api/regulatory-notifications?incident={Id(done)}"))).EnumerateArray());
@@ -298,7 +298,7 @@ public class PerimeterRightsTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task PER_07_INC_16_un_enfant_termine_d_un_troisieme_perimetre_retient_le_parent()
+    public async Task PER_07_INC_16_a_finished_child_from_a_third_perimeter_holds_the_parent_back()
     {
         var (siege, usine, _, tiana, _) = await Setup("per07g");
         var t = api.Client("User", tiana);
@@ -315,25 +315,25 @@ public class PerimeterRightsTests(ApiFixture api)
         await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(child)}/parent", new { parentReference = Ref(parent) }));
         await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(child)}", Inc("Poste injoignable", siege, "In progress")));
         await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(child)}", Inc("Poste injoignable", siege, "Resolved")));
-        // Lien hérité d'avant PER-07 : l'enfant terminé est au Dépôt, où celui qui déplace n'a pas forcément de droit.
+        // Link inherited from before PER-07: the finished child is in Dépôt, where the one who moves does not necessarily have rights.
         await using (var db = api.Database())
             await db.Incidents.Where(x => x.Id == Id(child)).ExecuteUpdateAsync(u => u.SetProperty(x => x.PerimeterId, depot));
 
-        // Décision du mainteneur du 2026-11-18 : il retient le parent (400), comme avant la décision A ;
-        // rien ne bouge, ni le parent ni l'enfant.
+        // Maintainer's decision of 2026-11-18: it holds the parent back (400), as before decision A;
+        // nothing moves, neither the parent nor the child.
         var refused = await admin.PutAsJsonAsync($"/api/incidents/{Id(parent)}", Inc("Coupure réseau Siège", usine));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Contains("attached before rule PER-07", await refused.Content.ReadAsStringAsync());
         var kept = await Json(await admin.GetAsync($"/api/incidents/{Id(child)}"));
         Assert.Equal((depot, Id(parent)), (kept.GetProperty("perimeterId").GetInt32(), kept.GetProperty("parentId").GetInt32()));
         Assert.Equal(siege, (await Json(await admin.GetAsync($"/api/incidents/{Id(parent)}"))).GetProperty("perimeterId").GetInt32());
-        // Témoin : vers le Dépôt, l'enfant ne resterait pas dans un autre périmètre ; le parent s'y déplace.
+        // Control: towards Dépôt, the child would not stay in another perimeter; the parent moves there.
         await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(parent)}", Inc("Coupure réseau Siège", depot)));
         Assert.Equal(depot, (await Json(await admin.GetAsync($"/api/incidents/{Id(parent)}"))).GetProperty("perimeterId").GetInt32());
     }
 
     [Fact]
-    public async Task PER_07_DRG_01_les_declarations_suivent_l_incident_deplace_et_ne_partent_pas_seules()
+    public async Task PER_07_DRG_01_the_regulatory_notifications_follow_the_moved_incident_and_do_not_go_alone()
     {
         var (siege, usine, _, tiana, group) = await Setup("per07d");
         var admin = api.Client();
@@ -349,17 +349,17 @@ public class PerimeterRightsTests(ApiFixture api)
         var incident = Id(await Json(await admin.PostAsJsonAsync("/api/incidents", Inc(siege))));
         await Json(await admin.PostAsJsonAsync($"/api/incidents/{incident}/qualification",
             new { nis2Important = true, personalDataBreach = false, personalDataBreachReason = "Aucune donnée" }));
-        Assert.Single(await Declarations(siegeReader, incident));   // témoin avant le déplacement
+        Assert.Single(await Declarations(siegeReader, incident));   // control before the move
         var declaration = (await Declarations(admin, incident)).Single();
 
-        // Seule, la déclaration ne quitte pas le périmètre de son incident.
+        // On its own, the notification does not leave the perimeter of its incident.
         var dto = JsonSerializer.Deserialize<Dictionary<string, object?>>(declaration.GetRawText())!;
         dto["perimeterId"] = usine;
         var alone = await admin.PutAsJsonAsync($"/api/regulatory-notifications/{Id(declaration)}", dto);
         Assert.Equal(HttpStatusCode.BadRequest, alone.StatusCode);
         Assert.Equal(siege, (await Declarations(admin, incident)).Single().GetProperty("perimeterId").GetInt32());
 
-        // L'incident déplacé emmène sa déclaration : l'ancien périmètre ne la lit plus, le nouveau la voit.
+        // The moved incident takes its notification along: the old perimeter no longer reads it, the new one sees it.
         await Json(await admin.PutAsJsonAsync($"/api/incidents/{incident}", Inc(usine)));
         Assert.Empty(await Declarations(siegeReader, incident));
         Assert.Equal(HttpStatusCode.NotFound, (await siegeReader.GetAsync($"/api/regulatory-notifications/{Id(declaration)}")).StatusCode);
@@ -368,7 +368,7 @@ public class PerimeterRightsTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task PER_07_INC_16_la_resolution_du_parent_ne_touche_pas_un_enfant_d_un_autre_perimetre()
+    public async Task PER_07_INC_16_the_resolution_of_the_parent_does_not_touch_a_child_from_another_perimeter()
     {
         var (siege, usine, _, tiana, _) = await Setup("per07c");
         var t = api.Client("User", tiana);
@@ -382,7 +382,7 @@ public class PerimeterRightsTests(ApiFixture api)
         var child = await Json(await t.PostAsJsonAsync("/api/incidents", Inc("Poste injoignable", siege)));
         await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(child)}/parent", new { parentReference = Ref(parent) }));
 
-        // Lien hérité d'avant PER-07 (un enfant rattaché ne change plus de périmètre) : l'enfant est à l'Usine.
+        // Link inherited from before PER-07 (an attached child no longer changes perimeter): the child is in Usine.
         await using (var db = api.Database())
             await db.Incidents.Where(x => x.Id == Id(child)).ExecuteUpdateAsync(u => u.SetProperty(x => x.PerimeterId, usine));
         Assert.Equal(HttpStatusCode.NotFound, (await t.GetAsync($"/api/incidents/{Id(child)}")).StatusCode);
@@ -391,14 +391,14 @@ public class PerimeterRightsTests(ApiFixture api)
         var resolved = await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(parent)}", Inc("Coupure réseau Siège", siege, "Resolved")));
         Assert.Equal("Resolved", resolved.GetProperty("status").GetString());
 
-        // La cascade (INC-16) ne franchit pas le périmètre : l'enfant de l'Usine reste ouvert, intact.
+        // The cascade (INC-16) does not cross the perimeter: the child in Usine stays open, untouched.
         var c = await Json(await api.Client().GetAsync($"/api/incidents/{Id(child)}"));
         Assert.Equal("New", c.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, c.GetProperty("resolution").ValueKind);
     }
 
     [Fact]
-    public async Task PER_05_historique_soumis_a_la_visibilite_de_la_fiche()
+    public async Task PER_05_history_subject_to_the_visibility_of_the_record()
     {
         var (siege, usine, lova, tiana, _) = await Setup("per05h");
         var t = api.Client("User", tiana);
@@ -409,23 +409,23 @@ public class PerimeterRightsTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NotFound, (await t.GetAsync($"/api/audit?type=incident&id={Id(inc)}")).StatusCode);
         Assert.NotEmpty((await Json(await l.GetAsync($"/api/audit?type=incident&id={Id(inc)}"))).EnumerateArray());
 
-        // Référentiel partagé (D2) : l'historique suit la fiche, lisible de tous.
+        // Shared reference data (D2): the history follows the record, readable by everyone.
         var svc = await Json(await api.Client().PostAsJsonAsync("/api/services", new
         {
             title = "Supervision Usine per05h", status = "In design", criticality = "Medium", serviceHours = "24/7", perimeterId = usine
         }));
         Assert.Equal(HttpStatusCode.OK, (await t.GetAsync($"/api/audit?type=service&id={Id(svc)}")).StatusCode);
 
-        // Types hors enregistrements (périmètres, paramètres) : Admin seulement.
+        // Types other than records (perimeters, settings): Admin only.
         Assert.Equal(HttpStatusCode.NotFound, (await t.GetAsync($"/api/audit?type=perimeter&id={siege}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await api.Client("Manager", "chef.per05h").GetAsync($"/api/audit?type=perimeter&id={siege}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await api.Client().GetAsync($"/api/audit?type=perimeter&id={siege}")).StatusCode);
     }
 
     [Fact]
-    public async Task PER_10_un_compte_sans_affectation_garde_Organisation()
+    public async Task PER_10_an_account_without_assignment_keeps_Organisation()
     {
-        await Setup("per10");   // des affectations existent pour d'autres comptes
+        await Setup("per10");   // assignments exist for other accounts
         var u = api.Client("User", "sans.affectation.per10");
         var inc = await Json(await u.PostAsJsonAsync("/api/incidents", new { title = "PER-10", impact = "Low", urgency = "Low" }));
         Assert.Equal(1, inc.GetProperty("perimeterId").GetInt32());

@@ -5,7 +5,7 @@ using SAloha.Api.Core.Auth;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>S2 : LDAPS accepte la chaîne de l'autorité configurée, et rien d'autre.</summary>
+/// <summary>S2: LDAPS accepts the chain of the configured authority, and nothing else.</summary>
 public class LdapTlsTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("ldaptls").FullName;
@@ -25,7 +25,7 @@ public class LdapTlsTests : IDisposable
     private const string ServerAuth = "1.3.6.1.5.5.7.3.1";
     private const string ClientAuth = "1.3.6.1.5.5.7.3.2";
 
-    /// <summary>Certificat du serveur <paramref name="host"/> émis par <paramref name="ca"/> pour l'usage donné.</summary>
+    /// <summary>Certificate of the server <paramref name="host"/> issued by <paramref name="ca"/> for the given usage.</summary>
     private static X509Certificate2 Leaf(X509Certificate2 ca, string host, string usage)
     {
         using var leafKey = RSA.Create(2048);
@@ -46,14 +46,14 @@ public class LdapTlsTests : IDisposable
     }
 
     [Fact]
-    public void Sans_autorite_configuree_la_validation_par_defaut_reste_en_place()
+    public void Without_a_configured_authority_the_default_validation_stays_in_place()
     {
         Assert.Null(LdapTls.Validator(null));
         Assert.Null(LdapTls.Validator("  "));
     }
 
     [Fact]
-    public void Un_certificat_signe_par_l_autorite_configuree_est_accepte()
+    public void A_certificate_signed_by_the_configured_authority_is_accepted()
     {
         var (ca, leaf) = Chain("CA de l'annuaire", "dc01.mondomaine.local");
         var validator = LdapTls.Validator(WritePem("ca.pem", ca))!;
@@ -61,7 +61,7 @@ public class LdapTlsTests : IDisposable
     }
 
     [Fact]
-    public void Un_certificat_d_une_autre_autorite_est_refuse()
+    public void A_certificate_from_another_authority_is_refused()
     {
         var (ca, _) = Chain("CA de l'annuaire", "dc01.mondomaine.local");
         var (_, intrus) = Chain("Autre CA", "dc01.mondomaine.local");
@@ -70,10 +70,10 @@ public class LdapTlsTests : IDisposable
     }
 
     [Fact]
-    public void Un_certificat_de_l_autorite_sans_usage_serveur_est_refuse()
+    public void A_certificate_of_the_authority_without_server_usage_is_refused()
     {
-        // La validation du système exige l'usage « authentification serveur » ; l'autorité
-        // configurée ne rattrape pas un certificat qu'elle a émis pour un autre usage.
+        // The system validation requires the "server authentication" usage; the configured
+        // authority does not make up for a certificate it issued for another usage.
         var (ca, serveur) = Chain("CA de l'annuaire", "dc01.mondomaine.local");
         using var client = Leaf(ca, "dc01.mondomaine.local", ClientAuth);
         var validator = LdapTls.Validator(WritePem("ca.pem", ca))!;
@@ -82,7 +82,7 @@ public class LdapTlsTests : IDisposable
     }
 
     [Fact]
-    public void Un_nom_different_reste_refuse_meme_signe_par_l_autorite()
+    public void A_different_name_stays_refused_even_signed_by_the_authority()
     {
         var (ca, leaf) = Chain("CA de l'annuaire", "autre-serveur.mondomaine.local");
         var validator = LdapTls.Validator(WritePem("ca.pem", ca))!;
@@ -91,7 +91,7 @@ public class LdapTlsTests : IDisposable
     }
 
     [Fact]
-    public void Certificat_absent_refuse_et_validation_reussie_acceptee()
+    public void Missing_certificate_refused_and_successful_validation_accepted()
     {
         var (ca, leaf) = Chain("CA de l'annuaire", "dc01.mondomaine.local");
         var validator = LdapTls.Validator(WritePem("ca.pem", ca))!;
@@ -100,7 +100,7 @@ public class LdapTlsTests : IDisposable
     }
 
     [Fact]
-    public void Un_fichier_avec_plusieurs_autorites_les_accepte_toutes()
+    public void A_file_with_several_authorities_accepts_them_all()
     {
         var (ca1, leaf1) = Chain("CA 1", "dc01.mondomaine.local");
         var (ca2, leaf2) = Chain("CA 2", "dc02.mondomaine.local");
@@ -110,7 +110,7 @@ public class LdapTlsTests : IDisposable
     }
 
     [Fact]
-    public void Un_fichier_introuvable_ou_invalide_donne_une_erreur_claire()
+    public void A_missing_or_invalid_file_gives_a_clear_error()
     {
         var absent = Assert.Throws<InvalidOperationException>(() => LdapTls.Validator(Path.Combine(_dir, "absent.pem")));
         Assert.Contains("not found", absent.Message);

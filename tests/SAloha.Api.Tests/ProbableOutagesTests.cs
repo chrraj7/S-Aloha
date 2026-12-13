@@ -12,13 +12,13 @@ using SAloha.Api.Core.Notifications;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Pannes probables signalées par le tri assisté (TRI-07, TRI-11) et lecture des incidents ouverts (OPT-13, TRI-06).</summary>
+/// <summary>Probable outages reported by assisted triage (TRI-07, TRI-11) and reading of the open incidents (OPT-13, TRI-06).</summary>
 [Collection("api-cmdb")]
 public class ProbableOutagesTests(ApiFixture api) : IAsyncLifetime
 {
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await SwitchAsync(FeatureCatalog.AssistedTriage);
     }
@@ -81,7 +81,7 @@ public class ProbableOutagesTests(ApiFixture api) : IAsyncLifetime
 
     private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
 
-    /// <summary>Siège et Usine ; un agent et un gestionnaire du Siège, un agent de l'Usine ; un service.</summary>
+    /// <summary>Siège and Usine; an agent and a manager of Siège, an agent of Usine; a service.</summary>
     private async Task<(int Siege, int Usine, int Service)> SetupAsync(HttpClient admin, string tag)
     {
         var siege = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = $"Siège {tag}" })));
@@ -116,7 +116,7 @@ public class ProbableOutagesTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task TRI_07_une_panne_signalee_notifie_les_gestionnaires_une_seule_fois_et_sert_le_bandeau()
+    public async Task TRI_07_a_reported_outage_notifies_the_managers_only_once_and_serves_the_banner()
     {
         using var factory = Factory();
         var admin = As(factory, "hery.rakoto", "Admin");
@@ -134,17 +134,17 @@ public class ProbableOutagesTests(ApiFixture api) : IAsyncLifetime
             Assert.Equal((Id(a), "Probable outage: 3 incidents ouverts sur le même service"), (note.TargetId, note.Event));
         }
 
-        // Un quatrième incident rejoint le groupe : même panne, aucune notification de plus.
+        // A fourth incident joins the group: same outage, no further notification.
         var d = await IncidentAsync(admin, "Outlook muet 4 (TRI-07)", siege, service);
         var (again, same) = await Internal(factory, "POST", "/internal/outages", Signal(service, Id(a), Id(b), Id(c), Id(d)));
         Assert.Equal(200, again);
         Assert.Equal(Id(first!.Value), Id(same!.Value));
         Assert.Equal(1, await NotificationsAsync(siege));
 
-        // Le bandeau : 4 incidents ouverts depuis le plus ancien, parent proposé ; seul un gestionnaire déclare majeur.
+        // The banner: 4 open incidents since the oldest one, proposed parent; only a manager declares major.
         var banner = (await Json(await As(factory, "agent.tri07").GetAsync($"/api/incidents/{Id(d)}/triage"))).GetProperty("outage");
         Assert.Equal(4, banner.GetProperty("count").GetInt32());
-        // Depuis la création du plus ancien (la base garde la microseconde).
+        // Since the creation of the oldest one (the database keeps the microsecond).
         Assert.True((a.GetProperty("createdAt").GetDateTime() - banner.GetProperty("since").GetDateTime()).Duration() < TimeSpan.FromMilliseconds(1));
         Assert.Equal(Id(a), Id(banner.GetProperty("parent")));
         Assert.Equal(service, Id(banner.GetProperty("service")));
@@ -153,7 +153,7 @@ public class ProbableOutagesTests(ApiFixture api) : IAsyncLifetime
         var managed = (await Json(await As(factory, "gestion.tri07").GetAsync($"/api/incidents/{Id(b)}/triage"))).GetProperty("outage");
         Assert.True(managed.GetProperty("canDeclareMajor").GetBoolean());
 
-        // Hors du groupe : pas de bandeau ; hors de ses périmètres : 404 ; tri coupé : la route n'existe pas (OPT-04).
+        // Outside the group: no banner; outside one's perimeters: 404; triage switched off: the route does not exist (OPT-04).
         var alone = await IncidentAsync(admin, "Imprimante (TRI-07)", siege);
         Assert.Equal(JsonValueKind.Null, (await Json(await As(factory, "agent.tri07").GetAsync($"/api/incidents/{Id(alone)}/triage"))).GetProperty("outage").ValueKind);
         Assert.Equal(HttpStatusCode.NotFound, (await As(factory, "usine.tri07").GetAsync($"/api/incidents/{Id(a)}/triage")).StatusCode);
@@ -165,7 +165,7 @@ public class ProbableOutagesTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task TRI_11_une_panne_ne_regroupe_jamais_deux_perimetres_et_se_ferme_sous_deux_incidents_ouverts()
+    public async Task TRI_11_an_outage_never_groups_two_perimeters_and_closes_below_two_open_incidents()
     {
         using var factory = Factory();
         var admin = As(factory, "hery.rakoto", "Admin");
@@ -183,7 +183,7 @@ public class ProbableOutagesTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(0, await NotificationsAsync(usine));
 
         Assert.Equal(201, (await Internal(factory, "POST", "/internal/outages", Signal(service, Id(a), Id(b), Id(c)))).Status);
-        // Deux incidents résolus : il n'en reste qu'un ouvert, le groupe se ferme, le bandeau disparaît.
+        // Two incidents resolved: only one stays open, the group closes, the banner disappears.
         foreach (var x in new[] { b, c })
             await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(x)}", new
             {
@@ -194,7 +194,7 @@ public class ProbableOutagesTests(ApiFixture api) : IAsyncLifetime
         Assert.True(closed!.Value.GetProperty("closed").GetBoolean());
         Assert.Equal(JsonValueKind.Null, (await Json(await As(factory, "agent.tri11").GetAsync($"/api/incidents/{Id(a)}/triage"))).GetProperty("outage").ValueKind);
 
-        // Un groupe qui se défait dans le conteneur se ferme aussi sur son signalement « closed ».
+        // A group that breaks up in the container also closes on its "closed" report.
         var d = await IncidentAsync(admin, "VPN 4 (TRI-11)", siege, service);
         Assert.Equal(201, (await Internal(factory, "POST", "/internal/outages", Signal(service, Id(a), Id(d)))).Status);
         var (_, ended) = await Internal(factory, "POST", "/internal/outages",
@@ -205,7 +205,7 @@ public class ProbableOutagesTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task OPT_13_les_incidents_ouverts_se_lisent_page_apres_page_avec_leurs_CI()
+    public async Task OPT_13_the_open_incidents_are_read_page_after_page_with_their_CIs()
     {
         using var factory = Factory();
         var admin = As(factory, "hery.rakoto", "Admin");
@@ -235,7 +235,7 @@ public class ProbableOutagesTests(ApiFixture api) : IAsyncLifetime
         var items = rest!.Value.GetProperty("items").EnumerateArray().ToList();
         var mine = items.Single(i => Id(i.GetProperty("incident")) == Id(second));
         Assert.Equal([Id(ci)], mine.GetProperty("configurationItemIds").EnumerateArray().Select(e => e.GetInt32()));
-        Assert.DoesNotContain(items, i => Id(i.GetProperty("incident")) == Id(resolved));   // TRI-05 : ouverts seulement
+        Assert.DoesNotContain(items, i => Id(i.GetProperty("incident")) == Id(resolved));   // TRI-05: open ones only
         Assert.Equal(JsonValueKind.Null, rest.Value.GetProperty("next").ValueKind);
     }
 }

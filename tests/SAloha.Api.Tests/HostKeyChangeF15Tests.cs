@@ -8,15 +8,15 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Chantier F15, étape 5d (audit du contenu des pages, constat 75) : une clé d'hôte SSH ou un
-/// certificat changé est un signal de sécurité (CFG-53) : il paraît dans « Urgent » de la console
-/// des gestionnaires du périmètre et leur est notifié, une fois par empreinte nouvelle, avec un
-/// lien vers l'onglet des clés dans le courriel.
+/// F15 work, step 5d (page content audit, finding 75): a changed SSH host key or
+/// certificate is a security signal (CFG-53): it appears in "Urgent" in the console
+/// of the perimeter's managers and is notified to them, once per new fingerprint, with a
+/// link to the keys tab in the email.
 /// </summary>
 [Collection("api-cmdb")]
 public class HostKeyChangeF15Tests(ApiFixture api) : IAsyncLifetime
 {
-    // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+    // Starting the API applies the migrations: run alone, this test arrives before them.
     public async Task InitializeAsync() => await api.Client().GetAsync("/health/live");
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -57,7 +57,7 @@ public class HostKeyChangeF15Tests(ApiFixture api) : IAsyncLifetime
     private static List<JsonElement> Items(JsonElement list) => list.EnumerateArray().ToList();
 
     [Fact]
-    public async Task F15_constat_75_une_cle_changee_parait_dans_Urgent_pour_les_gestionnaires_du_perimetre_seulement()
+    public async Task F15_finding_75_a_changed_key_appears_in_Urgent_for_the_managers_of_the_perimeter_only()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var manager = $"gest.{tag}";
@@ -77,13 +77,13 @@ public class HostKeyChangeF15Tests(ApiFixture api) : IAsyncLifetime
         Assert.Equal("Hypervisor certificate changed", Assert.Single(urgent, i => i.GetProperty("id").GetInt32() == cert).GetProperty("title").GetString());
         Assert.DoesNotContain(urgent, i => i.GetProperty("id").GetInt32() == calm);
 
-        // Le gestionnaire d'un autre périmètre ne la voit pas.
+        // The manager of another perimeter does not see it.
         var elsewhere = (await Json(await api.Client("User", other).GetAsync("/api/console"))).GetProperty("management").GetProperty("hostKeyChanges");
         Assert.DoesNotContain(Items(elsewhere), i => i.GetProperty("id").GetInt32() == changed);
     }
 
     [Fact]
-    public async Task F15_constat_75_la_notification_part_une_fois_par_empreinte_nouvelle()
+    public async Task F15_finding_75_the_notification_goes_once_per_new_fingerprint()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var manager = $"gest.{tag}";
@@ -95,10 +95,10 @@ public class HostKeyChangeF15Tests(ApiFixture api) : IAsyncLifetime
         async Task Run() => await Json(await api.Client().PostAsync("/api/notifications/run", null));
 
         await Run();
-        await Run();   // pas de doublon
+        await Run();   // no duplicate
         Assert.Equal([$"Connection refused, new fingerprint SHA256:premiere-{tag} to check"], await Events());
 
-        // Une autre empreinte plus tard : un autre événement.
+        // Another fingerprint later: another event.
         await using (var db = api.Database())
             await db.SshHostKeys.Where(k => k.Id == id).ExecuteUpdateAsync(u => u.SetProperty(k => k.PendingFingerprint, $"SHA256:seconde-{tag}"));
         await Run();
@@ -107,7 +107,7 @@ public class HostKeyChangeF15Tests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public void F15_constat_75_le_courriel_mene_a_l_onglet_des_cles()
+    public void F15_finding_75_the_email_leads_to_the_keys_tab()
     {
         Notification Of(string type, int id) => new() { TargetType = type, TargetId = id };
         Assert.Equal("https://itsm.example.org/settings/discovery?tab=ssh",

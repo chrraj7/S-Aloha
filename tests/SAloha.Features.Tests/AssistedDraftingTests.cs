@@ -11,7 +11,7 @@ using SAloha.Features.LanguageModel;
 
 namespace SAloha.Features.Tests;
 
-/// <summary>RED-07 : faits du brouillon présents dans les sources, en fonctions pures.</summary>
+/// <summary>RED-07: facts of the draft present in the sources, as pure functions.</summary>
 public class FactsTests
 {
     private const string Sources = """
@@ -26,32 +26,32 @@ public class FactsTests
     [Theory]
     [InlineData("Restored on 07/12/2026 09:47; 14 child incidents (INC-2026-0041).")]
     [InlineData("Created at 08:12, on 07/12/2026.")]
-    [InlineData("- 07/12/2026 08:12: creation.")]                          // un deux-points après l'heure n'est pas des secondes
-    [InlineData("Restored on 07/12/2026 at 09:47.")]                   // « at » entre la date et l'heure
-    [InlineData("The user ACCOUNT_12 restarted the service.")]   // un jeton n'est pas un nombre (contrôlé par le connecteur)
-    [InlineData("Down since 8 am, restored on 07/12/2026 09:47.")]   // autre forme écrite ainsi dans les sources
-    [InlineData("2 declared major incidents, 14 child incidents.")]   // « declared » n'est pas un mois
-    public void RED_07_un_brouillon_dont_les_faits_figurent_dans_les_sources_passe(string draft) => Assert.Null(Facts.Missing(draft, Sources));
+    [InlineData("- 07/12/2026 08:12: creation.")]                          // a colon after the time is not seconds
+    [InlineData("Restored on 07/12/2026 at 09:47.")]                   // "at" between the date and the time
+    [InlineData("The user ACCOUNT_12 restarted the service.")]   // a token is not a number (checked by the connector)
+    [InlineData("Down since 8 am, restored on 07/12/2026 09:47.")]   // other form written that way in the sources
+    [InlineData("2 declared major incidents, 14 child incidents.")]   // "declared" is not a month
+    public void RED_07_a_draft_whose_facts_appear_in_the_sources_passes(string draft) => Assert.Null(Facts.Missing(draft, Sources));
 
     [Theory]
-    [InlineData("Restored on 07/12/2026 10:05.", "date and time")]              // heure de rétablissement absente de l'historique
-    [InlineData("Restored around 9 am.", "HH:mm format")]                       // autre forme : absente
+    [InlineData("Restored on 07/12/2026 10:05.", "date and time")]              // restoration time absent from the history
+    [InlineData("Restored around 9 am.", "HH:mm format")]                       // other form: absent
     [InlineData("Incident of 7 December.", "HH:mm format")]
     [InlineData("Incident of December 7th.", "HH:mm format")]
     [InlineData("See INC-2026-0099.", "reference")]
-    [InlineData("Restored at 09:48.", "(time)")]                                // à la minute près
+    [InlineData("Restored at 09:48.", "(time)")]                                // to the minute
     [InlineData("- 07/12/2026 11:30: restored.", "date and time")]
     [InlineData("27 child incidents.", "number")]
     [InlineData("On 2026-12-07, outage.", "HH:mm format")]
-    // #540 : jour, mois ou heure à un chiffre ; toute occurrence d'une autre forme ; « heures » ; fait pris dans un autre.
+    // #540: day, month or hour with one digit; any occurrence of another form; "hours"; a fact caught inside another one.
     [InlineData("Restored on 8/12/2026 at 8:47.", "HH:mm format")]
     [InlineData("Restored at 9:12.", "HH:mm format")]
-    [InlineData("Restored at 8:12.", "HH:mm format")]                          // « 8:12 » n'est pas « 08:12 »
-    [InlineData("Down since 8 am, restored around 12 pm.", "HH:mm format")]   // la première forme est dans les sources, pas la seconde
+    [InlineData("Restored at 8:12.", "HH:mm format")]                          // "8:12" is not "08:12"
+    [InlineData("Down since 8 am, restored around 12 pm.", "HH:mm format")]   // the first form is in the sources, not the second one
     [InlineData("Restored around 9 o'clock.", "HH:mm format")]
     [InlineData("Restored after 9 hours.", "HH:mm format")]
-    [InlineData("See INC-2026-004.", "reference")]                              // pas « INC-2026-0041 »
-    public void RED_07_un_fait_absent_des_sources_ecarte_le_brouillon(string draft, string kind)
+    [InlineData("See INC-2026-004.", "reference")]                              // not "INC-2026-0041"
+    public void RED_07_a_fact_absent_from_the_sources_discards_the_draft(string draft, string kind)
     {
         var missing = Facts.Missing(draft, Sources);
         Assert.NotNull(missing);
@@ -59,7 +59,7 @@ public class FactsTests
     }
 }
 
-/// <summary>RED-05, RED-08 : sources envoyées et lecture du brouillon, en fonctions pures.</summary>
+/// <summary>RED-05, RED-08: sources sent and reading of the draft, as pure functions.</summary>
 public class DraftingSourcesTests
 {
     private static DraftIncident Incident(int id = 42, string? description = "No printing at all since 8 am.", bool major = false, string? service = "Printing") =>
@@ -71,7 +71,7 @@ public class DraftingSourcesTests
         new(id, visibility, body, "fara.rasoa", "Fara Rasoa", new DateTime(2026, 12, 7, 8, minutes, 0, DateTimeKind.Utc));
 
     [Fact]
-    public void RED_05_article_les_derniers_commentaires_bornes_chacun_et_en_tout_notes_de_travail_marquees()
+    public void RED_05_article_the_latest_comments_each_bounded_and_in_total_work_notes_marked()
     {
         var comments = Enumerable.Range(1, 25).Select(i => Comment(i, $"Comment {i} " + new string('x', 600), minutes: i)).ToList();
         comments.Add(Comment(30, "Driver reinstalled; write to lova.rabe@example.com.", "Note", 59));
@@ -80,19 +80,19 @@ public class DraftingSourcesTests
 
         Assert.True(sources.WorkNotes);
         Assert.Contains("[work note] Driver reinstalled", sources.Text);
-        // 2 000 caractères en tout, 300 chacun : la note et les six commentaires les plus récents, du plus ancien au plus récent.
+        // 2,000 characters in total, 300 each: the note and the six most recent comments, from the oldest to the most recent.
         Assert.DoesNotContain("Comment 19 ", sources.Text);
         Assert.Contains("Comment 20 ", sources.Text);
         Assert.True(sources.Text.IndexOf("Comment 20 ", StringComparison.Ordinal) < sources.Text.IndexOf("Comment 25 ", StringComparison.Ordinal));
         Assert.Contains("[…]", sources.Text);
-        // OPT-24 : comptes, noms des personnes, courriels, hôtes et adresses ne partent pas en clair.
+        // OPT-24: accounts, names of people, emails, hosts and addresses do not go in clear.
         var sent = pseudo.Apply(sources.Text);
         foreach (var secret in new[] { "fara.rasoa", "Fara Rasoa", "lova.rabe", "srv-print-01.corp.local", "10.1.2.3" }) Assert.DoesNotContain(secret, sent);
         Assert.Equal(new CitedRef("incident", 42), sources.Records["INC-2026-0042"]);
     }
 
     [Fact]
-    public void RED_05_revue_chronologie_datee_dans_le_fuseau_de_l_organisation_enfants_et_rattachements()
+    public void RED_05_review_timeline_dated_in_the_organisation_s_time_zone_children_and_attachments()
     {
         var major = Incident(41, major: true, service: "Mail");
         var child = Incident(43, service: "Network") with { ParentId = 41 };
@@ -101,7 +101,7 @@ public class DraftingSourcesTests
         {
             new(1, "Creation", null, null, "New", "u", "U", At(7, 12)),
             new(2, "Modification", "isMajor", "False", "True", "u", "U", At(7, 20)),
-            new(3, "Modification", "category", "a", "b", "u", "U", At(7, 25)),   // hors de la chronologie
+            new(3, "Modification", "category", "a", "b", "u", "U", At(7, 25)),   // outside the timeline
             new(4, "Transition", "status", "New", "Resolved", "u", "U", At(8, 47)),
         };
         var zone = DraftingSources.Zone("Europe/Paris");
@@ -121,7 +121,7 @@ public class DraftingSourcesTests
     }
 
     [Fact]
-    public void RED_08_article_sans_compte_ni_courriel_retablis_hotes_signales_avec_le_perimetre_et_notes_de_travail()
+    public void RED_08_article_without_account_or_email_restored_hosts_flagged_with_the_perimeter_and_work_notes()
     {
         var pseudo = new Pseudonymizer();
         var sources = DraftingSources.Article(Incident(), [Comment(1, "Seen with fara.rasoa", "Note")], new DraftingLimits(), pseudo);
@@ -146,9 +146,9 @@ public class DraftingSourcesTests
     }
 
     [Fact]
-    public void RED_08_un_compte_declare_ne_decoupe_pas_les_mots_de_l_article()
+    public void RED_08_a_declared_account_does_not_cut_the_words_of_the_article()
     {
-        // #541 : le compte « admin » de l'auteur ne devient pas « ACCOUNT_1istrateur » dans le titre.
+        // #541: the author's "admin" account does not become "ACCOUNT_1istrator" in the title.
         var pseudo = new Pseudonymizer();
         var incident = Incident(description: "Administrator rights lost, reported by admin.") with { Title = "Administrator rights lost", CreatedBy = "admin" };
         var sources = DraftingSources.Article(incident, [], new DraftingLimits(), pseudo);
@@ -159,7 +159,7 @@ public class DraftingSourcesTests
     }
 
     [Fact]
-    public void RED_01_RED_06_une_revue_sans_ses_quatre_parties_ou_dans_le_desordre_est_non_conforme()
+    public void RED_01_RED_06_a_review_without_its_four_parts_or_out_of_order_is_non_compliant()
     {
         var sources = new DraftSources("Problem PRB-2026-0003", new Dictionary<string, CitedRef>(), false);
         var task = DraftingTasks.Task(DraftingTasks.Review, sources);
@@ -173,15 +173,15 @@ public class DraftingSourcesTests
     }
 }
 
-/// <summary>RED-04, OPT-28 : une requête qu'un utilisateur attend passe avant les lots suivants d'une analyse de fond.</summary>
+/// <summary>RED-04, OPT-28: a request a user waits for goes before the next batches of a background analysis.</summary>
 public class ModelGateTests
 {
     [Fact]
-    public async Task RED_04_la_demande_d_un_utilisateur_passe_avant_le_lot_suivant_d_une_analyse()
+    public async Task RED_04_a_user_s_request_goes_before_the_next_batch_of_an_analysis()
     {
         var gate = new ModelGate();
         var order = new ConcurrentQueue<string>();
-        var first = await gate.EnterAsync(false, CancellationToken.None);   // un lot d'analyse en cours
+        var first = await gate.EnterAsync(false, CancellationToken.None);   // an analysis batch in progress
         var nextBatch = Task.Run(async () => { using (await gate.EnterAsync(false, CancellationToken.None)) order.Enqueue("lot suivant"); });
         while (gate.Waiting.Normal == 0) await Task.Delay(5);
         var draft = Task.Run(async () => { using (await gate.EnterAsync(true, CancellationToken.None)) order.Enqueue("brouillon"); });
@@ -190,7 +190,7 @@ public class ModelGateTests
         await Task.WhenAll(nextBatch, draft);
         Assert.Equal(["brouillon", "lot suivant"], order);
 
-        // Une attente annulée quitte la file sans prendre le modèle.
+        // A cancelled wait leaves the queue without taking the model.
         var held = await gate.EnterAsync(false, CancellationToken.None);
         using var cancel = new CancellationTokenSource();
         var waiting = gate.EnterAsync(true, cancel.Token);
@@ -202,13 +202,13 @@ public class ModelGateTests
     }
 }
 
-/// <summary>Faux port interne de l'API et faux modèle, pour la rédaction assistée de bout en bout.</summary>
+/// <summary>Fake internal port of the API and fake model, for assisted drafting end to end.</summary>
 public sealed class FakeDraftingApi : IAsyncLifetime
 {
     private WebApplication app = null!;
     public string Url { get; private set; } = "";
     public readonly ConcurrentQueue<object> Events = new();
-    /// <summary>Demandes servies ; leur statut suit les comptes rendus, et une demande finie répond 409, comme l'API.</summary>
+    /// <summary>Requests served; their status follows the reports, and a finished request answers 409, like the API.</summary>
     public readonly ConcurrentDictionary<int, Dictionary<string, object?>> Requests = new();
     public readonly ConcurrentDictionary<string, object> Records = new();
     public readonly ConcurrentDictionary<string, object> Comments = new();
@@ -216,12 +216,12 @@ public sealed class FakeDraftingApi : IAsyncLifetime
     public readonly ConcurrentQueue<(int Id, JsonElement Report)> Reports = new();
     public readonly ConcurrentQueue<JsonElement> Proposals = new();
     public readonly ConcurrentQueue<JsonElement> ModelRequests = new();
-    /// <summary>RED-08 : comptes de l'annuaire (casse ignorée) ; un nom qui contient « annuaire.hs » rend l'annuaire injoignable (503).</summary>
+    /// <summary>RED-08: directory accounts (case ignored); a name that contains "annuaire.hs" makes the directory unreachable (503).</summary>
     public readonly ConcurrentDictionary<string, bool> DirectoryAccounts = new(StringComparer.OrdinalIgnoreCase);
     public readonly ConcurrentQueue<string[]> AccountQueries = new();
-    /// <summary>Réponses du modèle tour à tour ; vide : panne (500).</summary>
+    /// <summary>Model answers in turn; empty: failure (500).</summary>
     public readonly ConcurrentQueue<string> Replies = new();
-    /// <summary>RED-12 : un vrai modèle (adresse terminée par /v1, nom, délai) à la place du faux ; null : le faux.</summary>
+    /// <summary>RED-12: a real model (address ending in /v1, name, timeout) instead of the fake one; null: the fake one.</summary>
     public volatile string? ModelUrl;
     public volatile string ModelName = "qwen2.5:7b";
     public volatile int ModelTimeoutSeconds = 30;
@@ -287,7 +287,7 @@ public sealed class FakeDraftingApi : IAsyncLifetime
     public async Task DisposeAsync() => await app.DisposeAsync();
 }
 
-/// <summary>Rédaction assistée de bout en bout dans le conteneur (RED-03 à RED-08).</summary>
+/// <summary>Assisted drafting end to end in the container (RED-03 to RED-08).</summary>
 public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraftingApi>
 {
     private static long eventId;
@@ -337,14 +337,14 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
     }
 
     [Fact]
-    public async Task RED_04_RED_05_RED_08_un_brouillon_d_article_part_pseudonymise_en_priorite_et_revient_avec_sa_demande()
+    public async Task RED_04_RED_05_RED_08_an_article_draft_goes_pseudonymised_with_priority_and_comes_back_with_its_request()
     {
         api.Records["incident/401"] = new { incident = Incident(401), childIds = Array.Empty<int>(), links = Array.Empty<object>() };
         api.Comments["incident/401"] = new object[]
         {
             new { id = 1, visibility = "Note", body = "Lova Rabe receives nothing any more; write to lova.rabe@example.com once restored.", author = "fara.rasoa", authorDisplayName = "Fara Rasoa", createdAt = DateTime.UtcNow },
         };
-        // Premier essai : une heure absente des sources (écarté, compté « fait ») ; second : conforme, avec le jeton de l'utilisateur.
+        // First try: a time absent from the sources (discarded, counted as "fact"); second: compliant, with the user's token.
         api.Replies.Enqueue("""{ "type": "Solution", "title": "Mail outage", "summary": "Restored at 10:05.", "content": "Restart the relay.", "keywords": [], "references": [] }""");
         api.Replies.Enqueue("""{ "type": "Solution", "title": "No email sent any more", "summary": "ACCOUNT_1 received nothing any more.", "content": "1. Connect to HOST_1.\n2. Restart the SMTP relay.", "keywords": ["mail", "SMTP"], "references": ["INC-2026-0401"] }""");
         Request(901, "article", "incident", 401);
@@ -367,7 +367,7 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
         Assert.Contains("work notes", proposal.GetProperty("reasons").GetString());
         Assert.Equal(401, proposal.GetProperty("cited")[0].GetProperty("id").GetInt32());
 
-        // OPT-24 : ni compte, ni nom, ni courriel, ni hôte en clair ; consignes de l'article.
+        // OPT-24: no account, name, email or host in clear; the article's instructions.
         foreach (var r in api.ModelRequests)
         {
             var user = r.GetProperty("messages")[1].GetProperty("content").GetString()!;
@@ -377,7 +377,7 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
     }
 
     [Fact]
-    public async Task RED_03_RED_07_la_revue_ne_lit_que_les_majeurs_visibles_et_echoue_apres_deux_faits_absents()
+    public async Task RED_03_RED_07_the_review_reads_only_the_visible_major_ones_and_fails_after_two_absent_facts()
     {
         api.Records["problem/402"] = new
         {
@@ -396,7 +396,7 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
             new { id = 1, action = "Creation", field = (string?)null, oldValue = (string?)null, newValue = "New", author = "u", authorDisplayName = "U",
                 at = new DateTime(2026, 12, 7, 7, 12, 0, DateTimeKind.Utc) },
         };
-        // Le rattachement, comme l'API le trace (INC-16) : champ « incident parent », références de l'ancien et du nouveau parent.
+        // The attachment, as the API traces it (INC-16): "parent incident" field, references of the old and the new parent.
         api.Histories["incident/405"] = new object[]
         {
             new { id = 2, action = "Modification", field = DraftingSources.ParentField, oldValue = (string?)null, newValue = "INC-2026-0403", author = "u",
@@ -415,7 +415,7 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
         Assert.Contains("11:30", report.Value.GetProperty("reason").GetString());
         Assert.DoesNotContain(api.Proposals, p => p.GetProperty("requestId").GetInt32() == 902);
 
-        // Seul le majeur et son enfant partent, avec la chronologie à l'heure de Paris ; l'incident non majeur n'entre pas.
+        // Only the major one and its child go, with the timeline in Paris time; the non-major incident does not enter.
         var user = api.ModelRequests.Last().GetProperty("messages")[1].GetProperty("content").GetString()!;
         Assert.Contains("INC-2026-0403", user);
         Assert.Contains("07/12/2026 08:12", user);
@@ -425,9 +425,9 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
     }
 
     [Fact]
-    public async Task RED_08_un_compte_prenom_nom_de_l_annuaire_n_est_jamais_retabli_dans_l_article()
+    public async Task RED_08_a_firstname_lastname_directory_account_is_never_restored_in_the_article()
     {
-        // #541 : « rivo.andria », ni auteur, ni demandeur, ni responsable, n'est pas pris pour un nom d'hôte : l'annuaire le connaît.
+        // #541: "rivo.andria", neither author, nor requester, nor owner, is not taken for a host name: the directory knows it.
         api.DirectoryAccounts["rivo.andria"] = true;
         api.Records["incident/407"] = new
         {
@@ -453,7 +453,7 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
     }
 
     [Fact]
-    public async Task RED_08_annuaire_injoignable_l_article_ne_part_pas_au_modele()
+    public async Task RED_08_directory_unreachable_the_article_does_not_go_to_the_model()
     {
         api.Records["incident/408"] = new
         {
@@ -472,10 +472,10 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
     }
 
     [Fact]
-    public async Task RED_04_modele_en_panne_la_demande_passe_en_echec_avec_son_motif()
+    public async Task RED_04_failing_model_the_request_goes_to_failed_with_its_reason()
     {
         api.Records["incident/406"] = new { incident = Incident(406), childIds = Array.Empty<int>(), links = Array.Empty<object>() };
-        Request(903, "article", "incident", 406);   // aucune réponse prévue : le faux modèle répond 500
+        Request(903, "article", "incident", 406);   // no answer planned: the fake model answers 500
 
         using var container = Container();
         container.CreateClient();

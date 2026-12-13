@@ -4,8 +4,8 @@ using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Collecteur de test : renvoie les observations préparées pour la cible de la tâche, sans
-/// toucher au réseau ni à l'annuaire, et retient le secret reçu (déchiffré par le coffre).
+/// Test collector: returns the observations prepared for the task's target, without
+/// touching the network or the directory, and keeps the secret received (decrypted by the vault).
 /// </summary>
 public class FakeCollector(string scanType) : IDiscoveryCollector
 {

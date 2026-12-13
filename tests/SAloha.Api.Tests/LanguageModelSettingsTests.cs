@@ -9,7 +9,7 @@ using SAloha.Api.Core.Features;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Réglages du modèle de langage (OPT-20), emplacement (OPT-22), clé au coffre et remise au conteneur (OPT-23).</summary>
+/// <summary>Language model settings (OPT-20), location (OPT-22), key in the vault and handing over to the container (OPT-23).</summary>
 [Collection("api-fonctionnalites")]
 public class LanguageModelSettingsTests(ApiFixture api) : IAsyncLifetime
 {
@@ -17,7 +17,7 @@ public class LanguageModelSettingsTests(ApiFixture api) : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await ResetAsync();
     }
@@ -51,7 +51,7 @@ public class LanguageModelSettingsTests(ApiFixture api) : IAsyncLifetime
         };
 
     [Fact]
-    public async Task OPT_20_OPT_23_les_reglages_s_enregistrent_la_cle_au_coffre_jamais_renvoyee_et_traces()
+    public async Task OPT_20_OPT_23_the_settings_are_saved_the_key_in_the_vault_never_returned_and_traced()
     {
         var admin = api.Client();
         var empty = await Json(await admin.GetAsync(Path));
@@ -66,14 +66,14 @@ public class LanguageModelSettingsTests(ApiFixture api) : IAsyncLifetime
         await using (var db = api.Database())
         {
             var row = await db.LanguageModelSettings.AsNoTracking().SingleAsync();
-            Assert.NotEqual("cle-secrete-du-modele", row.EncryptedKey);   // chiffrée par le coffre
+            Assert.NotEqual("cle-secrete-du-modele", row.EncryptedKey);   // encrypted by the vault
             var lines = await db.AuditEntries.AsNoTracking().Where(a => a.Id > last).ToListAsync();
             Assert.Contains(lines, a => a.Field == "key" && a.NewValue == "changed" && a.OldValue == null);
             Assert.Contains(lines, a => a.Field == "url" && a.NewValue == "http://10.0.0.5:11434/v1");
             Assert.DoesNotContain(lines, a => (a.NewValue ?? "").Contains("cle-secrete"));
         }
 
-        // Bornes et champs requis.
+        // Bounds and required fields.
         Assert.Contains("10 to 300", await Refused(await admin.PutAsJsonAsync(Path, Dto("http://10.0.0.5:11434/v1", timeout: 5))));
         Assert.Contains("ending with /v1", await Refused(await admin.PutAsJsonAsync(Path, Dto("http://10.0.0.5:11434/api"))));
         Assert.Contains("required", await Refused(await admin.PutAsJsonAsync(Path, Dto(""))));
@@ -81,27 +81,27 @@ public class LanguageModelSettingsTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task OPT_22_une_adresse_hors_du_SI_exige_l_emplacement_heberge_confirme()
+    public async Task OPT_22_an_address_outside_the_IS_requires_the_hosted_location_confirmed()
     {
         var admin = api.Client();
-        // Adresse publique déclarée « dans le SI » : refusée.
+        // Public address declared "inside the IS": refused.
         Assert.Contains("resolves outside the IT estate", await Refused(await admin.PutAsJsonAsync(Path, Dto("https://8.8.8.8/v1"))));
-        // Hébergé sans confirmation : refusé ; confirmé : accepté, et la page le dit en permanence.
+        // Hosted without confirmation: refused; confirmed: accepted, and the page says so permanently.
         Assert.Contains("leaves the IT estate", await Refused(await admin.PutAsJsonAsync(Path, Dto("https://8.8.8.8/v1", "Hosted outside"))));
         var hosted = await Json(await admin.PutAsJsonAsync(Path, Dto("https://8.8.8.8/v1", "Hosted outside", confirm: true)));
         Assert.True(hosted.GetProperty("dataLeavesSi").GetBoolean());
         Assert.NotEqual(JsonValueKind.Null, hosted.GetProperty("hostedConfirmedAt").ValueKind);
-        // Adresse de bouclage, privée ou locale au lien : dans le SI.
+        // Loopback, private or link-local address: inside the IS.
         foreach (var url in new[] { "http://127.0.0.1:11434/v1", "http://localhost:11434/v1", "http://172.20.0.9/v1", "http://[fd00::1]/v1" })
             Assert.Equal("On-premises", (await Json(await admin.PutAsJsonAsync(Path, Dto(url)))).GetProperty("location").GetString());
-        // Chaque changement d'emplacement est tracé (OPT-07).
+        // Each change of location is traced (OPT-07).
         await using var db = api.Database();
         Assert.Contains(await db.AuditEntries.AsNoTracking().Where(a => a.Reference == "Language model" && a.Field == "location").ToListAsync(),
             a => a.OldValue == "Hosted outside" && a.NewValue == "On-premises");
     }
 
     [Fact]
-    public async Task OPT_23_le_conteneur_lit_les_reglages_cle_comprise_et_la_CMDB_assistee_en_depend()
+    public async Task OPT_23_the_container_reads_the_settings_key_included_and_the_Assisted_CMDB_depends_on_it()
     {
         await Json(await api.Client().PutAsJsonAsync(Path, Dto("http://10.0.0.5:11434/v1", key: "cle-du-conteneur")));
         await using (var db = api.Database())
@@ -135,14 +135,14 @@ public class LanguageModelSettingsTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(("cle-du-conteneur", "qwen2.5:7b", 120), (read.GetProperty("key").GetString(), read.GetProperty("model").GetString(),
             read.GetProperty("timeoutSeconds").GetInt32()));
 
-        // OPT-03 : la dépendance de la CMDB assistée suit les réglages.
+        // OPT-03: the Assisted CMDB's dependency follows the settings.
         var cmdb = (await Json(await api.Client().GetAsync("/api/admin/features"))).EnumerateArray()
             .Single(f => f.GetProperty("key").GetString() == FeatureCatalog.AssistedCmdb);
         var dependency = cmdb.GetProperty("dependencies").EnumerateArray().Single(d => d.GetProperty("key").GetString() == "language-model");
         Assert.True(dependency.GetProperty("ok").GetBoolean());
         Assert.Contains("qwen2.5:7b", dependency.GetProperty("message").GetString());
 
-        // CMDB assistée coupée : la lecture interne est refusée (OPT-04).
+        // Assisted CMDB switched off: the internal read is refused (OPT-04).
         await using (var db = api.Database()) await db.OptionalFeatures.ExecuteDeleteAsync();
         using var off = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
             .UseSetting("ConnectionStrings:Default", api.Database().Database.GetConnectionString())

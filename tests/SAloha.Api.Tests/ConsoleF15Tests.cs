@@ -11,17 +11,17 @@ using SAloha.Api.Modules.IncidentManagement;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Chantier F15, étape 2a (audit du contenu des pages, constats 1, 2 et 4) : la console demande des
-/// listes plafonnées et leur total ; elle montre les pannes probables du tri assisté et les
-/// propositions de la CMDB assistée quand ces fonctionnalités sont activées ; un incident n'y est
-/// compté qu'une fois.
+/// F15 work, step 2a (page content audit, findings 1, 2 and 4): the console requests
+/// capped lists and their total; it shows assisted triage's probable outages and the
+/// Assisted CMDB proposals when these features are enabled; an incident is
+/// counted there only once.
 /// </summary>
 [Collection("api")]
 public class ConsoleF15Tests(ApiFixture api) : IAsyncLifetime
 {
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await using var db = api.Database();
         await db.OptionalFeatures.ExecuteDeleteAsync();
@@ -33,7 +33,7 @@ public class ConsoleF15Tests(ApiFixture api) : IAsyncLifetime
         await db.OptionalFeatures.ExecuteDeleteAsync();
     }
 
-    // Hôte neuf : la liste des fonctionnalités activées est gardée 30 secondes par hôte (FeatureGate).
+    // Fresh host: the list of enabled features is kept 30 seconds per host (FeatureGate).
     private WebApplicationFactory<Program> Factory() => new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
         .UseSetting("ConnectionStrings:Default", api.Database().Database.GetConnectionString())
         .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "S-Aloha")
@@ -54,7 +54,7 @@ public class ConsoleF15Tests(ApiFixture api) : IAsyncLifetime
         return JsonDocument.Parse(body).RootElement;
     }
 
-    /// <summary>Un périmètre neuf dont <paramref name="manager"/> est gestionnaire.</summary>
+    /// <summary>A fresh perimeter that <paramref name="manager"/> manages.</summary>
     private async Task<int> ManagedPerimeter(string tag, string manager)
     {
         var perimeter = (await Json(await api.Client().PostAsJsonAsync("/api/admin/perimeters", new { name = $"Site {tag}" }))).GetProperty("id").GetInt32();
@@ -88,7 +88,7 @@ public class ConsoleF15Tests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task F15_limit_plafonne_chaque_liste_et_rend_son_total_sans_changer_la_reponse_entiere()
+    public async Task F15_limit_caps_each_list_and_returns_its_total_without_changing_the_whole_response()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var manager = $"gest.{tag}";
@@ -105,14 +105,14 @@ public class ConsoleF15Tests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(5, Count(capped.GetProperty("management").GetProperty("toQualify")));
         Assert.Equal(7, capped.GetProperty("totals").GetProperty("toQualify").GetInt32());
 
-        // Sans `limit` : la réponse est entière et sans totaux (serveur MCP, application mobile).
+        // Without `limit`: the response is whole and without totals (MCP server, mobile application).
         var whole = await Json(await gest.GetAsync($"/api/console?perimeter={perimeter}"));
         Assert.Equal(7, Count(whole.GetProperty("management").GetProperty("toQualify")));
         Assert.False(whole.TryGetProperty("totals", out _));
     }
 
     [Fact]
-    public async Task F15_un_incident_de_mes_incidents_n_est_pas_recompte_dans_ceux_des_perimetres_geres()
+    public async Task F15_an_incident_of_my_incidents_is_not_counted_again_in_those_of_the_managed_perimeters()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var manager = $"gest.{tag}";
@@ -121,7 +121,7 @@ public class ConsoleF15Tests(ApiFixture api) : IAsyncLifetime
         var other = await Incident(perimeter, $"Impression bloquée {tag}");
         await using (var db = api.Database())
         {
-            // Hors délai tous les deux ; le premier est confié au gestionnaire.
+            // Both overdue; the first is assigned to the manager.
             var due = DateTime.UtcNow.AddHours(-1);
             await db.Incidents.Where(i => i.Id == mine || i.Id == other)
                 .ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, "In progress").SetProperty(i => i.ResolutionDueAt, due));
@@ -137,7 +137,7 @@ public class ConsoleF15Tests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task TRI_07_CMA_03_pannes_probables_et_propositions_paraissent_les_fonctionnalites_activees()
+    public async Task TRI_07_CMA_03_probable_outages_and_proposals_appear_with_the_features_enabled()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var manager = $"gest.{tag}";
@@ -166,7 +166,7 @@ public class ConsoleF15Tests(ApiFixture api) : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        // Fonctionnalités coupées : ni pannes probables ni propositions (OPT-04).
+        // Features switched off: neither probable outages nor proposals (OPT-04).
         using (var off = Factory())
         {
             var m = (await Json(await As(off, manager, "User").GetAsync($"/api/console?perimeter={perimeter}"))).GetProperty("management");
@@ -184,7 +184,7 @@ public class ConsoleF15Tests(ApiFixture api) : IAsyncLifetime
         using var on = Factory();
         var management = (await Json(await As(on, manager, "User").GetAsync($"/api/console?perimeter={perimeter}"))).GetProperty("management");
 
-        // Une ligne par panne : elle mène au parent proposé, le plus ancien incident du groupe.
+        // One row per outage: it leads to the proposed parent, the oldest incident of the group.
         var outage = Assert.Single(management.GetProperty("probableOutages").EnumerateArray());
         Assert.Equal(first, outage.GetProperty("id").GetInt32());
         Assert.Equal("3 open incidents on the same service", outage.GetProperty("title").GetString());

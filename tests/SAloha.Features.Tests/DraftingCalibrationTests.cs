@@ -12,16 +12,16 @@ using Xunit.Abstractions;
 namespace SAloha.Features.Tests;
 
 /// <summary>
-/// RED-12 : jeu d'essai de la rédaction assistée (<c>demo/donnees/redaction-assistee.json</c>). Toujours : le jeu compte 30
-/// incidents résolus et 6 incidents majeurs, et chaque fait attendu figure dans les sources que le conteneur envoie (un fait
-/// absent des sources ne pourrait qu'être inventé). Sur demande, la mesure : le vrai conteneur, une fausse API qui sert le jeu,
-/// et un vrai modèle de langage, désigné par l'environnement :
+/// RED-12: test set of assisted drafting (<c>demo/donnees/redaction-assistee.json</c>). Always: the set counts 30
+/// resolved incidents and 6 major incidents, and each expected fact appears in the sources the container sends (a fact
+/// absent from the sources could only be invented). On request, the measurement: the real container, a fake API that serves the set,
+/// and a real language model, designated by the environment:
 /// <code>
 /// RED_CALIBRATION_URL=http://localhost:11434/v1 RED_CALIBRATION_MODEL=qwen2.5:7b \
 ///   dotnet test tests/SAloha.Features.Tests --filter DraftingCalibration --logger "console;verbosity=detailed"
 /// </code>
-/// <c>RED_CALIBRATION_TIMEOUT</c> (secondes par appel, 300), <c>RED_CALIBRATION_REPORT</c> (fichier Markdown du compte rendu,
-/// avec 10 brouillons à noter à la relecture).
+/// <c>RED_CALIBRATION_TIMEOUT</c> (seconds per call, 300), <c>RED_CALIBRATION_REPORT</c> (Markdown file of the report,
+/// with 10 drafts to score at review).
 /// </summary>
 public class DraftingCalibrationTests(ITestOutputHelper output)
 {
@@ -68,9 +68,9 @@ public class DraftingCalibrationTests(ITestOutputHelper output)
     private static IEnumerable<string> Facts(JsonElement e) => e.GetProperty("facts").EnumerateArray().Select(f => f.GetString()!);
 
     /// <summary>
-    /// Le texte où chercher les faits attendus. Le brouillon d'un article est un objet JSON, dont les accents et les
-    /// apostrophes sont échappés (« \u00E9 ») : cherché tel quel, tout fait accentué comptait absent (mesure du
-    /// 2026-12-11 : 23 % au lieu de la part réelle). Ses chaînes sont décodées ; la revue, en texte, reste telle quelle.
+    /// The text in which to look for the expected facts. The draft of an article is a JSON object, whose accents and
+    /// apostrophes are escaped ("\u00E9"): searched as is, any accented fact counted as absent (measurement of
+    /// 2026-12-11: 23 % instead of the real share). Its strings are decoded; the review, as text, stays as it is.
     /// </summary>
     internal static string Readable(string after)
     {
@@ -91,10 +91,10 @@ public class DraftingCalibrationTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void RED_12_la_mesure_lit_un_brouillon_d_article_decode()
+    public void RED_12_the_measurement_reads_a_decoded_article_draft()
     {
         var after = JsonSerializer.Serialize(new { title = "Spouleur bloqué", content = "Redémarrer le service d'impression.", keywords = new[] { "file d'attente" } });
-        Assert.DoesNotContain("Spouleur bloqué", after);   // échappé : « Spouleur bloqu\u00E9 »
+        Assert.DoesNotContain("Spouleur bloqué", after);   // escaped: "Spouleur bloqu\u00E9"
         var text = Readable(after);
         Assert.Contains("Spouleur bloqué", text);
         Assert.Contains("service d'impression", text);
@@ -103,7 +103,7 @@ public class DraftingCalibrationTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void RED_12_le_jeu_compte_30_incidents_et_6_majeurs_dont_chaque_fait_attendu_figure_dans_les_sources()
+    public void RED_12_the_set_counts_30_incidents_and_6_major_ones_each_expected_fact_of_which_appears_in_the_sources()
     {
         var data = Data();
         var zone = DraftingSources.Zone(S(data, "timeZone"));
@@ -119,13 +119,13 @@ public class DraftingCalibrationTests(ITestOutputHelper output)
         foreach (var m in majors)
         {
             var text = DraftingSources.Review(Problem(m), [Major(m)], new DraftingLimits(), zone, new Pseudonymizer()).Text;
-            // Le fait attendu se recopie tel quel : le contrôle des faits (RED-07) l'admet.
+            // The expected fact is copied as is: the fact check (RED-07) accepts it.
             Assert.All(Facts(m), f => Assert.Null(SAloha.Features.AssistedDrafting.Facts.Missing(f, text)));
         }
     }
 
     [Fact]
-    public async Task RED_12_mesure_de_chaque_tache_sur_un_modele_reel()
+    public async Task RED_12_measurement_of_each_task_on_a_real_model()
     {
         var url = Environment.GetEnvironmentVariable("RED_CALIBRATION_URL");
         if (string.IsNullOrWhiteSpace(url))

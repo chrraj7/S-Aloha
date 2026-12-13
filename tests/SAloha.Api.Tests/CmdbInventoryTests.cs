@@ -5,8 +5,8 @@ using System.Text.Json;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Portefeuille applicatif (CFG-43, CFG-48), actifs matériels (CFG-44), fins de support
-/// (CFG-47), rapport d'inventaire (CFG-39) et onglet Configuration du tableau de bord (REP-50 à REP-53).
+/// Application portfolio (CFG-43, CFG-48), hardware assets (CFG-44), ends of support
+/// (CFG-47), inventory report (CFG-39) and Configuration tab of the dashboard (REP-50 to REP-53).
 /// </summary>
 [Collection("api-cmdb")]
 public class CmdbInventoryTests(ApiFixture api)
@@ -39,10 +39,10 @@ public class CmdbInventoryTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CFG_43_CFG_48_une_application_en_service_porte_sa_gouvernance_et_un_cycle_coherent()
+    public async Task CFG_43_CFG_48_an_application_in_service_carries_its_governance_and_a_consistent_lifecycle()
     {
         var m = api.Client("Manager", "chef.cfg43");
-        // Planifiée : la gouvernance peut attendre (le scénario CFG-43).
+        // Scheduled: governance can wait (the CFG-43 scenario).
         var planned = await Json(await m.PostAsJsonAsync("/api/configuration-items",
             Without(App("cfg43p", "Scheduled"), "appCode", "businessOwnerId")));
         Assert.Equal("Study", Str(planned, "appLifecycle"));
@@ -55,24 +55,24 @@ public class CmdbInventoryTests(ApiFixture api)
 
         var app = await Json(await m.PostAsJsonAsync("/api/configuration-items", App("cfg43")));
         Assert.Equal(("ERP-CFG43", "In production", "GRP-TMA-cfg43"), (Str(app, "appCode"), Str(app, "appLifecycle"), Str(app, "technicalOwnerId")));
-        // Code applicatif unique parmi les CI non retirés (409).
+        // Unique application code among the non-retired CIs (409).
         var twin = App("cfg43");
         twin["title"] = "ERP bis cfg43";
         Assert.Equal(HttpStatusCode.Conflict, (await m.PostAsJsonAsync("/api/configuration-items", twin)).StatusCode);
 
-        // Cycle incompatible avec le statut : 400 ; quand seul le statut change, le cycle s'aligne.
+        // Lifecycle incompatible with the status: 400; when only the status changes, the lifecycle aligns.
         var wrong = App("cfg43");
         wrong["appLifecycle"] = "Study";
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync($"/api/configuration-items/{Id(app)}", wrong)).StatusCode);
         var retire = App("cfg43", "Retired");
         retire["appLifecycle"] = "In production";
         Assert.Equal("Retired", Str(await Json(await m.PutAsJsonAsync($"/api/configuration-items/{Id(app)}", retire)), "appLifecycle"));
-        // Retirée, l'application libère son code.
+        // Retired, the application frees its code.
         await Json(await m.PostAsJsonAsync("/api/configuration-items", twin));
     }
 
     [Fact]
-    public async Task CFG_44_un_equipement_physique_en_service_porte_constructeur_serie_et_emplacement()
+    public async Task CFG_44_a_physical_equipment_in_service_carries_manufacturer_serial_and_location()
     {
         var m = api.Client("Manager", "chef.cfg44");
         var dto = new Dictionary<string, object?>
@@ -95,20 +95,20 @@ public class CmdbInventoryTests(ApiFixture api)
         dto["macAddress"] = "pas-une-mac";
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync("/api/configuration-items", dto)).StatusCode);
 
-        // Un serveur peut être une VM : pas de numéro de série exigé ; les champs matériels d'une application sont ignorés.
+        // A server can be a VM: no serial number required; the hardware fields of an application are ignored.
         var vm = await Json(await m.PostAsJsonAsync("/api/configuration-items", new
         {
             title = "vm-cfg44", ciType = "Server", environment = "Production", status = "In service",
             ownerType = "User", ownerId = "owner.cfg44", ownerDisplayName = "Owner"
         }));
         Assert.Equal(JsonValueKind.Null, vm.GetProperty("serialNumber").ValueKind);
-        // Recherche par numéro de série et par adresse IP.
+        // Search by serial number and by IP address.
         Assert.Contains((await Json(await m.GetAsync("/api/configuration-items?q=FOC-CFG44"))).EnumerateArray(), c => Id(c) == Id(sw));
         Assert.Contains((await Json(await m.GetAsync("/api/configuration-items?q=10.44.0.1"))).EnumerateArray(), c => Id(c) == Id(sw));
     }
 
     [Fact]
-    public async Task CFG_47_CFG_39_fins_de_support_et_rapport_d_inventaire()
+    public async Task CFG_47_CFG_39_ends_of_support_and_inventory_report()
     {
         var m = api.Client("Manager", "chef.cfg47");
         var today = DateTime.UtcNow.Date;
@@ -145,7 +145,7 @@ public class CmdbInventoryTests(ApiFixture api)
         Assert.True(dashboard.GetProperty("kpis").GetProperty("supportPassed").GetInt32() >= 1);
         Assert.Contains(dashboard.GetProperty("obsolete").EnumerateArray(), o => Id(o) == Id(old));
         Assert.NotEqual(JsonValueKind.Null, dashboard.GetProperty("staging").ValueKind);
-        // Un utilisateur voit l'état de la CMDB, pas le sas de staging (réservé aux gestionnaires).
+        // A user sees the state of the CMDB, not the staging area (reserved for managers).
         var user = await Json(await api.Client("User", "u.cfg47").GetAsync("/api/reports/dashboard/configuration"));
         Assert.Equal(JsonValueKind.Null, user.GetProperty("staging").ValueKind);
         var overview = await Json(await m.GetAsync("/api/reports/dashboard/overview"));

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Tests de l'agent d'inventaire (CFG-61, CFG-63) : sans réseau ni base, en quelques secondes. -->
+  <!-- Tests of the inventory agent (CFG-61, CFG-63): without a network or a database, in a few seconds. -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>

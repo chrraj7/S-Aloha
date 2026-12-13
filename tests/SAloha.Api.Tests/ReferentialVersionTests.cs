@@ -5,7 +5,7 @@ using SAloha.Api.Modules.ComplianceAssessment;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>NIS-18 : version du référentiel évaluée, évaluation validée figée face à une nouvelle version embarquée.</summary>
+/// <summary>NIS-18: assessed referential version, validated assessment frozen against a new built-in version.</summary>
 [Collection("api-pratiques")]
 public class ReferentialVersionTests(ApiFixture api)
 {
@@ -21,7 +21,7 @@ public class ReferentialVersionTests(ApiFixture api)
             .SelectMany(t => t.GetProperty("requirements").EnumerateArray()).ToList();
 
     [Fact]
-    public async Task NIS_18_une_evaluation_validee_ne_change_pas_avec_une_nouvelle_version()
+    public async Task NIS_18_a_validated_assessment_does_not_change_with_a_new_version()
     {
         var m = api.Client("Manager", "lova.nis18");
         object Dto(string? status) => new { title = "NIS-18", description = "SI", status, entityCategory = Assessment.Important };
@@ -29,7 +29,7 @@ public class ReferentialVersionTests(ApiFixture api)
         var id = a.GetProperty("id").GetInt32();
         Assert.Equal(ReferentialStore.Version, a.GetProperty("referentialVersion").GetString());
 
-        // Tout noter 3, puis valider.
+        // Score everything 3, then validate.
         var q = Requirements(await Json(await m.GetAsync($"/api/assessments/{id}/questionnaire")));
         foreach (var r in q)
             await Json(await m.PutAsJsonAsync($"/api/assessments/{id}/responses/{r.GetProperty("id").GetInt32()}",
@@ -38,8 +38,8 @@ public class ReferentialVersionTests(ApiFixture api)
         var before = await Json(await m.GetAsync($"/api/assessments/{id}/score"));
         Assert.Equal(100.0, before.GetProperty("percent").GetDouble());
 
-        // « Nouvelle version embarquée » : une exigence réservée aux entités essentielles
-        // devient applicable aux importantes, et une exigence évaluée change d'objectif.
+        // "New built-in version": a requirement reserved for essential entities
+        // becomes applicable to important ones, and an assessed requirement changes objective.
         int added, moved, movedObjective;
         await using (var db = api.Database())
         {
@@ -52,7 +52,7 @@ public class ReferentialVersionTests(ApiFixture api)
         }
         try
         {
-            // L'évaluation validée reste telle qu'évaluée : même score, même questionnaire.
+            // The validated assessment stays as assessed: same score, same questionnaire.
             var after = await Json(await m.GetAsync($"/api/assessments/{id}/score"));
             Assert.Equal(100.0, after.GetProperty("percent").GetDouble());
             Assert.Equal(before.GetProperty("applicable").GetInt32(), after.GetProperty("applicable").GetInt32());
@@ -64,7 +64,7 @@ public class ReferentialVersionTests(ApiFixture api)
                     .Any(r => r.GetProperty("id").GetInt32() == moved));
             Assert.Equal(movedObjective, movedObj.GetProperty("id").GetInt32());
 
-            // Rouverte, elle se réaligne : l'exigence ajoutée est à évaluer.
+            // Reopened, it realigns: the added requirement is to be assessed.
             await Json(await m.PutAsJsonAsync($"/api/assessments/{id}", Dto("In progress")));
             var reopened = await Json(await m.GetAsync($"/api/assessments/{id}/score"));
             Assert.Equal(before.GetProperty("applicable").GetInt32() + 1, reopened.GetProperty("applicable").GetInt32());
@@ -72,7 +72,7 @@ public class ReferentialVersionTests(ApiFixture api)
         }
         finally
         {
-            // Rendre au référentiel sa structure pour les autres tests.
+            // Give the referential back its structure for the other tests.
             await using var db = api.Database();
             (await db.SecurityRequirements.FirstAsync(r => r.Id == added)).ForImportant = false;
             (await db.SecurityRequirements.FirstAsync(r => r.Id == moved)).ObjectiveId = movedObjective;
@@ -81,14 +81,14 @@ public class ReferentialVersionTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task NIS_18_une_evaluation_validee_avant_la_regle_est_figee_au_demarrage()
+    public async Task NIS_18_an_assessment_validated_before_the_rule_is_frozen_at_start_up()
     {
         var m = api.Client("Manager", "lova.nis18b");
         var a = await Json(await m.PostAsJsonAsync("/api/assessments",
             new { title = "NIS-18 ancienne", description = "SI", status = (string?)null, entityCategory = Assessment.Important }));
         var id = a.GetProperty("id").GetInt32();
         await using var db = api.Database();
-        // Comme une évaluation validée avant NIS-18 : validée, rien de figé.
+        // Like an assessment validated before NIS-18: validated, nothing frozen.
         var e = await db.Assessments.FirstAsync(x => x.Id == id);
         e.Status = "Validated"; e.FrozenRequirementsJson = null;
         await db.SaveChangesAsync();

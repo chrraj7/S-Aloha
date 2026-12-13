@@ -4,8 +4,8 @@ using Microsoft.EntityFrameworkCore;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// S3 (#122) : CORS limité aux origines de `Cors:AllowedOrigins`. L'API de la collection
-/// n'en admet aucune ; celle-ci, sur la même base, en admet une.
+/// S3 (#122): CORS limited to the origins of `Cors:AllowedOrigins`. The collection's API
+/// accepts none; this one, on the same database, accepts one.
 /// </summary>
 [Collection("api")]
 public sealed class CorsTests(ApiFixture api) : IDisposable
@@ -34,16 +34,16 @@ public sealed class CorsTests(ApiFixture api) : IDisposable
     }
 
     [Fact]
-    public async Task S3_une_origine_listee_recoit_l_autorisation()
+    public async Task S3_a_listed_origin_receives_the_authorisation()
     {
         var res = await Preflight(_factory.CreateClient(), Allowed);
         Assert.Equal(Allowed, Assert.Single(res.Headers.GetValues("Access-Control-Allow-Origin")));
     }
 
     [Fact]
-    public async Task S3_une_origine_configuree_avec_une_barre_finale_est_admise()
+    public async Task S3_an_origin_configured_with_a_trailing_slash_is_accepted()
     {
-        // #239 : l'en-tête Origin n'a jamais de barre finale ; la valeur configurée la perd.
+        // #239: the Origin header never has a trailing slash; the configured value loses it.
         using var factory = Factory(api, Allowed + "/");
         var res = await Preflight(factory.CreateClient(), Allowed);
         Assert.Equal(Allowed, Assert.Single(res.Headers.GetValues("Access-Control-Allow-Origin")));
@@ -52,19 +52,19 @@ public sealed class CorsTests(ApiFixture api) : IDisposable
     [Theory]
     [InlineData("https://ailleurs.example")]
     [InlineData("https://frontend.example.evil")]
-    public async Task S3_une_origine_non_listee_ne_la_recoit_pas(string origin)
+    public async Task S3_an_unlisted_origin_does_not_receive_it(string origin)
     {
         Assert.False((await Preflight(_factory.CreateClient(), origin)).Headers.Contains("Access-Control-Allow-Origin"));
-        // Requête simple aussi : pas d'en-tête, le navigateur bloque la lecture de la réponse.
+        // Simple request too: no header, the browser blocks reading the response.
         var get = new HttpRequestMessage(HttpMethod.Get, "/api/incidents");
         get.Headers.Add("Origin", origin);
         Assert.False((await api.Client("User", "s3.user").SendAsync(get)).Headers.Contains("Access-Control-Allow-Origin"));
     }
 
     [Fact]
-    public async Task S3_sans_reglage_aucune_origine_externe()
+    public async Task S3_without_a_setting_no_external_origin()
     {
-        // L'API de la collection garde le défaut : liste vide.
+        // The collection's API keeps the default: empty list.
         var res = await Preflight(api.AnonymousClient(), Allowed);
         Assert.False(res.Headers.Contains("Access-Control-Allow-Origin"));
     }

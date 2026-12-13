@@ -12,11 +12,11 @@ using SAloha.Api.Core.Features;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Jetons d'accès personnels du serveur MCP, côté API (MCP-03, MCP-04, MCP-09).</summary>
+/// <summary>Personal access tokens of the MCP server, API side (MCP-03, MCP-04, MCP-09).</summary>
 [Collection("api")]
 public class PersonalTokensTests(ApiFixture api)
 {
-    /// <summary>Garde des fonctionnalités pilotée par le test, sans le délai de 30 s de la vraie.</summary>
+    /// <summary>Feature guard driven by the test, without the 30 s delay of the real one.</summary>
     private sealed class SwitchGate : IFeatureGate
     {
         public bool On = true;
@@ -26,7 +26,7 @@ public class PersonalTokensTests(ApiFixture api)
         public void Invalidate() { }
     }
 
-    /// <summary>Annuaire piloté par le test : rôle du moment, compte retiré, annuaire injoignable.</summary>
+    /// <summary>Directory driven by the test: current role, removed account, unreachable directory.</summary>
     private sealed class SwitchDirectory : IUserDirectory
     {
         public DirectoryAccount? Account = new("User", []);
@@ -40,7 +40,7 @@ public class PersonalTokensTests(ApiFixture api)
 
     private WebApplicationFactory<Program> Factory()
     {
-        _ = api.Client();   // l'hôte partagé a appliqué les migrations
+        _ = api.Client();   // the shared host has applied the migrations
         return new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
             .UseSetting("ConnectionStrings:Default", api.Database().Database.GetConnectionString())
             .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "S-Aloha")
@@ -75,7 +75,7 @@ public class PersonalTokensTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task MCP_03_un_jeton_personnel_se_cree_une_fois_ne_lit_que_et_se_revoque()
+    public async Task MCP_03_a_personal_token_is_created_once_only_reads_and_can_be_revoked()
     {
         await using var f = Factory();
         var user = As(f, ApiFixture.Token("tech.mcp03", "User"));
@@ -86,14 +86,14 @@ public class PersonalTokensTests(ApiFixture api)
         var id = created.GetProperty("token").GetProperty("id").GetInt32();
         Assert.StartsWith(PersonalTokens.Prefix, secret);
         var expires = created.GetProperty("token").GetProperty("expiresAt").GetDateTime();
-        Assert.InRange(expires, DateTime.UtcNow.AddDays(29.9), DateTime.UtcNow.AddDays(30.1));   // 30 jours par défaut
+        Assert.InRange(expires, DateTime.UtcNow.AddDays(29.9), DateTime.UtcNow.AddDays(30.1));   // 30 days by default
 
-        // Affiché une seule fois ; seule l'empreinte est gardée.
+        // Shown only once; only the hash is kept.
         Assert.DoesNotContain(secret, await (await user.GetAsync("/api/me/tokens")).Content.ReadAsStringAsync());
         await using (var db = api.Database())
             Assert.Equal(PersonalTokens.HashOf(secret), (await db.PersonalTokens.SingleAsync(x => x.Id == id)).Hash);
 
-        // Lecture seule : GET passe au nom du titulaire, PUT est refusé.
+        // Read-only: GET goes through in the holder's name, PUT is refused.
         var token = As(f, secret);
         Assert.Single((await Json(await token.GetAsync("/api/me/tokens"))).EnumerateArray());
         Assert.Equal(HttpStatusCode.Unauthorized, (await token.PutAsJsonAsync("/api/incidents/1", new { title = "x" })).StatusCode);
@@ -101,11 +101,11 @@ public class PersonalTokensTests(ApiFixture api)
         await using (var db = api.Database())
             Assert.NotNull((await db.PersonalTokens.SingleAsync(x => x.Id == id)).LastUsedAt);   // MCP-09
 
-        // 5 jetons actifs au plus.
+        // 5 active tokens at most.
         for (var i = 2; i <= PersonalTokens.MaxActive; i++) await Json(await user.PostAsJsonAsync("/api/me/tokens", new { name = $"Client {i}", days = 1 }));
         Assert.Equal(HttpStatusCode.BadRequest, (await user.PostAsJsonAsync("/api/me/tokens", new { name = "Sixième" })).StatusCode);
 
-        // Révocation : pas celle d'un autre compte (introuvable), celle du titulaire et celle de l'Admin.
+        // Revocation: not another account's (not found), the holder's and the Admin's.
         Assert.Equal(HttpStatusCode.NotFound, (await As(f, ApiFixture.Token("autre.mcp03", "User")).DeleteAsync($"/api/me/tokens/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await user.DeleteAsync($"/api/me/tokens/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await token.GetAsync("/api/me/tokens")).StatusCode);
@@ -115,7 +115,7 @@ public class PersonalTokensTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/admin/tokens/{other}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await user.GetAsync("/api/admin/tokens")).StatusCode);
 
-        // Fonctionnalité coupée : les routes n'existent pas, les jetons sont refusés.
+        // Feature switched off: the routes do not exist, the tokens are refused.
         var spare = (await Json(await user.GetAsync("/api/me/tokens"))).EnumerateArray().Count();
         gate.On = false;
         Assert.Equal(HttpStatusCode.NotFound, (await user.GetAsync("/api/me/tokens")).StatusCode);
@@ -123,7 +123,7 @@ public class PersonalTokensTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task MCP_01_MCP_09_le_jeton_presente_se_reconnait_pour_le_conteneur_mcp()
+    public async Task MCP_01_MCP_09_the_presented_token_is_recognised_for_the_mcp_container()
     {
         await using var f = Factory();
         var user = As(f, ApiFixture.Token("tech.mcp01", "User"));
@@ -131,53 +131,53 @@ public class PersonalTokensTests(ApiFixture api)
         var secret = created.GetProperty("secret").GetString()!;
         var id = created.GetProperty("token").GetProperty("id").GetInt32();
 
-        // Le jeton présenté, et lui seul : son identifiant et son titulaire (MCP-09), jamais le jeton lui-même.
+        // The presented token, and only it: its identifier and its holder (MCP-09), never the token itself.
         var current = await Json(await As(f, secret).GetAsync("/api/me/tokens/current"));
         Assert.Equal((id, "tech.mcp01", "Assistant"),
             (current.GetProperty("id").GetInt32(), current.GetProperty("username").GetString(), current.GetProperty("name").GetString()));
         Assert.DoesNotContain(secret, current.GetRawText());
 
-        // Sans jeton personnel (aucun, ou un jeton de session) : 401, avec le schéma attendu.
+        // Without a personal token (none, or a session token): 401, with the expected scheme.
         var none = await f.CreateClient().GetAsync("/api/me/tokens/current");
         Assert.Equal(HttpStatusCode.Unauthorized, none.StatusCode);
         Assert.Equal("Bearer", none.Headers.WwwAuthenticate.ToString());
         Assert.Equal(HttpStatusCode.Unauthorized, (await user.GetAsync("/api/me/tokens/current")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await As(f, PersonalTokens.Prefix + "inconnu").GetAsync("/api/me/tokens/current")).StatusCode);
 
-        // Annuaire injoignable à la relecture : 503, comme sur toute route.
+        // Directory unreachable on the re-read: 503, as on any route.
         await Age(id);
         directory.Down = true;
         Assert.Equal(HttpStatusCode.ServiceUnavailable, (await As(f, secret).GetAsync("/api/me/tokens/current")).StatusCode);
         directory.Down = false;
 
-        // MCP-01 : serveur MCP coupé, la route n'existe pas, que le jeton soit présenté ou non.
+        // MCP-01: MCP server switched off, the route does not exist, whether the token is presented or not.
         gate.On = false;
         Assert.Equal(HttpStatusCode.NotFound, (await As(f, secret).GetAsync("/api/me/tokens/current")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await f.CreateClient().GetAsync("/api/me/tokens/current")).StatusCode);
         gate.On = true;
 
-        // Révoqué : refusé à l'appel suivant.
+        // Revoked: refused at the next call.
         Assert.Equal(HttpStatusCode.NoContent, (await user.DeleteAsync($"/api/me/tokens/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await As(f, secret).GetAsync("/api/me/tokens/current")).StatusCode);
     }
 
     [Fact]
-    public async Task MCP_04_l_identite_d_un_jeton_est_relue_dans_l_annuaire()
+    public async Task MCP_04_the_identity_of_a_token_is_read_again_in_the_directory()
     {
         await using var f = Factory();
         var user = As(f, ApiFixture.Token("tech.mcp04", "User"));
         var secret = (await Json(await user.PostAsJsonAsync("/api/me/tokens", new { name = "Assistant" }))).GetProperty("secret").GetString()!;
         var id = (await Json(await user.GetAsync("/api/me/tokens"))).EnumerateArray().Single().GetProperty("id").GetInt32();
         var token = As(f, secret);
-        Assert.Equal(HttpStatusCode.Forbidden, (await token.GetAsync("/api/admin/tokens")).StatusCode);   // User dans l'annuaire
+        Assert.Equal(HttpStatusCode.Forbidden, (await token.GetAsync("/api/admin/tokens")).StatusCode);   // User in the directory
 
-        // Le rôle est celui du moment, relu au-delà de 5 minutes, jamais celui de la création.
+        // The role is the current one, read again beyond 5 minutes, never the one at creation.
         directory.Account = new DirectoryAccount("Admin", []);
-        Assert.Equal(HttpStatusCode.Forbidden, (await token.GetAsync("/api/admin/tokens")).StatusCode);   // pas encore relu
+        Assert.Equal(HttpStatusCode.Forbidden, (await token.GetAsync("/api/admin/tokens")).StatusCode);   // not read again yet
         await Age(id);
         Assert.Equal(HttpStatusCode.OK, (await token.GetAsync("/api/admin/tokens")).StatusCode);
 
-        // Annuaire injoignable : 503 ; compte retiré des groupes de rôle : 401.
+        // Directory unreachable: 503; account removed from the role groups: 401.
         await Age(id);
         directory.Down = true;
         Assert.Equal(HttpStatusCode.ServiceUnavailable, (await token.GetAsync("/api/me/tokens")).StatusCode);
@@ -185,7 +185,7 @@ public class PersonalTokensTests(ApiFixture api)
         directory.Account = null;
         Assert.Equal(HttpStatusCode.Unauthorized, (await token.GetAsync("/api/me/tokens")).StatusCode);
 
-        // Serveur MCP coupé : le jeton est refusé.
+        // MCP server switched off: the token is refused.
         directory.Account = new DirectoryAccount("User", []);
         gate.On = false;
         Assert.Equal(HttpStatusCode.Unauthorized, (await token.GetAsync("/api/me/tokens")).StatusCode);

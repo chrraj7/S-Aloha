@@ -3,9 +3,9 @@ using SAloha.Api.Core.Auth;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Connexion de test (S5) : le mot de passe <see cref="Password"/> ouvre une session pour
-/// n'importe quel compte, au rôle donné par <see cref="FakeUserDirectory"/> ; tout autre mot de
-/// passe passe par le vrai service LDAP, injoignable en test (R6 : 503).
+/// Test sign-in (S5): the password <see cref="Password"/> opens a session for
+/// any account, with the role given by <see cref="FakeUserDirectory"/>; any other
+/// password goes through the real LDAP service, unreachable in tests (R6: 503).
 /// </summary>
 public sealed class FakeAuthenticator(LdapService ldap, FakeUserDirectory directory) : IAuthenticator
 {

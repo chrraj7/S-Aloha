@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Changements, sortie du MVP : CAB (CHG-20), périodes de gel (CHG-25), modèles standard (CHG-26).</summary>
+/// <summary>Changes, MVP exit: CAB (CHG-20), freeze periods (CHG-25), standard models (CHG-26).</summary>
 [Collection("api-pratiques")]
 public class ChangeGovernanceTests(ApiFixture api)
 {
@@ -24,7 +24,7 @@ public class ChangeGovernanceTests(ApiFixture api)
     };
 
     [Fact]
-    public async Task CHG_20_un_changement_normal_a_risque_eleve_est_autorise_par_le_CAB()
+    public async Task CHG_20_a_normal_high_risk_change_is_authorised_by_the_CAB()
     {
         var requester = api.Client("Manager", "chg20.demandeur");
         var slot = DateTime.UtcNow.Date.AddDays(70).AddHours(20);
@@ -35,7 +35,7 @@ public class ChangeGovernanceTests(ApiFixture api)
 
         var a = api.Client("Manager", "chg20.cab.a");
         var b = api.Client("Manager", "chg20.cab.b");
-        // Un seul gestionnaire n'autorise pas directement ; le demandeur ne siège pas ; un User non plus.
+        // A single manager does not authorise directly; the requester does not sit; a User neither.
         Assert.Equal(HttpStatusCode.BadRequest, (await a.PutAsJsonAsync(url, Change("Normal", "High", "Authorised", slot))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await requester.PostAsJsonAsync($"{url}/approvals", new { approve = true })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", "chg20.user").PostAsJsonAsync($"{url}/approvals", new { approve = true })).StatusCode);
@@ -48,7 +48,7 @@ public class ChangeGovernanceTests(ApiFixture api)
         Assert.StartsWith("CAB: ", second.GetProperty("authorizedBy").GetString());
         Assert.Equal(2, (await Json(await requester.GetAsync($"{url}/approvals"))).GetArrayLength());
 
-        // Un seul rejet, motivé, suffit.
+        // A single reasoned rejection is enough.
         var other = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Normal", "High", null, slot.AddDays(1))));
         await ChangeTestData.LinkCiAsync(requester, Id(other));
         await Json(await requester.PutAsJsonAsync($"/api/changes/{Id(other)}", Change("Normal", "High", "Assessed", slot.AddDays(1))));
@@ -58,7 +58,7 @@ public class ChangeGovernanceTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CHG_20_reecrire_un_changement_evalue_efface_les_decisions_du_CAB()
+    public async Task CHG_20_rewriting_an_assessed_change_clears_the_CAB_decisions()
     {
         var requester = api.Client("User", "chg20r.demandeur");
         var slot = DateTime.UtcNow.Date.AddDays(71).AddHours(20);
@@ -75,11 +75,11 @@ public class ChangeGovernanceTests(ApiFixture api)
         var b = api.Client("Manager", "chg20r.cab.b");
         await Json(await a.PostAsJsonAsync($"{url}/approvals", new { approve = true, comment = "Plan v1 solide" }));
 
-        // Témoin : le titre se modifie librement, la décision de A reste comptée.
+        // Control: the title can be edited freely, A's decision still counts.
         await Json(await requester.PutAsJsonAsync(url, Body("Plan v1", "Gouvernance CHG-20 renommé")));
         Assert.Equal(1, (await Json(await requester.GetAsync($"{url}/approvals"))).GetArrayLength());
 
-        // #324 : A n'a pas vu le plan v2 ; sa décision est effacée et B seul n'autorise pas.
+        // #324: A has not seen plan v2; their decision is cleared and B alone does not authorise.
         var rewritten = await Json(await requester.PutAsJsonAsync(url, Body("Plan v2 tout autre")));
         Assert.Equal("Assessed", rewritten.GetProperty("status").GetString());
         Assert.Equal(0, (await Json(await requester.GetAsync($"{url}/approvals"))).GetArrayLength());
@@ -90,7 +90,7 @@ public class ChangeGovernanceTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CHG_07_la_modification_par_un_gestionnaire_ne_contourne_ni_le_CAB_ni_la_separation_des_taches()
+    public async Task CHG_07_an_update_by_a_manager_bypasses_neither_the_CAB_nor_the_separation_of_duties()
     {
         var requester = api.Client("Manager", "chg07.demandeur");
         var a = api.Client("Manager", "chg07.autorite");
@@ -113,16 +113,16 @@ public class ChangeGovernanceTests(ApiFixture api)
         static (string?, bool) State(JsonElement e) =>
             (e.GetProperty("status").GetString(), e.GetProperty("authorizedAt").ValueKind == JsonValueKind.Null);
 
-        // #209, CHG-20 l'emporte : un gestionnaire qui passe le risque à Élevé renvoie le changement au CAB.
+        // #209, CHG-20 wins: a manager who raises the risk to High sends the change back to the CAB.
         var url = await Authorized();
         Assert.Equal(("Assessed", true), State(await Json(await a.PutAsJsonAsync(url, Body("High", "Authorised")))));
         Assert.Equal(HttpStatusCode.BadRequest, (await a.PutAsJsonAsync(url, Body("High", "Authorised"))).StatusCode);
 
-        // #210 : le demandeur gestionnaire qui réécrit son changement autorisé le renvoie à l'évaluation.
+        // #210: the manager requester who rewrites their authorised change sends it back to assessment.
         url = await Authorized();
         Assert.Equal(("Assessed", true), State(await Json(await requester.PutAsJsonAsync(url, Body("Medium", "Authorised", "Tout autre plan")))));
 
-        // Un autre gestionnaire garde l'exception de CHG-07 : sa modification vaut autorisation, à son nom.
+        // Another manager keeps the CHG-07 exception: their update counts as authorisation, in their name.
         url = await Authorized();
         var kept = await Json(await c.PutAsJsonAsync(url, Body("Medium", "Authorised", "Plan revu")));
         Assert.Equal(("Authorised", false), State(kept));
@@ -130,7 +130,7 @@ public class ChangeGovernanceTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CHG_25_pas_de_planification_dans_une_periode_de_gel_sauf_urgent()
+    public async Task CHG_25_no_scheduling_in_a_freeze_period_except_emergency()
     {
         var m = api.Client("Manager", "chg25.manager");
         var start = DateTime.UtcNow.Date.AddDays(90);
@@ -158,7 +158,7 @@ public class ChangeGovernanceTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CHG_25_un_changement_urgent_planifie_dans_le_gel_n_y_reste_pas_en_devenant_Normal()
+    public async Task CHG_25_an_emergency_change_scheduled_in_the_freeze_does_not_stay_there_by_becoming_Normal()
     {
         var m = api.Client("Manager", "chg25t.manager");
         var start = DateTime.UtcNow.Date.AddDays(130);
@@ -172,14 +172,14 @@ public class ChangeGovernanceTests(ApiFixture api)
             await ChangeTestData.LinkCiAsync(requester, Id(c));
             await Json(await requester.PutAsJsonAsync(url, Change("Emergency", "Medium", "Assessed", slot)));
             await Json(await m.PutAsJsonAsync(url, Change("Emergency", "Medium", "Authorised", slot)));
-            await Json(await requester.PutAsJsonAsync(url, Change("Emergency", "Medium", "Scheduled", slot)));   // l'exception du gel
+            await Json(await requester.PutAsJsonAsync(url, Change("Emergency", "Medium", "Scheduled", slot)));   // the freeze exception
 
-            // Un gestionnaire qui n'est pas le demandeur le renvoie Normal, sans toucher au créneau : le gel est revérifié.
+            // A manager who is not the requester sends it back to Normal, without touching the slot: the freeze is checked again.
             var other = api.Client("Manager", "chg25t.autre");
             Assert.Equal(HttpStatusCode.BadRequest, (await other.PutAsJsonAsync(url, Change("Normal", "Medium", "Scheduled", slot))).StatusCode);
             var kept = await Json(await other.GetAsync(url));
             Assert.Equal(("Emergency", "Scheduled"), (kept.GetProperty("changeType").GetString(), kept.GetProperty("status").GetString()));
-            // Renvoyé Normal dans l'envoi qui le met en œuvre : refusé aussi, il ne sort pas du gel par là (JERY, #332).
+            // Sent back to Normal in the submission that implements it: refused too, it does not get out of the freeze that way (JERY, #332).
             object Implement(string type) => new
             {
                 title = "Gouvernance Urgent Moyen", changeType = type, risk = "Medium", status = "Implemented",
@@ -188,7 +188,7 @@ public class ChangeGovernanceTests(ApiFixture api)
             Assert.Equal(HttpStatusCode.BadRequest, (await other.PutAsJsonAsync(url, Implement("Normal"))).StatusCode);
             kept = await Json(await other.GetAsync(url));
             Assert.Equal(("Emergency", "Scheduled"), (kept.GetProperty("changeType").GetString(), kept.GetProperty("status").GetString()));
-            // Témoins : resté Urgent, le même envoi passe, puis la mise en œuvre aussi.
+            // Controls: still Emergency, the same submission goes through, then the implementation too.
             await Json(await other.PutAsJsonAsync(url, Change("Emergency", "Medium", "Scheduled", slot)));
             Assert.Equal("Implemented", (await Json(await other.PutAsJsonAsync(url, Implement("Emergency")))).GetProperty("status").GetString());
         }
@@ -196,7 +196,7 @@ public class ChangeGovernanceTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CHG_26_un_changement_standard_se_cree_depuis_un_modele_actif()
+    public async Task CHG_26_a_standard_change_is_created_from_an_active_model()
     {
         var m = api.Client("Manager", "chg26.manager");
         var u = api.Client("User", "chg26.user");
@@ -210,14 +210,14 @@ public class ChangeGovernanceTests(ApiFixture api)
             name = "Redémarrage planifié d'un serveur", implementationPlan = "Arrêt propre puis redémarrage", backoutPlan = "Rallumer l'ancien nœud", risk = "Low"
         }));
 
-        // Sans modèle : refusé ; avec : pré-autorisé, plans et risque repris du modèle.
+        // Without a model: refused; with one: pre-authorised, plans and risk taken from the model.
         Assert.Equal(HttpStatusCode.BadRequest, (await u.PostAsJsonAsync("/api/changes", Change("Standard", "Medium", null, slot))).StatusCode);
         var c = await Json(await u.PostAsJsonAsync("/api/changes", Change("Standard", "High", null, slot, Id(model))));
         Assert.Equal("Authorised", c.GetProperty("status").GetString());
         Assert.Equal("Arrêt propre puis redémarrage", c.GetProperty("implementationPlan").GetString());
         Assert.Equal("Low", c.GetProperty("risk").GetString());
 
-        // Désactivé : plus choisi ; jamais supprimé tant qu'un changement en vient.
+        // Disabled: no longer chosen; never deleted as long as a change comes from it.
         await Json(await m.PutAsJsonAsync($"/api/standard-changes/{Id(model)}", new
         {
             name = "Redémarrage planifié d'un serveur", implementationPlan = "Arrêt propre puis redémarrage", backoutPlan = "Rallumer l'ancien nœud", risk = "Low", active = false

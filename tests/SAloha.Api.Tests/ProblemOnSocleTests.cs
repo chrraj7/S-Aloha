@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Problèmes sur le socle commun : gestionnaire du problème (PRB-21), droits et registre du socle.</summary>
+/// <summary>Problems on the shared base: problem manager (PRB-21), rights and register of the base.</summary>
 [Collection("api-pratiques")]
 public class ProblemOnSocleTests(ApiFixture api)
 {
@@ -25,14 +25,14 @@ public class ProblemOnSocleTests(ApiFixture api)
     };
 
     [Fact]
-    public async Task PRB_21_le_gestionnaire_qui_qualifie_devient_gestionnaire_du_probleme()
+    public async Task PRB_21_the_manager_who_qualifies_becomes_the_problem_manager()
     {
         var user = api.Client("User", "declarant.prb21");
         var m = api.Client("Manager", "gestionnaire.prb21");
         var p = await Json(await user.PostAsJsonAsync("/api/problems", Problem("PRB-21")));
         Assert.Equal(JsonValueKind.Null, p.GetProperty("ownerId").ValueKind);
 
-        // Un User déclare mais ne qualifie pas (tableau des droits).
+        // A User reports but does not qualify (rights table).
         Assert.Equal(HttpStatusCode.Forbidden, (await user.PutAsJsonAsync($"/api/problems/{Id(p)}", Problem("PRB-21", "Under analysis"))).StatusCode);
 
         var qualified = await Json(await m.PutAsJsonAsync($"/api/problems/{Id(p)}", Problem("PRB-21", "Under analysis")));
@@ -42,7 +42,7 @@ public class ProblemOnSocleTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task PRB_21_un_groupe_gestionnaire_et_le_filtre_des_miens()
+    public async Task PRB_21_a_manager_group_and_the_mine_filter()
     {
         var m = api.Client("Manager", "gestionnaire.prb21b");
         var membre = api.Client("User", "membre.prb21b", "GRP-PROBLEMES-PRB21");
@@ -53,7 +53,7 @@ public class ProblemOnSocleTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task La_transition_forcee_du_socle_vaut_pour_les_problemes()
+    public async Task The_forced_transition_of_the_base_applies_to_problems()
     {
         var admin = api.Client();
         var p = await Json(await admin.PostAsJsonAsync("/api/problems", Problem("Forçage")));

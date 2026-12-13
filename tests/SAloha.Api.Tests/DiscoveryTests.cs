@@ -7,7 +7,7 @@ using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Découverte et sas de staging : CFG-40 à CFG-46 (collecteurs factices, FakeCollector).</summary>
+/// <summary>Discovery and staging area: CFG-40 to CFG-46 (fake collectors, FakeCollector).</summary>
 [Collection("api-cmdb")]
 public class DiscoveryTests(ApiFixture api)
 {
@@ -21,7 +21,7 @@ public class DiscoveryTests(ApiFixture api)
     private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
     private static string Str(JsonElement e, string p) => e.GetProperty(p).GetString()!;
 
-    /// <summary>Périmètre propre au test (les actifs du sas sont propres à un périmètre) et son gestionnaire.</summary>
+    /// <summary>Perimeter specific to the test (the staging area assets belong to a perimeter) and its manager.</summary>
     private async Task<(int Perimeter, HttpClient Admin, HttpClient Manager)> Perimeter(string tag)
     {
         var admin = api.Client("Admin", $"admin.{tag}");
@@ -53,7 +53,7 @@ public class DiscoveryTests(ApiFixture api)
         (await Json(await client.GetAsync($"/api/discovery/staging?perimeter={perimeter}"))).EnumerateArray().ToList();
 
     [Fact]
-    public async Task CFG_45_le_secret_est_chiffre_au_repos_jamais_renvoye_et_dechiffre_pour_le_scan()
+    public async Task CFG_45_the_secret_is_encrypted_at_rest_never_returned_and_decrypted_for_the_scan()
     {
         var (p, admin, manager) = await Perimeter("cfg45");
         var created = await Json(await admin.PostAsJsonAsync("/api/discovery/credentials",
@@ -68,7 +68,7 @@ public class DiscoveryTests(ApiFixture api)
             Assert.StartsWith("v1:", stored.EncryptedSecret);
             Assert.DoesNotContain("communaute-cfg45", stored.EncryptedSecret);
         }
-        // Le gestionnaire lit la liste (pour choisir l'identifiant d'une tâche), seul l'Admin l'écrit.
+        // The manager reads the list (to choose a task's credential), only the Admin writes it.
         Assert.DoesNotContain("communaute-cfg45", await manager.GetStringAsync("/api/discovery/credentials"));
         Assert.Equal(HttpStatusCode.Forbidden, (await manager.PostAsJsonAsync("/api/discovery/credentials",
             new { name = "Pirate", credentialType = "SnmpV2c", secret = "x", perimeterId = p })).StatusCode);
@@ -80,7 +80,7 @@ public class DiscoveryTests(ApiFixture api)
         Assert.Equal(DiscoveryJob.Succeeded, Str(await RunAndWait(manager, Id(job)), "lastStatus"));
         Assert.Equal("communaute-cfg45", FakeCollector.SecretsReceived["10.45.0.0/24"]);
 
-        // Rotation : le nouveau secret remplace l'ancien ; un identifiant utilisé ne se supprime pas (409).
+        // Rotation: the new secret replaces the old one; a credential in use is not deleted (409).
         await Json(await admin.PutAsJsonAsync($"/api/discovery/credentials/{Id(created)}",
             new { name = "Communauté du site", credentialType = "SnmpV2c", secret = "nouvelle-cfg45" }));
         await RunAndWait(manager, Id(job));
@@ -89,7 +89,7 @@ public class DiscoveryTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CFG_46_une_tache_valide_sa_plage_ses_ports_son_identifiant_et_ne_se_relance_pas_en_cours()
+    public async Task CFG_46_a_task_validates_its_range_its_ports_its_credential_and_is_not_rerun_while_running()
     {
         var (p, _, manager) = await Perimeter("cfg46");
         async Task<HttpStatusCode> Create(object dto) => (await manager.PostAsJsonAsync("/api/discovery/jobs", dto)).StatusCode;
@@ -110,20 +110,20 @@ public class DiscoveryTests(ApiFixture api)
             await db.SaveChangesAsync();
         }
         Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsync($"/api/discovery/jobs/{Id(job)}/run", null)).StatusCode);
-        // Un simple utilisateur ne voit pas les tâches ; seul l'Admin supprime.
+        // A plain user does not see the tasks; only the Admin deletes.
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", "lambda.cfg46").GetAsync("/api/discovery/jobs")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await manager.DeleteAsync($"/api/discovery/jobs/{Id(job)}")).StatusCode);
     }
 
     [Fact]
-    public async Task CFG_40_CFG_41_CFG_42_entree_dans_le_sas_rapprochement_et_deduplication()
+    public async Task CFG_40_CFG_41_CFG_42_entry_into_the_staging_area_reconciliation_and_deduplication()
     {
         var (p, admin, manager) = await Perimeter("cfg41");
         var bySerial = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Server("srv-serie-41", p, serial: "SN-41-A")));
         var byName = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Server("srv-nom-41", p)));
         await Json(await admin.PostAsJsonAsync("/api/configuration-items", Server("srv-ip-41", p, ip: "10.41.0.30")));
         await Json(await admin.PostAsJsonAsync("/api/configuration-items", Server("srv-autre-41", p, serial: "SN-41-D")));
-        // Une application homonyme n'est jamais rapprochée d'un hôte.
+        // An application with the same name is never reconciled with a host.
         await Json(await admin.PostAsJsonAsync("/api/configuration-items", new
         {
             title = "inconnu-41", ciType = "Application", environment = "Production", status = "Scheduled", perimeterId = p
@@ -145,22 +145,22 @@ public class DiscoveryTests(ApiFixture api)
 
         var assets = await Staged(manager, p);
         JsonElement At(string ip) => assets.Single(a => Str(a, "ipAddress") == ip);
-        // Numéro de série (100) et nom d'hôte (80) : rapprochés seuls, le CI reçoit l'identification technique.
+        // Serial number (100) and host name (80): reconciled alone, the CI receives the technical identification.
         Assert.Equal((DiscoveredAsset.Reconciled, 100), (Str(At("10.41.0.10"), "status"), At("10.41.0.10").GetProperty("confidenceScore").GetInt32()));
         Assert.Equal((DiscoveredAsset.Reconciled, 80), (Str(At("10.41.0.20"), "status"), At("10.41.0.20").GetProperty("confidenceScore").GetInt32()));
         var updated = await Json(await admin.GetAsync($"/api/configuration-items/{Id(byName)}"));
         Assert.Equal(("10.41.0.20", "00:1A:2B:3C:4D:41"), (Str(updated, "ipAddress"), Str(updated, "macAddress")));
         Assert.Equal("Linux / Unix", Str(await Json(await admin.GetAsync($"/api/configuration-items/{Id(bySerial)}")), "operatingSystem"));
-        // Adresse IP seule (50) ou numéro de série contradictoire : en conflit, rien n'est modifié.
+        // IP address alone (50) or contradictory serial number: in conflict, nothing is changed.
         Assert.Equal((DiscoveredAsset.InConflict, "IpAddress"), (Str(At("10.41.0.30"), "status"), Str(At("10.41.0.30"), "matchRule")));
         Assert.Equal(DiscoveredAsset.InConflict, Str(At("10.41.0.40"), "status"));
         Assert.Contains("SN-41-D", Str(At("10.41.0.40"), "conflictReason"));
-        // Aucun rapprochement : à créer, et inconnu tant qu'il n'est pas dans l'annuaire (CFG-42).
+        // No reconciliation: to create, and unknown as long as it is not in the directory (CFG-42).
         var unknown = At("10.41.0.50");
         Assert.Equal((DiscoveredAsset.ToReconcile, "CreateNew"), (Str(unknown, "status"), Str(unknown, "suggestedAction")));
         Assert.True(unknown.GetProperty("unknown").GetBoolean());
 
-        // Synchronisation de l'annuaire : l'ordinateur rejoint l'actif déjà vu (même nom), sans doublon.
+        // Directory import: the computer joins the asset already seen (same name), without a duplicate.
         FakeCollector.Observations["DC=cfg41"] = [new("ActiveDirectory", Hostname: "pc-annuaire-41.corp.local", Os: "Windows 11 Pro", Type: "Workstation", InDirectory: true)];
         var ad = await Json(await manager.PostAsJsonAsync("/api/discovery/jobs",
             new { name = "Annuaire 41", scanType = "ActiveDirectory", targetRange = "DC=cfg41", perimeterId = p }));
@@ -173,7 +173,7 @@ public class DiscoveryTests(ApiFixture api)
         Assert.Equal(("Windows 11 Pro", "IpSweep,ActiveDirectory"), (Str(known, "detectedOs"), Str(known, "sources")));
         Assert.True(At("10.41.0.50").GetProperty("unknown").GetBoolean());
 
-        // Un gestionnaire d'un autre périmètre ne voit pas ces actifs.
+        // A manager of another perimeter does not see these assets.
         var (_, _, other) = await Perimeter("cfg41-autre");
         Assert.Empty(await Staged(other, p));
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/discovery/staging/{Id(unknown)}")).StatusCode);
@@ -181,7 +181,7 @@ public class DiscoveryTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CFG_40_reconcilier_cree_un_CI_aux_regles_du_registre_ou_met_a_jour_le_CI_choisi()
+    public async Task CFG_40_reconciling_creates_a_CI_under_the_register_rules_or_updates_the_chosen_CI()
     {
         var (p, admin, manager) = await Perimeter("cfg40");
         var target = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Server("srv-cible-40", p, ip: "10.40.0.9")));
@@ -197,7 +197,7 @@ public class DiscoveryTests(ApiFixture api)
         var assets = await Staged(manager, p);
         int At(string ip) => Id(assets.Single(a => Str(a, "ipAddress") == ip));
 
-        // La fiche propose un CI pré-rempli.
+        // The record offers a prefilled CI.
         var sheet = await Json(await manager.GetAsync($"/api/discovery/staging/{At("10.40.0.5")}"));
         Assert.Equal(("pc-nouveau-40", "Workstation"), (Str(sheet.GetProperty("proposal"), "title"), Str(sheet.GetProperty("proposal"), "ciType")));
 
@@ -211,7 +211,7 @@ public class DiscoveryTests(ApiFixture api)
             }
         };
         var reconcile = $"/api/discovery/staging/{At("10.40.0.5")}/reconcile";
-        // CFG-11 puis CFG-44 : mêmes contrôles que le registre.
+        // CFG-11 then CFG-44: the same checks as the register.
         Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsJsonAsync(reconcile, Ci("In service"))).StatusCode);
         var noSerial = await manager.PostAsJsonAsync(reconcile, Ci("In service", owner: "tiana.cfg40"));
         Assert.Equal(HttpStatusCode.BadRequest, noSerial.StatusCode);
@@ -221,14 +221,14 @@ public class DiscoveryTests(ApiFixture api)
         Assert.StartsWith("CI-", Str(ci, "reference"));
         var fresh = await Json(await admin.GetAsync($"/api/configuration-items/{Id(ci)}"));
         Assert.Equal((p, "10.40.0.5", "SN-40-NEW"), (fresh.GetProperty("perimeterId").GetInt32(), Str(fresh, "ipAddress"), Str(fresh, "serialNumber")));
-        Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsJsonAsync(reconcile, Ci("Scheduled"))).StatusCode);   // déjà rapproché
+        Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsJsonAsync(reconcile, Ci("Scheduled"))).StatusCode);   // already reconciled
 
-        // Rapprochement manuel d'un conflit vers le CI choisi.
+        // Manual reconciliation of a conflict with the chosen CI.
         Assert.Equal(DiscoveredAsset.InConflict, Str(assets.Single(a => Str(a, "ipAddress") == "10.40.0.9"), "status"));
         await Json(await manager.PostAsJsonAsync($"/api/discovery/staging/{At("10.40.0.9")}/reconcile", new { action = "update", targetCiId = Id(target) }));
         Assert.Equal("Linux / Unix", Str(await Json(await admin.GetAsync($"/api/configuration-items/{Id(target)}")), "operatingSystem"));
 
-        // Ignorer, puis rétablir.
+        // Ignore, then restore.
         var printer = At("10.40.0.7");
         Assert.Equal(DiscoveredAsset.Ignored, Str(await Json(await manager.PostAsync($"/api/discovery/staging/{printer}/ignore", null)), "status"));
         Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsync($"/api/discovery/staging/{printer}/ignore", null)).StatusCode);
@@ -236,16 +236,16 @@ public class DiscoveryTests(ApiFixture api)
 
         var summary = await Json(await manager.GetAsync("/api/discovery/staging/summary"));
         Assert.Equal((1, 2), (summary.GetProperty("toReconcile").GetInt32(), summary.GetProperty("reconciled").GetInt32()));
-        // Console des gestionnaires (CFG-40).
+        // Managers' console (CFG-40).
         var console = await Json(await manager.GetAsync($"/api/console?perimeter={p}"));
         Assert.Equal(1, console.GetProperty("management").GetProperty("staging").GetProperty("toReconcile").GetInt32());
     }
 
     [Fact]
-    public async Task CFG_46_une_tache_qui_utilise_un_identifiant_du_coffre_est_fixee_par_l_Admin()
+    public async Task CFG_46_a_task_that_uses_a_vault_credential_is_set_by_the_Admin()
     {
-        // Le gestionnaire ne lit jamais les secrets (CFG-45) : il ne choisit donc ni l'hôte qui les
-        // reçoit, ni l'identifiant envoyé. Il lance, planifie, active la tâche fixée par l'Admin.
+        // The manager never reads the secrets (CFG-45): so they choose neither the host that
+        // receives them, nor the credential sent. They run, schedule and enable the task set by the Admin.
         var (p, admin, manager) = await Perimeter("cfg46c");
         var ssh = Id(await Json(await admin.PostAsJsonAsync("/api/discovery/credentials",
             new { name = "SSH 46c", credentialType = "Ssh", username = "inventaire", secret = "mot-de-passe-46c", perimeterId = p })));
@@ -260,21 +260,21 @@ public class DiscoveryTests(ApiFixture api)
             Assert.Contains("Admin only", await res.Content.ReadAsStringAsync());
         }
 
-        // Création : avec un identifiant, Admin seul ; sans identifiant, le gestionnaire garde la main.
+        // Creation: with a credential, Admin only; without a credential, the manager keeps control.
         await Refused(await manager.PostAsJsonAsync("/api/discovery/jobs", Job(credentialId: ssh)));
         await Refused(await manager.PostAsJsonAsync("/api/discovery/jobs", Job("ActiveDirectory", "", credentialId: domain)));
         await Json(await manager.PostAsJsonAsync("/api/discovery/jobs", Job("ActiveDirectory", "")));
         var sweep = Id(await Json(await manager.PostAsJsonAsync("/api/discovery/jobs", Job("IpSweep", "10.46.4.0/24"))));
-        // Un balayage du gestionnaire ne devient pas un scan authentifié vers sa cible.
+        // A manager's sweep does not become an authenticated scan towards its target.
         await Refused(await manager.PutAsJsonAsync($"/api/discovery/jobs/{sweep}", Job(target: "10.46.4.0/24", credentialId: ssh)));
 
         var job = Id(await Json(await admin.PostAsJsonAsync("/api/discovery/jobs", Job(credentialId: ssh))));
-        // Ni la cible, ni le port, ni le type, ni l'identifiant (retiré compris) ne changent par le gestionnaire.
+        // Neither the target, nor the port, nor the type, nor the credential (removal included) change through the manager.
         await Refused(await manager.PutAsJsonAsync($"/api/discovery/jobs/{job}", Job(target: "10.99.0.5", credentialId: ssh)));
         await Refused(await manager.PutAsJsonAsync($"/api/discovery/jobs/{job}", Job(ports: "2222", credentialId: ssh)));
         await Refused(await manager.PutAsJsonAsync($"/api/discovery/jobs/{job}", Job("WinRm", credentialId: domain)));
         await Refused(await manager.PutAsJsonAsync($"/api/discovery/jobs/{job}", Job("IpSweep")));
-        // Il la renomme, la planifie, la désactive et la lance.
+        // They rename it, schedule it, disable it and run it.
         var kept = await Json(await manager.PutAsJsonAsync($"/api/discovery/jobs/{job}",
             Job(credentialId: ssh, name: "Inventaire du siège", frequencyHours: 0, isActive: false)));
         Assert.Equal("Inventaire du siège", Str(kept, "name"));
@@ -282,20 +282,20 @@ public class DiscoveryTests(ApiFixture api)
         Assert.Equal(ssh, kept.GetProperty("credentialId").GetInt32());
         Assert.False(kept.GetProperty("isActive").GetBoolean());
         await RunAndWait(manager, job);
-        // L'Admin, lui, en change la cible.
+        // The Admin, however, changes its target.
         Assert.Equal("10.46.5.0/24", Str(await Json(await admin.PutAsJsonAsync($"/api/discovery/jobs/{job}",
             Job(target: "10.46.5.0/24", credentialId: ssh))), "targetRange"));
     }
 
     [Fact]
-    public async Task CFG_46_une_tache_en_echec_note_son_motif_sans_le_secret()
+    public async Task CFG_46_a_failed_task_notes_its_reason_without_the_secret()
     {
         var (p, _, manager) = await Perimeter("cfg46b");
         var job = await Json(await manager.PostAsJsonAsync("/api/discovery/jobs",
             new { name = "Balayage", scanType = "IpSweep", targetRange = "10.47.0.0/24", perimeterId = p }));
         await using (var db = api.Database())
         {
-            // Type introuvable parmi les collecteurs : l'exécution échoue proprement.
+            // Type not found among the collectors: the run fails cleanly.
             var j = await db.DiscoveryJobs.SingleAsync(x => x.Id == Id(job));
             j.ScanType = "Inexistant";
             await db.SaveChangesAsync();
@@ -306,7 +306,7 @@ public class DiscoveryTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CFG_49_CFG_50_constructeur_par_prefixe_MAC_et_bannieres_au_sas()
+    public async Task CFG_49_CFG_50_manufacturer_by_MAC_prefix_and_banners_in_the_staging_area()
     {
         var (p, admin, manager) = await Perimeter("cfg50");
         const string oui = "Registry,Assignment,Organization Name,Organization Address\n"
@@ -334,12 +334,12 @@ public class DiscoveryTests(ApiFixture api)
         Assert.Equal("Fabricant Cinquante", Str(known, "vendor"));
         var detail = (await Json(await manager.GetAsync($"/api/discovery/staging/{Id(known)}"))).GetProperty("asset");
         Assert.Equal("22 SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.5", Str(detail, "banners"));
-        // Adresse administrée localement (aléatoire) : pas de constructeur.
+        // Locally administered (random) address: no manufacturer.
         Assert.Equal(JsonValueKind.Null, assets.Single(a => Str(a, "ipAddress") == "10.50.0.20").GetProperty("vendor").ValueKind);
     }
 
     [Fact]
-    public async Task CFG_51_identifiant_SNMP_v3_au_coffre_et_interfaces_au_sas()
+    public async Task CFG_51_SNMP_v3_credential_in_the_vault_and_interfaces_in_the_staging_area()
     {
         var (p, admin, manager) = await Perimeter("cfg51");
         object V3(string? user = "saloha", string? secret = "phrase-auth-51", string? priv = "phrase-priv-51", string auth = "SHA256", string privProtocol = "AES") =>
@@ -349,7 +349,7 @@ public class DiscoveryTests(ApiFixture api)
         var cred = await Json(await admin.PostAsJsonAsync("/api/discovery/credentials", V3()));
         Assert.Equal(("SHA256", "AES"), (Str(cred, "authProtocol"), Str(cred, "privProtocol")));
         Assert.DoesNotContain("phrase", cred.GetRawText());
-        // Rotation de la seule phrase d'authentification : celle du chiffrement est conservée.
+        // Rotation of the authentication passphrase alone: the encryption one is kept.
         await Json(await admin.PutAsJsonAsync($"/api/discovery/credentials/{Id(cred)}", V3(secret: "nouvelle-auth-51", priv: null)));
 
         FakeCollector.Observations["10.51.0.0/24"] =
@@ -368,13 +368,13 @@ public class DiscoveryTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CFG_52_compte_SSH_au_coffre_et_logiciels_au_sas()
+    public async Task CFG_52_SSH_account_in_the_vault_and_software_in_the_staging_area()
     {
         var (p, admin, manager) = await Perimeter("cfg52");
         foreach (var refused in new object[]
                  {
-                     new { name = "SSH", credentialType = "Ssh", secret = "x", perimeterId = p },                              // sans compte
-                     new { name = "SSH", credentialType = "Ssh", username = "inventaire", perimeterId = p },                  // sans secret
+                     new { name = "SSH", credentialType = "Ssh", secret = "x", perimeterId = p },                              // without an account
+                     new { name = "SSH", credentialType = "Ssh", username = "inventaire", perimeterId = p },                  // without a secret
                      new { name = "SSH", credentialType = "Ssh", username = "inventaire", privateKey = "pas une clé", perimeterId = p },
                  })
             Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/discovery/credentials", refused)).StatusCode);
@@ -393,7 +393,7 @@ public class DiscoveryTests(ApiFixture api)
         await RunAndWait(manager, Id(job));
         Assert.Equal(new SshSecret("mot-de-passe-52", null, null), SshSecret.Parse(FakeCollector.SecretsReceived["10.52.0.0/24"]!));
         var asset = Assert.Single(await Staged(manager, p));
-        // Un second relevé remplace la liste des logiciels.
+        // A second reading replaces the software list.
         FakeCollector.Observations["10.52.0.0/24"] = [Seen(new SoftwareItem("nginx", "1.24.0"))];
         await RunAndWait(manager, Id(job));
         var detail = await Json(await manager.GetAsync($"/api/discovery/staging/{Id(asset)}"));
@@ -403,7 +403,7 @@ public class DiscoveryTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CFG_55_relation_Heberge_proposee_acceptee_ou_ecartee_par_le_gestionnaire()
+    public async Task CFG_55_Hosts_relationship_proposed_accepted_or_dismissed_by_the_manager()
     {
         var (p, admin, manager) = await Perimeter("cfg55");
         var hostCi = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Server("pve55", p, serial: "SN-55-H")));
@@ -432,7 +432,7 @@ public class DiscoveryTests(ApiFixture api)
         Assert.Equal(("Hosts", "pve55", "Proxmox VE : VM 101 sur le nœud pve55"),
             (Str(For("vm-55"), "type"), Str(For("vm-55").GetProperty("source"), "hostname"), Str(For("vm-55"), "reason")));
 
-        // Rien n'entre dans la CMDB sans décision ; une VM non rapprochée ne peut pas être reliée.
+        // Nothing enters the CMDB without a decision; an unreconciled VM cannot be linked.
         await using (var db = api.Database())
             Assert.False(await db.CiRelationships.AnyAsync(r => r.SourceId == Id(hostCi)));
         Assert.True(For("vm-55").GetProperty("ready").GetBoolean());
@@ -444,14 +444,14 @@ public class DiscoveryTests(ApiFixture api)
             Assert.True(await db.CiRelationships.AnyAsync(r => r.SourceId == Id(hostCi) && r.TargetId == Id(vmCi) && r.Type == "Hosts"));
         await Json(await manager.PostAsync($"/api/discovery/relations/{Id(For("vm-55b"))}/dismiss", null));
 
-        // Un nouveau scan ne repropose ni la relation acceptée, ni l'écartée.
+        // A new scan proposes neither the accepted relationship nor the dismissed one again.
         await RunAndWait(manager, Id(job));
         var after = (await Json(await manager.GetAsync("/api/discovery/relations"))).EnumerateArray().Where(r => r.GetProperty("perimeterId").GetInt32() == p).ToList();
         Assert.Equal(new[] { RelationProposal.Accepted, RelationProposal.Dismissed }.Order(), after.Select(r => Str(r, "status")).Order());
     }
 
     [Fact]
-    public async Task CFG_56_flux_reseau_proposes_en_Se_connecte_a()
+    public async Task CFG_56_network_flows_proposed_as_Connects_to()
     {
         var (p, admin, manager) = await Perimeter("cfg56");
         var cred = await Json(await admin.PostAsJsonAsync("/api/discovery/credentials",
@@ -469,7 +469,7 @@ public class DiscoveryTests(ApiFixture api)
         var proposals = (await Json(await manager.GetAsync("/api/discovery/relations?status=Proposed"))).EnumerateArray()
             .Where(r => r.GetProperty("perimeterId").GetInt32() == p).ToList();
         string Pair(JsonElement r) => $"{Str(r.GetProperty("source"), "hostname")} → {Str(r.GetProperty("target"), "hostname")}";
-        // Sortant vers la base (deux ports, une proposition) ; entrant depuis le proxy ; l'adresse inconnue du sas est ignorée.
+        // Outgoing to the database (two ports, one proposal); incoming from the proxy; the address unknown to the staging area is ignored.
         Assert.Equal(new[] { "app-56 → db-56", "proxy-56 → app-56" }, proposals.Select(Pair).Order());
         Assert.All(proposals, r => Assert.Equal("Connects to", Str(r, "type")));
         var db = proposals.Single(r => Pair(r) == "app-56 → db-56");
@@ -477,7 +477,7 @@ public class DiscoveryTests(ApiFixture api)
         Assert.Contains("port 6379", Str(db, "reason"));
     }
     [Fact]
-    public async Task PER_07_une_relation_proposee_ne_decrit_ni_ne_relie_un_CI_deplace_vers_un_autre_perimetre()
+    public async Task PER_07_a_proposed_relationship_neither_describes_nor_links_a_CI_moved_to_another_perimeter()
     {
         var (a, admin, manager) = await Perimeter("per07r");
         var b = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "Site per07r-b" })));
@@ -498,7 +498,7 @@ public class DiscoveryTests(ApiFixture api)
             .Single(r => r.GetProperty("perimeterId").GetInt32() == a);
         Assert.True((await Proposal()).GetProperty("ready").GetBoolean());
 
-        // La VM passe au périmètre B, que le gestionnaire de A ne voit pas.
+        // The VM moves to perimeter B, which A's manager cannot see.
         await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(vmCi)}", Server("vm-per07r", b, serial: "SN-PER07R-V")));
         Assert.Equal(HttpStatusCode.NotFound, (await manager.GetAsync($"/api/configuration-items/{Id(vmCi)}")).StatusCode);
         var proposal = await Proposal();
@@ -513,7 +513,7 @@ public class DiscoveryTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task PER_07_un_actif_rapproche_ne_suit_pas_son_CI_deplace_vers_un_autre_perimetre()
+    public async Task PER_07_a_reconciled_asset_does_not_follow_its_CI_moved_to_another_perimeter()
     {
         var (a, admin, manager) = await Perimeter("per07d");
         var b = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "Site per07d-b" })));
@@ -525,13 +525,13 @@ public class DiscoveryTests(ApiFixture api)
         var asset = (await Staged(manager, a)).Single();
         Assert.Equal(DiscoveredAsset.Reconciled, Str(asset, "status"));
 
-        // Le CI passe au périmètre B, que le gestionnaire de A ne voit pas.
+        // The CI moves to perimeter B, which A's manager cannot see.
         await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(ci)}", Server("srv-per07d", b, "SN-PER07D", "10.87.0.9")));
         Assert.Equal(HttpStatusCode.NotFound, (await manager.GetAsync($"/api/configuration-items/{Id(ci)}")).StatusCode);
         Assert.Equal(JsonValueKind.Null, (await Staged(manager, a)).Single().GetProperty("matchedCi").ValueKind);
         Assert.Equal(JsonValueKind.Null, (await Json(await manager.GetAsync($"/api/discovery/staging/{Id(asset)}"))).GetProperty("targetCi").ValueKind);
 
-        // Une nouvelle découverte de A ne réécrit pas le CI de B.
+        // A new discovery in A does not rewrite B's CI.
         FakeCollector.Observations["10.87.0.0/24"] = [new("IpSweep", IpAddress: "10.87.0.77", SerialNumber: "SN-PER07D", Os: "OS-ECRIT-DEPUIS-A", Type: "Server")];
         await RunAndWait(manager, job);
         var moved = await Json(await admin.GetAsync($"/api/configuration-items/{Id(ci)}"));

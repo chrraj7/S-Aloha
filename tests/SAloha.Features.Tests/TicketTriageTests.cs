@@ -11,8 +11,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace SAloha.Features.Tests;
 
 /// <summary>
-/// Port interne factice de l'API : fil d'événements, lectures du tri (OPT-13) et dépôt des propositions
-/// (OPT-14), tels que les sert l'API ; chaque appel reçu est gardé pour les vérifications.
+/// Fake internal port of the API: event feed, triage reads (OPT-13) and delivery of the proposals
+/// (OPT-14), as the API serves them; each call received is kept for the checks.
 /// </summary>
 public sealed class FakeInternalApi : IAsyncLifetime
 {
@@ -26,7 +26,7 @@ public sealed class FakeInternalApi : IAsyncLifetime
     public readonly ConcurrentQueue<JsonElement> SimilarQueries = new();
     public readonly ConcurrentQueue<JsonElement> Proposals = new();
     public readonly ConcurrentQueue<JsonElement> Outages = new();
-    /// <summary>Réglages du tri servis par l'API (TRI-13) ; null : route absente (404), valeurs par défaut.</summary>
+    /// <summary>Triage settings served by the API (TRI-13); null: route missing (404), default values.</summary>
     public volatile object? Settings;
     public readonly ConcurrentQueue<string> Authorizations = new();
 
@@ -35,7 +35,7 @@ public sealed class FakeInternalApi : IAsyncLifetime
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.ConfigureKestrel(k => k.Listen(IPAddress.Loopback, 0));
         app = builder.Build();
-        // Le jeton du conteneur ne vaut que pour le port interne de l'API, pas pour le service d'embeddings.
+        // The container token is valid only for the API's internal port, not for the embedding service.
         app.Use(async (c, next) =>
         {
             if (c.Request.Path.StartsWithSegments("/internal")) Authorizations.Enqueue(c.Request.Headers.Authorization.ToString());
@@ -61,7 +61,7 @@ public sealed class FakeInternalApi : IAsyncLifetime
             Outages.Enqueue(await JsonSerializer.DeserializeAsync<JsonElement>(c.Request.Body));
             return Results.Json(new { id = Outages.Count, created = true }, statusCode: 201);
         });
-        // Service d'embeddings factice : une dimension par mot clé, les autres textes à part.
+        // Fake embedding service: one dimension per keyword, the other texts apart.
         app.MapPost("/api/embed", async (HttpContext c) =>
         {
             var body = await JsonSerializer.DeserializeAsync<JsonElement>(c.Request.Body);
@@ -96,7 +96,7 @@ public sealed class FakeInternalApi : IAsyncLifetime
     public async Task DisposeAsync() => await app.DisposeAsync();
 }
 
-/// <summary>Tri assisté de bout en bout dans le conteneur : fil d'événements, lectures, propositions (TRI-01 à TRI-04, TRI-11, OPT-12).</summary>
+/// <summary>Assisted triage end to end in the container: event feed, reads, proposals (TRI-01 to TRI-04, TRI-11, OPT-12).</summary>
 public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternalApi>
 {
     private WebApplicationFactory<Program> Container() =>
@@ -154,7 +154,7 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
     }
 
     [Fact]
-    public async Task TRI_02_apres_un_enregistrement_le_conteneur_depose_ses_propositions_dans_le_perimetre_de_l_incident()
+    public async Task TRI_02_after_a_save_the_container_delivers_its_proposals_within_the_incident_s_perimeter()
     {
         api.Incidents[1] = Incident(1, "New");
         api.Incidents[2] = Incident(2, "Resolved");
@@ -164,31 +164,31 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
         api.Events.Enqueue(new { id = 3, type = "ci.created", entityType = "ci", entityId = 5, perimeterId = 7, at = DateTime.UtcNow });
 
         using var container = Container();
-        _ = container.Services;   // démarre l'hôte, donc la boucle d'événements
+        _ = container.Services;   // starts the host, hence the event loop
         var proposals = await WaitFor(api, 1, 2);
 
         var category = proposals.Single(p => p.GetProperty("field").GetString() == "category");
         Assert.Equal(("assisted-ticket-triage", "incident", "Messagerie"),
             (category.GetProperty("feature").GetString(), category.GetProperty("targetType").GetString(), category.GetProperty("after").GetString()));
         Assert.Equal("3 of the 3 closest resolved incidents have the category Messagerie", category.GetProperty("reasons").GetString());
-        // TRI-04 : le CI relié Vital l'emporte sur le service de criticité Moyenne.
+        // TRI-04: the linked Vital CI wins over the service of Medium criticality.
         var impact = proposals.Single(p => p.GetProperty("field").GetString() == "impact");
         Assert.Equal("High", impact.GetProperty("after").GetString());
 
-        // TRI-11 : en tâche de fond, les voisins se cherchent dans le seul périmètre de l'incident, lui exclu.
+        // TRI-11: in the background, the neighbours are searched within the incident's perimeter only, the incident excluded.
         var query = api.SimilarQueries.First(q => q.GetProperty("excludeId").GetInt32() == 1);
         Assert.Equal([7], query.GetProperty("perimeters").EnumerateArray().Select(e => e.GetInt32()));
         Assert.Equal(1, query.GetProperty("excludeId").GetInt32());
-        // TRI-01 : un incident résolu n'est pas trié ; un événement d'un autre type n'est pas lu par le tri.
+        // TRI-01: a resolved incident is not triaged; an event of another type is not read by triage.
         await Task.Delay(300);
         Assert.Empty(ProposalsFor(api, 2));
         Assert.DoesNotContain(api.SimilarQueries, q => q.GetProperty("excludeId").GetInt32() is 2 or 5);
-        // OPT-10 : chaque appel porte le jeton du conteneur.
+        // OPT-10: each call carries the container token.
         Assert.All(api.Authorizations, a => Assert.Equal($"Bearer {FakeInternalApi.Token}", a));
     }
 
     [Fact]
-    public async Task OPT_12_sans_fonctionnalite_activee_le_conteneur_attend_puis_rattrape_le_fil()
+    public async Task OPT_12_without_an_enabled_feature_the_container_waits_then_catches_up_with_the_feed()
     {
         api.EventsForbidden = true;
         api.Incidents[21] = Incident(21, "In progress");
@@ -198,18 +198,18 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
         using var container = Container();
         _ = container.Services;
         await Task.Delay(300);
-        Assert.Empty(ProposalsFor(api, 21));   // 403 : rien n'est lu, rien n'est proposé
+        Assert.Empty(ProposalsFor(api, 21));   // 403: nothing is read, nothing is proposed
 
-        // Le tri est activé : le conteneur reprend le fil où il en était et traite l'événement en attente.
+        // Triage is enabled: the container takes up the feed where it was and handles the pending event.
         api.EventsForbidden = false;
         var proposals = await WaitFor(api, 21, 1);
         Assert.Equal("impact", Assert.Single(proposals).GetProperty("field").GetString());
     }
 
     [Fact]
-    public async Task TRI_05_trois_incidents_d_un_service_forment_une_panne_signalee_une_fois_avec_l_impact_eleve()
+    public async Task TRI_05_three_incidents_of_a_service_form_an_outage_reported_once_with_high_impact()
     {
-        // Scénario de TRI-05 : trois incidents ouverts sur Messagerie en 20 minutes au Siège ; un quatrième à l'Usine.
+        // TRI-05 scenario: three open incidents on Messagerie within 20 minutes in Siège; a fourth one in Usine.
         api.Incidents[31] = Incident(31, "New", perimeter: 9, minutesAgo: 20, cis: []);
         api.Incidents[32] = Incident(32, "In progress", perimeter: 9, minutesAgo: 10, cis: []);
         api.Incidents[33] = Incident(33, "New", perimeter: 9, minutesAgo: 0, cis: []);
@@ -224,7 +224,7 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
             (signal.GetProperty("basis").GetString(), signal.GetProperty("serviceId").GetInt32(), signal.GetProperty("reasons").GetString()));
         Assert.DoesNotContain(api.Outages, o => o.GetProperty("members").EnumerateArray().Any(m => m.GetInt32() == 34));   // TRI-11
 
-        // TRI-04 : chaque incident de la panne reçoit l'impact Élevé proposé, motivé par elle.
+        // TRI-04: each incident of the outage receives the proposed High impact, justified by it.
         foreach (var id in new[] { 31, 32, 33 })
         {
             var impact = (await WaitFor(api, id, 1)).First(p => p.GetProperty("field").GetString() == "impact");
@@ -232,13 +232,13 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
                 (impact.GetProperty("after").GetString(), impact.GetProperty("reasons").GetString()));
         }
         await Task.Delay(300);
-        Assert.Single(api.Outages, o => o.GetProperty("members").EnumerateArray().Any(m => m.GetInt32() == 31));   // une seule fois
+        Assert.Single(api.Outages, o => o.GetProperty("members").EnumerateArray().Any(m => m.GetInt32() == 31));   // only once
     }
 
     [Fact]
-    public async Task TRI_06_par_le_sens_puis_un_incident_resolu_sort_de_l_index_et_la_panne_se_ferme()
+    public async Task TRI_06_by_meaning_then_a_resolved_incident_leaves_the_index_and_the_outage_closes()
     {
-        // Sans service commun ni CI : seul le sens les lie.
+        // Without a shared service or CI: only the meaning links them.
         api.Incidents[41] = Incident(41, "New", perimeter: 11, service: null, minutesAgo: 30, title: "VPN injoignable depuis le site de Lyon", cis: []);
         api.Incidents[42] = Incident(42, "New", perimeter: 11, service: null, minutesAgo: 20, title: "Impossible de me connecter au VPN", cis: []);
         api.Incidents[43] = Incident(43, "New", perimeter: 11, service: null, minutesAgo: 10, title: "Le VPN coupe sans cesse", cis: []);
@@ -251,7 +251,7 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
         Assert.Equal([41, 42, 43], formed.GetProperty("members").EnumerateArray().Select(m => m.GetInt32()));
         Assert.Equal(("meaning", "3 open incidents with similar descriptions"), (formed.GetProperty("basis").GetString(), formed.GetProperty("reasons").GetString()));
 
-        // L'un est résolu : il sort de l'index, il n'en reste que deux, la panne est signalée fermée.
+        // One is resolved: it leaves the index, only two remain, the outage is reported closed.
         api.Incidents[42] = Incident(42, "Resolved", perimeter: 11, service: null, minutesAgo: 20, title: "Impossible de me connecter au VPN", cis: []);
         Event(api, "incident.resolved", 42, 11);
         var closed = Assert.Single(await OutagesWith(api, 41, Closed));
@@ -259,9 +259,9 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
     }
 
     [Fact]
-    public async Task TRI_02_a_la_saisie_le_conteneur_suggere_dans_les_perimetres_donnes_avec_les_incidents_ouverts_proches()
+    public async Task TRI_02_while_typing_the_container_suggests_within_the_given_perimeters_with_the_close_open_incidents()
     {
-        // Deux incidents ouverts sur un service : l'index les connaît dès le premier événement.
+        // Two open incidents on a service: the index knows them from the first event.
         api.Incidents[51] = Incident(51, "New", perimeter: 12, service: 2, minutesAgo: 15, cis: []);
         api.Incidents[52] = Incident(52, "In progress", perimeter: 12, service: 2, minutesAgo: 5, cis: []);
         Event(api, "incident.created", 52, 12);
@@ -271,8 +271,8 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
         var triage = container.Services.GetRequiredService<SAloha.Features.TicketTriage.TicketTriage>();
         for (var i = 0; i < 100 && !triage.Index.Built; i++) await Task.Delay(50);
         Assert.True(triage.Index.Built);
-        // Le conteneur traite le fil en tâche de fond : attendre la recherche de l'incident 52, dernier événement du fil,
-        // pour que la seule requête comptée ensuite soit celle de la saisie.
+        // The container processes the feed in the background: wait for the search of incident 52, the last event of the feed,
+        // so that the only request counted afterwards is the one from typing.
         static bool Of52(JsonElement q) => q.GetProperty("excludeId") is { ValueKind: JsonValueKind.Number } id && id.GetInt32() == 52;
         for (var i = 0; i < 100 && !api.SimilarQueries.Any(Of52); i++) await Task.Delay(50);
 
@@ -287,19 +287,19 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         var body = JsonDocument.Parse(await res.Content.ReadAsStringAsync()).RootElement;
 
-        // TRI-11 : les voisins se cherchent dans les périmètres de l'agent, sans incident à exclure.
+        // TRI-11: the neighbours are searched within the agent's perimeters, without an incident to exclude.
         var query = api.SimilarQueries.Skip(before).Single();
         Assert.Equal([12, 13], query.GetProperty("perimeters").EnumerateArray().Select(e => e.GetInt32()));
         Assert.Equal(JsonValueKind.Null, query.GetProperty("excludeId").ValueKind);
         var suggestions = body.GetProperty("suggestions").EnumerateArray().ToList();
         Assert.Equal("Messagerie", suggestions.Single(x => x.GetProperty("field").GetString() == "category").GetProperty("value").GetString());
-        // Les deux incidents ouverts du service sont proches ; avec le brouillon, ils font une panne probable (TRI-04).
+        // The two open incidents of the service are close; with the draft, they make a probable outage (TRI-04).
         Assert.Equal([52, 51], body.GetProperty("related").EnumerateArray().Select(e => e.GetInt32()));
         var impact = suggestions.Single(x => x.GetProperty("field").GetString() == "impact");
         Assert.Equal(("High", "Probable outage: 3 related open incidents, this one included"),
             (impact.GetProperty("value").GetString(), impact.GetProperty("reasons").GetString()));
 
-        // Un titre trop court ne cherche rien ; sans le jeton, rien ne répond (OPT-10).
+        // A title too short searches nothing; without the token, nothing answers (OPT-10).
         var empty = JsonDocument.Parse(await (await client.PostAsJsonAsync("/triage/suggest", new { title = "Out", perimeters = new[] { 12 } }))
             .Content.ReadAsStringAsync()).RootElement;
         Assert.Equal(0, empty.GetProperty("suggestions").GetArrayLength());
@@ -307,9 +307,9 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
     }
 
     [Fact]
-    public async Task TRI_13_les_reglages_de_l_Admin_s_appliquent_au_conteneur()
+    public async Task TRI_13_the_Admin_s_settings_apply_to_the_container()
     {
-        // Cinq voisins, catégorie et panne probable coupées.
+        // Five neighbours, category and probable outage switched off.
         api.Settings = new
         {
             neighbours = 5, minVoters = 3, minSharePercent = 50, correlationWindowMinutes = 60, outageThreshold = 3, correlationMinSimilarity = 0.6,
@@ -327,11 +327,11 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
             _ = container.Services;
             var proposals = await WaitFor(api, 73, 1);
             await Task.Delay(300);
-            // Le nombre de voisins réglé part dans la recherche ; la catégorie coupée n'est pas proposée.
+            // The set number of neighbours goes into the search; the switched-off category is not proposed.
             Assert.Contains(api.SimilarQueries, q => q.GetProperty("excludeId").ValueKind == JsonValueKind.Number
                 && q.GetProperty("excludeId").GetInt32() == 73 && q.GetProperty("limit").GetInt32() == 5);
             Assert.DoesNotContain(ProposalsFor(api, 73), p => p.GetProperty("field").GetString() == "category");
-            // Panne probable coupée : trois incidents d'un service, aucun signalement ; l'impact vient du CI (Vital).
+            // Probable outage switched off: three incidents of a service, no report; the impact comes from the CI (Vital).
             Assert.DoesNotContain(api.Outages, o => o.GetProperty("members").EnumerateArray().Any(m => m.GetInt32() == 71));
             Assert.Equal("linked CI with criticality Vital", proposals.Single(p => p.GetProperty("field").GetString() == "impact").GetProperty("reasons").GetString());
         }

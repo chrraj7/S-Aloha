@@ -11,7 +11,7 @@ using SAloha.Api.Core.Auth;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Durcissement issu de l'audit du 2026-10-16 : secrets d'exemple refusés (S7), audience du jeton (S8).</summary>
+/// <summary>Hardening from the audit of 2026-10-16: sample secrets refused (S7), audience of the token (S8).</summary>
 [Collection("api")]
 public class SecurityStartupTests(ApiFixture api)
 {
@@ -25,7 +25,7 @@ public class SecurityStartupTests(ApiFixture api)
     private static HostingEnvironment Env(string name) => new() { EnvironmentName = name };
 
     [Fact]
-    public void S7_la_cle_d_exemple_du_coffre_est_refusee_comme_les_autres_secrets()
+    public void S7_the_vault_sample_key_is_refused_like_the_other_secrets()
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
@@ -33,13 +33,13 @@ public class SecurityStartupTests(ApiFixture api)
             ["Discovery:VaultKey"] = SampleSecrets.SampleVaultKey
         }).Build();
         Assert.Contains("Discovery:VaultKey", Assert.Single(SampleSecrets.Problems(config)));
-        // La valeur livrée dans appsettings.json est bien celle que le contrôle reconnaît.
+        // The value delivered in appsettings.json is indeed the one the check recognises.
         var shipped = new ConfigurationBuilder().AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json")).Build();
         Assert.Equal(SampleSecrets.SampleVaultKey, shipped["Discovery:VaultKey"]);
     }
 
     [Fact]
-    public void S7_valeurs_d_exemple_detectees_et_refusees_hors_developpement()
+    public void S7_sample_values_detected_and_refused_outside_development()
     {
         var sample = Config(SampleSecrets.SampleJwtKey, "MotDePasseServiceAccount", "Host=db;Password=ChangeMe_Str0ng!");
         Assert.Equal(3, SampleSecrets.Problems(sample).Count);
@@ -48,9 +48,9 @@ public class SecurityStartupTests(ApiFixture api)
 
         var refused = Assert.Throws<InvalidOperationException>(() => SampleSecrets.Check(sample, Env("Production"), NullLogger.Instance));
         Assert.Contains("Startup refused", refused.Message);
-        Assert.DoesNotContain("ChangeMe_Str0ng!", refused.Message);   // le message nomme le réglage, pas sa valeur
-        SampleSecrets.Check(sample, Env("Development"), NullLogger.Instance);   // poste de développement : accepté
-        SampleSecrets.Check(Config(SampleSecrets.SampleJwtKey, "MotDePasseServiceAccount", "x", allow: true), Env("Production"), NullLogger.Instance);   // démonstration
+        Assert.DoesNotContain("ChangeMe_Str0ng!", refused.Message);   // the message names the setting, not its value
+        SampleSecrets.Check(sample, Env("Development"), NullLogger.Instance);   // development workstation: accepted
+        SampleSecrets.Check(Config(SampleSecrets.SampleJwtKey, "MotDePasseServiceAccount", "x", allow: true), Env("Production"), NullLogger.Instance);   // demonstration
     }
 
     private static string Token(string? audience, string key = ApiFixture.JwtKey)
@@ -63,7 +63,7 @@ public class SecurityStartupTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task S8_un_jeton_sans_l_audience_S_Aloha_est_refuse()
+    public async Task S8_a_token_without_the_S_Aloha_audience_is_refused()
     {
         async Task<HttpStatusCode> Get(string token)
         {

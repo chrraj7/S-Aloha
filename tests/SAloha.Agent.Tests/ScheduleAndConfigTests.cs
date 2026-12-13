@@ -3,11 +3,11 @@ using SAloha.Agent;
 
 namespace SAloha.Agent.Tests;
 
-/// <summary>CFG-61 (rythme d'envoi) et CFG-63 (configuration : HTTPS seulement, jeton effacé après l'enrôlement).</summary>
+/// <summary>CFG-61 (sending pace) and CFG-63 (configuration: HTTPS only, token cleared after enrolment).</summary>
 public class ScheduleAndConfigTests
 {
     [Fact]
-    public void CFG_61_intervalle_de_l_api_a_dix_pour_cent_pres()
+    public void CFG_61_interval_of_the_api_within_ten_percent()
     {
         var schedule = new Schedule(new Random(25));
         var delays = Enumerable.Range(0, 500).Select(_ => schedule.AfterSuccess(24)).ToList();
@@ -15,30 +15,30 @@ public class ScheduleAndConfigTests
         Assert.True(delays.Max() - delays.Min() > TimeSpan.FromHours(3), "l'aléa étale les envois");
 
         Assert.InRange(schedule.AfterSuccess(6).TotalHours, 5.4, 6.6);
-        // Hors de 1 à 168 : la valeur précédente est gardée.
+        // Outside 1 to 168: the previous value is kept.
         Assert.InRange(schedule.AfterSuccess(0).TotalHours, 5.4, 6.6);
         Assert.InRange(schedule.AfterSuccess(500).TotalHours, 5.4, 6.6);
         Assert.InRange(schedule.AfterSuccess(null).TotalHours, 5.4, 6.6);
     }
 
     [Fact]
-    public void CFG_61_sans_reseau_delai_croissant_de_5_minutes_a_1_heure()
+    public void CFG_61_without_network_increasing_delay_from_5_minutes_to_1_hour()
     {
         var schedule = new Schedule(new Random(1));
         var minutes = Enumerable.Range(0, 7).Select(_ => schedule.AfterFailure().TotalMinutes).ToList();
         Assert.Equal([5, 10, 20, 40, 60, 60, 60], minutes);
-        // Un rapport accepté remet le compteur à zéro.
+        // An accepted report resets the counter.
         schedule.AfterSuccess(24);
         Assert.Equal(5, schedule.AfterFailure().TotalMinutes);
 
-        // 429 : le délai de l'API, une minute au moins ; sans délai, comme un échec.
+        // 429: the API's delay, one minute at least; without a delay, like a failure.
         Assert.Equal(TimeSpan.FromMinutes(1), schedule.AfterTooMany(TimeSpan.FromSeconds(20)));
         Assert.Equal(TimeSpan.FromMinutes(25), schedule.AfterTooMany(TimeSpan.FromMinutes(25)));
         Assert.Equal(TimeSpan.FromMinutes(10), schedule.AfterTooMany(null));
     }
 
     [Fact]
-    public void CFG_63_https_seulement()
+    public void CFG_63_https_only()
     {
         var config = AgentConfig.Parse(" https://saloha.exemple.org/s-aloha ", " sae_jeton ", "");
         Assert.Equal("https://saloha.exemple.org/s-aloha/", config.Server.ToString());
@@ -53,7 +53,7 @@ public class ScheduleAndConfigTests
     }
 
     [Fact]
-    public void CFG_63_le_jeton_est_efface_du_fichier_et_le_reste_garde()
+    public void CFG_63_the_token_is_cleared_from_the_file_and_the_rest_kept()
     {
         var dir = Directory.CreateTempSubdirectory("agent-config-");
         try
@@ -73,14 +73,14 @@ public class ScheduleAndConfigTests
 
             var config = AgentConfig.Load(path);
             Assert.Null(config.EnrollmentToken);
-            AgentConfig.EraseToken(path); // déjà effacé : rien ne change
+            AgentConfig.EraseToken(path); // already cleared: nothing changes
             Assert.Equal(json.ToJsonString(), JsonNode.Parse(File.ReadAllText(path))!.ToJsonString());
         }
         finally { dir.Delete(true); }
     }
 
     [Fact]
-    public void CFG_63_configuration_absente_ou_illisible()
+    public void CFG_63_configuration_missing_or_unreadable()
     {
         Assert.Contains("missing", Assert.Throws<AgentConfigException>(() => AgentConfig.Load("/nulle/part/agent.json")).Message);
         var path = Path.GetTempFileName();

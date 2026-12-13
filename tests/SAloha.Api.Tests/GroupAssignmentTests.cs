@@ -7,7 +7,7 @@ using SAloha.Api.Core.Auth;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Étape 5 du lot 1 : groupes AD dans le jeton (SOC-10, PRB-26).</summary>
+/// <summary>Step 5 of batch 1: AD groups in the token (SOC-10, PRB-26).</summary>
 [Collection("api")]
 public class GroupAssignmentTests(ApiFixture api)
 {
@@ -23,7 +23,7 @@ public class GroupAssignmentTests(ApiFixture api)
         list.EnumerateArray().Select(x => x.GetProperty("reference").GetString()!);
 
     [Fact]
-    public void SOC_10_le_jeton_porte_les_groupes_AD()
+    public void SOC_10_the_token_carries_the_AD_groups()
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
@@ -36,10 +36,10 @@ public class GroupAssignmentTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task SOC_10_un_incident_confie_a_un_groupe_est_aux_membres()
+    public async Task SOC_10_an_incident_assigned_to_a_group_belongs_to_its_members()
     {
         var m = api.Client("Manager", "chef.support");
-        var member = api.Client("User", "membre.n1", "SUPPORT-N1-SOC10");     // casse différente : l'AD l'ignore
+        var member = api.Client("User", "membre.n1", "SUPPORT-N1-SOC10");     // different case: AD ignores it
         var outsider = api.Client("User", "externe.soc10", "Autre-Groupe");
 
         var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new
@@ -59,10 +59,10 @@ public class GroupAssignmentTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task SOC_10_un_compte_homonyme_d_un_groupe_ne_recoit_pas_ses_enregistrements()
+    public async Task SOC_10_an_account_with_the_same_name_as_a_group_does_not_receive_its_records()
     {
         var m = api.Client("Manager", "chef.support");
-        var homonym = api.Client("User", "reseau-soc10");    // compte nommé comme le groupe, sans en être membre
+        var homonym = api.Client("User", "reseau-soc10");    // account named like the group, without being a member
         var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new
         {
             title = "Switch du 3e", impact = "Low", urgency = "Low",
@@ -73,7 +73,7 @@ public class GroupAssignmentTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task PRB_26_les_actions_confiees_a_un_groupe_sont_a_ses_membres()
+    public async Task PRB_26_the_actions_assigned_to_a_group_belong_to_its_members()
     {
         var m = api.Client("Manager", "manager.prb26");
         var member = api.Client("User", "membre.prb26", "Equipe-Infra-PRB26");
@@ -95,7 +95,7 @@ public class GroupAssignmentTests(ApiFixture api)
         };
         var a = await Json(await m.PostAsJsonAsync($"/api/problems/{Id(p)}/actions", dto));
 
-        // Mes actions (filtre « assignee » sur moi-même) et ma console.
+        // My actions ("assignee" filter on myself) and my console.
         var mine = await Json(await member.GetAsync("/api/actions?assignee=membre.prb26"));
         Assert.Contains(mine.EnumerateArray(), x => Id(x) == Id(a));
         var console = await Json(await member.GetAsync("/api/console"));
@@ -104,13 +104,13 @@ public class GroupAssignmentTests(ApiFixture api)
         Assert.DoesNotContain((await Json(await outsider.GetAsync("/api/actions?assignee=externe.prb26"))).EnumerateArray(),
             x => Id(x) == Id(a));
 
-        // Membre du groupe R : il modifie l'action (PRB-24) ; un tiers non.
+        // Member of the R group: they edit the action (PRB-24); a third party does not.
         Assert.Equal(HttpStatusCode.OK, (await member.PutAsJsonAsync($"/api/actions/{Id(a)}", dto with { title = "Étendre le volume à 2 To" })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await outsider.PutAsJsonAsync($"/api/actions/{Id(a)}", dto with { title = "Other" })).StatusCode);
     }
 
     [Fact]
-    public async Task Une_echeance_d_action_sans_fuseau_est_lue_en_UTC()
+    public async Task An_action_due_date_without_a_time_zone_is_read_in_UTC()
     {
         var m = api.Client("Manager", "manager.dates");
         var p = await Json(await m.PostAsJsonAsync("/api/problems", new

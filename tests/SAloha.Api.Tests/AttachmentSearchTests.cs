@@ -12,7 +12,7 @@ using UglyToad.PdfPig.Writer;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>RAG-12 : le texte des pièces jointes entre dans la recherche (formats, plafond, statuts, retrait).</summary>
+/// <summary>RAG-12: the text of the attachments enters the search (formats, ceiling, statuses, removal).</summary>
 [Collection("api")]
 public class AttachmentSearchTests(ApiFixture api, FakeS3Server s3) : IClassFixture<FakeS3Server>
 {
@@ -34,7 +34,7 @@ public class AttachmentSearchTests(ApiFixture api, FakeS3Server s3) : IClassFixt
     private static Task<string?> Text(string name, byte[] bytes) => AttachmentText.ExtractAsync(name, new MemoryStream(bytes));
 
     [Fact]
-    public async Task RAG_12_texte_extrait_des_formats_admis()
+    public async Task RAG_12_text_extracted_from_the_accepted_formats()
     {
         var docx = Zip(("word/document.xml", $"""<w:document xmlns:w="{Ooxml}wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Purger le cache</w:t></w:r><w:r><w:t xml:space="preserve"> du proxy</w:t></w:r></w:p><w:p><w:r><w:t>Relancer</w:t></w:r></w:p></w:body></w:document>"""));
         Assert.Equal("Purger le cache du proxy\n\nRelancer", (await Text("procedure.docx", docx))!.Trim());
@@ -45,7 +45,7 @@ public class AttachmentSearchTests(ApiFixture api, FakeS3Server s3) : IClassFixt
         Assert.Contains("srv-paie-01", sheet);
         Assert.DoesNotContain("ignoré", sheet);
 
-        // Diapositives dans leur ordre : slide2 avant slide10.
+        // Slides in their order: slide2 before slide10.
         string Slide(string t) => $"""<p:sld xmlns:p="{Ooxml}presentationml/2006/main" xmlns:a="{Ooxml}drawingml/2006/main"><a:p><a:r><a:t>{t}</a:t></a:r></a:p></p:sld>""";
         var deck = await Text("revue.pptx", Zip(("ppt/slides/slide10.xml", Slide("Dixième")), ("ppt/slides/slide2.xml", Slide("Deuxième"))));
         Assert.True(deck!.IndexOf("Deuxième", StringComparison.Ordinal) < deck.IndexOf("Dixième", StringComparison.Ordinal));
@@ -59,12 +59,12 @@ public class AttachmentSearchTests(ApiFixture api, FakeS3Server s3) : IClassFixt
         Assert.Contains("Redemarrer le service de paie", await Text("consigne.pdf", builder.Build()));
 
         Assert.Equal("Journal 🔧 du 12/11", await Text("journal.log", Encoding.UTF8.GetBytes("Journal 🔧 du 12/11")));
-        // 100 000 caractères au plus par fichier.
+        // 100,000 characters at most per file.
         Assert.Equal(AttachmentText.MaxChars, (await Text("gros.csv", Encoding.UTF8.GetBytes(new string('x', 150_000))))!.Length);
-        // Ni image, ni format binaire ancien.
+        // Neither image nor old binary format.
         Assert.Null(await Text("capture.png", [0x89, 0x50, 0x4E, 0x47]));
         Assert.Null(await Text("ancien.doc", [0xD0, 0xCF, 0x11, 0xE0]));
-        // Une DTD (entités en cascade, entité externe) est refusée, pas développée.
+        // A DTD (cascading entities, external entity) is refused, not expanded.
         var piege = Zip(("content.xml", """<!DOCTYPE x [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">]><x>&b;</x>"""));
         await Assert.ThrowsAsync<XmlException>(() => Text("piege.odt", piege));
     }
@@ -99,7 +99,7 @@ public class AttachmentSearchTests(ApiFixture api, FakeS3Server s3) : IClassFixt
         return hits.EnumerateArray().Any(h => h.GetProperty("reference").GetString() == reference);
     }
 
-    /// <summary>L'indexation se fait en tâche de fond : on attend que la recherche voie (ou ne voie plus) la cible.</summary>
+    /// <summary>Indexing happens in the background: we wait for the search to see (or no longer see) the target.</summary>
     private async Task Eventually(string query, string reference, bool found)
     {
         for (var i = 0; i < 50; i++)
@@ -111,7 +111,7 @@ public class AttachmentSearchTests(ApiFixture api, FakeS3Server s3) : IClassFixt
     }
 
     [Fact]
-    public async Task RAG_12_une_piece_jointe_d_un_incident_resolu_est_trouvee_jusqu_a_son_retrait()
+    public async Task RAG_12_an_attachment_of_a_resolved_incident_is_found_until_it_is_removed()
     {
         var agent = api.Client("User", "agent.rag12");
         object Incident(string title, string? status) => new
@@ -131,10 +131,10 @@ public class AttachmentSearchTests(ApiFixture api, FakeS3Server s3) : IClassFixt
             await Json(await Upload(agent, Id(open), "piste.txt", Encoding.UTF8.GetBytes("Piste non vérifiée WM52K")));
 
             await Eventually("XQ93V", Ref(solved), found: true);
-            // RAG-01 : la pièce jointe d'un incident en cours n'est pas indexée.
+            // RAG-01: the attachment of an incident in progress is not indexed.
             Assert.False(await Finds("WM52K", Ref(open)));
 
-            // Le retrait de la pièce jointe la retire de l'index ; l'incident reste trouvable par son texte.
+            // Removing the attachment removes it from the index; the incident stays findable by its text.
             await agent.DeleteAsync($"/api/attachments/{Id(file)}");
             await Eventually("XQ93V", Ref(solved), found: false);
             Assert.True(await Finds("Procédure jointe appliquée", Ref(solved)));

@@ -5,15 +5,15 @@ using Microsoft.EntityFrameworkCore;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Chantier F15, étape 3a (audit du contenu des pages, constat 12) : un registre se lit par
-/// pages, avec son total dans l'en-tête <c>X-Total-Count</c> ; sans <c>page</c>, la réponse reste
-/// entière (serveur MCP, application mobile). Vues prédéfinies des incidents : majeurs, SLA en
-/// risque ou dépassé.
+/// F15 work, step 3a (page content audit, finding 12): a register reads by
+/// pages, with its total in the <c>X-Total-Count</c> header; without <c>page</c>, the response stays
+/// whole (MCP server, mobile application). Predefined incident views: major ones, SLA at
+/// risk or breached.
 /// </summary>
 [Collection("api")]
 public class RegistreF15Tests(ApiFixture api) : IAsyncLifetime
 {
-    // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+    // Starting the API applies the migrations: run alone, this test arrives before them.
     public async Task InitializeAsync() => await api.Client().GetAsync("/health/live");
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -37,7 +37,7 @@ public class RegistreF15Tests(ApiFixture api) : IAsyncLifetime
     private static List<int> Ids(JsonElement list) => list.EnumerateArray().Select(x => x.GetProperty("id").GetInt32()).ToList();
 
     [Fact]
-    public async Task F15_un_registre_se_lit_par_pages_avec_son_total_et_reste_entier_sans_page()
+    public async Task F15_a_register_reads_by_pages_with_its_total_and_stays_whole_without_a_page()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var ids = new List<int>();
@@ -47,7 +47,7 @@ public class RegistreF15Tests(ApiFixture api) : IAsyncLifetime
         var page1 = await Json(first);
         Assert.Equal("7", Assert.Single(first.Headers.GetValues("X-Total-Count")));
         Assert.Equal(5, page1.GetArrayLength());
-        // Du plus récent au plus ancien : la première page commence par le dernier créé.
+        // From the most recent to the oldest: the first page starts with the last one created.
         Assert.Equal(ids[6], Ids(page1)[0]);
 
         var second = await api.Client().GetAsync($"/api/incidents?q={tag}&page=2&size=5");
@@ -55,23 +55,23 @@ public class RegistreF15Tests(ApiFixture api) : IAsyncLifetime
         Assert.Equal("7", Assert.Single(second.Headers.GetValues("X-Total-Count")));
         Assert.Equal([ids[1], ids[0]], Ids(page2));
 
-        // Sans `page` : tout, sans en-tête (compatibilité des clients qui lisent la liste entière).
+        // Without `page`: everything, without a header (compatibility of the clients that read the whole list).
         var whole = await api.Client().GetAsync($"/api/incidents?q={tag}");
         Assert.Equal(7, (await Json(whole)).GetArrayLength());
         Assert.False(whole.Headers.Contains("X-Total-Count"));
 
-        // Une taille hors bornes est ramenée entre 1 et 200.
+        // A size out of bounds is brought back between 1 and 200.
         var tiny = await Json(await api.Client().GetAsync($"/api/incidents?q={tag}&page=1&size=0"));
         Assert.Equal(1, tiny.GetArrayLength());
     }
 
     /// <summary>
-    /// Audit de design, A25 : le registre se trie par <c>sort</c> (référence, statut dans l'ordre du
-    /// cycle de vie, priorité pour les incidents) ; <c>-</c> inverse ; une clé inconnue garde l'ordre
-    /// par défaut, du plus récent au plus ancien.
+    /// Design audit, A25: the register sorts by <c>sort</c> (reference, status in lifecycle
+    /// order, priority for incidents); <c>-</c> reverses; an unknown key keeps the default
+    /// order, from the most recent to the oldest.
     /// </summary>
     [Fact]
-    public async Task A25_un_registre_se_trie_par_reference_statut_et_priorite()
+    public async Task A25_a_register_sorts_by_reference_status_and_priority()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var a = await Incident($"Poste lent {tag}");
@@ -79,7 +79,7 @@ public class RegistreF15Tests(ApiFixture api) : IAsyncLifetime
         var c = await Incident($"Badge refusé {tag}");
         await using (var db = api.Database())
         {
-            // b passe en cours avec la plus haute priorité ; c est clos, priorité la plus basse.
+            // b goes in progress with the highest priority; c is closed, lowest priority.
             await db.Incidents.Where(i => i.Id == b).ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, "In progress").SetProperty(i => i.Priority, "P1"));
             await db.Incidents.Where(i => i.Id == c).ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, "Closed").SetProperty(i => i.Priority, "P4"));
             await db.Incidents.Where(i => i.Id == a).ExecuteUpdateAsync(u => u.SetProperty(i => i.Priority, "P2"));
@@ -88,20 +88,20 @@ public class RegistreF15Tests(ApiFixture api) : IAsyncLifetime
 
         Assert.Equal([a, b, c], await Sorted("reference"));
         Assert.Equal([c, b, a], await Sorted("-reference"));
-        // Ordre du cycle de vie (Nouveau, En cours, …, Clos), pas de l'alphabet (« Clos » viendrait en tête).
+        // Lifecycle order (New, In progress, …, Closed), not alphabetical ("Closed" would come first).
         Assert.Equal([a, b, c], await Sorted("status"));
         Assert.Equal([c, b, a], await Sorted("-status"));
         Assert.Equal([b, a, c], await Sorted("priority"));
         Assert.Equal([c, a, b], await Sorted("-priority"));
-        // Clé inconnue : l'ordre par défaut, du plus récent au plus ancien.
+        // Unknown key: the default order, from the most recent to the oldest.
         Assert.Equal([c, b, a], await Sorted("inconnu"));
-        // Sans `page`, le tri vaut aussi pour la liste entière.
+        // Without `page`, the sort applies to the whole list too.
         Assert.Equal([b, a, c], Ids(await Json(await api.Client().GetAsync($"/api/incidents?q={tag}&sort=priority"))));
     }
 
-    /// <summary>A25 : par échéance, une demande sans échéance vient après les autres, dans les deux sens.</summary>
+    /// <summary>A25: by due date, a request without a due date comes after the others, in both directions.</summary>
     [Fact]
-    public async Task A25_les_demandes_se_trient_par_echeance_les_sans_echeance_en_dernier()
+    public async Task A25_requests_sort_by_due_date_those_without_a_due_date_last()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         async Task<int> Request(string title) => (await Json(await api.Client().PostAsJsonAsync("/api/requests", new
@@ -124,7 +124,7 @@ public class RegistreF15Tests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task F15_vues_des_incidents_majeurs_et_sla_en_risque_paginees()
+    public async Task F15_views_of_major_incidents_and_sla_at_risk_paginated()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var major = await Incident($"Messagerie coupée {tag}");
@@ -142,12 +142,12 @@ public class RegistreF15Tests(ApiFixture api) : IAsyncLifetime
 
         Assert.Equal([major], Ids(await Json(await api.Client().GetAsync($"/api/incidents?q={tag}&major=1"))));
 
-        // Filtre calculé (état du SLA) : appliqué avant la page, le total compte les seuls incidents retenus.
+        // Computed filter (SLA state): applied before the page, the total counts only the incidents kept.
         var risk = await api.Client().GetAsync($"/api/incidents?q={tag}&sla=at-risk&page=1&size=25");
         Assert.Equal([breached], Ids(await Json(risk)));
         Assert.Equal("1", Assert.Single(risk.Headers.GetValues("X-Total-Count")));
 
-        // Sans vue : les trois.
+        // Without a view: all three.
         Assert.Equal(3, (await Json(await api.Client().GetAsync($"/api/incidents?q={tag}"))).GetArrayLength());
     }
 }

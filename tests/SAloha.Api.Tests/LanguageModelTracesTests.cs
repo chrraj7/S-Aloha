@@ -6,13 +6,13 @@ using SAloha.Api.Core.Features;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Traces des appels au modèle de langage, remises par le conteneur (OPT-27).</summary>
+/// <summary>Traces of the calls to the language model, handed over by the container (OPT-27).</summary>
 [Collection("api-fonctionnalites")]
 public class LanguageModelTracesTests(ApiFixture api) : IAsyncLifetime
 {
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await ResetAsync();
     }
@@ -54,9 +54,9 @@ public class LanguageModelTracesTests(ApiFixture api) : IAsyncLifetime
         };
 
     [Fact]
-    public async Task OPT_27_le_conteneur_remet_la_trace_de_chaque_appel_sans_l_invite_ni_la_reponse()
+    public async Task OPT_27_the_container_hands_over_the_trace_of_each_call_without_the_prompt_or_the_answer()
     {
-        // CMDB assistée coupée : aucune trace reçue (OPT-04) ; sans le jeton, rien (OPT-10).
+        // Assisted CMDB switched off: no trace received (OPT-04); without the token, nothing (OPT-10).
         using (var off = Factory())
         {
             Assert.Equal(403, await Send(off, Call()));
@@ -67,11 +67,11 @@ public class LanguageModelTracesTests(ApiFixture api) : IAsyncLifetime
             db.OptionalFeatures.Add(new OptionalFeature { Key = FeatureCatalog.AssistedCmdb, Enabled = true, UpdatedAt = DateTime.UtcNow });
             await db.SaveChangesAsync();
         }
-        // La garde garde l'état des fonctionnalités en mémoire : un hôte neuf le relit.
+        // The guard keeps the state of the features in memory: a fresh host reads it again.
         using var factory = Factory();
         Assert.Equal(201, await Send(factory, Call(duration: 1000)));
         Assert.Equal(201, await Send(factory, Call(outcome: LanguageModelCall.NonConforming, rejected: 2)));
-        // Hors bornes : issue, fonctionnalité ou empreinte inconnues.
+        // Out of bounds: unknown outcome, feature or hash.
         Assert.Equal(400, await Send(factory, Call(outcome: "réussi")));
         Assert.Equal(400, await Send(factory, Call(feature: FeatureCatalog.McpServer)));
         Assert.Equal(400, await Send(factory, Call(hash: "pas-une-empreinte")));
@@ -83,7 +83,7 @@ public class LanguageModelTracesTests(ApiFixture api) : IAsyncLifetime
                 calls.Select(c => (c.Outcome, c.Rejected, c.DurationMs)));
             Assert.All(calls, c => Assert.Equal((FeatureCatalog.AssistedCmdb, "proprietaire", new string('0', 64)), (c.Feature, c.Task, c.InputHash)));
         }
-        // Ni l'invite ni la réponse : la table n'a pas de colonne pour elles.
+        // Neither the prompt nor the answer: the table has no column for them.
         Assert.DoesNotContain(typeof(LanguageModelCall).GetProperties(), p => p.Name is "Prompt" or "Input" or "Response" or "Output" or "Content");
     }
 }

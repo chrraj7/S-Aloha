@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Vue d'impact d'un CI (#30) et conflits du calendrier des changements (#29).</summary>
+/// <summary>Impact view of a CI (#30) and conflicts of the change schedule (#29).</summary>
 [Collection("api-cmdb")]
 public class ImpactAndConflictTests(ApiFixture api)
 {
@@ -30,16 +30,16 @@ public class ImpactAndConflictTests(ApiFixture api)
         impact.GetProperty(side).EnumerateArray().Select(Ref).ToArray();
 
     [Fact]
-    public async Task Impact_transitif_selon_le_sens_de_chaque_relation()
+    public async Task Transitive_impact_according_to_the_direction_of_each_relationship()
     {
         var c = api.Client();
         var appli = await Ci(c, "impact-appli");
         var bdd = await Ci(c, "impact-bdd");
         var hote = await Ci(c, "impact-hote");
         var baie = await Ci(c, "impact-baie");
-        await Relate(c, appli, bdd, "Depends on");     // la panne de bdd touche appli
-        await Relate(c, hote, bdd, "Hosts");        // la panne de hote touche bdd
-        await Relate(c, hote, baie, "Depends on");     // la panne de baie touche hote
+        await Relate(c, appli, bdd, "Depends on");     // the failure of bdd affects appli
+        await Relate(c, hote, bdd, "Hosts");        // the failure of hote affects bdd
+        await Relate(c, hote, baie, "Depends on");     // the failure of baie affects hote
 
         var fromBaie = await Json(await c.GetAsync($"/api/configuration-items/{Id(baie)}/impact"));
         Assert.Equal(new[] { Ref(hote), Ref(bdd), Ref(appli) }, Refs(fromBaie, "downstream"));
@@ -54,7 +54,7 @@ public class ImpactAndConflictTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Impact_termine_sur_un_cycle_et_ne_cite_chaque_CI_qu_une_fois()
+    public async Task Impact_ends_on_a_cycle_and_cites_each_CI_only_once()
     {
         var c = api.Client();
         var a = await Ci(c, "cycle-a");
@@ -66,13 +66,13 @@ public class ImpactAndConflictTests(ApiFixture api)
 
         var impact = await Json(await c.GetAsync($"/api/configuration-items/{Id(a)}/impact"));
         var down = Refs(impact, "downstream");
-        Assert.Equal(new[] { Ref(d), Ref(b) }, down);    // a lui-même n'y figure pas
+        Assert.Equal(new[] { Ref(d), Ref(b) }, down);    // a itself does not appear
         Assert.Equal(down.Length, down.Distinct().Count());
         Assert.Equal(new[] { Ref(b), Ref(d) }, Refs(impact, "upstream"));
     }
 
     [Fact]
-    public async Task Impact_d_un_CI_inconnu_404()
+    public async Task Impact_of_an_unknown_CI_404()
     {
         Assert.Equal(HttpStatusCode.NotFound, (await api.Client().GetAsync("/api/configuration-items/999999/impact")).StatusCode);
     }
@@ -97,16 +97,16 @@ public class ImpactAndConflictTests(ApiFixture api)
         .EnumerateArray().Select(x => x.GetProperty("changeReference").GetString()!).ToArray();
 
     [Fact]
-    public async Task Conflit_quand_deux_changements_touchent_le_meme_CI_sur_des_creneaux_qui_se_chevauchent()
+    public async Task Conflict_when_two_changes_affect_the_same_CI_on_overlapping_slots()
     {
         var c = api.Client();
         var srv = await Ci(c, "conflit-srv");
         var autre = await Ci(c, "conflit-autre");
         var a = await Change(c, "Conflit A", 20, 22, srv);
-        var b = await Change(c, "Conflit B", 21, 23, srv);          // chevauche A sur srv
-        var apres = await Change(c, "Conflit après", 22, 23, srv);  // commence quand A finit : chevauche B seulement
+        var b = await Change(c, "Conflit B", 21, 23, srv);          // overlaps A on srv
+        var apres = await Change(c, "Conflit après", 22, 23, srv);  // starts when A ends: overlaps B only
         var ailleurs = await Change(c, "Conflit ailleurs", 20, 22, autre);
-        var sansFin = await Change(c, "Conflit sans fin", 22, null, autre); // une heure par défaut : 22 h–23 h
+        var sansFin = await Change(c, "Conflit sans fin", 22, null, autre); // one hour by default: 22:00–23:00
 
         Assert.Equal(new[] { Ref(b) }, await ConflictsOf(c, a));
         Assert.Equal(new[] { Ref(a), Ref(apres) }, (await ConflictsOf(c, b)).OrderBy(r => r).ToArray());
@@ -121,7 +121,7 @@ public class ImpactAndConflictTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Un_changement_rejete_n_est_plus_en_conflit()
+    public async Task A_rejected_change_is_no_longer_in_conflict()
     {
         var c = api.Client();
         var srv = await Ci(c, "rejet-srv");
@@ -129,7 +129,7 @@ public class ImpactAndConflictTests(ApiFixture api)
         var b = await Change(c, "Rejet B", 11, 13, srv, "Normal");
         Assert.Single(await ConflictsOf(c, a));
 
-        // Un changement se rejette après évaluation (CHG-11).
+        // A change is rejected after assessment (CHG-11).
         foreach (var status in new[] { "Assessed", "Rejected" })
             await Json(await c.PutAsJsonAsync($"/api/changes/{Id(b)}", new
             {

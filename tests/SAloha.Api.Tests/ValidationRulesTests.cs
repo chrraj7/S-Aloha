@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Étape 3 du lot 1 : validations et champs obligatoires des pratiques.</summary>
+/// <summary>Step 3 of batch 1: validations and mandatory fields of the practices.</summary>
 [Collection("api")]
 public class ValidationRulesTests(ApiFixture api)
 {
@@ -27,7 +27,7 @@ public class ValidationRulesTests(ApiFixture api)
     private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
     private static string Ref(JsonElement e) => e.GetProperty("reference").GetString()!;
     private static bool IsNull(JsonElement e, string p) => e.GetProperty(p).ValueKind == JsonValueKind.Null;
-    /// <summary>Date à la microseconde : la réponse d'un enregistrement porte la valeur en mémoire, une relecture celle de PostgreSQL.</summary>
+    /// <summary>Date to the microsecond: the response of a save carries the value in memory, a re-read the PostgreSQL one.</summary>
     private static long Micro(string? iso) => DateTime.Parse(iso!).ToUniversalTime().Ticks / 10;
 
     // ---------- Incidents ----------
@@ -41,7 +41,7 @@ public class ValidationRulesTests(ApiFixture api)
         };
 
     [Fact]
-    public async Task INC_06_prise_en_charge_avec_responsable_et_premiere_reponse_horodatee()
+    public async Task INC_06_taking_on_with_an_owner_and_first_response_timestamped()
     {
         var c = api.Client();
         var i = await Json(await c.PostAsJsonAsync("/api/incidents", Incident("INC-06")));
@@ -52,11 +52,11 @@ public class ValidationRulesTests(ApiFixture api)
         Assert.NotNull(first);
         await Json(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("INC-06", "Resolved", Owner, "Fix applied")));
         var reopened = await Json(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("INC-06", "In progress", Owner, "Fix applied", reopenReason: "Symptôme réapparu")));
-        Assert.Equal(Micro(first), Micro(reopened.GetProperty("firstResponseAt").GetString()));   // première prise en charge, jamais réécrite
+        Assert.Equal(Micro(first), Micro(reopened.GetProperty("firstResponseAt").GetString()));   // first taking on, never rewritten
     }
 
     [Fact]
-    public async Task INC_08_code_de_resolution_ferme_et_doublon_relie()
+    public async Task INC_08_closed_resolution_code_and_linked_duplicate()
     {
         var c = api.Client();
         var kept = await Json(await c.PostAsJsonAsync("/api/incidents", Incident("INC-08 conservé")));
@@ -72,10 +72,10 @@ public class ValidationRulesTests(ApiFixture api)
         Assert.Equal("Duplicate", resolved.GetProperty("resolutionCode").GetString());
     }
 
-    // ---------- Demandes ----------
+    // ---------- Requests ----------
 
     [Fact]
-    public async Task REQ_06_rejet_motive()
+    public async Task REQ_06_reasoned_rejection()
     {
         var m = api.Client("Manager");
         object Dto(string? status, string? reason = null) => new { title = "REQ-06", requestedItem = "Accès", status, rejectionReason = reason };
@@ -85,7 +85,7 @@ public class ValidationRulesTests(ApiFixture api)
         Assert.Equal("Accès non justifié", rejected.GetProperty("rejectionReason").GetString());
     }
 
-    // ---------- Changements ----------
+    // ---------- Changes ----------
 
     private static readonly DateTime Slot = DateTime.UtcNow.Date.AddDays(40).AddHours(20);
 
@@ -97,7 +97,7 @@ public class ValidationRulesTests(ApiFixture api)
     };
 
     [Fact]
-    public async Task CHG_12_13_17_plans_a_l_evaluation_fin_planifiee_et_rejet_motive()
+    public async Task CHG_12_13_17_plans_at_assessment_planned_end_and_reasoned_rejection()
     {
         var m = api.Client("Manager");
         var c = await Json(await m.PostAsJsonAsync("/api/changes", Change(null)));
@@ -109,7 +109,7 @@ public class ValidationRulesTests(ApiFixture api)
 
         var authority = api.Client("Manager", "chef.chg12");
         await Json(await authority.PutAsJsonAsync(url, Change("Authorised", "Procedure")));   // CHG-21
-        // L'autorité, pas le demandeur : le créneau modifié par le demandeur renverrait à Évalué (CHG-07).
+        // The authority, not the requester: the slot changed by the requester would send it back to Assessed (CHG-07).
         Assert.Contains("planned start and end", await Refused(await authority.PutAsJsonAsync(url, Change("Scheduled", "Procedure", end: false))));
         await Json(await m.PutAsJsonAsync(url, Change("Scheduled", "Procedure")));
 
@@ -128,7 +128,7 @@ public class ValidationRulesTests(ApiFixture api)
     };
 
     [Fact]
-    public async Task CFG_11_proprietaire_obligatoire_en_service()
+    public async Task CFG_11_owner_mandatory_in_service()
     {
         var c = api.Client();
         Assert.Contains("owner", await Refused(await c.PostAsJsonAsync("/api/configuration-items", Ci("cfg11-a", owner: null))));
@@ -138,7 +138,7 @@ public class ValidationRulesTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CFG_17_nom_unique_par_environnement_hors_CI_retires()
+    public async Task CFG_17_unique_name_per_environment_excluding_retired_CIs()
     {
         var c = api.Client("Manager");
         var first = await Json(await c.PostAsJsonAsync("/api/configuration-items", Ci("SRV-UNIQUE-01")));
@@ -146,13 +146,13 @@ public class ValidationRulesTests(ApiFixture api)
         await Json(await c.PostAsJsonAsync("/api/configuration-items", Ci("SRV-UNIQUE-01", "Acceptance")));
 
         await Json(await c.PutAsJsonAsync($"/api/configuration-items/{Id(first)}", Ci("SRV-UNIQUE-01", status: "Retired")));
-        await Json(await c.PostAsJsonAsync("/api/configuration-items", Ci("SRV-UNIQUE-01")));   // l'ancien est retiré
+        await Json(await c.PostAsJsonAsync("/api/configuration-items", Ci("SRV-UNIQUE-01")));   // the old one is retired
     }
 
-    // ---------- Niveaux de service ----------
+    // ---------- Service levels ----------
 
     [Fact]
-    public async Task SLM_11_et_SLM_03_service_proprietaire_et_SLA_coherent()
+    public async Task SLM_11_and_SLM_03_owner_service_and_consistent_SLA()
     {
         var m = api.Client("Manager");
         object Svc(string? status, string? owner) => new
@@ -183,17 +183,17 @@ public class ValidationRulesTests(ApiFixture api)
         Assert.Contains("already in force", await Activate(Id(running), Sla(Id(running), "Active")));
     }
 
-    // ---------- Amélioration continue ----------
+    // ---------- Continual improvement ----------
 
     [Fact]
-    public async Task CSI_13_14_16_mesures_etape_et_abandon_motive()
+    public async Task CSI_13_14_16_measurements_step_and_reasoned_abandonment()
     {
         var m = api.Client("Manager");
         object Dto(string? status, int step = 1, bool measured = true, string? abandon = null, string? outcome = null) => new
         {
             title = "CSI", step, priority = "Medium", status, outcome, abandonReason = abandon,
             benefit = measured ? "Délai réduit" : "", baseline = measured ? "5 j" : "", target = measured ? "2 j" : "", value = 2, effort = 2,
-            ownerType = "User", ownerId = "porteur.csi13", ownerDisplayName = "porteur.csi13"   // § 4 : porteur renseigné pour l'engager
+            ownerType = "User", ownerId = "porteur.csi13", ownerDisplayName = "porteur.csi13"   // § 4: owner filled in to commit it
         };
         var a = await Json(await m.PostAsJsonAsync("/api/improvements", Dto(null, measured: false)));
         var url = $"/api/improvements/{Id(a)}";
@@ -205,7 +205,7 @@ public class ValidationRulesTests(ApiFixture api)
         await Json(await m.PutAsJsonAsync(url, Dto("Completed", 6, outcome: "2,5 j")));
     }
 
-    // ---------- Problèmes ----------
+    // ---------- Problems ----------
 
     private static object Problem(string? status = null, string impact = "Medium", string? workaround = null,
         string? rootCause = null, string? closure = null) => new
@@ -223,7 +223,7 @@ public class ValidationRulesTests(ApiFixture api)
     };
 
     [Fact]
-    public async Task PRB_02_valeurs_fermees_du_module_problemes()
+    public async Task PRB_02_closed_values_of_the_problems_module()
     {
         var m = api.Client("Manager");
         await Refused(await m.PostAsJsonAsync("/api/problems", Problem(impact: "Énorme")));
@@ -241,7 +241,7 @@ public class ValidationRulesTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task PRB_11_12_13_14_conditions_du_cycle_de_vie()
+    public async Task PRB_11_12_13_14_lifecycle_conditions()
     {
         var m = api.Client("Manager");
         var p = await Json(await m.PostAsJsonAsync("/api/problems", Problem()));
@@ -268,7 +268,7 @@ public class ValidationRulesTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task PRB_13_doublon_relie_au_probleme_conserve()
+    public async Task PRB_13_duplicate_linked_to_the_kept_problem()
     {
         var m = api.Client("Manager");
         var kept = await Json(await m.PostAsJsonAsync("/api/problems", Problem()));
@@ -280,7 +280,7 @@ public class ValidationRulesTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task PRB_17_18_RACI_a_la_modification_et_date_d_achevement()
+    public async Task PRB_17_18_RACI_on_update_and_completion_date()
     {
         var m = api.Client("Manager");
         var p = await Json(await m.PostAsJsonAsync("/api/problems", Problem()));
@@ -292,7 +292,7 @@ public class ValidationRulesTests(ApiFixture api)
         var completedAt = done.GetProperty("completedAt").GetString();
         Assert.NotNull(completedAt);
         var renamed = await Json(await m.PutAsJsonAsync(url, Action("Done")));
-        Assert.Equal(Micro(completedAt), Micro(renamed.GetProperty("completedAt").GetString()));   // pas réécrite (#24)
+        Assert.Equal(Micro(completedAt), Micro(renamed.GetProperty("completedAt").GetString()));   // not rewritten (#24)
         var reopened = await Json(await m.PutAsJsonAsync(url, Action("In progress")));
         Assert.True(IsNull(reopened, "completedAt"));
     }

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Incidents, lot 3 : incidents enfants (INC-16), relance après 5 jours ouvrés En attente (INC-26).</summary>
+/// <summary>Incidents, batch 3: child incidents (INC-16), follow-up after 5 working days On hold (INC-26).</summary>
 [Collection("api-pratiques")]
 public class IncidentLot3Tests(ApiFixture api)
 {
@@ -27,7 +27,7 @@ public class IncidentLot3Tests(ApiFixture api)
         };
 
     [Fact]
-    public async Task INC_16_resoudre_le_parent_resout_ses_enfants_avec_la_meme_resolution()
+    public async Task INC_16_resolving_the_parent_resolves_its_children_with_the_same_resolution()
     {
         var agent = api.Client("User", "tech.inc16");
         var parent = await Json(await agent.PostAsJsonAsync("/api/incidents", Incident("Coupure du réseau du bâtiment B")));
@@ -37,15 +37,15 @@ public class IncidentLot3Tests(ApiFixture api)
         async Task<HttpResponseMessage> Attach(JsonElement i, string? reference) =>
             await agent.PutAsJsonAsync($"/api/incidents/{Id(i)}/parent", new { parentReference = reference });
 
-        Assert.Equal(HttpStatusCode.BadRequest, (await Attach(parent, Str(parent, "reference"))).StatusCode);   // soi-même
-        Assert.Equal(HttpStatusCode.BadRequest, (await Attach(child, "INC-1900-0001")).StatusCode);            // introuvable
+        Assert.Equal(HttpStatusCode.BadRequest, (await Attach(parent, Str(parent, "reference"))).StatusCode);   // itself
+        Assert.Equal(HttpStatusCode.BadRequest, (await Attach(child, "INC-1900-0001")).StatusCode);            // not found
         Assert.Equal(Id(parent), (await Json(await Attach(child, Str(parent, "reference")))).GetProperty("parentId").GetInt32());
         await Json(await Attach(held, Str(parent, "reference")));
-        // Un seul niveau : ni petit-enfant, ni parent rattaché à son tour.
+        // A single level: neither grandchild, nor parent attached in turn.
         Assert.Equal(HttpStatusCode.BadRequest, (await Attach(other, Str(child, "reference"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Attach(parent, Str(other, "reference"))).StatusCode);
         await Json(await Attach(other, Str(parent, "reference")));
-        Assert.Equal(JsonValueKind.Null, (await Json(await Attach(other, ""))).GetProperty("parentId").ValueKind);   // détaché
+        Assert.Equal(JsonValueKind.Null, (await Json(await Attach(other, ""))).GetProperty("parentId").ValueKind);   // detached
 
         var family = await Json(await agent.GetAsync($"/api/incidents/{Id(parent)}/family"));
         Assert.Equal(2, family.GetProperty("children").GetArrayLength());
@@ -61,14 +61,14 @@ public class IncidentLot3Tests(ApiFixture api)
             Assert.Equal(("Resolved", "Commutateur remplacé", "Fix applied"), (Str(r, "status"), Str(r, "resolution"), Str(r, "resolutionCode")));
             Assert.Equal(JsonValueKind.Null, r.GetProperty("onHoldSince").ValueKind);
         }
-        Assert.Equal("New", Str(await Json(await agent.GetAsync($"/api/incidents/{Id(other)}")), "status"));   // détaché : inchangé
-        Assert.Equal(HttpStatusCode.BadRequest, (await Attach(child, null)).StatusCode);   // résolu : rattachement figé
+        Assert.Equal("New", Str(await Json(await agent.GetAsync($"/api/incidents/{Id(other)}")), "status"));   // detached: unchanged
+        Assert.Equal(HttpStatusCode.BadRequest, (await Attach(child, null)).StatusCode);   // resolved: attachment frozen
     }
 
     [Fact]
-    public async Task INC_15_INC_16_la_cascade_saute_les_enfants_majeurs_sans_probleme()
+    public async Task INC_15_INC_16_the_cascade_skips_major_children_without_a_problem()
     {
-        // Décision du 2026-10-26 (#200) : INC-15 sans exception ; le majeur sans problème reste ouvert.
+        // Decision of 2026-10-26 (#200): INC-15 without exception; the major one without a problem stays open.
         var m = api.Client("Manager", "chef.inc16m");
         object Major(string title) => new
         {
@@ -97,15 +97,15 @@ public class IncidentLot3Tests(ApiFixture api)
     }
 
     [Fact]
-    public async Task INC_08_INC_16_la_cascade_ne_recopie_pas_le_code_doublon()
+    public async Task INC_08_INC_16_the_cascade_does_not_copy_the_duplicate_code()
     {
-        // Décision du 2026-11-09 (#245, option B) : la cascade ne fait pas ce que l'API refuserait en direct.
+        // Decision of 2026-11-09 (#245, option B): the cascade does not do what the API would refuse directly.
         var agent = api.Client("User", "tech.inc16");
         var kept = await Json(await agent.PostAsJsonAsync("/api/incidents", Incident("Imprimante du 2e étage hors service")));
         var parent = await Json(await agent.PostAsJsonAsync("/api/incidents", Incident("Impression impossible au 2e étage")));
         var child = await Json(await agent.PostAsJsonAsync("/api/incidents", Incident("Facture non imprimée (2e étage)")));
         await Json(await agent.PutAsJsonAsync($"/api/incidents/{Id(child)}/parent", new { parentReference = Str(parent, "reference") }));
-        // Témoin : l'enfant ne se résout pas en Doublon sans lien vers l'incident conservé.
+        // Control: the child is not resolved as Duplicate without a link to the kept incident.
         Assert.Equal(HttpStatusCode.BadRequest, (await agent.PutAsJsonAsync($"/api/incidents/{Id(child)}",
             Incident("Facture non imprimée (2e étage)", "Resolved", resolution: "Même panne", code: "Duplicate"))).StatusCode);
         await Json(await agent.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(parent), toReference = Str(kept, "reference") }));
@@ -122,7 +122,7 @@ public class IncidentLot3Tests(ApiFixture api)
     }
 
     [Fact]
-    public async Task INC_26_en_attente_depuis_plus_de_5_jours_ouvres_remonte_au_responsable()
+    public async Task INC_26_on_hold_for_more_than_5_working_days_goes_up_to_the_owner()
     {
         var owner = api.Client("User", "tech.inc26");
         var i = await Json(await owner.PostAsJsonAsync("/api/incidents", Incident("Licence en attente du fournisseur", owner: "tech.inc26")));

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Changements, lot 2 : conflit commenté (CHG-22), relances (CHG-30, CHG-31), part des urgents (CHG-32).</summary>
+/// <summary>Changes, batch 2: commented conflict (CHG-22), follow-ups (CHG-30, CHG-31), share of emergency ones (CHG-32).</summary>
 [Collection("api-pratiques")]
 public class ChangeFollowUpsTests(ApiFixture api)
 {
@@ -37,7 +37,7 @@ public class ChangeFollowUpsTests(ApiFixture api)
     })));
 
     [Fact]
-    public async Task CHG_22_autoriser_un_changement_en_conflit_exige_un_commentaire()
+    public async Task CHG_22_authorising_a_change_in_conflict_requires_a_comment()
     {
         var requester = api.Client("Manager", "chg22.demandeur");
         var authority = api.Client("Manager", "chg22.autorite");
@@ -58,7 +58,7 @@ public class ChangeFollowUpsTests(ApiFixture api)
         Assert.Equal(("Authorised", "Même équipe d'intervention, enchaînement prévu"),
             (ok.GetProperty("status").GetString(), ok.GetProperty("conflictComment").GetString()));
 
-        // CAB : une approbation d'un changement en conflit se commente aussi.
+        // CAB: an approval of a change in conflict is commented too.
         var cab = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Conflit 22 CAB", "Normal", "High", null, slot, "chg22.demandeur")));
         await Link(requester, Id(cab), ci);
         await Json(await requester.PutAsJsonAsync($"/api/changes/{Id(cab)}", Change("Conflit 22 CAB", "Normal", "High", "Assessed", slot, "chg22.demandeur")));
@@ -67,7 +67,7 @@ public class ChangeFollowUpsTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CHG_22_un_gestionnaire_qui_replanifie_en_conflit_sans_commentaire_renvoie_a_l_evaluation()
+    public async Task CHG_22_a_manager_who_reschedules_into_a_conflict_without_a_comment_sends_it_back_to_assessment()
     {
         var requester = api.Client("Manager", "chg22r.demandeur");
         var authority = api.Client("Manager", "chg22r.autorite");
@@ -84,11 +84,11 @@ public class ChangeFollowUpsTests(ApiFixture api)
             return $"/api/changes/{Id(c)}";
         }
 
-        // Replanifié sur le créneau de l'autre changement, sans commentaire : retour à Évalué.
+        // Rescheduled onto the other change's slot, without a comment: back to Assessed.
         var url = await Authorized();
         var moved = await Json(await authority.PutAsJsonAsync(url, Change("Replanif 22", "Normal", "Medium", "Authorised", slot.AddHours(1), "chg22r.demandeur")));
         Assert.Equal("Assessed", moved.GetProperty("status").GetString());
-        // Avec le commentaire de l'autorité, la modification vaut autorisation (CHG-07).
+        // With the authority's comment, the update counts as authorisation (CHG-07).
         url = await Authorized();
         var commented = await Json(await authority.PutAsJsonAsync(url, Change("Replanif 22", "Normal", "Medium", "Authorised", slot.AddHours(1), "chg22r.demandeur",
             conflictComment: "Enchaînement prévu avec l'autre intervention")));
@@ -96,15 +96,15 @@ public class ChangeFollowUpsTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CHG_30_CHG_31_changements_a_relancer_au_responsable_et_aux_gestionnaires()
+    public async Task CHG_30_CHG_31_changes_to_follow_up_for_the_owner_and_the_managers()
     {
         var owner = api.Client("User", "chg30.responsable");
         var model = await ChangeTestData.StandardModelIdAsync(api);
-        // CHG-30 : planifié, fin planifiée passée, jamais mis en œuvre.
+        // CHG-30: scheduled, planned end passed, never implemented.
         var past = DateTime.UtcNow.AddDays(-1).AddHours(-3);
         var late = await Json(await owner.PostAsJsonAsync("/api/changes", Change("Relance 30", "Standard", "Low", null, past, "chg30.responsable", model)));
         await Json(await owner.PutAsJsonAsync($"/api/changes/{Id(late)}", Change("Relance 30", "Standard", "Low", "Scheduled", past, "chg30.responsable", model)));
-        // CHG-31 : mis en œuvre il y a plus de 2 jours ouvrés, pas clos.
+        // CHG-31: implemented more than 2 working days ago, not closed.
         var start = DateTime.UtcNow.AddDays(-6);
         var open = await Json(await owner.PostAsJsonAsync("/api/changes", Change("Relance 31", "Standard", "Low", null, start, "chg30.responsable", model)));
         await Json(await owner.PutAsJsonAsync($"/api/changes/{Id(open)}", Change("Relance 31", "Standard", "Low", "Scheduled", start, "chg30.responsable", model)));
@@ -116,7 +116,7 @@ public class ChangeFollowUpsTests(ApiFixture api)
             c.ImplementedAt = start;
             await db.SaveChangesAsync();
         }
-        // Un changement récent ne se relance pas.
+        // A recent change is not followed up.
         var fresh = await Json(await owner.PostAsJsonAsync("/api/changes", Change("Pas de relance", "Standard", "Low", null,
             DateTime.UtcNow.AddDays(3), "chg30.responsable", model)));
 
@@ -130,7 +130,7 @@ public class ChangeFollowUpsTests(ApiFixture api)
         Assert.Equal("Planned end passed without implementation",
             (await Json(await owner.GetAsync($"/api/changes/{Id(late)}"))).GetProperty("followUp").GetString());
 
-        // Notification au responsable, une fois par motif.
+        // Notification to the owner, once per motif.
         await Json(await api.Client("Admin", "admin.chg30").PostAsync("/api/notifications/run", null));
         await Json(await api.Client("Admin", "admin.chg30").PostAsync("/api/notifications/run", null));
         await using var check = api.Database();
@@ -139,7 +139,7 @@ public class ChangeFollowUpsTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CHG_32_part_des_changements_urgents_par_mois()
+    public async Task CHG_32_share_of_emergency_changes_per_month()
     {
         var c = api.Client("Manager", "chg32.chef");
         await Json(await c.PostAsJsonAsync("/api/changes", Change("Urgent 32", "Emergency", "Medium", null, DateTime.UtcNow.AddDays(2), "chg32.chef")));

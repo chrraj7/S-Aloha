@@ -12,8 +12,8 @@ using Testcontainers.PostgreSql;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Mise à niveau d'une base créée par l'ancien EnsureCreated (sans historique
-/// de migrations) : l'API démarre, crée les tables manquantes, garde les données (S4).
+/// Upgrade of a database created by the old EnsureCreated (without a migrations
+/// history): the API starts, creates the missing tables, keeps the data (S4).
 /// </summary>
 public class MigrationTests
 {
@@ -22,16 +22,16 @@ public class MigrationTests
         var container = new PostgreSqlBuilder("pgvector/pgvector:0.8.7-pg18").Build();
         await container.StartAsync();
 
-        // Base « comme avant » : schéma appliqué, puis historique supprimé —
-        // exactement ce que laissait EnsureCreated.
+        // Database "as before": schema applied, then history deleted —
+        // exactly what EnsureCreated left.
         var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(container.GetConnectionString()).Options;
         await using (var db = new AppDbContext(options))
         {
             var target = db.Database.GetMigrations().First(m => m.EndsWith(withItilModules ? "_ItilModules" : "_Initial"));
             await db.GetService<IMigrator>().MigrateAsync(target);
             await db.Database.ExecuteSqlRawAsync("DROP TABLE \"__EFMigrationsHistory\"");
-            // Ligne écrite en SQL avec les seules colonnes de l'ancien schéma : le
-            // modèle EF courant a des colonnes que cette base n'a pas encore.
+            // Row written in SQL with only the columns of the old schema: the
+            // current EF model has columns that this database does not have yet.
             await db.Database.ExecuteSqlRawAsync(
                 "INSERT INTO \"Problems\" (\"Reference\", \"Title\", \"Description\", \"Status\", \"Impact\", \"Urgency\", " +
                 "\"Priority\", \"Category\", \"AffectedService\", \"CreatedBy\", \"CreatedByDisplayName\", \"CreatedAt\", \"UpdatedAt\") " +
@@ -46,9 +46,9 @@ public class MigrationTests
     }
 
     [Theory]
-    [InlineData(false)]  // installation antérieure aux modules ITIL
-    [InlineData(true)]   // installation des modules ITIL avant les migrations
-    public async Task Une_base_creee_par_EnsureCreated_est_mise_a_niveau_sans_perte(bool withItilModules)
+    [InlineData(false)]  // installation older than the ITIL modules
+    [InlineData(true)]   // installation of the ITIL modules before the migrations
+    public async Task A_database_created_by_EnsureCreated_is_upgraded_without_loss(bool withItilModules)
     {
         var (container, api) = await StartOnLegacyDatabase(withItilModules);
         try
@@ -65,7 +65,7 @@ public class MigrationTests
             await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
                 .UseNpgsql(container.GetConnectionString()).Options);
             Assert.Empty(await db.Database.GetPendingMigrationsAsync());
-            // PER-10 : l'existant est rattaché à « Organisation », la séquence repart après lui.
+            // PER-10: the existing data are attached to "Organisation", the sequence starts again after them.
             Assert.Equal(1, (await db.Problems.SingleAsync(x => x.Reference == "PRB-2025-0001")).PerimeterId);
             Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/admin/perimeters",
                 new { name = "Après reprise" })).StatusCode);

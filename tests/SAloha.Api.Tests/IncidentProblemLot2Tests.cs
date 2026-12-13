@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Incidents et problèmes, lot 2 : INC-04, INC-05, INC-10, INC-15, INC-17, PRB-07, PRB-20, PRB-22.</summary>
+/// <summary>Incidents and problems, batch 2: INC-04, INC-05, INC-10, INC-15, INC-17, PRB-07, PRB-20, PRB-22.</summary>
 [Collection("api-pratiques")]
 public class IncidentProblemLot2Tests(ApiFixture api)
 {
@@ -33,7 +33,7 @@ public class IncidentProblemLot2Tests(ApiFixture api)
     };
 
     [Fact]
-    public async Task INC_04_INC_05_canal_et_utilisateur_affecte_notifie_de_la_resolution()
+    public async Task INC_04_INC_05_channel_and_affected_user_notified_of_the_resolution()
     {
         var agent = api.Client("User", "agent.inc05");
         var unknown = await agent.PostAsJsonAsync("/api/incidents", Incident("Canal inconnu", channel: "Pigeon"));
@@ -48,21 +48,21 @@ public class IncidentProblemLot2Tests(ApiFixture api)
     }
 
     [Fact]
-    public async Task INC_10_seul_un_gestionnaire_clot_un_incident_resolu()
+    public async Task INC_10_only_a_manager_closes_a_resolved_incident()
     {
         var user = api.Client("User", "user.inc10");
         var i = await Json(await user.PostAsJsonAsync("/api/incidents", Incident("Boîte pleine INC-10", owner: "user.inc10")));
         var url = $"/api/incidents/{Id(i)}";
         await Json(await user.PutAsJsonAsync(url, Incident("Boîte pleine INC-10", "Resolved", owner: "user.inc10")));
 
-        // Le User résout, mais ne clôt pas : la clôture est une décision du gestionnaire.
+        // The User resolves, but does not close: closure is a manager's decision.
         Assert.Equal(HttpStatusCode.Forbidden, (await user.PutAsJsonAsync(url, Incident("Boîte pleine INC-10", "Closed", owner: "user.inc10"))).StatusCode);
         var closed = await Json(await api.Client("Manager", "chef.inc10").PutAsJsonAsync(url, Incident("Boîte pleine INC-10", "Closed", owner: "user.inc10")));
         Assert.Equal("Closed", Str(closed, "status"));
     }
 
     [Fact]
-    public async Task INC_10_un_incident_resolu_se_clot_seul_apres_la_fenetre_de_reouverture()
+    public async Task INC_10_a_resolved_incident_closes_on_its_own_after_the_reopening_window()
     {
         var user = api.Client("User", "user.inc10a");
         var admin = api.Client("Admin", "admin.inc10a");
@@ -89,9 +89,9 @@ public class IncidentProblemLot2Tests(ApiFixture api)
             return Id(i);
         }
         var old = await Resolved("Imprimante INC-10 ancienne", 20);
-        // #335 : 8 jours calendaires, au moins 6 jours ouvrés — la réouverture d'INC-11 reste possible.
+        // #335: 8 calendar days, at least 6 working days — INC-11 reopening stays possible.
         var recent = await Resolved("Imprimante INC-10 récente", 8);
-        // INC-43 : un incident cyber ne se clôt pas, même d'office, avec une déclaration en cours.
+        // INC-43: a cyber incident is not closed, even automatically, with a notification in progress.
         var cyber = await Resolved("Intrusion INC-10", 20, security: true);
 
         await Json(await admin.PostAsync("/api/notifications/run", null));
@@ -103,7 +103,7 @@ public class IncidentProblemLot2Tests(ApiFixture api)
         Assert.Equal("Resolved", states[cyber].Status);
         Assert.True(await check.Notifications.AnyAsync(n => n.TargetType == "incident" && n.TargetId == old
                                                             && n.RecipientId == "appelant.inc10a" && n.Event == "Incident closed automatically"));
-        // Clos, il ne se rouvre plus (INC-11) : la clôture d'office n'a lieu qu'au-delà de la fenêtre.
+        // Closed, it can no longer be reopened (INC-11): automatic closure happens only beyond the window.
         Assert.False((await user.PutAsJsonAsync($"/api/incidents/{old}", new
         {
             title = "Imprimante INC-10 ancienne", description = "d", impact = "High", urgency = "High", status = "In progress", reopenReason = "Revenu",
@@ -112,7 +112,7 @@ public class IncidentProblemLot2Tests(ApiFixture api)
     }
 
     [Fact]
-    public async Task INC_15_PRB_22_un_incident_majeur_se_resout_relie_a_un_probleme()
+    public async Task INC_15_PRB_22_a_major_incident_is_resolved_linked_to_a_problem()
     {
         var manager = api.Client("Manager", "chef.inc15");
         var i = await Json(await manager.PostAsJsonAsync("/api/incidents", Incident("Panne générale du SI", major: true, owner: "chef.inc15")));
@@ -124,7 +124,7 @@ public class IncidentProblemLot2Tests(ApiFixture api)
         await Json(await manager.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(i), toReference = Str(p, "reference") }));
         await Json(await manager.PutAsJsonAsync(url, Incident("Panne générale du SI", "Resolved", major: true, owner: "chef.inc15")));
 
-        // PRB-22 : un incident majeur résolu sans problème (d'avant la règle) appelle un problème à ouvrir.
+        // PRB-22: a major incident resolved without a problem (from before the rule) calls for a problem to open.
         var legacy = await Json(await manager.PostAsJsonAsync("/api/incidents", Incident("Ancien majeur", major: true, owner: "chef.inc15")));
         await using (var db = api.Database())
         {
@@ -138,7 +138,7 @@ public class IncidentProblemLot2Tests(ApiFixture api)
     }
 
     [Fact]
-    public async Task INC_17_escalade_vers_un_autre_groupe_motivee()
+    public async Task INC_17_escalation_to_another_group_with_a_reason()
     {
         var agent = api.Client("User", "agent.inc17");
         var i = await Json(await agent.PostAsJsonAsync("/api/incidents", Incident("VPN instable", ownerType: "Group", owner: "GRP-N1")));
@@ -147,7 +147,7 @@ public class IncidentProblemLot2Tests(ApiFixture api)
         var escalated = await Json(await agent.PutAsJsonAsync(url, Incident("VPN instable", ownerType: "Group", owner: "GRP-RESEAU",
             escalation: "Diagnostic réseau requis")));
         Assert.Equal(("GRP-RESEAU", "Diagnostic réseau requis"), (Str(escalated, "ownerId"), Str(escalated, "escalationReason")));
-        // Une nouvelle escalade demande un nouveau motif ; le même groupe garde le motif sans en demander.
+        // A new escalation asks for a new reason; the same group keeps the reason without asking for one.
         Assert.Equal(HttpStatusCode.BadRequest, (await agent.PutAsJsonAsync(url, Incident("VPN instable", ownerType: "Group", owner: "GRP-SYSTEME",
             escalation: "Diagnostic réseau requis"))).StatusCode);
         await Json(await agent.PutAsJsonAsync(url, Incident("VPN instable (précisé)", ownerType: "Group", owner: "GRP-RESEAU", escalation: "Diagnostic réseau requis")));
@@ -156,27 +156,27 @@ public class IncidentProblemLot2Tests(ApiFixture api)
     }
 
     [Fact]
-    public async Task PRB_20_un_probleme_reactif_quitte_Nouveau_relie_a_un_incident()
+    public async Task PRB_20_a_reactive_problem_leaves_New_linked_to_an_incident()
     {
         var m = api.Client("Manager", "chef.prb20");
         var p = await Json(await m.PostAsJsonAsync("/api/problems", Problem("Lenteurs récurrentes")));
         Assert.Equal("Reactive", Str(p, "source"));
         var url = $"/api/problems/{Id(p)}";
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Problem("Lenteurs récurrentes", "Under analysis"))).StatusCode);
-        // Une analyse ne le fait pas passer En analyse tant qu'aucun incident n'est relié.
+        // An analysis does not move it to Under analysis as long as no incident is linked.
         await Json(await m.PostAsJsonAsync($"/api/problems/{Id(p)}/analyses", new { method = "FIVE_WHYS", dataJson = "{}", conclusion = (string?)null }));
         Assert.Equal("New", Str(await Json(await m.GetAsync(url)), "status"));
         var i = await Json(await m.PostAsJsonAsync("/api/incidents", Incident("Lenteur du portail")));
         await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "problem", fromId = Id(p), toReference = Str(i, "reference") }));
         Assert.Equal("Under analysis", Str(await Json(await m.PutAsJsonAsync(url, Problem("Lenteurs récurrentes", "Under analysis"))), "status"));
-        // Proactif : pas d'incident exigé.
+        // Proactive: no incident required.
         var proactive = await Json(await m.PostAsJsonAsync("/api/problems", Problem("Fin de support du SGBD", source: "Proactive")));
         await Json(await m.PutAsJsonAsync($"/api/problems/{Id(proactive)}", Problem("Fin de support du SGBD", "Under analysis", "Proactive")));
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync("/api/problems", Problem("Source inconnue", source: "Curatif"))).StatusCode);
     }
 
     [Fact]
-    public async Task PRB_07_valider_la_conclusion_d_une_analyse_comme_cause_racine()
+    public async Task PRB_07_validating_the_conclusion_of_an_analysis_as_root_cause()
     {
         var m = api.Client("Manager", "chef.prb07");
         var p = await Json(await m.PostAsJsonAsync("/api/problems", Problem("Coupures Wi-Fi", source: "Proactive")));

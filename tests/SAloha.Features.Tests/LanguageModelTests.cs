@@ -13,11 +13,11 @@ using SAloha.Features.LanguageModel;
 
 namespace SAloha.Features.Tests;
 
-/// <summary>OPT-24 : jetons stables le temps d'une requête, rétablis dans la réponse.</summary>
+/// <summary>OPT-24: tokens stable for the time of a request, restored in the answer.</summary>
 public class PseudonymizerTests
 {
     [Fact]
-    public void OPT_24_le_nom_d_hote_et_l_adresse_sont_remplaces_par_des_jetons_puis_retablis()
+    public void OPT_24_the_host_name_and_the_address_are_replaced_by_tokens_then_restored()
     {
         var pseudo = new Pseudonymizer();
         var sent = pseudo.Apply("Serveur de paie : srv-paie-01.exemple.local, 10.1.2.3 ; joignable aussi par 10.1.2.3.");
@@ -28,7 +28,7 @@ public class PseudonymizerTests
     }
 
     [Fact]
-    public void OPT_24_MAC_courriel_compte_IPv6_et_valeurs_declarees()
+    public void OPT_24_MAC_email_account_IPv6_and_declared_values()
     {
         var pseudo = new Pseudonymizer().Declare(Pseudonymizer.Serial, "SN-7781-AX").Declare(Pseudonymizer.Host, "PAIE01");
         var sent = pseudo.Apply("PAIE01 (série SN-7781-AX), carte 00:1a:2b:3c:4d:5e, fe80::1:2, géré par EXEMPLE\\hery.rakoto, alerte à paie@exemple.mg");
@@ -38,15 +38,15 @@ public class PseudonymizerTests
         Assert.Contains("MAC_1", sent);
         Assert.Contains("ACCOUNT_1", sent);
         Assert.Contains("EMAIL_1", sent);
-        // Les mots ordinaires et les nombres ne bougent pas ; un jeton jamais émis est reconnu comme inventé (OPT-25).
+        // Ordinary words and numbers do not move; a token never issued is recognised as invented (OPT-25).
         Assert.Equal("Version 2.4 du lot 12 à 10:30:00 : ok.", new Pseudonymizer().Apply("Version 2.4 du lot 12 à 10:30:00 : ok."));
         Assert.Equal(["IP_7"], pseudo.UnknownTokens("HOST_1 et IP_7"));
     }
 
     [Fact]
-    public void OPT_24_une_valeur_declaree_n_est_remplacee_qu_entiere_et_un_courriel_l_est_en_entier()
+    public void OPT_24_a_declared_value_is_replaced_only_whole_and_an_email_is_replaced_in_full()
     {
-        // #541 : ni « ACCOUNT_1istrateur », ni « IP_14 » ; le courriel d'un compte déclaré reste un seul jeton.
+        // #541: neither "ACCOUNT_1istrateur" nor "IP_14"; the email of a declared account stays a single token.
         var pseudo = new Pseudonymizer().Declare(Pseudonymizer.Account, "admin").Declare(Pseudonymizer.Account, "lova.rabe").Declare(Pseudonymizer.Ip, "10.1.2.3");
         Assert.Equal("Droits administrateur rendus à ACCOUNT_1 ; écrire à EMAIL_1 ; poste IP_2, passerelle IP_1.",
             pseudo.Apply("Droits administrateur rendus à admin ; écrire à lova.rabe@exemple.fr ; poste 10.1.2.34, passerelle 10.1.2.3."));
@@ -54,19 +54,19 @@ public class PseudonymizerTests
     }
 
     [Fact]
-    public void RED_08_noms_prenom_nom_a_faire_verifier_dans_l_annuaire_puis_declares_comme_comptes()
+    public void RED_08_firstname_lastname_names_to_have_checked_in_the_directory_then_declared_as_accounts()
     {
-        // Ni la partie d'un courriel, ni un compte DOMAINE\nom, ni un nom à trois parties ; un doublon une fois.
+        // Neither the part of an email, nor a DOMAIN\name account, nor a three-part name; a duplicate once.
         var text = "Compte de lova.rabe déverrouillé sur srv-print-01.corp.local ; écrire à fara.rasoa@exemple.fr ; EXEMPLE\\hery.rakoto ; Lova.Rabe ; config.json.";
         Assert.Equal(["lova.rabe", "config.json"], Pseudonymizer.AccountCandidates(text, 50));
         Assert.Equal(["lova.rabe"], Pseudonymizer.AccountCandidates(text, 1));
-        // Sans l'annuaire, « lova.rabe » serait un nom d'hôte, rétabli dans un article ; déclaré, c'est un compte.
+        // Without the directory, "lova.rabe" would be a host name, restored in an article; declared, it is an account.
         Assert.Contains("HOST_", new Pseudonymizer().Apply("Compte de lova.rabe déverrouillé."));
         Assert.Equal("Compte de ACCOUNT_1 déverrouillé.", new Pseudonymizer().Declare(Pseudonymizer.Account, "lova.rabe").Apply("Compte de lova.rabe déverrouillé."));
     }
 
     [Fact]
-    public void OPT_25_le_schema_de_la_tache_borne_la_sortie()
+    public void OPT_25_the_task_schema_bounds_the_output()
     {
         var schema = JsonDocument.Parse("""
             { "type": "object", "required": ["champ", "valeur"], "additionalProperties": false,
@@ -84,7 +84,7 @@ public class PseudonymizerTests
     }
 
     [Fact]
-    public void OPT_22_les_plages_du_SI()
+    public void OPT_22_the_ranges_of_the_IS()
     {
         foreach (var ip in new[] { "127.0.0.1", "::1", "10.2.3.4", "172.20.0.9", "169.254.1.1", "fd00::1", "fe80::1", "::ffff:10.0.0.1" })
             Assert.True(LanguageModelClient.IsInternal(IPAddress.Parse(ip)), ip);
@@ -94,20 +94,20 @@ public class PseudonymizerTests
 }
 
 /// <summary>
-/// Serveur d'inférence factice au format de complétion de conversation (OPT-21), et port interne de l'API qui remet les
-/// réglages (OPT-23). Chaque requête au modèle est gardée ; les réponses se règlent par une file.
+/// Fake inference server in the chat completion format (OPT-21), and internal port of the API that hands over the
+/// settings (OPT-23). Each request to the model is kept; the answers are set through a queue.
 /// </summary>
 public sealed class FakeModelServer : IAsyncLifetime
 {
     private WebApplication app = null!;
     public string Url { get; private set; } = "";
-    /// <summary>Réglages servis par <c>GET /internal/language-model</c> ; null : 403 (fonctionnalité coupée).</summary>
+    /// <summary>Settings served by <c>GET /internal/language-model</c>; null: 403 (feature switched off).</summary>
     public volatile object? Settings;
     public readonly ConcurrentQueue<JsonElement> Requests = new();
     public readonly ConcurrentQueue<string> Authorizations = new();
-    /// <summary>OPT-27 : traces remises par le conteneur.</summary>
+    /// <summary>OPT-27: traces handed over by the container.</summary>
     public readonly ConcurrentQueue<JsonElement> Traces = new();
-    /// <summary>Contenus rendus tour à tour ; vide : la dernière règle reste.</summary>
+    /// <summary>Contents returned in turn; empty: the last rule stays.</summary>
     public readonly ConcurrentQueue<Func<JsonElement, Task<IResult>>> Replies = new();
     public volatile bool RefuseResponseFormat;
 
@@ -141,7 +141,7 @@ public sealed class FakeModelServer : IAsyncLifetime
     public async Task DisposeAsync() => await app.DisposeAsync();
 }
 
-/// <summary>Connecteur du modèle de langage dans le conteneur (OPT-21 à OPT-25, OPT-28).</summary>
+/// <summary>Language model connector in the container (OPT-21 to OPT-25, OPT-28).</summary>
 public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<FakeModelServer>, IDisposable
 {
     private static readonly JsonElement Schema = JsonDocument.Parse("""
@@ -177,7 +177,7 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
     }
 
     [Fact]
-    public async Task OPT_21_OPT_24_requete_au_format_commun_pseudonymisee_et_sortie_retablie()
+    public async Task OPT_21_OPT_24_request_in_the_common_format_pseudonymised_and_output_restored()
     {
         Clear();
         model.Settings = Settings();
@@ -197,14 +197,14 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
         Assert.DoesNotContain("10.1.2.3", raw);
         var user = sent.GetProperty("messages")[1].GetProperty("content").GetString()!;
         Assert.Equal("CI HOST_1 (IP_1) : qui en est propriétaire ?", user);
-        // OPT-27 : la trace porte l'empreinte de l'entrée pseudonymisée, jamais l'entrée.
+        // OPT-27: the trace carries the hash of the pseudonymised input, never the input.
         Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(user))), result.Call.InputHash);
         Assert.Equal(("assisted-cmdb", "proprietaire", "qwen2.5:7b", LanguageModelSettingsData.InSi, "v1", 1, 0),
             (result.Call.Feature, result.Call.Task, result.Call.Model, result.Call.Location, result.Call.PromptVersion, result.Call.Attempts, result.Call.Rejected));
     }
 
     [Fact]
-    public async Task OPT_21_un_serveur_sans_response_format_recoit_le_schema_par_les_consignes()
+    public async Task OPT_21_a_server_without_response_format_receives_the_schema_through_the_instructions()
     {
         Clear();
         model.Settings = Settings();
@@ -218,17 +218,17 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
     }
 
     [Fact]
-    public async Task OPT_25_une_reponse_non_conforme_est_ecartee_et_reessayee_une_fois()
+    public async Task OPT_25_a_non_compliant_answer_is_discarded_and_retried_once()
     {
         Clear();
         model.Settings = Settings();
-        // Non JSON, puis conforme : valide au second essai, une réponse écartée.
+        // Not JSON, then compliant: valid on the second try, one answer discarded.
         model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("Le propriétaire est l'équipe paie.")));
         model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "proprietaire": "Équipe paie", "motif": "HOST_1" }""")));
         var retried = await Client().RunAsync(Job(), new Pseudonymizer(), CancellationToken.None);
         Assert.Equal((LanguageModelClient.Valid, 2, 1), (retried.Call.Outcome, retried.Call.Attempts, retried.Call.Rejected));
 
-        // Jeton inventé, puis champ inattendu : écartée deux fois, non conforme, aucune sortie.
+        // Invented token, then unexpected field: discarded twice, non-compliant, no output.
         model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "proprietaire": "ACCOUNT_4", "motif": "IP_9" }""")));
         model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "proprietaire": "x", "motif": "y", "commande": "supprimer" }""")));
         var refused = await Client().RunAsync(Job(), new Pseudonymizer(), CancellationToken.None);
@@ -236,7 +236,7 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
         Assert.Null(refused.Output);
         Assert.Contains("unexpected", refused.Call.Error);
 
-        // Une référence que la tâche ne connaît pas est écartée comme un jeton inconnu.
+        // A reference the task does not know is discarded like an unknown token.
         model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "proprietaire": "Équipe inconnue", "motif": "-" }""")));
         model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "proprietaire": "Équipe paie", "motif": "-" }""")));
         var checkedRef = await Client().RunAsync(Job(check: o => o.GetProperty("proprietaire").GetString() == "Équipe paie" ? null : "Groupe inconnu."),
@@ -245,7 +245,7 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
     }
 
     [Fact]
-    public async Task OPT_28_panne_delai_et_taille_rendent_une_issue_motivee_sans_lever()
+    public async Task OPT_28_failure_delay_and_size_return_a_reasoned_outcome_without_throwing()
     {
         Clear();
         model.Settings = Settings();
@@ -255,13 +255,13 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
         Assert.Contains("HTTP 500", down.Call.Error);
         Assert.DoesNotContain("cle-du-modele", down.Call.Error);
 
-        // Délai d'une requête dépassé : « délai », sans second essai.
+        // Request timeout exceeded: "timeout", without a second try.
         model.Replies.Enqueue(async _ => { await Task.Delay(5000); return FakeModelServer.Content("{}"); });
         var slow = await Client().RunAsync(Job(), new Pseudonymizer(), CancellationToken.None,
             JsonSerializer.Deserialize<LanguageModelSettingsData>(JsonSerializer.Serialize(Settings(timeout: 1)), JsonSerializerOptions.Web));
         Assert.Equal((LanguageModelClient.Timeout, 1), (slow.Call.Outcome, slow.Call.Attempts));
 
-        // Réponse plus grande que la taille maximale : écartée, deux fois.
+        // Answer larger than the maximum size: discarded, twice.
         var big = FakeModelServer.Content($$"""{ "proprietaire": "{{new string('x', 3000)}}", "motif": "-" }""");
         model.Replies.Enqueue(_ => Task.FromResult(big));
         model.Replies.Enqueue(_ => Task.FromResult(big));
@@ -272,11 +272,11 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
     }
 
     [Fact]
-    public async Task OPT_28_une_requete_au_modele_a_la_fois()
+    public async Task OPT_28_one_request_to_the_model_at_a_time()
     {
         Clear();
         model.Settings = Settings();
-        // Compté par les seules réponses de ce test : une requête lente d'un autre test peut encore courir côté serveur.
+        // Counted by this test's answers only: a slow request from another test may still be running on the server side.
         int inFlight = 0, max = 0;
         for (var i = 0; i < 3; i++)
             model.Replies.Enqueue(async _ =>
@@ -294,17 +294,17 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
     }
 
     [Fact]
-    public async Task OPT_22_OPT_23_emplacement_verifie_a_l_appel_et_reglages_relus_a_chaque_appel()
+    public async Task OPT_22_OPT_23_location_checked_on_call_and_settings_read_again_on_each_call()
     {
         Clear();
-        // Adresse publique déclarée « dans le SI » (réglage d'avant un changement de résolution) : aucun appel.
+        // Public address declared "inside the IS" (setting from before a resolution change): no call.
         model.Settings = Settings(url: "http://8.8.8.8:9/v1");
         var outside = await Client().RunAsync(Job(), new Pseudonymizer(), CancellationToken.None);
         Assert.Equal(LanguageModelClient.Error, outside.Call.Outcome);
         Assert.Contains("outside the IT estate", outside.Call.Error);
         Assert.Empty(model.Requests);
 
-        // Fonctionnalité coupée (403) ou modèle désactivé : rien n'est envoyé ; l'essai passe ses réglages, même désactivés.
+        // Feature switched off (403) or model disabled: nothing is sent; the trial passes its settings, even disabled.
         model.Settings = null;
         Assert.Contains("unreadable", (await Client().RunAsync(Job(), new Pseudonymizer(), CancellationToken.None)).Call.Error);
         model.Settings = Settings(enabled: false);
@@ -317,7 +317,7 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
     }
 
     [Fact]
-    public async Task OPT_27_chaque_appel_d_une_fonctionnalite_remet_sa_trace_sans_l_invite_ni_la_reponse()
+    public async Task OPT_27_each_call_of_a_feature_hands_over_its_trace_without_the_prompt_or_the_answer()
     {
         Clear();
         model.Settings = Settings();
@@ -332,7 +332,7 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
         var raw = trace.GetRawText();
         foreach (var clear in new[] { "srv-paie-01", "10.1.2.3", "HOST_1", "Équipe paie", "propriétaire ?" }) Assert.DoesNotContain(clear, raw);
 
-        // L'essai ne remet pas de trace : l'API la garde elle-même.
+        // The trial does not hand over a trace: the API keeps it itself.
         model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "proprietaire": "a", "motif": "b" }""")));
         await Client().RunAsync(Job(), new Pseudonymizer(), CancellationToken.None,
             JsonSerializer.Deserialize<LanguageModelSettingsData>(JsonSerializer.Serialize(Settings()), JsonSerializerOptions.Web));
@@ -340,15 +340,15 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
     }
 
     [Fact]
-    public async Task OPT_26_l_essai_passe_par_le_chemin_d_une_tache_et_rend_sa_trace()
+    public async Task OPT_26_the_trial_takes_the_path_of_a_task_and_returns_its_trace()
     {
         Clear();
-        model.Settings = null;   // Assisted CMDB coupée : l'essai ne lit rien à l'API, il reçoit ses réglages.
+        model.Settings = null;   // Assisted CMDB switched off: the trial reads nothing from the API, it receives its settings.
         var http = container.CreateClient();
         Assert.Equal(HttpStatusCode.Unauthorized, (await http.PostAsJsonAsync("/language-model/test", Settings(enabled: false))).StatusCode);
         http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", FakeInternalApi.Token);
 
-        // Le modèle recopie le jeton du nom d'hôte : valide ; le nom d'hôte n'est jamais parti.
+        // The model copies the token of the host name: valid; the host name never went out.
         model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "status": "ready", "host": "HOST_1" }""")));
         var ok = JsonDocument.Parse(await (await http.PostAsJsonAsync("/language-model/test", Settings(enabled: false))).Content.ReadAsStringAsync())
             .RootElement.GetProperty("call");
@@ -356,7 +356,7 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
         Assert.DoesNotContain(LanguageModelEssay.Host, model.Requests.Last().GetRawText());
         Assert.Empty(model.Traces);
 
-        // Un modèle qui ne recopie pas le jeton échoue à l'essai, motif donné.
+        // A model that does not copy the token fails the trial, reason given.
         model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "status": "ready", "host": "server" }""")));
         model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "status": "ready", "host": "server" }""")));
         var bad = JsonDocument.Parse(await (await http.PostAsJsonAsync("/language-model/test", Settings())).Content.ReadAsStringAsync())

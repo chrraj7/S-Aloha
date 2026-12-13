@@ -5,8 +5,8 @@ using SAloha.Api.Core.Search;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// RAG-12 : le plafond de lecture du XML d'une pièce jointe vaut pour le fichier entier, toutes parties confondues.
-/// Tests sans base ni API : l'extraction est appelée directement.
+/// RAG-12: the reading ceiling of the XML of an attachment applies to the whole file, all parts together.
+/// Tests without a database or the API: the extraction is called directly.
 /// </summary>
 public class AttachmentTextBudgetTests
 {
@@ -27,7 +27,7 @@ public class AttachmentTextBudgetTests
         return ms.ToArray();
     }
 
-    /// <summary>Une diapositive d'environ <paramref name="chars"/> caractères de XML sans texte, puis un mot.</summary>
+    /// <summary>A slide of about <paramref name="chars"/> characters of XML without text, then a word.</summary>
     private static string Slide(int chars, string word)
     {
         var sb = new StringBuilder($"<a:d xmlns:a=\"{Drawing}\">", chars + 200);
@@ -37,13 +37,13 @@ public class AttachmentTextBudgetTests
     }
 
     [Fact]
-    public async Task RAG_12_le_plafond_de_lecture_vaut_pour_le_fichier_entier()
+    public async Task RAG_12_the_reading_ceiling_applies_to_the_whole_file()
     {
-        // Six diapositives de 6 millions de caractères : 36 millions au total, chacune sous le plafond.
+        // Six slides of 6 million characters: 36 million in total, each below the ceiling.
         var bytes = Pptx(Enumerable.Range(1, 6).Select(i => Slide(6_000_000, $"mot{i}")));
         var text = await AttachmentText.ExtractAsync("lourde.pptx", new MemoryStream(bytes));
 
-        // Le budget de 20 millions couvre les trois premières en entier ; la quatrième est coupée avant son mot.
+        // The 20 million budget covers the first three in full; the fourth is cut before its word.
         Assert.Contains("mot1", text);
         Assert.Contains("mot3", text);
         Assert.DoesNotContain("mot4", text);
@@ -51,12 +51,12 @@ public class AttachmentTextBudgetTests
     }
 
     [Fact]
-    public async Task RAG_12_une_presentation_ordinaire_est_lue_en_entier()
+    public async Task RAG_12_an_ordinary_presentation_is_read_in_full()
     {
         var bytes = Pptx(Enumerable.Range(1, 12).Select(i => Slide(2_000, $"titre{i}")));
         var text = await AttachmentText.ExtractAsync("ordinaire.pptx", new MemoryStream(bytes));
         for (var i = 1; i <= 12; i++) Assert.Contains($"titre{i}\n\n", text);
-        // slide2 avant slide10 : l'ordre des diapositives est gardé.
+        // slide2 before slide10: the order of the slides is kept.
         Assert.True(text!.IndexOf("titre2\n", StringComparison.Ordinal) < text.IndexOf("titre10", StringComparison.Ordinal));
     }
 }

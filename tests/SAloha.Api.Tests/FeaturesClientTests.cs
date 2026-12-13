@@ -14,7 +14,7 @@ using SAloha.Api.Core.Features;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Conteneur factice qui répond à <c>POST /triage/suggest</c> comme le test le choisit.</summary>
+/// <summary>Fake container that answers <c>POST /triage/suggest</c> as the test chooses.</summary>
 public sealed class FakeSuggestContainer : IAsyncLifetime
 {
     public enum Mode { Ok, Slow, Error, Garbage }
@@ -54,13 +54,13 @@ public sealed class FakeSuggestContainer : IAsyncLifetime
     public async Task DisposeAsync() => await _app.DisposeAsync();
 }
 
-/// <summary>Appels de l'API vers le conteneur features (OPT-16) : 2 s au plus, réponse vide et journalisée en cas d'échec.</summary>
+/// <summary>Calls from the API to the features container (OPT-16): 2 s at most, empty and logged answer on failure.</summary>
 [Collection("api-fonctionnalites")]
 public class FeaturesClientTests(ApiFixture api, FakeSuggestContainer container) : IClassFixture<FakeSuggestContainer>, IAsyncLifetime
 {
     private sealed record Suggestion(string Category, int Votes);
 
-    /// <summary>Journal capturé : ce que l'API écrit pendant l'appel.</summary>
+    /// <summary>Captured log: what the API writes during the call.</summary>
     private sealed class CapturedLogs : ILoggerProvider
     {
         public readonly ConcurrentQueue<string> Lines = new();
@@ -80,7 +80,7 @@ public class FeaturesClientTests(ApiFixture api, FakeSuggestContainer container)
 
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         container.Behaviour = FakeSuggestContainer.Mode.Ok;
         await using var db = api.Database();
@@ -118,7 +118,7 @@ public class FeaturesClientTests(ApiFixture api, FakeSuggestContainer container)
         return await client.PostAsync<Suggestion>(feature, "/triage/suggest", new { title = "Outlook muet depuis ce matin" });
     }
 
-    /// <summary>Lignes d'avertissement du client, qui ne portent jamais le jeton ni le texte saisi.</summary>
+    /// <summary>Warning lines of the client, which never carry the token or the entered text.</summary>
     private List<string> Warnings()
     {
         var lines = logs.Lines.Where(l => l.StartsWith("Warning") && l.Contains(nameof(FeaturesClient))).ToList();
@@ -128,7 +128,7 @@ public class FeaturesClientTests(ApiFixture api, FakeSuggestContainer container)
     }
 
     [Fact]
-    public async Task OPT_16_l_api_appelle_le_conteneur_avec_son_jeton_et_rend_sa_reponse()
+    public async Task OPT_16_the_api_calls_the_container_with_its_token_and_returns_its_answer()
     {
         await EnableTriageAsync();
         using var factory = Factory(container.Url);
@@ -140,12 +140,12 @@ public class FeaturesClientTests(ApiFixture api, FakeSuggestContainer container)
     }
 
     [Fact]
-    public async Task OPT_16_un_delai_depasse_rend_une_reponse_vide_en_2_secondes()
+    public async Task OPT_16_an_exceeded_delay_returns_an_empty_answer_in_2_seconds()
     {
         await EnableTriageAsync();
         container.Behaviour = FakeSuggestContainer.Mode.Slow;
         using var factory = Factory(container.Url);
-        _ = factory.Services;   // démarrage de l'API hors du temps mesuré
+        _ = factory.Services;   // API start-up outside the measured time
         var watch = Stopwatch.StartNew();
         Assert.Null(await Suggest(factory));
         watch.Stop();
@@ -154,7 +154,7 @@ public class FeaturesClientTests(ApiFixture api, FakeSuggestContainer container)
     }
 
     [Fact]
-    public async Task OPT_16_un_echec_ou_un_conteneur_absent_rendent_une_reponse_vide_journalisee()
+    public async Task OPT_16_a_failure_or_a_missing_container_return_a_logged_empty_answer()
     {
         await EnableTriageAsync();
         using (var factory = Factory(container.Url))
@@ -164,14 +164,14 @@ public class FeaturesClientTests(ApiFixture api, FakeSuggestContainer container)
             container.Behaviour = FakeSuggestContainer.Mode.Garbage;
             Assert.Null(await Suggest(factory));
         }
-        // Conteneur arrêté : rien n'écoute à son adresse.
+        // Container stopped: nothing listens at its address.
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
         listener.Stop();
         using (var stopped = Factory($"http://127.0.0.1:{port}"))
             Assert.Null(await Suggest(stopped));
-        // Adresse non configurée.
+        // Address not configured.
         using (var unset = Factory(null))
             Assert.Null(await Suggest(unset));
 
@@ -184,14 +184,14 @@ public class FeaturesClientTests(ApiFixture api, FakeSuggestContainer container)
     }
 
     [Fact]
-    public async Task OPT_16_une_fonctionnalite_coupee_n_appelle_pas_le_conteneur()
+    public async Task OPT_16_a_switched_off_feature_does_not_call_the_container()
     {
         using var factory = Factory(container.Url);
         var before = container.Calls;
         Assert.Null(await Suggest(factory));
         Assert.Equal(before, container.Calls);
         Assert.Empty(Warnings());
-        // Le serveur MCP n'est pas dans le conteneur features : ce client ne lui parle pas.
+        // The MCP server is not in the features container: this client does not talk to it.
         await Assert.ThrowsAsync<ArgumentException>(() => Suggest(factory, FeatureCatalog.McpServer));
     }
 }

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Amélioration continue : source (CSI-10), priorisation (CSI-12), retard (CSI-21), récurrence (CSI-20, PRB-23).</summary>
+/// <summary>Continual improvement: source (CSI-10), prioritisation (CSI-12), delay (CSI-21), recurrence (CSI-20, PRB-23).</summary>
 [Collection("api-pratiques")]
 public class ImprovementLifecycleTests(ApiFixture api)
 {
@@ -28,7 +28,7 @@ public class ImprovementLifecycleTests(ApiFixture api)
         };
 
     [Fact]
-    public async Task CSI_10_source_et_enregistrement_d_origine()
+    public async Task CSI_10_source_and_originating_record()
     {
         var u = api.Client("User", "proposant.csi10");
         var inc = await Json(await u.PostAsJsonAsync("/api/incidents", new { title = "Lenteur VPN", impact = "Low", urgency = "Low" }));
@@ -36,14 +36,14 @@ public class ImprovementLifecycleTests(ApiFixture api)
         Assert.Equal("Incident", a.GetProperty("source").GetString());
         var links = await Json(await u.GetAsync($"/api/links?type=improvement&id={Id(a)}"));
         Assert.Contains(links.EnumerateArray(), l => Ref(l) == Ref(inc));
-        // Par défaut, une suggestion ; source inconnue et origine introuvable refusées.
+        // By default, a suggestion; unknown source and origin not found refused.
         Assert.Equal("Suggestion", (await Json(await u.PostAsJsonAsync("/api/improvements", Ami("Idée")))).GetProperty("source").GetString());
         Assert.Equal(HttpStatusCode.BadRequest, (await u.PostAsJsonAsync("/api/improvements", Ami("x", source: "Rumeur"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await u.PostAsJsonAsync("/api/improvements", Ami("x", origin: "INC-1999-9999"))).StatusCode);
     }
 
     [Fact]
-    public async Task CSI_12_valeur_et_effort_a_la_validation_priorite_calculee()
+    public async Task CSI_12_value_and_effort_at_validation_priority_computed()
     {
         var m = api.Client("Manager", "chef.csi12");
         var a = await Json(await m.PostAsJsonAsync("/api/improvements", Ami("Automatiser les comptes")));
@@ -57,7 +57,7 @@ public class ImprovementLifecycleTests(ApiFixture api)
         var mid = await Json(await m.PutAsJsonAsync(url, Ami("Automatiser les comptes", "Validated", value: 2, effort: 2)));
         Assert.Equal("Medium", mid.GetProperty("priority").GetString());
 
-        // Validée avant la règle (sans note) : elle reste modifiable.
+        // Validated before the rule (without a score): it stays editable.
         await using (var db = api.Database())
         {
             var e = await db.Improvements.FirstAsync(x => x.Id == Id(a));
@@ -68,18 +68,18 @@ public class ImprovementLifecycleTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CSI_12_apres_la_validation_seul_un_gestionnaire_change_la_note()
+    public async Task CSI_12_after_validation_only_a_manager_changes_the_score()
     {
         var m = api.Client("Manager", "chef.csi12b");
         var u = api.Client("User", "tiers.csi12b");
         var a = await Json(await u.PostAsJsonAsync("/api/improvements", Ami("Réduire les relances")));
         var url = $"/api/improvements/{Id(a)}";
-        // Avant la validation, la note est libre.
+        // Before validation, the score is free.
         await Json(await u.PutAsJsonAsync(url, Ami("Réduire les relances", value: 2, effort: 2)));
         var v = await Json(await m.PutAsJsonAsync(url, Ami("Réduire les relances", "Validated", value: 1, effort: 3)));
         Assert.Equal("Low", v.GetProperty("priority").GetString());
 
-        // #336 : un User ne réécrit ni la note ni la priorité d'une amélioration validée.
+        // #336: a User rewrites neither the score nor the priority of a validated improvement.
         var raised = await u.PutAsJsonAsync(url, Ami("Réduire les relances", "Validated", value: 3, effort: 1));
         Assert.Equal(HttpStatusCode.BadRequest, raised.StatusCode);
         Assert.Contains("manager's decision", await raised.Content.ReadAsStringAsync());
@@ -89,16 +89,16 @@ public class ImprovementLifecycleTests(ApiFixture api)
             benefit = "b", baseline = "5 j", target = "2 j"
         });
         Assert.Equal(HttpStatusCode.BadRequest, cleared.StatusCode);
-        // Témoin : le même User modifie le reste de la fiche en renvoyant la note telle quelle.
+        // Control: the same User edits the rest of the record while sending the score back as it is.
         var kept = await Json(await u.PutAsJsonAsync(url, Ami("Réduire les relances (retitrée)", "Validated", value: 1, effort: 3)));
         Assert.Equal(("Low", 1), (kept.GetProperty("priority").GetString(), kept.GetProperty("value").GetInt32()));
-        // Le gestionnaire, lui, revoit sa note.
+        // The manager, however, revises their score.
         var revised = await Json(await m.PutAsJsonAsync(url, Ami("Réduire les relances", "Validated", value: 3, effort: 1)));
         Assert.Equal("High", revised.GetProperty("priority").GetString());
     }
 
     [Fact]
-    public async Task CSI_21_amelioration_en_retard_relancee_au_porteur()
+    public async Task CSI_21_overdue_improvement_followed_up_with_the_owner()
     {
         var m = api.Client("Manager", "chef.csi21");
         var a = await Json(await m.PostAsJsonAsync("/api/improvements", Ami("Monitoring", owner: "porteur.csi21")));
@@ -112,7 +112,7 @@ public class ImprovementLifecycleTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task PRB_23_CSI_20_recurrence_apres_correctif()
+    public async Task PRB_23_CSI_20_recurrence_after_fix()
     {
         var m = api.Client("Manager", "chef.prb23");
         var p = await Json(await m.PostAsJsonAsync("/api/problems", new
@@ -127,7 +127,7 @@ public class ImprovementLifecycleTests(ApiFixture api)
         var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new { title = "Disque plein à nouveau", impact = "Low", urgency = "Low" }));
         await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(inc), toReference = Ref(p) }));
 
-        // Une amélioration est proposée, reliée au problème ; les gestionnaires sont alertés.
+        // An improvement is proposed, linked to the problem; the managers are alerted.
         var links = await Json(await m.GetAsync($"/api/links?type=problem&id={Id(p)}"));
         var ami = links.EnumerateArray().Single(l => l.GetProperty("type").GetString() == "improvement");
         var improvement = await Json(await m.GetAsync($"/api/improvements/{Id(ami)}"));
@@ -139,7 +139,7 @@ public class ImprovementLifecycleTests(ApiFixture api)
         Assert.Contains((Ref(p), $"Recurrence after fix: {Ref(inc)}"), events);
         Assert.Contains((Ref(improvement), "Improvement proposed"), events);
 
-        // Un second incident ne propose pas une seconde amélioration (une ouverte suffit).
+        // A second incident does not propose a second improvement (one open is enough).
         var inc2 = await Json(await m.PostAsJsonAsync("/api/incidents", new { title = "Encore plein", impact = "Low", urgency = "Low" }));
         await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(inc2), toReference = Ref(p) }));
         Assert.Single((await Json(await m.GetAsync($"/api/links?type=problem&id={Id(p)}"))).EnumerateArray(),
@@ -147,7 +147,7 @@ public class ImprovementLifecycleTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CSI_11_le_porteur_ou_un_gestionnaire_engage_et_realise_porteur_exige()
+    public async Task CSI_11_the_owner_or_a_manager_commits_and_completes_owner_required()
     {
         var m = api.Client("Manager", "chef.csi11p");
         object Body(string status, string? owner = "porteur.csi11p", int step = 5, string? outcome = null) => new
@@ -171,17 +171,17 @@ public class ImprovementLifecycleTests(ApiFixture api)
         var tiers = api.Client("User", "tiers.csi11p");
         var porteur = api.Client("User", "porteur.csi11p");
 
-        // Un User tiers n'engage pas l'amélioration d'un autre (§ 4 : Porteur, Manager), même en se désignant.
+        // A third-party User does not commit someone else's improvement (§ 4: Owner, Manager), even by designating themselves.
         var url = await Validated();
         Assert.Contains("owner", await Refused(await tiers.PutAsJsonAsync(url, Body("In progress"))));
         Assert.Contains("owner", await Refused(await tiers.PutAsJsonAsync(url, Body("In progress", "tiers.csi11p"))));
         Assert.Equal("Validated", (await Json(await m.GetAsync(url))).GetProperty("status").GetString());
-        // Le porteur, oui ; puis un tiers ne la déclare pas réalisée, le porteur si.
+        // The owner does; then a third party does not declare it done, the owner does.
         await Json(await porteur.PutAsJsonAsync(url, Body("In progress")));
         Assert.Contains("owner", await Refused(await tiers.PutAsJsonAsync(url, Body("Completed", step: 6, outcome: "fait"))));
         Assert.Equal("Completed", (await Json(await porteur.PutAsJsonAsync(url, Body("Completed", step: 6, outcome: "fait")))).GetProperty("status").GetString());
 
-        // Porteur de type groupe : un membre engage l'amélioration.
+        // Owner of the group type: a member commits the improvement.
         var g = await Json(await m.PostAsJsonAsync("/api/improvements", new
         {
             title = "Revue des accès", step = 2, priority = "Medium", benefit = "b", baseline = "5 j", target = "2 j",
@@ -196,10 +196,10 @@ public class ImprovementLifecycleTests(ApiFixture api)
         await Json(await m.PutAsJsonAsync(gurl, Grp("Validated")));
         await Json(await api.Client("User", "membre.csi11p", "GRP-CSI11P").PutAsJsonAsync(gurl, Grp("In progress")));
 
-        // Un gestionnaire qui n'est pas le porteur, oui.
+        // A manager who is not the owner does.
         await Json(await api.Client("Manager", "gest.csi11p").PutAsJsonAsync(await Validated(), Body("In progress")));
 
-        // « Porteur renseigné » : sans porteur, pas d'engagement, même par un gestionnaire.
+        // "Owner filled in": without an owner, no commitment, even by a manager.
         var none = await Validated(null);
         Assert.Contains("owner", await Refused(await m.PutAsJsonAsync(none, Body("In progress", null))));
         await Json(await m.PutAsJsonAsync(none, Body("In progress")));

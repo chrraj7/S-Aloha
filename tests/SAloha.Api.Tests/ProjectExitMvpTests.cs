@@ -4,7 +4,7 @@ using SAloha.Api.Modules.ProjectManagement;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Projets, sortie du MVP : prévision de la date de fin (PRJ-22), console (PRJ-34).</summary>
+/// <summary>Projects, MVP exit: end date forecast (PRJ-22), console (PRJ-34).</summary>
 [Collection("api-pratiques")]
 public class ProjectExitMvpTests(ApiFixture api)
 {
@@ -14,9 +14,9 @@ public class ProjectExitMvpTests(ApiFixture api)
         new() { Method = method, Status = "In progress", StartDate = start, TargetEndDate = target, ToleranceDays = tolDays };
 
     [Fact]
-    public void PRJ_22_prevision_par_la_velocite()
+    public void PRJ_22_forecast_by_velocity()
     {
-        // Deux sprints clos de 14 jours, 10 et 6 points terminés : 8 points par sprint ; 20 restants → 3 sprints.
+        // Two closed 14-day sprints, 10 and 6 points completed: 8 points per sprint; 20 remaining → 3 sprints.
         var sprints = new List<Sprint>
         {
             new() { Id = 1, Status = "Closed", StartDate = Today.AddDays(-28), EndDate = Today.AddDays(-14) },
@@ -30,11 +30,11 @@ public class ProjectExitMvpTests(ApiFixture api)
         var f = ProjectHealth.ForecastEnd(P(target: Today.AddDays(30), tolDays: 20), items, sprints, [], Today);
         Assert.Equal("Velocity", f.Method);
         Assert.Equal(Today.AddDays(42), f.Date);
-        Assert.Equal(ProjectHealth.Watch, f.Tolerance);   // 42 jours : au-delà de la cible (30), dans la tolérance (50)
+        Assert.Equal(ProjectHealth.Watch, f.Tolerance);   // 42 days: beyond the target (30), within the tolerance (50)
     }
 
     [Fact]
-    public void PRJ_22_prevision_par_les_phases_avec_retard()
+    public void PRJ_22_forecast_by_phases_with_delay()
     {
         var phases = new List<ProjectPhase>
         {
@@ -44,15 +44,15 @@ public class ProjectExitMvpTests(ApiFixture api)
         };
         var f = ProjectHealth.ForecastEnd(P("V-model", target: Today.AddDays(20)), [], [], phases, Today);
         Assert.Equal("Phases", f.Method);
-        Assert.Equal(Today.AddDays(25), f.Date);   // fin de la recette + 5 jours de retard de la réalisation
+        Assert.Equal(Today.AddDays(25), f.Date);   // end of acceptance + 5 days of delay of the build
         Assert.Equal(ProjectHealth.Out, f.Tolerance);
     }
 
     [Fact]
-    public void PRJ_22_prevision_par_l_avancement_et_sans_donnees()
+    public void PRJ_22_forecast_by_progress_and_without_data()
     {
         var items = new List<WorkItem> { new() { Status = "Done" }, new() { Status = "To do" }, new() { Status = "In progress" }, new() { Status = "To do" } };
-        // Un élément sur quatre en 10 jours : 40 jours au même rythme.
+        // One item out of four in 10 days: 40 days at the same pace.
         var f = ProjectHealth.ForecastEnd(P("Kanban", start: Today.AddDays(-10), target: Today.AddDays(60)), items, [], [], Today);
         Assert.Equal("Progress", f.Method);
         Assert.Equal(Today.AddDays(30), f.Date);
@@ -70,7 +70,7 @@ public class ProjectExitMvpTests(ApiFixture api)
     private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
 
     [Fact]
-    public async Task PRJ_34_console_projets_a_valider_alertes_et_mes_projets()
+    public async Task PRJ_34_console_projects_to_validate_alerts_and_my_projects()
     {
         var lead = api.Client("User", "prj34.chef");
         var m = api.Client("Manager", "prj34.manager");
@@ -98,7 +98,7 @@ public class ProjectExitMvpTests(ApiFixture api)
         Assert.Contains(mine.GetProperty("myAssignments").EnumerateArray(), a => Id(a) == Id(running) && a.GetProperty("type").GetString() == "project");
         Assert.Contains(mine.GetProperty("myProjectAlerts").EnumerateArray(), a => Id(a) == Id(running));
 
-        // La synthèse porte la prévision (PRJ-22).
+        // The summary carries the forecast (PRJ-22).
         var summary = await Json(await lead.GetAsync($"/api/projects/{Id(running)}/summary"));
         Assert.Equal("None", summary.GetProperty("forecast").GetProperty("method").GetString());
     }

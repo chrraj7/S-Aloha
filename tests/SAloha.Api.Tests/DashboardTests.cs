@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Tableau de bord du reporting (REP-xx) et indicateurs d'incident qui l'alimentent (INC-21, INC-23, INC-27).</summary>
+/// <summary>Reporting dashboard (REP-xx) and the incident indicators that feed it (INC-21, INC-23, INC-27).</summary>
 [Collection("api")]
 public class DashboardTests(ApiFixture api)
 {
@@ -17,7 +17,7 @@ public class DashboardTests(ApiFixture api)
     }
     private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
 
-    // Service propre au test : la base est partagée, le filtre de service isole les comptes.
+    // Service specific to the test: the database is shared, the service filter isolates the counts.
     private readonly string _svc = $"Paie {Guid.NewGuid():N}"[..14];
 
     private object Incident(string title, string? status = null, bool major = false, DateTime? occurredAt = null) => new
@@ -45,7 +45,7 @@ public class DashboardTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task INC_21_echeance_de_resolution_tiree_du_SLA_du_service()
+    public async Task INC_21_resolution_due_date_taken_from_the_service_SLA()
     {
         var m = api.Client("Manager");
         await ServiceWithSla(m);
@@ -54,7 +54,7 @@ public class DashboardTests(ApiFixture api)
         var due = inc.GetProperty("resolutionDueAt").GetDateTime() - inc.GetProperty("createdAt").GetDateTime();
         Assert.Equal(hours, due.TotalHours, 3);
 
-        // Sans SLA pour le service : pas d'échéance.
+        // Without an SLA for the service: no due date.
         var other = await Json(await m.PostAsJsonAsync("/api/incidents", new
         {
             title = "Hors SLA", impact = "Low", urgency = "Low", affectedService = "Service sans SLA", isMajor = false
@@ -63,7 +63,7 @@ public class DashboardTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task INC_27_debut_constate_jamais_posterieur_a_la_declaration()
+    public async Task INC_27_observed_start_never_after_the_report()
     {
         var res = await api.Client("User").PostAsJsonAsync("/api/incidents", Incident("Futur", occurredAt: DateTime.UtcNow.AddHours(2)));
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
@@ -71,21 +71,21 @@ public class DashboardTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task REP_10_a_15_onglet_incidents_MTTD_FCR_backlog_et_suivi()
+    public async Task REP_10_to_15_incidents_tab_MTTD_FCR_backlog_and_follow_up()
     {
         var m = api.Client("Manager");
         await ServiceWithSla(m);
-        // Résolu d'emblée : premier contact (INC-23), détecté 2 h après le début (INC-27).
+        // Resolved straight away: first contact (INC-23), detected 2 h after the start (INC-27).
         var occurred = DateTime.UtcNow.AddHours(-2);
         var first = await Json(await m.PostAsJsonAsync("/api/incidents", Incident("Premier contact", occurredAt: occurred)));
         var fcr = await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(first)}", Incident("Premier contact", "Resolved", occurredAt: occurred)));
         Assert.True(fcr.GetProperty("firstContactResolution").GetBoolean());
-        // Pris en charge puis résolu : pas au premier contact.
+        // Taken on then resolved: not at first contact.
         var second = await Json(await m.PostAsJsonAsync("/api/incidents", Incident("Escaladé")));
         await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(second)}", Incident("Escaladé", "In progress")));
         var resolved = await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(second)}", Incident("Escaladé", "Resolved")));
         Assert.False(resolved.GetProperty("firstContactResolution").GetBoolean());
-        // Majeur ouvert : à suivre.
+        // Open major one: to follow.
         await Json(await m.PostAsJsonAsync("/api/incidents", Incident("Paie arrêtée", major: true)));
 
         var tab = await Json(await api.Client("User").GetAsync($"/api/reports/dashboard/incidents?service={Uri.EscapeDataString(_svc)}"));
@@ -101,11 +101,11 @@ public class DashboardTests(ApiFixture api)
         var watch = Assert.Single(tab.GetProperty("watch").EnumerateArray());
         Assert.True(watch.GetProperty("isMajor").GetBoolean());
 
-        // Synthèse : le majeur ouvert pèse sur le score et alerte l'onglet Incidents.
+        // Summary: the open major one weighs on the score and alerts the Incidents tab.
         var overview = await Json(await m.GetAsync($"/api/reports/dashboard/overview?service={Uri.EscapeDataString(_svc)}"));
         Assert.Equal(1, overview.GetProperty("kpis").GetProperty("majorIncidentsOpen").GetInt32());
         Assert.Equal(100, overview.GetProperty("kpis").GetProperty("slaRate").GetDouble());
-        // Les projets, sans service, comptent quel que soit le filtre : on vérifie la pénalité et la somme.
+        // The projects, without a service, count whatever the filter: we check the penalty and the sum.
         var health = overview.GetProperty("health");
         var factors = health.GetProperty("factors").EnumerateArray().ToList();
         Assert.Equal(25, factors.Single(f => f.GetProperty("label").GetString() == "Open major incidents").GetProperty("penalty").GetInt32());
@@ -118,7 +118,7 @@ public class DashboardTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task REP_20_a_25_onglet_problemes_entonnoir()
+    public async Task REP_20_to_25_problems_tab_funnel()
     {
         var m = api.Client("Manager");
         await Json(await m.PostAsJsonAsync("/api/problems", new
@@ -134,10 +134,10 @@ public class DashboardTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task REP_32_tolerances_des_projets_serialisees()
+    public async Task REP_32_project_tolerances_serialised()
     {
         var m = api.Client("Manager");
-        // Projet en retard au-delà de sa tolérance de délai.
+        // Project late beyond its schedule tolerance.
         object Dto(string? status) => new
         {
             title = $"Retard {_svc}", description = "", status, method = "Scrum", justification = "ROI",
@@ -154,9 +154,9 @@ public class DashboardTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task REQ_41_une_echeance_saisie_est_tenue_jusqu_a_la_fin_de_son_jour()
+    public async Task REQ_41_an_entered_due_date_holds_until_the_end_of_its_day()
     {
-        // #528 : satisfaite le jour de son échéance saisie, une demande est dans les délais ; le lendemain, en retard.
+        // #528: fulfilled on the day of its entered due date, a request is on time; the next day, overdue.
         var m = api.Client("Manager", "chef.req41");
         var name = $"Prêt {Guid.NewGuid():N}"[..14];
         var svc = await Json(await m.PostAsJsonAsync("/api/services", new
@@ -189,8 +189,8 @@ public class DashboardTests(ApiFixture api)
             var same = await db.ServiceRequests.SingleAsync(x => x.Id == ids[0]);
             var next = await db.ServiceRequests.SingleAsync(x => x.Id == ids[1]);
             var day = DateTime.SpecifyKind(TimeZoneInfo.ConvertTimeFromUtc(same.FulfilledAt!.Value, zone).Date, DateTimeKind.Utc);
-            same.DueDate = day;                 // due le jour de la satisfaction
-            next.DueDate = day.AddDays(-1);     // due la veille
+            same.DueDate = day;                 // due on the day of fulfilment
+            next.DueDate = day.AddDays(-1);     // due the day before
             await db.SaveChangesAsync();
         }
         var k = (await Json(await m.GetAsync($"/api/reports/dashboard/requests?service={Uri.EscapeDataString(name)}"))).GetProperty("kpis");
@@ -199,7 +199,7 @@ public class DashboardTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task REP_60_a_63_onglet_demandes_delai_respect_approbation_satisfaction()
+    public async Task REP_60_to_63_requests_tab_time_compliance_approval_satisfaction()
     {
         var m = api.Client("Manager", "chef.rep60");
         var svc = await Json(await m.PostAsJsonAsync("/api/services", new
@@ -216,9 +216,9 @@ public class DashboardTests(ApiFixture api)
         {
             title = "Badge", requestedItem = "", catalogItemId = Id(item), status, rejectionReason = reason, dueDate = due,
             ownerType = "Group", ownerId = "GRP-ACCUEIL", ownerDisplayName = "GRP-ACCUEIL"
-        };   // REQ-13 : responsable renvoyé avec la fiche
+        };   // REQ-13: owner sent back with the record
         async Task<int> Create() => Id(await Json(await requester.PostAsJsonAsync("/api/requests", R(null))));
-        // Une mise à jour renvoie l'échéance calculée à l'approbation (REQ-22).
+        // An update sends back the due date computed on approval (REQ-22).
         async Task Move(HttpClient c, int id, string status)
         {
             var due = (await Json(await c.GetAsync($"/api/requests/{id}"))).GetProperty("dueDate");
@@ -259,7 +259,7 @@ public class DashboardTests(ApiFixture api)
     [InlineData("changes-projects", "kpis")]
     [InlineData("compliance", "knowledge")]
     [InlineData("requests", "scores")]
-    public async Task Onglets_accessibles_a_tout_utilisateur(string tab, string key)
+    public async Task Tabs_accessible_to_any_user(string tab, string key)
     {
         var body = await Json(await api.Client("User").GetAsync($"/api/reports/dashboard/{tab}?from=2026-01-01&to=2026-12-31"));
         Assert.True(body.TryGetProperty(key, out _));

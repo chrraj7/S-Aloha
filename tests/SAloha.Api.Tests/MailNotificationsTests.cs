@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Notifications par courriel (SOC-22) : choix de l'utilisateur, envoi immédiat ou résumé quotidien.</summary>
+/// <summary>Email notifications (SOC-22): the user's choice, immediate sending or daily summary.</summary>
 [Collection("api")]
 public class MailNotificationsTests(ApiFixture api, FakeSmtpServer smtp) : IClassFixture<FakeSmtpServer>
 {
@@ -27,7 +27,7 @@ public class MailNotificationsTests(ApiFixture api, FakeSmtpServer smtp) : IClas
     private List<string> To(string address) => smtp.Messages.Where(m => m.Contains(address)).ToList();
 
     [Fact]
-    public async Task SOC_22_courriels_immediats_ou_resume_quotidien_selon_le_choix_de_chacun()
+    public async Task SOC_22_immediate_emails_or_daily_summary_as_each_one_chooses()
     {
         var reader = api.Client("User", "lecteur.soc22", "GRP-SOC22");
         Assert.Equal(HttpStatusCode.BadRequest, (await reader.PutAsJsonAsync("/api/me/mail-preferences", new { mode = "Toujours", address = "a@b.c" })).StatusCode);
@@ -39,7 +39,7 @@ public class MailNotificationsTests(ApiFixture api, FakeSmtpServer smtp) : IClas
         await Json(await Smtp(true));
         try
         {
-            // Confié à lui, puis à son groupe : deux notifications, envoyées au relevé suivant.
+            // Assigned to them, then to their group: two notifications, sent at the next run.
             var m = api.Client("Manager", "chef.soc22");
             object Inc(string title, string type, string owner) => new { title, impact = "Low", urgency = "Low", ownerType = type, ownerId = owner, ownerDisplayName = owner };
             var mine = await Json(await m.PostAsJsonAsync("/api/incidents", Inc("Imprimante du 2e étage", "User", "lecteur.soc22")));
@@ -51,9 +51,9 @@ public class MailNotificationsTests(ApiFixture api, FakeSmtpServer smtp) : IClas
             Assert.Contains($"https://itsm.corp.local/incidents/{Id(mine)}", mail);
             Assert.Contains("Scanner du 2e", mail);
             await Run();
-            Assert.Single(To("lecteur.soc22@corp.local"));   // rien de nouveau : pas de second courriel
+            Assert.Single(To("lecteur.soc22@corp.local"));   // nothing new: no second email
 
-            // Résumé quotidien : rien avant 24 h, puis un résumé.
+            // Daily summary: nothing before 24 h, then a summary.
             var daily = api.Client("User", "resume.soc22");
             await Json(await daily.PutAsJsonAsync("/api/me/mail-preferences", new { mode = "Daily digest", address = "resume.soc22@corp.local" }));
             await Json(await m.PostAsJsonAsync("/api/incidents", Inc("Badge refusé", "User", "resume.soc22")));
@@ -66,9 +66,9 @@ public class MailNotificationsTests(ApiFixture api, FakeSmtpServer smtp) : IClas
                 await db.SaveChangesAsync();
             }
             await Run();
-            Assert.Contains("Badge refus", Assert.Single(To("resume.soc22@corp.local")));   // objet et accents encodés en MIME : on cherche une partie ASCII
+            Assert.Contains("Badge refus", Assert.Single(To("resume.soc22@corp.local")));   // subject and accents MIME-encoded: we look for an ASCII part
 
-            // « Aucun » : plus rien ; le choix sans adresse n'est pas gardé.
+            // "None": nothing more; the choice without an address is not kept.
             await Json(await reader.PutAsJsonAsync("/api/me/mail-preferences", new { mode = "None" }));
             await using var check = api.Database();
             Assert.False(await check.MailPreferences.AnyAsync(x => x.Username == "lecteur.soc22"));

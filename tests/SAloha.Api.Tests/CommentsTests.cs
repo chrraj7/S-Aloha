@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>SOC-24 : commentaires publics et notes de travail.</summary>
+/// <summary>SOC-24: public comments and work notes.</summary>
 [Collection("api")]
 public class CommentsTests(ApiFixture api)
 {
@@ -20,13 +20,13 @@ public class CommentsTests(ApiFixture api)
         list.GetProperty("comments").EnumerateArray().Select(c => c.GetProperty("body").GetString()!).ToList();
 
     [Fact]
-    public async Task SOC_24_le_demandeur_voit_le_public_pas_les_notes_de_travail()
+    public async Task SOC_24_the_requester_sees_the_public_ones_not_the_work_notes()
     {
         var demandeur = api.Client("User", "demandeur.soc24");
         var tech = api.Client("User", "tech.soc24");
         var m = api.Client("Manager", "gestionnaire.soc24");
         var req = await Json(await demandeur.PostAsJsonAsync("/api/requests", new { title = "Accès VPN", requestedItem = "VPN", status = (string?)null }));
-        // Le technicien en devient responsable.
+        // The technician becomes its owner.
         await Json(await m.PutAsJsonAsync($"/api/requests/{Id(req)}", new
         {
             title = "Accès VPN", requestedItem = "VPN", status = (string?)null,
@@ -41,7 +41,7 @@ public class CommentsTests(ApiFixture api)
         var seenByRequester = await Json(await demandeur.GetAsync(url(Id(req))));
         Assert.Equal(["C'est urgent.", "Pris en charge."], Bodies(seenByRequester));
         Assert.False(seenByRequester.GetProperty("canWriteNotes").GetBoolean());
-        // Le demandeur n'écrit pas de note de travail.
+        // The requester does not write a work note.
         Assert.Equal(HttpStatusCode.Forbidden, (await demandeur.PostAsJsonAsync("/api/comments",
             new { type = "request", id = Id(req), visibility = "Note", body = "?" })).StatusCode);
 
@@ -52,7 +52,7 @@ public class CommentsTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task SOC_24_controles_et_suppression()
+    public async Task SOC_24_checks_and_deletion()
     {
         var auteur = api.Client("User", "auteur.soc24");
         var autre = api.Client("User", "autre.soc24");
@@ -68,7 +68,7 @@ public class CommentsTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Forbidden, (await autre.DeleteAsync($"/api/comments/{Id(c)}")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await auteur.DeleteAsync($"/api/comments/{Id(c)}")).StatusCode);
 
-        // Supprimer l'enregistrement emporte ses commentaires.
+        // Deleting the record takes its comments with it.
         await Json(await auteur.PostAsJsonAsync("/api/comments", new { type = "incident", id = Id(inc), body = "Encore." }));
         Assert.Equal(HttpStatusCode.NoContent, (await api.Client().DeleteAsync($"/api/incidents/{Id(inc)}")).StatusCode);
         await using var db = api.Database();
@@ -76,7 +76,7 @@ public class CommentsTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task SOC_24_hors_de_ses_perimetres_rien()
+    public async Task SOC_24_outside_one_s_perimeters_nothing()
     {
         var admin = api.Client();
         var usine = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "Usine SOC-24" })));
@@ -84,7 +84,7 @@ public class CommentsTests(ApiFixture api)
             new { principalType = "User", principalId = "usine.soc24", principalDisplayName = "U", role = "User" }));
         var inc = await Json(await admin.PostAsJsonAsync("/api/incidents", new { title = "Presse", impact = "Low", urgency = "Low", perimeterId = usine }));
         var c = await Json(await admin.PostAsJsonAsync("/api/comments", new { type = "incident", id = Id(inc), body = "Visible de l'Usine seulement." }));
-        var dehors = api.Client("User", "siege.soc24");   // sans affectation : Organisation seulement
+        var dehors = api.Client("User", "siege.soc24");   // without assignment: Organisation only
         Assert.Equal(HttpStatusCode.NotFound, (await dehors.GetAsync($"/api/comments?type=incident&id={Id(inc)}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await dehors.DeleteAsync($"/api/comments/{Id(c)}")).StatusCode);
         Assert.Single(Bodies(await Json(await api.Client("User", "usine.soc24").GetAsync($"/api/comments?type=incident&id={Id(inc)}"))));

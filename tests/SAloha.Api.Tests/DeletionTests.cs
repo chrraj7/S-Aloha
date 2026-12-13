@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>SOC-14 (M8) : aperçu de ce qu'une suppression emporte, suppression par l'Admin.</summary>
+/// <summary>SOC-14 (M8): preview of what a deletion takes with it, deletion by the Admin.</summary>
 [Collection("api")]
 public class DeletionTests(ApiFixture api)
 {
@@ -21,7 +21,7 @@ public class DeletionTests(ApiFixture api)
         preview.GetProperty("impacts").EnumerateArray().ToDictionary(i => i.GetProperty("label").GetString()!, i => i.GetProperty("count").GetInt32());
 
     [Fact]
-    public async Task SOC_14_l_apercu_compte_ce_qui_part_avec_le_probleme_puis_la_suppression_l_emporte()
+    public async Task SOC_14_the_preview_counts_what_goes_with_the_problem_then_the_deletion_takes_it()
     {
         var admin = api.Client("Admin", "admin.soc14");
         var p = await Json(await admin.PostAsJsonAsync("/api/problems", new
@@ -50,7 +50,7 @@ public class DeletionTests(ApiFixture api)
         Assert.Equal(1, impacts["root-cause analyses"]);
         Assert.Equal(1, impacts["corrective actions"]);
 
-        // Réservé à l'Admin, comme la suppression.
+        // Reserved for the Admin, like the deletion.
         var manager = api.Client("Manager", "chef.soc14");
         Assert.Equal(HttpStatusCode.Forbidden, (await manager.GetAsync($"/api/problems/{Id(p)}/deletion")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await manager.DeleteAsync($"/api/problems/{Id(p)}")).StatusCode);
@@ -62,7 +62,7 @@ public class DeletionTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task SOC_14_un_CI_annonce_ses_relations_et_un_enregistrement_seul_rien()
+    public async Task SOC_14_a_CI_announces_its_relationships_and_a_lone_record_nothing()
     {
         var admin = api.Client("Admin", "admin.soc14b");
         object Ci(string title) => new

@@ -11,10 +11,10 @@ using SAloha.Features.Host;
 
 namespace SAloha.Features.Tests;
 
-/// <summary>Hôte du conteneur « features » : jeton du conteneur (OPT-10), contrôle de santé (OPT-01).</summary>
+/// <summary>Host of the "features" container: container token (OPT-10), health check (OPT-01).</summary>
 public class ContainerHostTests
 {
-    private const string Token = "jeton-du-conteneur-de-test-0123456789";   // 32 caractères au moins
+    private const string Token = "jeton-du-conteneur-de-test-0123456789";   // 32 characters at least
 
     private sealed class FakeFeature(string key) : IContainerFeature
     {
@@ -42,10 +42,10 @@ public class ContainerHostTests
     }
 
     [Fact]
-    public async Task OPT_01_le_controle_de_sante_rend_la_version_et_les_fonctionnalites_declarees()
+    public async Task OPT_01_the_health_check_returns_the_version_and_the_declared_features()
     {
-        // Joignable, jeton reconnu ; le tri assisté des tickets, la CMDB assistée et la rédaction assistée sont déclarés par leur clé,
-        // celle du catalogue de l'API.
+        // Reachable, token recognised; assisted ticket triage, the Assisted CMDB and assisted drafting are declared by their key,
+        // the one of the API's catalogue.
         using (var host = Factory(Token))
         {
             var res = await Health(host, Token);
@@ -54,29 +54,29 @@ public class ContainerHostTests
             Assert.False(string.IsNullOrEmpty(body.GetProperty("version").GetString()));
             Assert.DoesNotContain("+", body.GetProperty("version").GetString());
             Assert.Equal(["assisted-ticket-triage", "assisted-cmdb", "assisted-drafting"], body.GetProperty("features").EnumerateArray().Select(e => e.GetString()));
-            // L'état du tri : son index des incidents ouverts, pas encore construit au démarrage (TRI-06).
+            // The state of triage: its index of open incidents, not built yet at start-up (TRI-06).
             var triage = body.GetProperty("status").GetProperty("assisted-ticket-triage");
             Assert.Equal((false, 0), (triage.GetProperty("indexBuilt").GetBoolean(), triage.GetProperty("openIncidents").GetInt32()));
         }
-        // Une fonctionnalité de plus s'ajoute à la liste ; une clé inscrite deux fois n'y figure qu'une fois.
+        // One more feature is added to the list; a key registered twice appears only once.
         using var withMore = Factory(Token, features: ["fonctionnalite-future", "assisted-ticket-triage"]);
         var declared = JsonDocument.Parse(await (await Health(withMore, Token)).Content.ReadAsStringAsync()).RootElement.GetProperty("features");
         Assert.Equal(["assisted-ticket-triage", "assisted-cmdb", "assisted-drafting", "fonctionnalite-future"], declared.EnumerateArray().Select(e => e.GetString()));
     }
 
     [Fact]
-    public async Task OPT_10_sans_le_bon_jeton_rien_ne_repond()
+    public async Task OPT_10_without_the_right_token_nothing_answers()
     {
         using var factory = Factory(Token);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Health(factory, null)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Health(factory, Token + "x")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Health(factory, Token[..^1])).StatusCode);
-        // Route inconnue : 401 aussi, le jeton passe avant tout.
+        // Unknown route: 401 too, the token comes before everything.
         Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().GetAsync("/internal/events")).StatusCode);
     }
 
     [Fact]
-    public async Task OPT_10_un_jeton_absent_ou_trop_court_n_ouvre_rien()
+    public async Task OPT_10_a_missing_or_too_short_token_opens_nothing()
     {
         using (var none = Factory(null))
             Assert.Equal(HttpStatusCode.Unauthorized, (await Health(none, "")).StatusCode);
@@ -87,7 +87,7 @@ public class ContainerHostTests
     }
 
     [Fact]
-    public async Task OPT_10_le_jeton_d_exemple_est_refuse_hors_demonstration()
+    public async Task OPT_10_the_sample_token_is_refused_outside_demonstration()
     {
         static IConfiguration Config(string token, bool allow) => new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?> { ["Features:Token"] = token, ["Security:AllowSampleSecrets"] = allow ? "true" : null }).Build();
@@ -96,13 +96,13 @@ public class ContainerHostTests
         var refused = Assert.Throws<InvalidOperationException>(() =>
             ContainerHost.CheckToken(Config(ContainerHost.SampleToken, false), Env("Production"), NullLogger.Instance));
         Assert.Contains("Startup refused", refused.Message);
-        Assert.Contains("docs/reference/security.md", refused.Message);   // la page de sécurité, sous son nom anglais
-        Assert.DoesNotContain(ContainerHost.SampleToken, refused.Message);   // le message nomme le réglage, pas sa valeur
-        ContainerHost.CheckToken(Config(ContainerHost.SampleToken, true), Env("Production"), NullLogger.Instance);   // démonstration
-        ContainerHost.CheckToken(Config(ContainerHost.SampleToken, false), Env("Development"), NullLogger.Instance);   // poste de développement
+        Assert.Contains("docs/reference/security.md", refused.Message);   // the security page, under its English name
+        Assert.DoesNotContain(ContainerHost.SampleToken, refused.Message);   // the message names the setting, not its value
+        ContainerHost.CheckToken(Config(ContainerHost.SampleToken, true), Env("Production"), NullLogger.Instance);   // demonstration
+        ContainerHost.CheckToken(Config(ContainerHost.SampleToken, false), Env("Development"), NullLogger.Instance);   // development workstation
         ContainerHost.CheckToken(Config(Token, false), Env("Production"), NullLogger.Instance);
 
-        // Au démarrage réel de l'hôte : refusé sans le mode démonstration, servi avec.
+        // On the real start-up of the host: refused without demonstration mode, served with it.
         using (var production = Factory(ContainerHost.SampleToken))
             Assert.Contains("Features:Token", Assert.ThrowsAny<Exception>(() => production.CreateClient()).ToString());
         using var demo = Factory(ContainerHost.SampleToken, allowSample: true);
@@ -110,9 +110,9 @@ public class ContainerHostTests
     }
 
     [Fact]
-    public void OPT_10_le_jeton_d_exemple_est_celui_que_la_demonstration_donne_au_conteneur()
+    public void OPT_10_the_sample_token_is_the_one_the_demonstration_gives_the_container()
     {
-        // Les tests s'exécutent depuis bin/… : on remonte jusqu'à la racine du dépôt.
+        // The tests run from bin/…: we go up to the root of the repository.
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "docker-compose.demo.yml"))) dir = dir.Parent;
         Assert.NotNull(dir);

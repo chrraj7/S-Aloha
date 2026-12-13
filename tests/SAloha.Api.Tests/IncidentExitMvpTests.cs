@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Incidents, sortie du MVP : rôle du responsable d'un incident majeur et sortie de « Nouveau » (INC-13), SLA en risque ou dépassé (INC-24).</summary>
+/// <summary>Incidents, MVP exit: role of the owner of a major incident and leaving "New" (INC-13), SLA at risk or breached (INC-24).</summary>
 [Collection("api-pratiques")]
 public class IncidentExitMvpTests(ApiFixture api)
 {
@@ -25,28 +25,28 @@ public class IncidentExitMvpTests(ApiFixture api)
     };
 
     [Fact]
-    public async Task INC_13_le_responsable_d_un_incident_majeur_est_gestionnaire_du_perimetre()
+    public async Task INC_13_the_owner_of_a_major_incident_is_a_manager_of_the_perimeter()
     {
         var m = api.Client("Manager", "inc13.manager");
-        // Un User de l'annuaire, un compte inconnu : refusés.
+        // A User of the directory, an unknown account: refused.
         var refused = await m.PostAsJsonAsync("/api/incidents", Major("simple.user"));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Contains("manager of the incident's perimeter", await refused.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync("/api/incidents", Major("inconnu.x"))).StatusCode);
-        // Un Manager AD (sans affectation : rôle AD sur « Organisation »), un Admin : acceptés.
+        // An AD Manager (without assignment: AD role on "Organisation"), an Admin: accepted.
         var inc = await Json(await m.PostAsJsonAsync("/api/incidents", Major("chef.inc13")));
         await Json(await m.PostAsJsonAsync("/api/incidents", Major("admin.inc13")));
-        // Annuaire injoignable : la désignation passe, pour ne pas bloquer une crise.
+        // Directory unreachable: the designation goes through, so as not to block a crisis.
         await Json(await m.PostAsJsonAsync("/api/incidents", Major("annuaire.hs")));
 
-        // Un incident qui devient majeur : son responsable est vérifié aussi.
+        // An incident that becomes major: its owner is checked too.
         var normal = await Json(await m.PostAsJsonAsync("/api/incidents", new
         {
             title = "INC-13 normal", impact = "Low", urgency = "Low", ownerType = "User", ownerId = "simple.user", ownerDisplayName = "Simple"
         }));
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync($"/api/incidents/{Id(normal)}", Major("simple.user"))).StatusCode);
 
-        // Rôle par périmètre (PER-03) : Manager par son groupe sur l'Usine, User ailleurs.
+        // Role per perimeter (PER-03): Manager through their group on Usine, User elsewhere.
         var admin = api.Client();
         var usine = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "Usine INC-13" })));
         await Json(await admin.PostAsJsonAsync($"/api/admin/perimeters/{usine}/assignments",
@@ -54,7 +54,7 @@ public class IncidentExitMvpTests(ApiFixture api)
         await Json(await admin.PostAsJsonAsync("/api/incidents", Major("tech.inc13@grp-chefs-inc13", usine)));
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/incidents", Major("tech.inc13@grp-chefs-inc13"))).StatusCode);
 
-        // Une modification qui garde le même responsable ne revérifie pas.
+        // An update that keeps the same owner does not check again.
         await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(inc)}", new
         {
             title = "INC-13 renommé", impact = "High", urgency = "High", isMajor = true, ownerType = "User", ownerId = "chef.inc13", ownerDisplayName = "Chef"
@@ -62,10 +62,10 @@ public class IncidentExitMvpTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task INC_13_un_majeur_sans_responsable_ne_sort_pas_de_Nouveau()
+    public async Task INC_13_a_major_one_without_an_owner_does_not_leave_New()
     {
-        // Décision du 2026-10-26 (#200) : un majeur se déclare sans responsable, mais ne quitte
-        // « Nouveau » qu'avec un gestionnaire pour responsable ; la console le signale.
+        // Decision of 2026-10-26 (#200): a major one is declared without an owner, but leaves
+        // "New" only with a manager as owner; the console flags it.
         var m = api.Client("Manager", "inc13c.manager");
         object Inc(string? status, string? owner) => new
         {
@@ -79,7 +79,7 @@ public class IncidentExitMvpTests(ApiFixture api)
             .Single(i => Id(i) == Id(inc)).GetProperty("status").GetString();
         Assert.Equal("Owner to appoint", Status(await Json(await m.GetAsync("/api/console"))));
 
-        // Relié à un problème (INC-15), il ne se résout pas pour autant sans responsable.
+        // Linked to a problem (INC-15), it is still not resolved without an owner.
         var p = await Json(await m.PostAsJsonAsync("/api/problems", new
         {
             title = "Cause INC-13", description = "d", impact = "Medium", urgency = "Medium", category = "", affectedService = "", source = "Proactive"
@@ -92,7 +92,7 @@ public class IncidentExitMvpTests(ApiFixture api)
             Assert.Contains("Major incident: appoint a manager", await refused.Content.ReadAsStringAsync());
         }
 
-        // La résolution d'un parent ne l'en sort pas non plus : il reste Nouveau, listé avec sa raison (INC-16).
+        // The resolution of a parent does not take it out either: it stays New, listed with its reason (INC-16).
         var parent = await Json(await m.PostAsJsonAsync("/api/incidents", new
         {
             title = "INC-13 parent", impact = "Low", urgency = "Low", ownerType = "User", ownerId = "inc13c.tech", ownerDisplayName = "Tech"
@@ -108,13 +108,13 @@ public class IncidentExitMvpTests(ApiFixture api)
         Assert.Contains("owner", left.GetProperty("reason").GetString());
         Assert.Equal("New", (await Json(await m.GetAsync(url))).GetProperty("status").GetString());
 
-        // Un gestionnaire désigné : la prise en charge passe, la console n'alerte plus.
+        // A manager designated: taking on goes through, the console no longer alerts.
         await Json(await m.PutAsJsonAsync(url, Inc("In progress", "chef.inc13c")));
         Assert.Equal("In progress", Status(await Json(await m.GetAsync("/api/console"))));
     }
 
     [Fact]
-    public async Task INC_24_etat_SLA_sur_la_fiche_le_registre_et_la_console()
+    public async Task INC_24_SLA_state_on_the_record_the_register_and_the_console()
     {
         var m = api.Client("Manager", "inc24.manager");
         object Inc(string title) => new
@@ -139,9 +139,9 @@ public class IncidentExitMvpTests(ApiFixture api)
         Assert.Equal("SLA at risk", list.Single(i => Id(i) == Id(risk)).GetProperty("slaState").GetString());
         Assert.Equal("No SLA", list.Single(i => Id(i) == Id(none)).GetProperty("slaState").GetString());
 
-        // Console : Urgent du responsable, et des gestionnaires.
+        // Console: Urgent of the owner, and of the managers.
         var mine = (await Json(await api.Client("User", "inc24.tech").GetAsync("/api/console"))).GetProperty("mySlaIncidents").EnumerateArray().ToList();
-        Assert.Equal([Id(late), Id(risk)], mine.Where(i => Id(i) == Id(late) || Id(i) == Id(risk)).Select(Id).ToList());   // échéance la plus proche d'abord
+        Assert.Equal([Id(late), Id(risk)], mine.Where(i => Id(i) == Id(late) || Id(i) == Id(risk)).Select(Id).ToList());   // closest due date first
         var managed = (await Json(await m.GetAsync("/api/console"))).GetProperty("management").GetProperty("slaIncidents").EnumerateArray().ToList();
         Assert.Contains(managed, i => Id(i) == Id(late) && i.GetProperty("status").GetString() == "SLA breached");
         Assert.DoesNotContain(managed, i => Id(i) == Id(none));

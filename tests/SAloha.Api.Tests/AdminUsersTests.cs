@@ -6,7 +6,7 @@ using SAloha.Api.Core.Auth;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Administration › Utilisateurs et rôles (ADM-10 à ADM-13).</summary>
+/// <summary>Administration › Users and roles (ADM-10 to ADM-13).</summary>
 [Collection("api-seul")]
 public class AdminUsersTests(ApiFixture api)
 {
@@ -18,7 +18,7 @@ public class AdminUsersTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task ADM_10_a_ADM_13_membres_roles_par_perimetre_derniere_connexion_et_comptes_sans_acces()
+    public async Task ADM_10_to_ADM_13_members_roles_per_perimeter_last_sign_in_and_accounts_without_access()
     {
         var admin = api.Client("Admin", "admin.adm10");
         var site = (await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "Site adm10" }))).GetProperty("id").GetInt32();
@@ -30,7 +30,7 @@ public class AdminUsersTests(ApiFixture api)
         FakeRoster.Members.Add(new RosterEntry("tiana.adm10", "Tiana", "User", ["GRP-SALOHA-USERS"], ["GRP-ADM10", "GRP-SALOHA-USERS"]));
         FakeRoster.Members.Add(new RosterEntry("hery.adm10", "Hery", "Admin", ["GRP-SALOHA-ADMINS"], ["GRP-SALOHA-ADMINS"]));
 
-        // ADM-12 : une connexion réussie retient la date, rien d'autre.
+        // ADM-12: a successful sign-in keeps the date, nothing else.
         var login = await api.AnonymousClient().PostAsJsonAsync("/api/auth/login", new { username = "tiana.adm10", password = FakeAuthenticator.Password });
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
         await using (var db = api.Database())
@@ -41,19 +41,19 @@ public class AdminUsersTests(ApiFixture api)
         Assert.Equal("User", tiana.GetProperty("role").GetString());
         Assert.NotEqual(JsonValueKind.Null, tiana.GetProperty("lastLoginAt").ValueKind);
         var onSite = tiana.GetProperty("perimeters").EnumerateArray().Single(p => p.GetProperty("id").GetInt32() == site);
-        Assert.Equal("Manager", onSite.GetProperty("role").GetString());   // par son groupe AD (PER-03, ADR-0014 D4)
+        Assert.Equal("Manager", onSite.GetProperty("role").GetString());   // through their AD group (PER-03, ADR-0014 D4)
         Assert.Contains("group Équipe adm10", onSite.GetProperty("via").EnumerateArray().Select(v => v.GetString()));
         var hery = res.GetProperty("users").EnumerateArray().Single(u => u.GetProperty("username").GetString() == "hery.adm10");
-        Assert.Equal(JsonValueKind.Null, hery.GetProperty("perimeters").ValueKind);   // Admin : portée globale
+        Assert.Equal(JsonValueKind.Null, hery.GetProperty("perimeters").ValueKind);   // Admin: global scope
         Assert.Equal(JsonValueKind.Null, hery.GetProperty("lastLoginAt").ValueKind);
-        // ADM-11 : affectation d'un compte absent des groupes de rôle.
+        // ADM-11: assignment of an account absent from the role groups.
         Assert.Contains(res.GetProperty("withoutAccess").EnumerateArray(), o => o.GetProperty("principalId").GetString() == "parti.adm10");
         Assert.Contains(res.GetProperty("mapping").EnumerateArray(), m => m.GetProperty("role").GetString() == "Admin");
-        // Filtres.
+        // Filters.
         Assert.Single((await Json(await admin.GetAsync("/api/admin/users?role=Admin"))).GetProperty("users").EnumerateArray());
         Assert.Single((await Json(await admin.GetAsync("/api/admin/users?q=tiana"))).GetProperty("users").EnumerateArray());
 
-        // ADM-13 : annuaire injoignable, pas de liste partielle.
+        // ADM-13: directory unreachable, no partial list.
         FakeRoster.Unavailable = true;
         try { Assert.Equal(HttpStatusCode.ServiceUnavailable, (await admin.GetAsync("/api/admin/users")).StatusCode); }
         finally { FakeRoster.Unavailable = false; }

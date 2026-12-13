@@ -16,9 +16,9 @@ using SAloha.Api.Modules.IncidentManagement;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Rédaction assistée, étape 1 (API) : demandes (RED-02 à RED-04), lectures des sources avec les droits du demandeur
-/// (RED-03, RED-05), brouillons déposés, relus et décidés par leur seul demandeur (RED-09), auteur et origine (RED-10),
-/// réglages (RED-13), conservation (RED-14).
+/// Assisted drafting, step 1 (API): requests (RED-02 to RED-04), reading of the sources with the requester's rights
+/// (RED-03, RED-05), drafts delivered, reviewed and decided by their requester alone (RED-09), author and origin (RED-10),
+/// settings (RED-13), retention (RED-14).
 /// </summary>
 [Collection("api-fonctionnalites")]
 public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
@@ -27,7 +27,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await using var db = api.Database();
         await db.OptionalFeatures.ExecuteDeleteAsync();
@@ -44,7 +44,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "S-Aloha")
         .UseSetting("Discovery:IntervalMinutes", "0").UseSetting("Discovery:VaultKey", "cle-du-coffre-de-test-uniquement-0123456789")
         .UseSetting("Features:Token", FakeFeaturesContainer.Token).UseSetting("Features:InternalPort", "8081")
-        // RED-08 : comptes de l'annuaire de test, sans LDAP.
+        // RED-08: accounts of the test directory, without LDAP.
         .ConfigureTestServices(s =>
         {
             s.RemoveAll<IAccountDirectory>();
@@ -76,7 +76,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
     private static string Ref(JsonElement e) => e.GetProperty("reference").GetString()!;
     private static string Str(JsonElement e, string p) => e.GetProperty(p).GetString()!;
 
-    /// <summary>Requête au conteneur sur le port interne : statut HTTP et corps.</summary>
+    /// <summary>Request from the container on the internal port: HTTP status and body.</summary>
     private static async Task<(int Status, JsonElement Body)> Internal(WebApplicationFactory<Program> host, string method, string path, object? body = null)
     {
         var context = await host.Server.SendAsync(c =>
@@ -93,7 +93,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         return (context.Response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement);
     }
 
-    /// <summary>Le conteneur dépose le brouillon d'une demande (OPT-14, RED-09).</summary>
+    /// <summary>The container delivers the draft of a request (OPT-14, RED-09).</summary>
     private static Task<(int Status, JsonElement Body)> Deposit(WebApplicationFactory<Program> host, int request, string targetType, int target,
         string field, string after, string reasons = "") =>
         Internal(host, "POST", "/internal/proposals", new
@@ -105,7 +105,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
     private static string Article(string title, string content = "1. Redémarrer le service d'impression.\n2. Vider la file.") =>
         JsonSerializer.Serialize(new { type = "Solution", title, summary = "Impression bloquée après la mise à jour.", content, keywords = new[] { "impression", "file" } });
 
-    /// <summary>Un périmètre, son gestionnaire <c>gest.&lt;tag&gt;</c>, son agent <c>agent.&lt;tag&gt;</c> ; la rédaction assistée activée.</summary>
+    /// <summary>A perimeter, its manager <c>gest.&lt;tag&gt;</c>, its agent <c>agent.&lt;tag&gt;</c>; assisted drafting enabled.</summary>
     private async Task<int> SiteAsync(string tag)
     {
         var perimeter = Id(await Json(await api.Client().PostAsJsonAsync("/api/admin/perimeters", new { name = $"Site {tag}" })));
@@ -124,7 +124,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         return perimeter;
     }
 
-    /// <summary>Un incident du périmètre, créé par <paramref name="by"/>, passé Résolu (ou laissé ouvert) en base.</summary>
+    /// <summary>An incident of the perimeter, created by <paramref name="by"/>, moved to Resolved (or left open) in the database.</summary>
     private async Task<JsonElement> IncidentAsync(HttpClient by, int perimeter, string title, string? resolution = "Service d'impression redémarré.",
         bool major = false, string status = "Resolved")
     {
@@ -145,7 +145,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         client.PostAsJsonAsync(Requests, new { task, targetType = type, targetId = id });
 
     [Fact]
-    public async Task OPT_04_coupee_les_routes_n_existent_pas_et_le_conteneur_est_refuse()
+    public async Task OPT_04_switched_off_the_routes_do_not_exist_and_the_container_is_refused()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var perimeter = await SiteAsync(tag);
@@ -160,11 +160,11 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task RED_02_RED_04_demande_d_article_une_seule_ouverte_suivie_par_son_seul_demandeur_et_annoncee_au_fil()
+    public async Task RED_02_RED_04_article_request_only_one_open_followed_by_its_requester_alone_and_announced_on_the_feed()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var perimeter = await SiteAsync(tag);
-        await SiteAsync($"{tag}b");   // l'agent d'un autre périmètre
+        await SiteAsync($"{tag}b");   // the agent of another perimeter
         var admin = api.Client();
         var incident = await IncidentAsync(admin, perimeter, $"Impression {tag}");
         var open = await IncidentAsync(admin, perimeter, $"Impression lente {tag}", status: "In progress");
@@ -174,7 +174,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         var colleague = As(factory, $"gest.{tag}", "User");
         var stranger = As(factory, $"agent.{tag}b", "User");
 
-        // RED-01 : un incident Résolu ou Clos dont la résolution est renseignée ; RED-03 : qui le voit.
+        // RED-01: a Resolved or Closed incident whose resolution is filled in; RED-03: who sees it.
         Assert.Contains("resolved or closed", await Message(await Ask(agent, "article", "incident", Id(open)), HttpStatusCode.BadRequest));
         Assert.Contains("resolution", await Message(await Ask(agent, "article", "incident", Id(bare)), HttpStatusCode.BadRequest));
         Assert.Equal(HttpStatusCode.NotFound, (await Ask(stranger, "article", "incident", Id(incident))).StatusCode);
@@ -187,22 +187,22 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(("Requested", "article", "incident", Id(incident)), (Str(request, "status"), Str(request, "task"), Str(request, "targetType"),
             request.GetProperty("targetId").GetInt32()));
 
-        // RED-04 : une seule demande ouverte par tâche et par fiche, quel que soit le demandeur.
+        // RED-04: only one open request per task and per record, whatever the requester.
         Assert.Contains("already being prepared", await Message(await Ask(colleague, "article", "incident", Id(incident)), HttpStatusCode.Conflict));
-        // La demande n'existe que pour son demandeur.
+        // The request exists only for its requester.
         Assert.Equal("Requested", Str(await Json(await agent.GetAsync($"{Requests}/{Id(request)}")), "status"));
         Assert.Equal(HttpStatusCode.NotFound, (await colleague.GetAsync($"{Requests}/{Id(request)}")).StatusCode);
         Assert.Single((await Json(await agent.GetAsync($"{Requests}?targetType=incident&targetId={Id(incident)}"))).EnumerateArray());
         Assert.Empty((await Json(await colleague.GetAsync($"{Requests}?targetType=incident&targetId={Id(incident)}"))).EnumerateArray());
 
-        // OPT-12 : le fil annonce la demande, dans le périmètre de la fiche.
+        // OPT-12: the feed announces the request, within the record's perimeter.
         await using (var db = api.Database())
             Assert.True(await db.FeatureEvents.AnyAsync(e => e.Type == FeatureEventSources.DraftRequested && e.EntityId == Id(request)
                 && e.EntityType == "drafting-request" && e.PerimeterId == perimeter));
     }
 
     [Fact]
-    public async Task RED_04_RED_13_limite_par_heure_delai_depasse_et_tache_retiree_par_l_Admin()
+    public async Task RED_04_RED_13_limit_per_hour_delay_exceeded_and_task_withdrawn_by_the_Admin()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var perimeter = await SiteAsync(tag);
@@ -212,7 +212,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         using var factory = Factory();
         var agent = As(factory, $"agent.{tag}", "User");
 
-        // RED-13 : bornes vérifiées, chaque réglage changé tracé.
+        // RED-13: bounds checked, each changed setting traced.
         Assert.Contains("time limit", await Message(await admin.PutAsJsonAsync("/api/admin/features/assisted-drafting/settings",
             new { tasks = new[] { "article", "review" }, timeoutMinutes = 1 }), HttpStatusCode.BadRequest));
         var saved = await Json(await admin.PutAsJsonAsync("/api/admin/features/assisted-drafting/settings",
@@ -221,7 +221,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         await using (var db = api.Database())
             Assert.True(await db.AuditEntries.AnyAsync(a => a.Field == "Assisted drafting — Requests per user per hour" && a.NewValue == "1"));
 
-        // RED-04 : sans compte rendu dans le délai, la demande passe En échec, avec son motif.
+        // RED-04: without a report in time, the request goes to Failed, with its reason.
         var request = await Json(await Ask(agent, "article", "incident", Id(first)));
         await using (var db = api.Database())
             await db.AssistedDraftingRequests.Where(r => r.Id == Id(request))
@@ -230,10 +230,10 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal("Failed", Str(failed, "status"));
         Assert.Contains("10 minutes", Str(failed, "reason"));
 
-        // RED-04 : 1 demande par heure (réglage) : la deuxième attend.
+        // RED-04: 1 request per hour (setting): the second one waits.
         Assert.Contains("per hour", await Message(await Ask(agent, "article", "incident", Id(second)), HttpStatusCode.TooManyRequests));
 
-        // RED-13 : une tâche retirée ne se demande plus.
+        // RED-13: a withdrawn task can no longer be requested.
         await Json(await admin.PutAsJsonAsync("/api/admin/features/assisted-drafting/settings", new { tasks = new[] { "review" } }));
         Assert.Contains("not proposed", await Message(await Ask(As(factory, $"gest.{tag}", "User"), "article", "incident", Id(second)),
             HttpStatusCode.BadRequest));
@@ -245,7 +245,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task RED_03_RED_05_les_sources_se_lisent_avec_les_droits_du_demandeur_notes_de_travail_comprises()
+    public async Task RED_03_RED_05_the_sources_are_read_with_the_requester_s_rights_work_notes_included()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var perimeter = await SiteAsync(tag);
@@ -254,7 +254,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         using var factory = Factory();
         var agent = As(factory, $"agent.{tag}", "User");
         var manager = As(factory, $"gest.{tag}", "User");
-        // L'agent a déclaré l'incident : côté demandeur, il ne lit pas les notes de travail (SOC-24).
+        // The agent reported the incident: on the requester's side, they do not read the work notes (SOC-24).
         var incident = await IncidentAsync(agent, perimeter, $"Impression {tag}");
         await Json(await admin.PostAsJsonAsync("/api/comments", new { type = "incident", id = Id(incident), body = "Merci, ça remarche." }));
         await Json(await admin.PostAsJsonAsync("/api/comments", new { type = "incident", id = Id(incident), visibility = "Note", body = "Pilote réinstallé sur le serveur." }));
@@ -267,12 +267,12 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(("article", Id(incident), 20), (Str(read, "task"), read.GetProperty("targetId").GetInt32(),
             read.GetProperty("limits").GetProperty("comments").GetInt32()));
         Assert.False(string.IsNullOrEmpty(Str(read, "timeZone")));
-        Assert.Equal($"Site {tag}", Str(read, "perimeterName"));   // RED-08 : nommé dans les avertissements
-        // La chronologie : le journal d'audit de la fiche, du plus ancien au plus récent.
+        Assert.Equal($"Site {tag}", Str(read, "perimeterName"));   // RED-08: named in the warnings
+        // The timeline: the record's audit log, from the oldest to the most recent.
         var (_, history) = await Internal(factory, "GET", $"/internal/assisted-drafting/requests/{Id(mine)}/records/incident/{Id(incident)}/history");
         Assert.Equal("Creation", Str(history.EnumerateArray().First(), "action"));
 
-        // Échec rapporté : la demande est finie, ses sources ne se lisent plus.
+        // Failure reported: the request is finished, its sources can no longer be read.
         Assert.Contains("reason", Str((await Internal(factory, "POST", $"/internal/assisted-drafting/requests/{Id(mine)}", new { status = "Failed" })).Body, "message"));
         Assert.Equal(200, (await Internal(factory, "POST", $"/internal/assisted-drafting/requests/{Id(mine)}", new { status = "In progress" })).Status);
         Assert.Equal(200, (await Internal(factory, "POST", $"/internal/assisted-drafting/requests/{Id(mine)}",
@@ -281,17 +281,17 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         var shown = await Json(await agent.GetAsync($"{Requests}/{Id(mine)}"));
         Assert.Equal(("Failed", "Modèle injoignable."), (Str(shown, "status"), Str(shown, "reason")));
 
-        // Le gestionnaire du périmètre traite l'incident : il lit aussi les notes de travail.
+        // The perimeter's manager handles the incident: they also read the work notes.
         var theirs = await Json(await Ask(manager, "article", "incident", Id(incident)));
         var (_, all) = await Internal(factory, "GET", $"/internal/assisted-drafting/requests/{Id(theirs)}/records/incident/{Id(incident)}/comments");
         Assert.Equal(2, all.GetProperty("comments").GetArrayLength());
-        // Hors de ses périmètres, une fiche n'existe pas pour lui.
+        // Outside their perimeters, a record does not exist for them.
         var elsewhere = await IncidentAsync(admin, other, $"Ailleurs {tag}");
         Assert.Equal(404, (await Internal(factory, "GET", $"/internal/assisted-drafting/requests/{Id(theirs)}/records/incident/{Id(elsewhere)}")).Status);
     }
 
     [Fact]
-    public async Task RED_03_revue_par_qui_peut_modifier_le_probleme_sans_l_enfant_d_un_autre_perimetre()
+    public async Task RED_03_review_by_whoever_can_edit_the_problem_without_the_child_from_another_perimeter()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var siege = await SiteAsync(tag);
@@ -313,13 +313,13 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(major), toReference = Ref(problem) }));
         using var factory = Factory();
 
-        // RED-03 : la revue, pour qui peut modifier le problème (gestionnaire, PER-06).
+        // RED-03: the review, for whoever can edit the problem (manager, PER-06).
         Assert.Equal(HttpStatusCode.Forbidden, (await Ask(As(factory, $"agent.{tag}", "User"), "review", "problem", Id(problem))).StatusCode);
         var manager = As(factory, $"gest.{tag}", "User");
         Assert.Contains("major incident", await Message(await Ask(manager, "review", "problem", Id(lonely)), HttpStatusCode.BadRequest));
         var request = await Json(await Ask(manager, "review", "problem", Id(problem)));
 
-        // Le problème cite l'incident majeur ; l'incident majeur ne cite pas son enfant d'Usine, que le demandeur ne voit pas.
+        // The problem cites the major incident; the major incident does not cite its Usine child, which the requester cannot see.
         var (_, read) = await Internal(factory, "GET", $"/internal/assisted-drafting/requests/{Id(request)}/records/problem/{Id(problem)}");
         Assert.Equal([Ref(major)], read.GetProperty("links").EnumerateArray().Select(l => Str(l, "reference")));
         var (_, inc) = await Internal(factory, "GET", $"/internal/assisted-drafting/requests/{Id(request)}/records/incident/{Id(major)}");
@@ -327,16 +327,16 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         Assert.True(inc.GetProperty("incident").GetProperty("isMajor").GetBoolean());
         Assert.Equal(404, (await Internal(factory, "GET", $"/internal/assisted-drafting/requests/{Id(request)}/records/incident/{Id(child)}/history")).Status);
 
-        // L'Admin voit tous les périmètres : sa demande lit l'enfant (une seule demande ouverte : celle du gestionnaire close d'abord).
+        // The Admin sees all perimeters: their request reads the child (only one open request: the manager's closed first).
         await Internal(factory, "POST", $"/internal/assisted-drafting/requests/{Id(request)}", new { status = "Failed", reason = "Essai." });
-        // Client de cette fabrique : celui du banc partagé garde 30 s l'état « coupée » d'un test précédent (OPT-04).
+        // Client of this factory: the one of the shared bench keeps for 30 s the "switched off" state of a previous test (OPT-04).
         var all = await Json(await Ask(As(factory, "hery.rakoto", "Admin"), "review", "problem", Id(problem)));
         var (_, wide) = await Internal(factory, "GET", $"/internal/assisted-drafting/requests/{Id(all)}/records/incident/{Id(major)}");
         Assert.Equal([Id(child)], wide.GetProperty("childIds").EnumerateArray().Select(c => c.GetInt32()));
     }
 
     [Fact]
-    public async Task RED_05_INC_16_le_rattachement_trace_au_journal_de_l_enfant_date_la_chronologie_de_la_revue()
+    public async Task RED_05_INC_16_the_attachment_traced_in_the_child_s_log_dates_the_review_timeline()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var siege = await SiteAsync(tag);
@@ -348,7 +348,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
             await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(child)}/parent", new { parentReference = reference }));
         static string? Opt(JsonElement e, string p) => e.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 
-        // INC-16 par sa route : rattaché, rattaché de nouveau au même parent (rien ne change), à un autre, détaché, rattaché au majeur.
+        // INC-16 through its route: attached, attached again to the same parent (nothing changes), to another one, detached, attached to the major one.
         await Parent(Ref(major));
         await Parent(Ref(major));
         await Parent(Ref(relay));
@@ -360,7 +360,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
             lines.Select(l => (Opt(l, "oldValue"), Opt(l, "newValue"))));
         Assert.All(lines, l => Assert.Equal(("Modification", "Manual"), (Str(l, "action"), Str(l, "origin"))));
 
-        // RED-05 : la revue d'un problème relié au majeur lit l'enfant et, dans son historique, la ligne qui le rattache.
+        // RED-05: the review of a problem linked to the major one reads the child and, in its history, the line that attaches it.
         var problem = await Json(await admin.PostAsJsonAsync("/api/problems", new
         {
             title = $"Coupures de messagerie {tag}", description = "", impact = "High", urgency = "High", category = "Test", affectedService = "Test",
@@ -377,7 +377,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task RED_08_les_noms_prenom_nom_des_sources_verifies_dans_l_annuaire()
+    public async Task RED_08_the_firstname_lastname_names_of_the_sources_checked_in_the_directory()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var perimeter = await SiteAsync(tag);
@@ -386,22 +386,22 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         var request = await Json(await Ask(As(factory, $"gest.{tag}", "User"), "article", "incident", Id(incident)));
         var path = $"/internal/assisted-drafting/requests/{Id(request)}/accounts";
 
-        // Seuls les comptes de l'annuaire reviennent, dans la graphie reçue ; une autre forme est ignorée, un doublon aussi.
+        // Only the directory accounts come back, in the spelling received; another form is ignored, a duplicate too.
         var (status, found) = await Internal(factory, "POST", path, new { names = new[] { "Lova.Rabe", "srv01.lan", "a b", "lova.rabe", "x@y.fr", "config.json" } });
         Assert.Equal(200, status);
         Assert.Equal(["Lova.Rabe"], found.GetProperty("accounts").EnumerateArray().Select(a => a.GetString()));
         Assert.Empty((await Internal(factory, "POST", path, new { names = Array.Empty<string>() })).Body.GetProperty("accounts").EnumerateArray());
-        // 50 noms au plus ; annuaire injoignable : 503, que le conteneur sait lire.
+        // 50 names at most; directory unreachable: 503, which the container can read.
         Assert.Equal(400, (await Internal(factory, "POST", path, new { names = Enumerable.Range(0, 51).Select(i => $"nom.n{i}") })).Status);
         Assert.Equal(503, (await Internal(factory, "POST", path, new { names = new[] { "annuaire.hs" } })).Status);
-        // Une demande finie ne se lit plus, ni ses comptes ; une demande inconnue n'existe pas.
+        // A finished request can no longer be read, nor its accounts; an unknown request does not exist.
         await Internal(factory, "POST", $"/internal/assisted-drafting/requests/{Id(request)}", new { status = "Failed", reason = "Essai." });
         Assert.Equal(409, (await Internal(factory, "POST", path, new { names = new[] { "lova.rabe" } })).Status);
         Assert.Equal(404, (await Internal(factory, "POST", "/internal/assisted-drafting/requests/999999/accounts", new { names = new[] { "lova.rabe" } })).Status);
     }
 
     [Fact]
-    public async Task RED_09_RED_10_brouillon_d_article_vu_et_accepte_par_son_seul_demandeur_article_cree_relie_et_trace()
+    public async Task RED_09_RED_10_article_draft_seen_and_accepted_by_its_requester_alone_article_created_linked_and_traced()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var perimeter = await SiteAsync(tag);
@@ -412,7 +412,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         var agent = As(factory, $"agent.{tag}", "User");
         var request = await Json(await Ask(manager, "article", "incident", Id(incident)));
 
-        // Le dépôt répond à sa demande : même tâche, même fiche, JSON conforme (RED-06).
+        // The delivery answers its request: same task, same record, compliant JSON (RED-06).
         Assert.Equal(400, (await Deposit(factory, Id(request), "incident", Id(incident), "article", "{\"type\":\"Note\"}")).Status);
         Assert.Equal(400, (await Internal(factory, "POST", "/internal/proposals", new
         {
@@ -424,10 +424,10 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         var proposal = Id(created);
         var done = await Json(await manager.GetAsync($"{Requests}/{Id(request)}"));
         Assert.Equal(("Done", proposal), (Str(done, "status"), done.GetProperty("proposalId").GetInt32()));
-        // Demande terminée : un second dépôt est refusé.
+        // Request completed: a second delivery is refused.
         Assert.Equal(409, (await Deposit(factory, Id(request), "incident", Id(incident), "article", Article("Other"))).Status);
 
-        // RED-09 : seul le demandeur voit son brouillon, et le décide.
+        // RED-09: only the requester sees their draft, and decides on it.
         var drafts = await Json(await manager.GetAsync($"/api/incidents/{Id(incident)}/proposals"));
         var draft = Assert.Single(drafts.EnumerateArray());
         Assert.Equal(("article", false, false), (Str(draft, "field"), draft.GetProperty("stale").GetBoolean(), draft.GetProperty("changed").GetBoolean()));
@@ -435,7 +435,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await agent.PostAsync($"/api/incidents/{Id(incident)}/proposals/{proposal}/reject", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await agent.PostAsJsonAsync($"/api/assisted-drafting/proposals/{proposal}/article",
             JsonDocument.Parse(Article("x")).RootElement)).StatusCode);
-        // Un brouillon d'article ne s'accepte pas par la modification de l'incident.
+        // An article draft is not accepted through the incident update.
         var put = new HttpRequestMessage(HttpMethod.Put, $"/api/incidents/{Id(incident)}")
         {
             Content = JsonContent.Create(new { title = $"Impression {tag}", impact = "Medium", urgency = "Medium", isMajor = false }),
@@ -443,7 +443,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         put.Headers.Add("X-S-Aloha-Proposal", proposal.ToString());
         Assert.Contains("its own route", await Message(await manager.SendAsync(put), HttpStatusCode.BadRequest));
 
-        // RED-09 : la fiche change (clôture) ; le brouillon n'est pas recalculé, il le dit, et reste acceptable.
+        // RED-09: the record changes (closure); the draft is not recomputed, it says so, and stays acceptable.
         await using (var db = api.Database())
             await db.Incidents.Where(i => i.Id == Id(incident)).ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, "Closed")
                 .SetProperty(i => i.UpdatedAt, DateTime.UtcNow.AddMinutes(1)));
@@ -459,22 +459,22 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
             Assert.Equal(("Accepted", $"gest.{tag}"), (p.Status, p.RequestedBy));
             Assert.True(await db.ItemLinks.AnyAsync(l => l.FromType == "incident" && l.FromId == Id(incident) && l.ToType == "article" && l.ToId == Id(article)));
         }
-        // RED-10 : le journal de l'article porte l'origine « Rédaction assistée ».
+        // RED-10: the article's log carries the "Assisted drafting" origin.
         var audit = (await Json(await admin.GetAsync($"/api/audit?type=article&id={Id(article)}"))).EnumerateArray().ToList();
         Assert.Contains(audit, a => Str(a, "action") == "Creation" && Str(a, "origin") == "Assisted drafting");
-        // RED-10, KB-16 : seul rédacteur, le gestionnaire ne publie pas l'article qu'il a accepté.
+        // RED-10, KB-16: as the only writer, the manager does not publish the article they accepted.
         var publish = await manager.PutAsJsonAsync($"/api/knowledge/{Id(article)}", new
         {
             title = Str(article, "title"), description = Str(article, "description"), status = "Published", articleType = "Solution",
             content = Str(article, "content"), keywords = "impression, file",
         });
         Assert.Contains("Four eyes", await Message(publish, HttpStatusCode.BadRequest));
-        // Décidé : il n'est plus proposé.
+        // Decided: it is no longer offered.
         Assert.Empty((await Json(await manager.GetAsync($"/api/incidents/{Id(incident)}/proposals"))).EnumerateArray());
     }
 
     [Fact]
-    public async Task RED_09_brouillon_d_article_modifie_a_la_relecture_compte_corrige()
+    public async Task RED_09_article_draft_edited_at_review_counted_as_corrected()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var perimeter = await SiteAsync(tag);
@@ -492,7 +492,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task RED_09_revue_acceptee_par_la_modification_du_probleme_sous_son_intertitre_ou_ecartee()
+    public async Task RED_09_review_accepted_through_the_problem_update_under_its_subheading_or_discarded()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var perimeter = await SiteAsync(tag);
@@ -514,7 +514,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         var draft = Assert.Single((await Json(await manager.GetAsync($"/api/problems/{Id(problem)}/proposals"))).EnumerateArray());
         Assert.Equal(("description", "Constat initial."), (Str(draft, "field"), Str(draft, "before")));
 
-        // « Remplir la description » : la description existante, puis la revue sous son intertitre.
+        // "Fill in the description": the existing description, then the review under its subheading.
         var put = new HttpRequestMessage(HttpMethod.Put, $"/api/problems/{Id(problem)}")
         {
             Content = JsonContent.Create(Problem(ReviewDraft.Combine("Constat initial.", review))),
@@ -529,7 +529,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
                 && a.Origin == "Assisted drafting" && a.Author == $"gest.{tag}"));
         }
 
-        // « Refaire » : la revue est écartée, puis redemandée.
+        // "Redo": the review is discarded, then requested again.
         var second = await Json(await Ask(manager, "review", "problem", Id(problem)));
         var (_, again) = await Deposit(factory, Id(second), "problem", Id(problem), "description", review);
         Assert.Equal(HttpStatusCode.NoContent, (await manager.PostAsync($"/api/problems/{Id(problem)}/proposals/{Id(again)}/reject", null)).StatusCode);
@@ -539,7 +539,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task RED_14_une_demande_est_gardee_90_jours_et_part_avec_sa_fiche()
+    public async Task RED_14_a_request_is_kept_90_days_and_goes_with_its_record()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var perimeter = await SiteAsync(tag);
@@ -560,7 +560,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task RED_11_mesure_par_tache_part_modifiee_ecartes_duree_articles_publies_et_reporting_des_gestionnaires()
+    public async Task RED_11_measurement_per_task_share_edited_discarded_duration_published_articles_and_managers_reporting()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var perimeter = await SiteAsync(tag);
@@ -576,20 +576,20 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         var manager = As(factory, $"gest.{tag}", "User");
         var root = As(factory, "hery.rakoto", "Admin");
 
-        // Un article : un brouillon écarté pour un fait absent, puis déposé, accepté avec un titre et un contenu retouchés.
+        // An article: a draft discarded for an absent fact, then delivered, accepted with an edited title and content.
         var article = await Json(await Ask(manager, "article", "incident", Id(incident)));
         var (_, draft) = await Deposit(factory, Id(article), "incident", Id(incident), "article", Article($"Impression bloquée {tag}"));
         Assert.Equal(200, (await Internal(factory, "POST", $"/internal/assisted-drafting/requests/{Id(article)}",
             new { status = "Done", discardedSchema = 0, discardedFacts = 1 })).Status);
         var created = await Json(await manager.PostAsJsonAsync($"/api/assisted-drafting/proposals/{Id(draft)}/article",
             JsonDocument.Parse(Article($"Imprimante bloquée {tag}", "1. Redémarrer le spouleur d'impression.")).RootElement));
-        // Publié par l'Admin (quatre yeux, KB-16) : publié dans les 30 jours.
+        // Published by the Admin (four eyes, KB-16): published within 30 days.
         Assert.True((await root.PutAsJsonAsync($"/api/knowledge/{Id(created)}", new
         {
             title = Str(created, "title"), description = Str(created, "description"), status = "Published", articleType = "Solution",
             content = Str(created, "content"), keywords = "impression, file",
         })).IsSuccessStatusCode);
-        // Une revue : écartée.
+        // A review: discarded.
         var review = await Json(await Ask(manager, "review", "problem", Id(problem)));
         var (_, reviewDraft) = await Deposit(factory, Id(review), "problem", Id(problem), "description", "### Symptômes et impact\n\nCoupure.");
         Assert.Equal(HttpStatusCode.NoContent, (await manager.PostAsync($"/api/problems/{Id(problem)}/proposals/{Id(reviewDraft)}/reject", null)).StatusCode);
@@ -606,13 +606,13 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         var r = month.EnumerateArray().Single(t => Str(t, "task") == "review");
         Assert.True(r.GetProperty("rejected").GetInt32() >= 1);
         Assert.Equal(JsonValueKind.Null, r.GetProperty("published").ValueKind);
-        // La mesure est à l'Admin ; les gestionnaires lisent les décisions dans le reporting, pour leurs périmètres (REP-70).
+        // The measurement belongs to the Admin; the managers read the decisions in the reporting, for their perimeters (REP-70).
         Assert.Equal(HttpStatusCode.Forbidden, (await manager.GetAsync("/api/admin/assisted-drafting/metrics")).StatusCode);
         var report = await Json(await manager.GetAsync($"/api/reports/dashboard/assisted?perimeter={perimeter}"));
         var tasks = report.GetProperty("drafting").GetProperty("tasks").EnumerateArray().ToList();
         Assert.Equal((1, 1), (tasks.Single(t => Str(t, "task") == "article").GetProperty("corrected").GetInt32(),
             tasks.Single(t => Str(t, "task") == "review").GetProperty("rejected").GetInt32()));
-        // La durée habituelle d'une demande, pour l'écran « En préparation… ».
+        // The usual duration of a request, for the "In preparation…" screen.
         var settings = await Json(await manager.GetAsync("/api/assisted-drafting/settings"));
         Assert.Equal(JsonValueKind.Number, settings.GetProperty("usualSeconds").GetProperty("article").ValueKind);
     }

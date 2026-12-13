@@ -3,14 +3,14 @@ using System.Text.Json;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Données communes des tests de changements.</summary>
+/// <summary>Shared data of the change tests.</summary>
 public static class ChangeTestData
 {
-    // Une base par collection (ApiFixture) : le modèle se garde pour chacune.
+    // One database per collection (ApiFixture): the model is kept for each one.
     private static readonly Dictionary<ApiFixture, int> StandardModels = [];
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
-    /// <summary>CHG-26 : un modèle standard actif, créé une fois par base de test.</summary>
+    /// <summary>CHG-26: an active standard model, created once per test database.</summary>
     public static async Task<int> StandardModelIdAsync(ApiFixture api)
     {
         await Gate.WaitAsync();
@@ -28,7 +28,7 @@ public static class ChangeTestData
         finally { Gate.Release(); }
     }
 
-    /// <summary>CHG-16 : relie au changement un CI créé pour l'occasion, condition pour l'évaluer.</summary>
+    /// <summary>CHG-16: links to the change a CI created for the occasion, a condition to assess it.</summary>
     public static async Task LinkCiAsync(HttpClient client, int changeId)
     {
         var ci = await client.PostAsJsonAsync("/api/configuration-items", new

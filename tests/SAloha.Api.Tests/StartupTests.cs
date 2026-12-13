@@ -13,9 +13,9 @@ using Testcontainers.PostgreSql;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// O1 : préparation de la base au démarrage ou par une étape de déploiement (« --migrate »),
-/// <c>Database:MigrateOnStartup</c>, rattrapage des échéances SLA en tâche de fond. Base
-/// propre à ces tests : ils partent d'une base vide.
+/// O1: preparing the database at start-up or through a deployment step ("--migrate"),
+/// <c>Database:MigrateOnStartup</c>, SLA deadlines caught up in the background. Database
+/// specific to these tests: they start from an empty database.
 /// </summary>
 public class StartupTests : IAsyncLifetime
 {
@@ -24,7 +24,7 @@ public class StartupTests : IAsyncLifetime
     public Task InitializeAsync() => _server.StartAsync();
     public Task DisposeAsync() => _server.DisposeAsync().AsTask();
 
-    /// <summary>Base vide, propre au test, sur le serveur partagé de la classe.</summary>
+    /// <summary>Empty database, specific to the test, on the class's shared server.</summary>
     private async Task<string> EmptyDatabase(string name)
     {
         await using (var conn = new NpgsqlConnection(_server.GetConnectionString()))
@@ -42,29 +42,29 @@ public class StartupTests : IAsyncLifetime
         .AddInMemoryCollection(new Dictionary<string, string?> { ["Database:MigrateOnStartup"] = migrateOnStartup.ToString() }).Build();
 
     [Fact]
-    public async Task O1_sans_migration_au_demarrage_une_base_en_retard_est_refusee()
+    public async Task O1_without_migration_at_start_up_a_lagging_database_is_refused()
     {
         await using var db = Db(await EmptyDatabase("retard"));
         var error = Assert.Throws<InvalidOperationException>(() => DatabaseSchema.Prepare(db, Config(false), NullLogger.Instance, migrateOnly: false));
         Assert.Contains("--migrate", error.Message);
-        Assert.NotEmpty(await db.Database.GetPendingMigrationsAsync());   // rien n'a été appliqué
+        Assert.NotEmpty(await db.Database.GetPendingMigrationsAsync());   // nothing has been applied
     }
 
     [Fact]
-    public async Task O1_l_etape_migrate_prepare_la_base_meme_sans_migration_au_demarrage()
+    public async Task O1_the_migrate_step_prepares_the_database_even_without_migration_at_start_up()
     {
         var cs = await EmptyDatabase("etape");
         await using (var db = Db(cs))
             DatabaseSchema.Prepare(db, Config(false), NullLogger.Instance, migrateOnly: true);
         await using var check = Db(cs);
         Assert.Empty(await check.Database.GetPendingMigrationsAsync());
-        Assert.True(await check.SecurityObjectives.AnyAsync());   // référentiel NIS 2 aligné (ADR-0012)
-        // Base à jour : l'API démarre sans migrer elle-même.
+        Assert.True(await check.SecurityObjectives.AnyAsync());   // NIS 2 referential aligned (ADR-0012)
+        // Up-to-date database: the API starts without migrating itself.
         DatabaseSchema.Prepare(check, Config(false), NullLogger.Instance, migrateOnly: false);
     }
 
     [Fact]
-    public async Task O1_echeances_SLA_rattrapees_en_tache_de_fond_et_visibles_dans_la_sante()
+    public async Task O1_SLA_deadlines_caught_up_in_the_background_and_visible_in_health()
     {
         var cs = await EmptyDatabase("rattrapage");
         await using var api = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b

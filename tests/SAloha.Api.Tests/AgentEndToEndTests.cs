@@ -10,8 +10,8 @@ using AgentReport = SAloha.Agent.Report;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// CFG-63 : l'exécutable de l'agent (sa logique d'enrôlement et de rapport) contre la vraie API —
-/// le contrat de CFG-59 et CFG-60 est tenu des deux côtés, et le poste arrive au sas.
+/// CFG-63: the agent executable (its enrolment and report logic) against the real API —
+/// the CFG-59 and CFG-60 contract is held on both sides, and the workstation reaches the staging area.
 /// </summary>
 [Collection("api-cmdb")]
 public class AgentEndToEndTests(ApiFixture api)
@@ -24,7 +24,7 @@ public class AgentEndToEndTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CFG_63_l_agent_s_enrole_et_son_rapport_arrive_au_sas()
+    public async Task CFG_63_the_agent_enrols_and_its_report_reaches_the_staging_area()
     {
         AgentEnrollGuard.Reset();
         const string tag = "cfg63";
@@ -53,7 +53,7 @@ public class AgentEndToEndTests(ApiFixture api)
             Assert.DoesNotContain(token, File.ReadAllText(config));
             var identity = identities.Load()!;
 
-            // Le poste est au sas du périmètre, source « Agent », avec son inventaire ; rien dans la CMDB.
+            // The workstation is in the perimeter's staging area, source "Agent", with its inventory; nothing in the CMDB.
             var staging = (await Json(await manager.GetAsync($"/api/discovery/staging?perimeter={perimeter}"))).EnumerateArray().ToList();
             var asset = Assert.Single(staging);
             Assert.Equal("pc-cfg63.corp.local", asset.GetProperty("hostname").GetString()!.ToLowerInvariant());
@@ -69,12 +69,12 @@ public class AgentEndToEndTests(ApiFixture api)
                 Assert.Equal("1.2.0", agent.AgentVersion);
             }
 
-            // Juste après : trop tôt selon l'API (30 minutes) ; l'agent attend le délai indiqué.
+            // Right after: too early according to the API (30 minutes); the agent waits for the given delay.
             var again = await runner.RunAsync(CancellationToken.None);
             Assert.False(again.Reported);
             Assert.InRange(again.Next.TotalMinutes, 29, 31);
 
-            // Révoqué par le gestionnaire : l'identité est refusée puis effacée, sans jeton pour revenir.
+            // Revoked by the manager: the identity is refused then cleared, without a token to come back.
             Assert.True((await manager.DeleteAsync($"/api/discovery/agents/{identity.AgentId}")).IsSuccessStatusCode);
             var revoked = await runner.RunAsync(CancellationToken.None);
             Assert.False(revoked.Reported);

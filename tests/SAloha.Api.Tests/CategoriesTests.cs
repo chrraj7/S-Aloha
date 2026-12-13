@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Paramétrage › Catégories (ADM-50 à ADM-53, SOC-27).</summary>
+/// <summary>Settings › Categories (ADM-50 to ADM-53, SOC-27).</summary>
 [Collection("api")]
 public class CategoriesTests(ApiFixture api)
 {
@@ -20,7 +20,7 @@ public class CategoriesTests(ApiFixture api)
         title, description = "d", impact = "Low", urgency = "Low", category, affectedService = "Test"
     };
 
-    /// <summary>La base est partagée : la liste créée par un test est vidée à la fin, la saisie redevient libre.</summary>
+    /// <summary>The database is shared: the list created by a test is emptied at the end, entry becomes free again.</summary>
     private async Task Clean(string practice)
     {
         var admin = api.Client("Admin", "admin.adm50");
@@ -34,10 +34,10 @@ public class CategoriesTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task ADM_50_ADM_51_liste_imposee_des_qu_elle_existe()
+    public async Task ADM_50_ADM_51_list_required_as_soon_as_it_exists()
     {
         var manager = api.Client("Manager", "chef.adm50");
-        // Sans liste : saisie libre (installation neuve).
+        // Without a list: free entry (new installation).
         await Json(await manager.PostAsJsonAsync("/api/incidents", Incident("Libre adm50", "Quelconque adm50")));
         try
         {
@@ -49,11 +49,11 @@ public class CategoriesTests(ApiFixture api)
             Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
             Assert.Contains("Réseau adm50", await refused.Content.ReadAsStringAsync());
 
-            // Ramenée au nom exact de la liste.
+            // Brought back to the exact name in the list.
             var ok = await Json(await manager.PostAsJsonAsync("/api/incidents", Incident("Accepté adm50", "  réseau ADM50 ")));
             Assert.Equal("Réseau adm50", ok.GetProperty("category").GetString());
 
-            // Liste propre à la pratique : les problèmes restent libres.
+            // List specific to the practice: problems stay free.
             await Json(await manager.PostAsJsonAsync("/api/problems", new
             {
                 title = "Problème adm50", description = "d", impact = "Medium", urgency = "Medium", category = "Inconnue adm50", affectedService = "Test"
@@ -63,7 +63,7 @@ public class CategoriesTests(ApiFixture api)
                 .Single(c => c.GetProperty("name").GetString() == "Réseau adm50");
             Assert.Equal(1, listed.GetProperty("usage").GetInt32());
 
-            // Utilisée : non supprimable (409), désactivable ; une valeur désactivée déjà portée se conserve.
+            // Used: cannot be deleted (409), can be disabled; a disabled value already carried is kept.
             var id = reseau.GetProperty("id").GetInt32();
             Assert.Equal(HttpStatusCode.Conflict, (await manager.DeleteAsync($"/api/categories/{id}")).StatusCode);
             await Json(await manager.PostAsJsonAsync("/api/categories", new { practice = "incident", name = "Serveur adm50" }));
@@ -78,7 +78,7 @@ public class CategoriesTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task ADM_50_tenue_par_les_gestionnaires()
+    public async Task ADM_50_maintained_by_the_managers()
     {
         var user = api.Client("User", "agent.adm50b");
         Assert.Equal(HttpStatusCode.Forbidden,

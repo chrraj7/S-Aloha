@@ -12,7 +12,7 @@ using SAloha.Api.Core.Features;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Contrat entre l'API et le conteneur des fonctionnalités : port interne, jeton, fil d'événements (OPT-10 à OPT-12).</summary>
+/// <summary>Contract between the API and the features container: internal port, token, event feed (OPT-10 to OPT-12).</summary>
 [Collection("api-fonctionnalites")]
 public class InternalContractTests(ApiFixture api, FakeFeaturesContainer container) : IClassFixture<FakeFeaturesContainer>, IAsyncLifetime
 {
@@ -20,7 +20,7 @@ public class InternalContractTests(ApiFixture api, FakeFeaturesContainer contain
 
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await ResetAsync();
     }
@@ -52,7 +52,7 @@ public class InternalContractTests(ApiFixture api, FakeFeaturesContainer contain
         return client;
     }
 
-    /// <summary>Requête reçue sur le port interne (le serveur de test n'ouvre pas de socket : le port est posé sur la connexion).</summary>
+    /// <summary>Request received on the internal port (the test server opens no socket: the port is set on the connection).</summary>
     private static async Task<(int Status, JsonElement? Body)> Internal(WebApplicationFactory<Program> factory, string path, string? bearer)
     {
         var uri = new Uri("http://api" + path);
@@ -77,40 +77,40 @@ public class InternalContractTests(ApiFixture api, FakeFeaturesContainer contain
     private static List<JsonElement> Events(JsonElement body) => body.GetProperty("events").EnumerateArray().ToList();
 
     [Fact]
-    public async Task OPT_11_les_routes_internes_n_existent_que_sur_le_port_interne()
+    public async Task OPT_11_the_internal_routes_exist_only_on_the_internal_port()
     {
         using var factory = Factory();
         var admin = Admin(factory);
-        // Port public : la route interne n'existe pas, même avec le bon jeton.
+        // Public port: the internal route does not exist, even with the right token.
         var outside = new HttpRequestMessage(HttpMethod.Get, "/internal/events");
         outside.Headers.Authorization = new AuthenticationHeaderValue("Bearer", FakeFeaturesContainer.Token);
         Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateClient().SendAsync(outside)).StatusCode);
-        // Port interne : rien d'autre que les routes internes et les sondes.
+        // Internal port: nothing but the internal routes and the probes.
         Assert.Equal(404, (await Internal(factory, "/api/incidents", FakeFeaturesContainer.Token)).Status);
         Assert.Equal(200, (await Internal(factory, "/health/live", null)).Status);
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/features")).StatusCode);
     }
 
     [Fact]
-    public async Task OPT_10_le_jeton_du_conteneur_est_exige_et_n_ouvre_que_les_fonctionnalites_activees()
+    public async Task OPT_10_the_container_token_is_required_and_opens_only_the_enabled_features()
     {
         using var factory = Factory();
         Assert.Equal(401, (await Internal(factory, "/internal/events", null)).Status);
         Assert.Equal(401, (await Internal(factory, "/internal/events", "jeton-faux-mais-assez-long-0123456789")).Status);
-        // Un jeton d'utilisateur (JWT) n'est pas un jeton de conteneur.
+        // A user token (JWT) is not a container token.
         Assert.Equal(401, (await Internal(factory, "/internal/events", ApiFixture.Token("hery.rakoto", "Admin"))).Status);
-        // Bon jeton, aucune fonctionnalité activée : rien à lire (OPT-04).
+        // Right token, no feature enabled: nothing to read (OPT-04).
         Assert.Equal(403, (await Internal(factory, "/internal/events", FakeFeaturesContainer.Token)).Status);
         await Enable(Admin(factory), FeatureCatalog.AssistedTriage);
         Assert.Equal(200, (await Internal(factory, "/internal/events", FakeFeaturesContainer.Token)).Status);
 
-        // Jeton configuré trop court (moins de 32 caractères) : refusé, même présenté tel quel.
+        // Configured token too short (fewer than 32 characters): refused, even presented as is.
         using var weak = Factory("court");
         Assert.Equal(401, (await Internal(weak, "/internal/events", "court")).Status);
     }
 
     [Fact]
-    public async Task OPT_12_le_fil_porte_les_evenements_des_fonctionnalites_activees_avec_un_curseur()
+    public async Task OPT_12_the_feed_carries_the_events_of_the_enabled_features_with_a_cursor()
     {
         using var factory = Factory();
         var admin = Admin(factory);
@@ -132,7 +132,7 @@ public class InternalContractTests(ApiFixture api, FakeFeaturesContainer contain
             (row.Status, row.Resolution, row.ResolutionCode, row.ResolvedAt) = ("Resolved", "Redémarrage du service", "Resolved", DateTime.UtcNow);
             await db.SaveChangesAsync();
         }
-        // CMDB assistée coupée : un CI créé n'inscrit rien.
+        // Assisted CMDB switched off: a created CI writes nothing.
         Assert.True((await admin.PostAsJsonAsync("/api/configuration-items", new
         {
             title = "fil-srv", ciType = "Server", environment = "Production",
@@ -147,7 +147,7 @@ public class InternalContractTests(ApiFixture api, FakeFeaturesContainer contain
         Assert.All(events, e => Assert.Equal(incident.GetProperty("perimeterId").GetInt32(), e.GetProperty("perimeterId").GetInt32()));
         Assert.Equal(events[^1].GetProperty("id").GetInt64(), body.Value.GetProperty("next").GetInt64());
         Assert.False(body.Value.GetProperty("gap").GetBoolean());
-        // Le curseur avancé : plus rien.
+        // The cursor moved forward: nothing more.
         var (_, after) = await Internal(factory, $"/internal/events?after={body.Value.GetProperty("next").GetInt64()}", FakeFeaturesContainer.Token);
         Assert.Empty(Events(after!.Value));
 
@@ -156,7 +156,7 @@ public class InternalContractTests(ApiFixture api, FakeFeaturesContainer contain
     }
 
     [Fact]
-    public async Task OPT_12_sans_fonctionnalite_qui_le_lit_rien_n_est_inscrit()
+    public async Task OPT_12_without_a_feature_that_reads_it_nothing_is_written()
     {
         using var factory = Factory();
         await using var db = api.Database();
@@ -167,12 +167,12 @@ public class InternalContractTests(ApiFixture api, FakeFeaturesContainer contain
     }
 
     [Fact]
-    public async Task OPT_12_le_fil_garde_7_jours_et_signale_un_retard_qui_a_perdu_des_evenements()
+    public async Task OPT_12_the_feed_keeps_7_days_and_flags_a_lag_that_lost_events()
     {
         using var factory = Factory();
         await Enable(Admin(factory), FeatureCatalog.AssistedTriage);
         await using var db = api.Database();
-        // Fil vidé, puis six événements anciens et deux récents, dans l'ordre du temps (les identifiants croissent avec lui).
+        // Feed emptied, then six old events and two recent ones, in time order (the identifiers grow with it).
         await db.FeatureEvents.ExecuteDeleteAsync();
         var rows = Enumerable.Range(0, 8).Select(i => new FeatureEvent
         {
@@ -182,7 +182,7 @@ public class InternalContractTests(ApiFixture api, FakeFeaturesContainer contain
         Assert.Equal(6, await FeatureEventsRetention.PurgeAsync(db, 7));
         Assert.False(await db.FeatureEvents.AnyAsync(e => e.At < DateTime.UtcNow.AddDays(-7)));
 
-        // Un curseur antérieur aux événements purgés : le conteneur doit repartir d'un état complet.
+        // A cursor older than the purged events: the container must start again from a complete state.
         var (_, late) = await Internal(factory, $"/internal/events?after={rows[0].Id}", FakeFeaturesContainer.Token);
         Assert.True(late!.Value.GetProperty("gap").GetBoolean());
         var (_, fresh) = await Internal(factory, $"/internal/events?after={rows[5].Id}", FakeFeaturesContainer.Token);

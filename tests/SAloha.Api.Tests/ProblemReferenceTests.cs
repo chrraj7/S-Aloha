@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Références PRB-AAAA-NNNN — constats B2 et B3 de la revue du 2026-10-06.</summary>
+/// <summary>PRB-YYYY-NNNN references — findings B2 and B3 of the review of 2026-10-06.</summary>
 [Collection("api-pratiques")]
 public class ProblemReferenceTests(ApiFixture api)
 {
@@ -23,7 +23,7 @@ public class ProblemReferenceTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task La_declaration_reste_possible_apres_une_suppression()
+    public async Task Reporting_stays_possible_after_a_deletion()
     {
         var client = api.Client();
         var a = await CreateAsync(client, "B2 premier");
@@ -32,8 +32,8 @@ public class ProblemReferenceTests(ApiFixture api)
 
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/problems/{b.Id}")).StatusCode);
 
-        // Avant correction : la référence recalculée existait déjà → 500, et
-        // toutes les déclarations suivantes échouaient de même.
+        // Before the fix: the recomputed reference already existed → 500, and
+        // all the following reports failed the same way.
         var next = await CreateAsync(client, "B2 après suppression");
         var again = await CreateAsync(client, "B2 encore après");
         Assert.NotEqual(next.Reference, again.Reference);
@@ -41,13 +41,13 @@ public class ProblemReferenceTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Des_declarations_simultanees_aboutissent_toutes()
+    public async Task Simultaneous_reports_all_succeed()
     {
         var client = api.Client();
         var results = await Task.WhenAll(Enumerable.Range(1, 8)
             .Select(i => client.PostAsJsonAsync("/api/problems", NewProblem($"B3 simultané {i}"))));
 
-        // Avant correction : une seule sur cinq aboutissait, les autres en 500.
+        // Before the fix: only one out of five succeeded, the others with 500.
         Assert.All(results, r => Assert.Equal(HttpStatusCode.Created, r.StatusCode));
         var refs = await Task.WhenAll(results.Select(async r => (await r.Content.ReadFromJsonAsync<Created>())!.Reference));
         Assert.Equal(refs.Length, refs.Distinct().Count());

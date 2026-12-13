@@ -6,7 +6,7 @@ using SAloha.Api.Core.Notifications;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Indicateurs des incidents, problèmes et changements au tableau de bord (INC-31, INC-33, PRB-33 à PRB-35, CHG-33 à CHG-35).</summary>
+/// <summary>Incident, problem and change indicators on the dashboard (INC-31, INC-33, PRB-33 to PRB-35, CHG-33 to CHG-35).</summary>
 [Collection("api-pratiques")]
 public class IndicatorsLot3Tests(ApiFixture api)
 {
@@ -22,7 +22,7 @@ public class IndicatorsLot3Tests(ApiFixture api)
     private HttpClient Admin => api.Client("Admin", "admin.indic");
 
     [Fact]
-    public async Task INC_31_33_PRB_33_35_prise_en_charge_reouverture_cause_racine_et_recurrences()
+    public async Task INC_31_33_PRB_33_35_taking_on_reopening_root_cause_and_recurrences()
     {
         var ids = new List<int>();
         foreach (var t in new[] { "a", "b" })
@@ -57,7 +57,7 @@ public class IndicatorsLot3Tests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CHG_33_35_incident_apres_changement_delai_d_autorisation_et_respect_des_creneaux()
+    public async Task CHG_33_35_incident_after_change_authorisation_time_and_slot_compliance()
     {
         var perimeter = Id(await Json(await Admin.PostAsJsonAsync("/api/admin/perimeters", new { name = $"Indicateurs {Guid.NewGuid():N}"[..24] })));
         var slot = DateTime.UtcNow.Date.AddDays(-3).AddHours(20);
