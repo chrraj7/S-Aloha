@@ -1,7 +1,7 @@
-### Ajouté
+### Added
 
 - **Assisted drafting, API side** (F17, step 1; [ADR-0030](docs/decisions/adr-0030-assisted-drafting.md)): a draft request is made on demand, for an article drawn from a resolved or closed incident, or for the review of a major incident on the linked problem (`POST /api/assisted-drafting/requests`). Only one open request per task and per record, 20 per user per hour, failed without news from the container within 10 minutes (RED-04). The request keeps its requester's rights: the sources are read with them, work notes included if they are entitled to them (RED-03). The draft is visible and decided only by its requester, and is never recomputed: a record that changed is only flagged (RED-09). An accepted article draft becomes an article with the Draft status, linked to the incident, whose author is the one who accepts (four eyes of KB-16 unchanged); a review fills in the problem's description, or is added to it under the subheading “Major incident review”. The audit log carries the origin “Assisted drafting” (RED-10). Admin settings: tasks offered, bounds of the sources, requests per hour, timeout (RED-13). The container and the interface follow: until then, the feature stays unavailable.
 
-### Mise à jour
+### Upgrading
 
 - **Database migration** `AssistedDraftingRequests` (draft requests; `Proposals.After` as `text`, requester and request of a proposal), applied at API startup or with `--migrate`.

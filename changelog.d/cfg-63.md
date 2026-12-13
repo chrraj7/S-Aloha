@@ -1,4 +1,4 @@
-### Ajouté
+### Added
 
 - **Inventory agent**: a light service for Windows x64 and Linux x64 workstations that
   agentless discovery does not query. Enrolled with a perimeter token (erased afterwards), it

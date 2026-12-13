@@ -2,12 +2,11 @@
 
 One note per file, `<identifier>.md` (the issue or the rule handled, in lower case,
 digits and hyphens), written in the PR of the change. The first line gives the section
-of the unreleased part (`### Ajouté`, `### Modifié`, `### Corrigé`, `### Sécurité`, `### Retiré`
-or `### Mise à jour`: the headings `scripts/changelog.py` still reads), the rest is the bulleted
-list of the note:
+of "Unreleased" (`### Added`, `### Changed`, `### Fixed`, `### Security`, `### Removed`
+or `### Upgrading`), the rest is the bulleted list of the note:
 
 ```markdown
-### Corrigé
+### Fixed
 
 - **CSV exports**: a cell with a carriage return is put in quotes (REP-08).
 ```
@@ -16,11 +15,11 @@ A note can carry several sections, each followed by its bullets; each piece is
 poured under its own (since 2026-12-05, #485):
 
 ```markdown
-### Modifié
+### Changed
 
 - **Console**: five rows per list, with their total.
 
-### Corrigé
+### Fixed
 
 - **Console**: an incident at risk is no longer counted twice.
 ```

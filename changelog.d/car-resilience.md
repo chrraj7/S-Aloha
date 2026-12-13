@@ -1,4 +1,4 @@
-### Ajouté
+### Added
 
 - **Resilience** (F19, step 3; [ADR-0031](docs/decisions/adr-0031-mapping-and-resilience.md)):
   - **Simulating a failure** on the map: a chosen element, what it affects step by step up to the services, without changing or notifying anything (CAR-12).

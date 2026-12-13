@@ -15,7 +15,7 @@ The day-to-day detail (subjects handled, reasons, commits) is in the
 latest merges wait in [`changelog.d/`](changelog.d/readme.md) to be poured
 below, every Monday.
 
-## Non publié
+## Unreleased
 
 ## [1.1.1] — 2026-12-10
 

@@ -1,4 +1,4 @@
-### Corrigé
+### Fixed
 
 - **Values**: the numbers of a record and of the measurements are written with the edition's separators (“250,000”, “99.8”, “29.0 s”); an unticked checkbox repeats its question (“Major incident: no”) instead of a lone “No”.
 - **Registers**: a search or a filter without results says “Nothing matches these filters” and offers to clear them, instead of claiming that the register is empty.

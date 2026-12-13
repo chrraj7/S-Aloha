@@ -1,4 +1,4 @@
-### Ajouté
+### Added
 
 - **NIS 2 evidence of discovery**: on a requirement about inventory, mapping or
   maintenance in operational condition, “Attach the state of discovery” adds to the answer the state of the

@@ -1,4 +1,4 @@
-### Ajouté
+### Added
 
 - **Assisted drafting, measurement** (F17, step 4; RED-11). In Administration › Optional features › Assisted drafting, the measurement per task over 30 and 90 days:
   - drafts accepted as they are, corrected (with the average share of the text reworked), rejected, expired;

@@ -1,4 +1,4 @@
-### Ajouté
+### Added
 
 - **Inventory agent published with each version**: the release carries its Windows x64
   (`saloha-agent.exe`, `install.ps1`) and Linux x64 (binary, `install.sh`, systemd unit) archives,

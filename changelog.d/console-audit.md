@@ -1,4 +1,4 @@
-### Corrigé
+### Fixed
 
 - **Console**: the choice of a tile is written into the address (`/#decisions`); on returning from a record, the console reopens on that group.
 - **Console**: the Decisions tile counts the staging area assets to handle, like the menu counter, and not the staging area views.
