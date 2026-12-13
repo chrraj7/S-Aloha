@@ -27,7 +27,7 @@ export function Feedback({ article }) {
   )
 }
 
-/** Onglet Lecture : l'article tel que le lecteur le voit, contenu rendu en Markdown (KB-10). */
+/** Onglet « Reading » : l'article tel que le lecteur le voit, contenu rendu en Markdown (KB-10). */
 function Reading({ article }) {
   return (
     <article className="card">
@@ -119,7 +119,7 @@ export function Lifecycle({ article, onSaved }) {
 export default function ArticleDetail() {
   return (
     // F15, constat 71 : le cycle de l'article et ses versions dans la colonne de contexte de la fiche.
-    <RecordDetail config={knowledgeConfig} tab={{ label: 'Lecture', render: r => <Reading article={r} /> }}
+    <RecordDetail config={knowledgeConfig} tab={{ label: 'Reading', render: r => <Reading article={r} /> }}
       aside={(r, reload) => <><Lifecycle article={r} onSaved={reload} /><Versions article={r} /></>} />
   )
 }

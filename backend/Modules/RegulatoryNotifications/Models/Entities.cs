@@ -108,7 +108,7 @@ public class RegulatoryNotification : Record
         if (Done.Contains(Status)) return null;
         if (Regime == Nis2 && EarlyWarningSentAt is null && EarlyWarningDueAt is { } e) return ("Early warning", e);
         if (NotificationSentAt is null && NotificationDueAt is { } n) return ("Notification", n);
-        if (Regime == Nis2 && FinalReportSentAt is null && FinalReportDueAt is { } f) return ("Rapport final", f);
+        if (Regime == Nis2 && FinalReportSentAt is null && FinalReportDueAt is { } f) return ("Final report", f);
         return null;
     }
 

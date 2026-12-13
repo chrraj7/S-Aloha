@@ -154,7 +154,7 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
         Assert.Contains("not configured", await Message(await Switch(api.Client(), FeatureCatalog.AssistedTriage, true)));
 
         using (var wrongToken = Factory(container.Url, "mauvais-jeton"))
-            Assert.Contains("Token refused", await Message(await Switch(Client(wrongToken), FeatureCatalog.AssistedTriage, true)));
+            Assert.Contains("Container “features”: Token refused", await Message(await Switch(Client(wrongToken), FeatureCatalog.AssistedTriage, true)));
 
         container.Up = false;
         using (var down = Factory(container.Url))
@@ -181,7 +181,7 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
         // Tri assisté : sans service d'embeddings (non configuré ici), activé avec un avertissement.
         var result = await Json(await Switch(admin, FeatureCatalog.AssistedTriage, true));
         Assert.Equal("On", result.GetProperty("feature").GetProperty("state").GetString());
-        Assert.Contains(result.GetProperty("warnings").EnumerateArray(), w => w.GetString()!.Contains("Embeddings service"));
+        Assert.Contains(result.GetProperty("warnings").EnumerateArray(), w => w.GetString()!.StartsWith("Embeddings service: "));
     }
 
     [Fact]
@@ -199,6 +199,17 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
         // Même instance : la coupure est prise en compte aussitôt (cache invalidé).
         await Json(await Switch(admin, FeatureCatalog.AssistedTriage, false));
         Assert.Empty((await Json(await user.GetAsync("/api/features"))).EnumerateArray());
+    }
+
+    [Fact]
+    public async Task ADM_20_la_sante_dit_en_anglais_ce_que_le_conteneur_joignable_propose()
+    {
+        using var factory = Factory(container.Url);
+        var health = await Json(await Client(factory).GetAsync("/api/admin/health"));
+        var features = health.GetProperty("components").EnumerateArray().Single(c => c.GetProperty("name").GetString() == "Container “features”");
+        var message = features.GetProperty("message").GetString()!;
+        Assert.StartsWith("Reachable", message);
+        Assert.Contains(". Offers: ", message);
     }
 
     private sealed class StubGate(params string[] enabled) : IFeatureGate

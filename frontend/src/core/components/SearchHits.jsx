@@ -14,7 +14,7 @@ function How({ hit }) {
 function LinkButton({ from, hit }) {
   const [state, setState] = useState(null)   // null, 'ok', message d'erreur
   const link = () => api.links.create({ fromType: from.type, fromId: from.id, toReference: hit.reference })
-    .then(() => setState('ok')).catch(e => setState(/existe déjà/.test(e.message) ? 'ok' : e.message))
+    .then(() => setState('ok')).catch(e => setState(/already exists/.test(e.message) ? 'ok' : e.message))
   if (state === 'ok') return <span className="badge t-done">Linked</span>
   return <>
     <button className="btn ghost small" onClick={link}>Link</button>

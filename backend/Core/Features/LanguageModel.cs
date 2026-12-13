@@ -229,7 +229,7 @@ public class LanguageModelController(AppDbContext db, CredentialVault vault, Fea
         var (reply, failure) = await features.EssayAsync<EssayReply>("/language-model/test", settings,
             TimeSpan.FromSeconds(s.TimeoutSeconds * 2 + 10), HttpContext.RequestAborted);
         if (reply?.Call is not { } call || call.Invalid(essay: true) is not null)
-            return Ok(new LanguageModelTestResult(false, $"Features container unreachable or out of contract: {failure ?? "réponse illisible"}."));
+            return Ok(new LanguageModelTestResult(false, $"Features container unreachable or out of contract: {failure ?? "unreadable response"}."));
         db.LanguageModelCalls.Add(call.ToEntity(LanguageModelCall.EssayFeature));
         await db.SaveChangesAsync();
         var message = call.Outcome switch

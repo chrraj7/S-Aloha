@@ -6,7 +6,7 @@ import React from 'react'
  */
 const COMMON = {
   New: 'new', 'To do': 'new', 'In progress': 'progress', 'Under analysis': 'progress', 'On hold': 'wait', 'Known error': 'wait',
-  Resolved: 'done', Done: 'done', Proposé: 'done', Closed: 'closed', Closed: 'closed', Cancelled: 'closed', Désactivé: 'closed',
+  Resolved: 'done', Done: 'done', Proposed: 'done', Closed: 'closed', Cancelled: 'closed', 'Switched off': 'closed',
 }
 
 /**

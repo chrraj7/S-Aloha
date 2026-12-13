@@ -38,6 +38,15 @@ it('RAG-09 : relier en un clic l’article retenu à l’incident', async () => 
   expect(await screen.findByText('Linked')).toBeTruthy()
 })
 
+it('RAG-09 : un lien qui existe déjà (409 de l’API, en anglais) se montre relié, sans erreur', async () => {
+  link.mockImplementationOnce(() => Promise.reject(new Error('This link already exists.')))
+  render(<MemoryRouter><SearchHits linkFrom={{ type: 'incident', id: 7 }}
+    hits={[{ type: 'article', id: 3, reference: 'KB-2026-0003', title: 'VPN', status: 'Published', snippet: '', lexical: true }]} /></MemoryRouter>)
+  fireEvent.click(screen.getByRole('button', { name: 'Link' }))
+  expect(await screen.findByText('Linked')).toBeTruthy()
+  expect(screen.queryByText('This link already exists.')).toBeNull()
+})
+
 it('CFG-18, CAR-09 : un service dégradé l’affiche, avec le CI hors service et le chemin qui l’y relie', async () => {
   render(<MemoryRouter><Degradation service={{ id: 2, status: 'In service' }} /></MemoryRouter>)
   const text = (await screen.findByRole('alert')).textContent

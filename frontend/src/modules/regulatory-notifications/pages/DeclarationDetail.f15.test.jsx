@@ -16,7 +16,7 @@ vi.mock('../../../api', () => ({
     regulatoryNotifications: {
       get: () => Promise.resolve({ ...record }),
       update: (...a) => { update(...a); return Promise.resolve({ ...record, ...a[1] }) },
-      transitions: () => Promise.resolve({ 'To declare': ['Early warning sent', 'Not required'], 'Early warning sent': ['Notification sent'] }),
+      transitions: () => Promise.resolve({ 'To declare': ['Early warning sent', 'Not required'], 'Early warning sent': ['Notification sent'], 'Notification sent': ['Final report sent'] }),
     },
     links: { list: () => Promise.resolve([]) },
     comments: { list: () => Promise.resolve({ comments: [] }) },
@@ -34,7 +34,7 @@ const nis2 = () => ({
   steps: [
     { step: 'Early warning', dueAt: hours(14), sentAt: null, late: false },
     { step: 'Notification', dueAt: hours(62), sentAt: null, late: false },
-    { step: 'Rapport final', dueAt: hours(62 + 720), sentAt: null, late: false },
+    { step: 'Final report', dueAt: hours(62 + 720), sentAt: null, late: false },
   ],
   sentVersions: [], nextStep: 'Early warning', nextDueAt: hours(14),
 })
@@ -67,7 +67,7 @@ it('constats 64, 66 : la frise sous l’en-tête ; seule l’étape permise prop
   page()
   const steps = (await screen.findByRole('heading', { name: 'Legal steps' })).closest('section')
   const items = within(steps).getAllByRole('listitem')
-  expect(items.map(li => li.querySelector('b').textContent)).toEqual(['Early warning', 'Notification', 'Rapport final'])
+  expect(items.map(li => li.querySelector('b').textContent)).toEqual(['Early warning', 'Notification', 'Final report'])
   expect(within(items[0]).getByText('To send')).toBeTruthy()
   expect(items[0].textContent).toContain('remaining 14 h 00')
   expect(within(steps).getAllByRole('button', { name: 'Mark as sent…' })).toHaveLength(1)
@@ -76,6 +76,19 @@ it('constats 64, 66 : la frise sous l’en-tête ; seule l’étape permise prop
   expect(document.querySelector('.countdown').textContent).toContain('Early warning to ANSSI: remaining 14 h 00')
   // Constat 63 : plus de renvoi à un « onglet Détails » qui n'existe pas.
   expect(document.body.textContent).not.toContain('onglet Detailss')
+})
+
+it('édition anglaise : l’étape « Final report » de l’API propose aussi « Marquer comme envoyée… »', async () => {
+  record = { ...nis2(), status: 'Notification sent', nextStep: 'Final report', nextDueAt: hours(62 + 720),
+    steps: [
+      { step: 'Early warning', dueAt: hours(-4), sentAt: hours(-6), late: false },
+      { step: 'Notification', dueAt: hours(-2), sentAt: hours(-3), late: false },
+      { step: 'Final report', dueAt: hours(62 + 720), sentAt: null, late: false },
+    ] }
+  page()
+  const steps = (await screen.findByRole('heading', { name: 'Legal steps' })).closest('section')
+  const items = within(steps).getAllByRole('listitem')
+  expect(within(items[2]).getByRole('button', { name: 'Mark as sent…' })).toBeTruthy()
 })
 
 it('constat 66 : « Marquer comme envoyée » propose la date, montre le contenu figé et ce qui manque encore', async () => {

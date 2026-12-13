@@ -514,7 +514,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             {
                 if (regime == Modules.RegulatoryNotifications.RegulatoryNotification.Nis2) steps.Add(("Early warning", d.EarlyWarningDueAt, d.EarlyWarningSentAt));
                 steps.Add(("Notification", d.NotificationDueAt, d.NotificationSentAt));
-                if (regime == Modules.RegulatoryNotifications.RegulatoryNotification.Nis2) steps.Add(("Rapport final", d.FinalReportDueAt, d.FinalReportSentAt));
+                if (regime == Modules.RegulatoryNotifications.RegulatoryNotification.Nis2) steps.Add(("Final report", d.FinalReportDueAt, d.FinalReportSentAt));
             }
             return new
             {

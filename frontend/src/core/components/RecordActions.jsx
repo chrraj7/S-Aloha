@@ -11,8 +11,8 @@ import useFocusTrap, { closesBox } from '../useFocusTrap'
 
 /** Verbe d'une étape, quand la pratique n'en donne pas (`config.stepLabel(de, vers)`). */
 const VERBS = {
-  'In progress': 'Take on', 'On hold': 'Put on hold', Resolved: 'Resolve', Résolue: 'Resolve',
-  Closed: 'Close', Closed: 'Close', Rejected: 'Reject', Rejected: 'Reject', Cancelled: 'Cancel', Approved: 'Approve',
+  'In progress': 'Take on', 'On hold': 'Put on hold', Resolved: 'Resolve',
+  Closed: 'Close', Rejected: 'Reject', Cancelled: 'Cancel', Approved: 'Approve',
   Assessed: 'Assess', Authorised: 'Authorise', Scheduled: 'Schedule', 'Implemented': 'Implement', Fulfilled: 'Mark fulfilled',
 }
 export const stepLabel = (config, from, to) => config.stepLabel?.(from, to) ?? VERBS[to] ?? `Move to “${to}”`

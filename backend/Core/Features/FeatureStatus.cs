@@ -72,7 +72,7 @@ public class FeatureStatus(AppDbContext db, ContainerProbe probe, IEmbeddingClie
         if (!container.Configured)
             return $"{name} not configured ({(feature.Container == FeatureCatalog.McpContainer ? "Mcp:Url" : "Features:Url")}): feature unavailable.";
         if (!container.Reachable) return $"{name} unreachable: {container.Message}";
-        if (!container.TokenAccepted) return $"{name} : {container.Message}";
+        if (!container.TokenAccepted) return $"{name}: {container.Message}";
         if (!container.Features.Contains(feature.Key))
             return $"{name}{(container.Version is null ? "" : $" (version {container.Version})")}: it does not offer “{feature.Name}”.";
         var missing = dependencies.Where(d => d.Required && !d.Ok).ToList();

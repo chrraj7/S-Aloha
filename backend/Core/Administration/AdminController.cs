@@ -132,7 +132,7 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
             if (!state.Configured && onIt.Count == 0) continue;
             var label = $"Container “{name}”";
             list.Add(state.Reachable && state.TokenAccepted
-                ? new Component(label, Healthy, $"{state.Message} Propose : {(state.Features.Length == 0 ? "aucune fonctionnalité" : string.Join(", ", state.Features))}.", 0)
+                ? new Component(label, Healthy, $"{state.Message} Offers: {(state.Features.Length == 0 ? "no feature" : string.Join(", ", state.Features))}.", 0)
                 : new Component(label, Degraded, onIt.Count == 0 ? state.Message : $"{state.Message} Suspended: {string.Join(", ", onIt)}.", 0));
         }
         foreach (var feature in Features.FeatureCatalog.All.Where(f => enabled.Contains(f.Key)))
@@ -144,8 +144,8 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
             var optional = dependencies.Where(d => !d.Required && !d.Ok).Select(d => $"{d.Name} — {d.Message}").ToList();
             list.Add(!container.Declares(feature.Key)
                     ? new Component(label, Degraded, $"On, container “{feature.Container}” unavailable: {container.Message}", 0)
-                : missing.Count > 0 ? new Component(label, Degraded, $"On, missing dependency: {string.Join(" ; ", missing)}.", 0)
-                : new Component(label, Healthy, optional.Count == 0 ? "On." : $"On; {string.Join(" ; ", optional)}", 0));
+                : missing.Count > 0 ? new Component(label, Degraded, $"On, missing dependency: {string.Join("; ", missing)}.", 0)
+                : new Component(label, Healthy, optional.Count == 0 ? "On." : $"On; {string.Join("; ", optional)}", 0));
         }
         return list;
     }

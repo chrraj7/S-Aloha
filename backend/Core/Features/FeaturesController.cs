@@ -40,7 +40,7 @@ public class FeaturesController(AppDbContext db, FeatureStatus status, Container
             var container = await probe.ProbeAsync(feature.Container, ct);
             var dependencies = await status.DependenciesAsync(feature, ct);
             if (FeatureStatus.ActivationRefusal(feature, container, dependencies) is { } refusal) return BadRequest(new { message = refusal });
-            warnings.AddRange(dependencies.Where(d => !d.Required && !d.Ok).Select(d => $"{d.Name} : {d.Message}"));
+            warnings.AddRange(dependencies.Where(d => !d.Required && !d.Ok).Select(d => $"{d.Name}: {d.Message}"));
         }
 
         var row = await db.OptionalFeatures.FirstOrDefaultAsync(f => f.Key == key, ct);

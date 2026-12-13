@@ -39,6 +39,7 @@ const page = () => render(<MemoryRouter initialEntries={['/settings/discovery?ta
 it('CFG-50 : l’Admin importe le registre OUI de l’IEEE', async () => {
   page()
   expect(await screen.findByText(/No prefix imported/)).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Import oui.csv' })).toBeTruthy()
   const file = new File(['Registry,Assignment,Organization Name\nMA-L,001A2B,Fabricant\n'], 'oui.csv', { type: 'text/csv' })
   fireEvent.change(screen.getByLabelText('oui.csv file'), { target: { files: [file] } })
   await waitFor(() => expect(importOui).toHaveBeenCalledWith(expect.stringContaining('MA-L,001A2B,Fabricant')))

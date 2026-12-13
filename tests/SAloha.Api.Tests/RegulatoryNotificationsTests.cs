@@ -101,6 +101,31 @@ public class RegulatoryNotificationsTests(ApiFixture api)
         Assert.Equal((JsonValueKind.Null, monday.AddHours(72)), (gdpr.GetProperty("earlyWarningDueAt").ValueKind, gdpr.GetProperty("notificationDueAt").GetDateTime()));
         // Échéance dépassée : signalée sur la fiche (DRG-11).
         Assert.True(nis2.GetProperty("steps")[0].GetProperty("late").GetBoolean());
+        // Édition anglaise : les trois étapes légales portent leur nom anglais, rapport final compris.
+        Assert.Equal(["Early warning", "Notification", "Final report"], nis2.GetProperty("steps").EnumerateArray().Select(s => Str(s, "step")).ToArray());
+    }
+
+    [Fact]
+    public async Task DRG_07_edition_anglaise_les_versions_envoyees_prennent_le_nom_anglais_de_leur_etape()
+    {
+        // Migration EnglishNotificationSteps : une version figée sous les anciens noms (« Alerte précoce », échappé par le
+        // sérialiseur JSON, et « Rapport final ») prend le nom anglais ; « Notification » ne change pas.
+        var id = Id(await Json(await User.PostAsJsonAsync("/api/incidents", Incident("Versions figées sous les anciens noms"))));
+        await Qualify(Manager, id, nis2: true, gdpr: false);
+        var did = Id((await DeclarationsOf(Manager, id)).Single());
+        var at = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
+        var earlier = JsonSerializer.Serialize(new[] { "Alerte précoce", "Notification", "Rapport final" }
+            .Select(step => new SAloha.Api.Modules.RegulatoryNotifications.RegulatoryNotification.SentVersion(step, at, "Résumé", null, null)).ToList());
+        Assert.Contains("Alerte pr\\u00E9coce", earlier);
+        await using (var db = api.Database())
+        {
+            await db.RegulatoryNotifications.Where(x => x.Id == did).ExecuteUpdateAsync(s => s.SetProperty(x => x.SentVersions, earlier));
+            foreach (var op in new SAloha.Api.Core.Data.Migrations.EnglishNotificationSteps().UpOperations
+                .OfType<Microsoft.EntityFrameworkCore.Migrations.Operations.SqlOperation>())
+                await db.Database.ExecuteSqlRawAsync(op.Sql);
+        }
+        var d = await Json(await Manager.GetAsync($"/api/regulatory-notifications/{did}"));
+        Assert.Equal(["Early warning", "Notification", "Final report"], d.GetProperty("sentVersions").EnumerateArray().Select(v => Str(v, "step")).ToArray());
     }
 
     [Fact]

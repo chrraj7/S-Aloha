@@ -69,7 +69,7 @@ public static class AttachmentTypes
     {
         var ext = Path.GetExtension(fileName);
         if (!ByExtension.TryGetValue(ext, out var t))
-            return (null, $"File type not allowed ({(ext == "" ? "sans extension" : ext)}). Allowed: {string.Join(", ", Extensions)}.");
+            return (null, $"File type not allowed ({(ext == "" ? "no extension" : ext)}). Allowed: {string.Join(", ", Extensions)}.");
         bool Starts(params byte[] magic) => head.Length >= magic.Length && head.AsSpan(0, magic.Length).SequenceEqual(magic);
         var ok = t.Sig switch
         {
