@@ -1,83 +1,83 @@
-# ADR-0022 — pgvector : la similarité des vecteurs est calculée dans PostgreSQL
+# ADR-0022 — pgvector: vector similarity is calculated in PostgreSQL
 
-<sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
+<sub>[← Documentation](../readme.md) · [All decisions](readme.md)</sub>
 
-- **Date** : 2026-11-09
-- **Statut** : accepté — remplace le point 3 de l'[ADR-0013](adr-0013-hybrid-search-separate-embeddings-service.md) (« vecteurs sans pgvector »)
-- **Décideur** : Leipa
+- **Date**: 2026-11-09
+- **Status**: accepted — replaces point 3 of [ADR-0013](adr-0013-hybrid-search-separate-embeddings-service.md) ("vectors without pgvector")
+- **Decision-maker**: Leipa
 
-## Contexte
+## Context
 
-L'[ADR-0013](adr-0013-hybrid-search-separate-embeddings-service.md) gardait les vecteurs
-des passages en mémoire dans l'API (cosinus par force brute) et écartait pgvector jusqu'à
-un seuil de volume. Deux besoins changent la donne avant la première version stable :
+[ADR-0013](adr-0013-hybrid-search-separate-embeddings-service.md) kept the passages'
+vectors in memory in the API (brute-force cosine) and set pgvector aside until
+a volume threshold. Two needs change the picture before the first stable version:
 
-- un **second consommateur** de l'index est prévu (serveur MCP, après la v1.0.0) : des
-  vecteurs qui n'existent que dans la mémoire d'un processus ne se partagent pas ;
-- changer l'image PostgreSQL **avant** la v1.0.0 ne demande aucune migration aux
-  installations ; après, ce serait un changement cassant pour chacune.
+- a **second consumer** of the index is planned (MCP server, after v1.0.0):
+  vectors that exist only in the memory of one process cannot be shared;
+- changing the PostgreSQL image **before** v1.0.0 requires no migration from the
+  installations; afterwards, it would be a breaking change for each of them.
 
-Décision du mainteneur du 2026-11-09 : adopter pgvector maintenant. Meilisearch reste écarté
-(un index externe à tenir à jour, périmètres compris, PER-07 et RAG-13).
+Maintainer's decision of 2026-11-09: adopt pgvector now. Meilisearch remains set aside
+(an external index to keep up to date, perimeters included, PER-07 and RAG-13).
 
-## Décision
+## Decision
 
-1. **Image** `pgvector/pgvector:0.8.7-pg16` (même PostgreSQL 16, extension `vector`) ;
-   l'extension est déclarée dans le modèle (`HasPostgresExtension("vector")`) et créée par
-   la migration `Pgvector`.
-2. **Colonne générée** `EmbeddingVector vector(1024)`, calculée par PostgreSQL depuis
-   `Embedding` (`real[]`, seule colonne connue du modèle EF) ; un vecteur d'une autre
-   dimension y vaut `NULL`. La dimension est celle de `bge-m3` (`SearchPassage.Dimensions`) :
-   un modèle d'une autre dimension demande une migration.
-3. **Index HNSW** (`vector_cosine_ops`) sur cette colonne ; requête « les 20 plus proches
-   d'abord, le plancher de similarité ensuite » (un filtre de distance dans la même clause
-   `WHERE` écarte l'index), parcours itératif `hnsw.iterative_scan = relaxed_order` pour
-   que le filtre par type ne vide pas la liste ; les candidats sont reclassés par leur
-   distance exacte.
-4. **Plus de copie en mémoire** : `VectorStore` est retiré ; tout processus qui lit la base
-   voit le même index, dès l'écriture, sans rechargement.
+1. **Image** `pgvector/pgvector:0.8.7-pg16` (same PostgreSQL 16, `vector` extension);
+   the extension is declared in the model (`HasPostgresExtension("vector")`) and created by
+   the `Pgvector` migration.
+2. **Generated column** `EmbeddingVector vector(1024)`, calculated by PostgreSQL from
+   `Embedding` (`real[]`, the only column known to the EF model); a vector of another
+   dimension is `NULL` there. The dimension is that of `bge-m3` (`SearchPassage.Dimensions`):
+   a model of another dimension requires a migration.
+3. **HNSW index** (`vector_cosine_ops`) on this column; query "the 20 nearest
+   first, the similarity floor afterwards" (a distance filter in the same `WHERE`
+   clause sets the index aside), iterative scan `hnsw.iterative_scan = relaxed_order` so
+   that the filter by type does not empty the list; the candidates are re-ranked by their
+   exact distance.
+4. **No more in-memory copy**: `VectorStore` is removed; any process that reads the database
+   sees the same index, as soon as it is written, without reloading.
 
-Le reste de l'ADR-0013 tient : service d'embeddings séparé, plein texte PostgreSQL, fusion
-RRF, index dérivé, recherche lexicale sans le service.
+The rest of ADR-0013 holds: separate embeddings service, PostgreSQL full text, RRF
+fusion, derived index, lexical search without the service.
 
-## Mesures (2026-11-09, vecteurs aléatoires de 1024 dimensions, PostgreSQL 16 en conteneur)
+## Measurements (2026-11-09, random vectors of 1024 dimensions, PostgreSQL 16 in a container)
 
-| Méthode | 10 000 passages | 50 000 passages |
+| Method | 10,000 passages | 50,000 passages |
 |---|---|---|
-| Calcul exact dans PostgreSQL, conversion `real[]` à chaque ligne | ≈ 195 ms | ≈ 1,1 s |
-| Calcul exact sur une colonne `vector` stockée | ≈ 100 ms | ≈ 800 ms |
-| **Index HNSW** (filtre de type compris) | — | **≈ 4 ms** (≈ 87 ms à froid) |
+| Exact calculation in PostgreSQL, `real[]` conversion at each row | ≈ 195 ms | ≈ 1.1 s |
+| Exact calculation on a stored `vector` column | ≈ 100 ms | ≈ 800 ms |
+| **HNSW index** (type filter included) | — | **≈ 4 ms** (≈ 87 ms cold) |
 
-Le calcul exact dans PostgreSQL est plus lent que la force brute en mémoire (les vecteurs
-de 4 Ko sont stockés hors ligne, TOAST) : c'est l'index HNSW qui fait de pgvector un gain.
-Construire l'index sur 50 000 passages existants prend environ deux minutes, une fois ;
-ensuite il grandit à chaque insertion.
+The exact calculation in PostgreSQL is slower than in-memory brute force (the 4 KB
+vectors are stored out of line, TOAST): it is the HNSW index that makes pgvector a gain.
+Building the index on 50,000 existing passages takes about two minutes, once;
+afterwards it grows at each insertion.
 
-## Conséquences
+## Consequences
 
-- **Mémoire de l'API** : elle ne croît plus avec l'index.
-- **Image** : Debian (glibc) au lieu d'Alpine (musl). Une base créée par l'ancienne image
-  doit être **sauvegardée puis restaurée** (ou ses index reconstruits par `REINDEX
-  DATABASE`) : le tri du texte diffère entre les deux bibliothèques C
-  ([exploitation § Recherche](../reference/operations.md#search)).
-- **PostgreSQL géré** : l'extension `vector` doit y être disponible **en version 0.8.0 ou
-  plus** (parcours itératif de l'index, `hnsw.iterative_scan`), ce qui est le cas chez la
-  plupart des hébergeurs ; sans l'extension, la migration échoue au démarrage ; avec une
-  version plus ancienne, la requête vectorielle échoue, est journalisée, et la recherche
-  reste lexicale (RAG-02).
-- **Recherche approchée** : HNSW peut manquer un voisin ; sur 20 candidats reclassés
-  exactement, l'effet est négligeable, à vérifier sur des données réelles : le calibrage de RAG-10 (2026-11-09) a été mesuré avant pgvector, avec un cosinus exact en mémoire.
-- **Suite possible** : le filtre des périmètres (RAG-13, aujourd'hui après le classement)
-  peut entrer dans la requête SQL ; ce sera le préalable d'un serveur MCP. *Fait le
-  2026-11-11 (#281) : filtre dans la requête, l'index HNSW reste utilisé.*
+- **API memory**: it no longer grows with the index.
+- **Image**: Debian (glibc) instead of Alpine (musl). A database created by the old image
+  must be **backed up then restored** (or its indexes rebuilt by `REINDEX
+  DATABASE`): text sorting differs between the two C libraries
+  ([operations § Search](../reference/operations.md#search)).
+- **Managed PostgreSQL**: the `vector` extension must be available there **in version 0.8.0 or
+  later** (iterative index scan, `hnsw.iterative_scan`), which is the case with
+  most hosting providers; without the extension, the migration fails at start-up; with an
+  older version, the vector query fails, is logged, and the search
+  stays lexical (RAG-02).
+- **Approximate search**: HNSW may miss a neighbour; over 20 candidates re-ranked
+  exactly, the effect is negligible, to be checked on real data: the calibration of RAG-10 (2026-11-09) was measured before pgvector, with an exact in-memory cosine.
+- **Possible next step**: the perimeter filter (RAG-13, currently after the ranking)
+  can enter the SQL query; it will be the prerequisite of an MCP server. *Done on
+  2026-11-11 (#281): filter in the query, the HNSW index is still used.*
 
-## Alternatives envisagées
+## Alternatives considered
 
-- **Statu quo (ADR-0013)** — écarté : vecteurs prisonniers d'un processus, mémoire liée au
-  volume, changement d'image repoussé après la v1.0.0.
-- **Calcul exact dans PostgreSQL, sans index** — écarté après mesure (tableau ci-dessus).
-- **Paquet `Pgvector.EntityFrameworkCore`** (type `vector` dans le modèle EF) — écarté : sa
-  version 0.3.0 ne déclare que Npgsql EF 9, S-Aloha est en EF 10 ; la colonne générée évite
-  toute nouvelle dépendance .NET.
-- **Meilisearch** — écarté : un service de plus et un index séparé à tenir à jour (les
-  périmètres compris), alors que PostgreSQL porte déjà le plein texte et les vecteurs.
+- **Status quo (ADR-0013)** — set aside: vectors locked in one process, memory tied to the
+  volume, change of image pushed back after v1.0.0.
+- **Exact calculation in PostgreSQL, without an index** — set aside after measurement (table above).
+- **`Pgvector.EntityFrameworkCore` package** (`vector` type in the EF model) — set aside: its
+  version 0.3.0 only declares Npgsql EF 9, S-Aloha is on EF 10; the generated column avoids
+  any new .NET dependency.
+- **Meilisearch** — set aside: one more service and a separate index to keep up to date (the
+  perimeters included), while PostgreSQL already carries the full text and the vectors.

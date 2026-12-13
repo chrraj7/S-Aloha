@@ -1,60 +1,60 @@
-# ADR-0011 — Le projet se finance par le sponsoring et les services, en commençant par GitHub Sponsors
+# ADR-0011 — The project is funded through sponsoring and services, starting with GitHub Sponsors
 
-<sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
+<sub>[← Documentation](../readme.md) · [All decisions](readme.md)</sub>
 
-- **Date** : 2026-10-06
-- **Statut** : accepté
-- **Décideur** : Leipa
+- **Date**: 2026-10-06
+- **Status**: accepted
+- **Decision-maker**: Leipa
 
-## Contexte
+## Context
 
-Pour durer, S-Aloha a besoin de moyens : temps de maintenance, hébergement d'une démo en
-ligne, développement de la feuille de route. Le modèle reste 100 % AGPLv3, sans double
-licence ([ADR-0010](adr-0010-developer-certificate-of-origin.md)) : la vente de licences est
-exclue. La stratégie communauté
-(décision D4) recense les canaux possibles.
+To last, S-Aloha needs means: maintenance time, hosting of an online demo,
+development of the roadmap. The model remains 100 % AGPLv3, without a dual
+licence ([ADR-0010](adr-0010-developer-certificate-of-origin.md)): selling licences is
+ruled out. The community strategy
+(decision D4) lists the possible channels.
 
-## Décision
+## Decision
 
-1. **GitHub Sponsors** est le premier canal : dons ponctuels ou récurrents, niveaux avec
-   contreparties (nom dans les notes de version, logo dans le README et le wiki, vote sur
-   la feuille de route, point mensuel). Le bouton « Sponsor » du dépôt
-   (`.github/FUNDING.yml`) est publié **une fois le profil Sponsors du mainteneur
-   activé**.
-2. **Open Collective** s'ajoute quand une entreprise demande une facture et une dépense
-   transparente.
-3. **Sponsoring de fonctionnalités** et **offre de services** (installation, durcissement,
-   formation) complètent : le résultat d'un sponsoring de fonctionnalité est toujours
-   publié sous AGPLv3, pour tous.
+1. **GitHub Sponsors** is the first channel: one-off or recurring donations, tiers with
+   benefits (name in the release notes, logo in the README and the wiki, vote on
+   the roadmap, monthly call). The repository's "Sponsor" button
+   (`.github/FUNDING.yml`) is published **once the maintainer's Sponsors profile is
+   activated**.
+2. **Open Collective** is added when a company asks for an invoice and transparent
+   spending.
+3. **Feature sponsoring** and a **services offer** (installation, hardening,
+   training) complete it: the result of a feature sponsorship is always
+   published under the AGPLv3, for everyone.
 
-## Conséquences
+## Consequences
 
-- Aucune fonctionnalité n'est réservée aux sponsors : ils accélèrent la feuille de
-  route, ils ne l'achètent pas.
-- Les contreparties sont publiques et identiques pour tous à niveau égal.
-- Activer Sponsors demande au mainteneur des informations bancaires et fiscales : c'est
-  un geste hors du dépôt (plan d'action C6).
+- No feature is reserved for sponsors: they speed up the
+  roadmap, they do not buy it.
+- The benefits are public and identical for everyone at the same tier.
+- Activating Sponsors requires bank and tax details from the maintainer: it is
+  a step outside the repository (action plan C6).
 
-## Alternatives envisagées
+## Alternatives considered
 
-- **Open Collective d'abord** — reporté : un hébergeur fiscal et des frais de gestion
-  pour un projet sans encore aucun sponsor ; GitHub Sponsors est là où sont déjà les
-  développeurs.
-- **Open core** (fonctionnalités payantes fermées) — écarté : contraire à l'AGPLv3 du
-  projet et au choix du DCO.
-- **Dons uniquement, sans contreparties** — écarté : une entreprise justifie plus
-  facilement un sponsoring qui lui apporte de la visibilité.
+- **Open Collective first** — postponed: a fiscal host and management fees
+  for a project with no sponsor yet; GitHub Sponsors is where the
+  developers already are.
+- **Open core** (closed paid features) — set aside: contrary to the project's AGPLv3
+  and to the choice of the DCO.
+- **Donations only, without benefits** — set aside: a company more easily justifies
+  a sponsorship that brings it visibility.
 
 ## Addendum — 2026-10-06
 
-La stratégie communauté est devenue un document interne : le lien qui y menait dans le
-contexte ci-dessus est retiré. Les canaux et les contreparties retenus sont présentés
-publiquement dans [Soutenir S-Aloha](../sponsoring.md). La décision est inchangée.
+The community strategy has become an internal document: the link that led to it in the
+context above is removed. The channels and benefits adopted are presented
+publicly in [Sponsor S-Aloha](../sponsoring.md). The decision is unchanged.
 
 ## Addendum — 2026-12-12
 
-Le profil GitHub Sponsors du mainteneur est actif et `.github/FUNDING.yml` est publié.
-Le recours à **Open Collective** est écarté : **GitHub Sponsors** couvre déjà les dons
-ponctuels et récurrents des organisations avec génération automatique de justificatifs
-comptables, sans multiplier les plateformes ni les frais d'hébergement fiscal. La page
-[Soutenir S-Aloha](../sponsoring.md) est mise à jour en conséquence.
+The maintainer's GitHub Sponsors profile is active and `.github/FUNDING.yml` is published.
+The use of **Open Collective** is set aside: **GitHub Sponsors** already covers the one-off
+and recurring donations of organisations with automatic generation of accounting
+receipts, without multiplying platforms or fiscal hosting fees. The page
+[Sponsor S-Aloha](../sponsoring.md) is updated accordingly.

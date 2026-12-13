@@ -1,51 +1,51 @@
-# ADR-0008 — Migrations EF à la place d'EnsureCreated, avec reprise des bases existantes
+# ADR-0008 — EF migrations instead of EnsureCreated, with the take-over of existing databases
 
-<sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
+<sub>[← Documentation](../readme.md) · [All decisions](readme.md)</sub>
 
-- **Date** : 2026-10-06
-- **Statut** : accepté
-- **Décideur** : Leipa
+- **Date**: 2026-10-06
+- **Status**: accepted
+- **Decision-maker**: Leipa
 
-## Contexte
+## Context
 
-Le schéma était créé au démarrage par `Database.EnsureCreated()`, qui ne fait rien sur une
-base existante. Les modules ITIL ([ADR-0007](adr-0007-itil-practices-and-common-core.md))
-ajoutent dix tables : sur toute installation en service, elles manquaient, et les nouveaux
-processus — console comprise — répondaient 500. Les bases existantes n'ont pas de table
-d'historique de migrations.
+The schema was created at start-up by `Database.EnsureCreated()`, which does nothing on an
+existing database. The ITIL modules ([ADR-0007](adr-0007-itil-practices-and-common-core.md))
+add ten tables: on every installation in service, they were missing, and the new
+practices — console included — answered 500. The existing databases have no migration
+history table.
 
-## Décision
+## Decision
 
-- Le schéma est tenu par les **migrations EF** (`backend/Core/Data/Migrations`), appliquées
-  au démarrage de l'API.
-- Première migration, `Initial`, générée depuis le modèle d'avant les modules (`5b14dee`) :
-  elle reproduit exactement ce que créait `EnsureCreated`. Seconde, `ItilModules` : les dix
-  tables nouvelles, sans modifier les existantes.
-- **Reprise** : au démarrage, une base sans `__EFMigrationsHistory` mais avec la table
-  `Problems` est une base `EnsureCreated`. `DatabaseSchema.Migrate` y inscrit `Initial`
-  comme appliquée — et `ItilModules` si la table `Incidents` existe déjà —, puis applique
-  le reste.
+- The schema is maintained by the **EF migrations** (`backend/Core/Data/Migrations`), applied
+  when the API starts.
+- First migration, `Initial`, generated from the model before the modules (`5b14dee`):
+  it reproduces exactly what `EnsureCreated` created. Second, `ItilModules`: the ten
+  new tables, without changing the existing ones.
+- **Take-over**: at start-up, a database without `__EFMigrationsHistory` but with the
+  `Problems` table is an `EnsureCreated` database. `DatabaseSchema.Migrate` records `Initial`
+  there as applied — and `ItilModules` if the `Incidents` table already exists —, then applies
+  the rest.
 
-## Conséquences
+## Consequences
 
-- Mettre à jour une installation se réduit à redéployer (après sauvegarde) ; les données
-  sont conservées.
-- Toute évolution du modèle s'accompagne d'une migration générée, relue et commitée avec
-  le code (procédure dans [`operations.md`](../reference/operations.md#schema-changes)).
-- Les migrations et la détection des tables (`to_regclass`) sont propres à PostgreSQL :
-  changer de SGBD impose de les régénérer.
-- Le paquet `Microsoft.EntityFrameworkCore.Design` est ajouté (outillage seulement, non
-  publié). L'outil `dotnet-ef` exécute l'API : sur un poste sans runtime .NET 8,
+- Updating an installation comes down to redeploying (after a backup); the data
+  is kept.
+- Every change of the model comes with a generated migration, reviewed and committed with
+  the code (procedure in [`operations.md`](../reference/operations.md#schema-changes)).
+- The migrations and the detection of the tables (`to_regclass`) are specific to PostgreSQL:
+  changing DBMS requires regenerating them.
+- The `Microsoft.EntityFrameworkCore.Design` package is added (tooling only, not
+  published). The `dotnet-ef` tool runs the API: on a workstation without the .NET 8 runtime,
   `DOTNET_ROLL_FORWARD=Major`.
-- La reprise repose sur deux tables témoins (`Problems`, `Incidents`) : une base dans un état
-  intermédiaire non prévu (tables créées à la main) n'est pas reconnue.
+- The take-over relies on two marker tables (`Problems`, `Incidents`): a database in an
+  unforeseen intermediate state (tables created by hand) is not recognised.
 
-## Alternatives envisagées
+## Alternatives considered
 
-- **Garder EnsureCreated et documenter la réinitialisation** — écarté : perte de données
-  sur toute installation à jour des modules.
-- **Une seule migration contenant tout le schéma** — écarté : impossible à appliquer sur une
-  base d'avant les modules (tables `Problems` déjà présentes) sans y inscrire de faux
-  historique ; deux migrations collent aux deux états réels des installations.
-- **Script SQL manuel fourni à l'exploitant** — écarté : geste manuel à chaque version,
-  source d'écart entre installations.
+- **Keep EnsureCreated and document the reset** — set aside: data loss
+  on every installation up to date with the modules.
+- **A single migration containing the whole schema** — set aside: impossible to apply to a
+  database from before the modules (`Problems` tables already present) without recording a false
+  history there; two migrations match the two real states of the installations.
+- **Manual SQL script supplied to the operator** — set aside: a manual step at each version,
+  a source of drift between installations.

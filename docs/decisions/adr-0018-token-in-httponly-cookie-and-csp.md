@@ -1,48 +1,48 @@
-# ADR-0018 — Jeton de session en cookie HttpOnly, politique CSP
+# ADR-0018 — Session token in an HttpOnly cookie, CSP policy
 
-<sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
+<sub>[← Documentation](../readme.md) · [All decisions](readme.md)</sub>
 
-- **Date** : 2026-10-19
-- **Statut** : accepté le 2026-10-19
-- **Décideur** : Leipa
+- **Date**: 2026-10-19
+- **Status**: accepted on 2026-10-19
+- **Decision-maker**: Leipa
 
-## Contexte
+## Context
 
-Le jeton JWT (8 h) est rangé dans le `sessionStorage` du navigateur : tout script exécuté
-dans la page peut le lire et l'envoyer ailleurs (XSS). nginx ne sert aucune politique de
-sécurité du contenu (CSP). Chantier S5 du [plan d'action](../action-plan.md) ; constat
-initial : [état du 2026-10-06](../archives/etat-initial-2026-10-06.md).
+The JWT token (8 h) is stored in the browser's `sessionStorage`: any script run
+in the page can read it and send it elsewhere (XSS). nginx serves no content security
+policy (CSP). Workstream S5 of the [action plan](../action-plan.md); initial
+finding: [state of 2026-10-06](../archives/etat-initial-2026-10-06.md).
 
-## Décision
+## Decision
 
-1. À la connexion, l'API pose le jeton dans un **cookie** `HttpOnly`, `SameSite=Strict`,
-   limité à `/api`, d'une durée égale à celle du jeton ; `Secure` dès que la requête arrive
-   en HTTPS (directement ou derrière le proxy, `X-Forwarded-Proto`). Le jeton n'est plus
-   renvoyé dans le corps de la réponse ni stocké par le frontend.
-2. **Protection CSRF** : en plus de `SameSite=Strict`, une requête qui modifie (POST, PUT,
-   PATCH, DELETE) authentifiée par le cookie doit porter l'en-tête `X-S-Aloha: 1`, qu'un site
-   tiers ne peut pas ajouter sans autorisation CORS ; sinon 403.
-3. **Clients d'API** (scripts, tests, intégrations) : l'en-tête `Authorization: Bearer`
-   reste accepté, sans exigence CSRF (un navigateur ne l'envoie jamais de lui-même). Un
-   script obtient le jeton en le demandant à la connexion (`returnToken: true`) : il connaît
-   le mot de passe, ce qu'un script injecté dans la page ne connaît pas (précisé le
-   2026-10-19, à l'implémentation).
-4. **Déconnexion** : `POST /api/auth/logout` efface le cookie ; `GET /api/auth/me` rend
-   l'utilisateur de la session, pour que l'interface se recharge sans stocker de secret.
-5. **CSP** servie par nginx : scripts de la seule origine (le script de thème en ligne
-   autorisé par son empreinte), polices Google Fonts — servies par l'application depuis
-   [ADR-0021](adr-0021-visual-language-v2-dark-and-new-emblem.md) —, aucun cadre (`frame-ancestors 'none'`),
-   aucun `object`, connexions vers la seule origine.
+1. At sign-in, the API sets the token in a **cookie** `HttpOnly`, `SameSite=Strict`,
+   limited to `/api`, with a lifetime equal to the token's; `Secure` as soon as the request arrives
+   over HTTPS (directly or behind the proxy, `X-Forwarded-Proto`). The token is no longer
+   returned in the response body nor stored by the frontend.
+2. **CSRF protection**: in addition to `SameSite=Strict`, a modifying request (POST, PUT,
+   PATCH, DELETE) authenticated by the cookie must carry the header `X-S-Aloha: 1`, which a
+   third-party site cannot add without CORS authorisation; otherwise 403.
+3. **API clients** (scripts, tests, integrations): the `Authorization: Bearer` header
+   remains accepted, without the CSRF requirement (a browser never sends it of its own accord). A
+   script obtains the token by asking for it at sign-in (`returnToken: true`): it knows
+   the password, which a script injected into the page does not (clarified on
+   2026-10-19, at implementation).
+4. **Sign-out**: `POST /api/auth/logout` clears the cookie; `GET /api/auth/me` returns
+   the session's user, so that the interface reloads without storing a secret.
+5. **CSP** served by nginx: scripts from the same origin only (the inline theme script
+   allowed by its hash), Google Fonts — served by the application since
+   [ADR-0021](adr-0021-visual-language-v2-dark-and-new-emblem.md) —, no frame (`frame-ancestors 'none'`),
+   no `object`, connections to the same origin only.
 
-## Conséquences
+## Consequences
 
-- Chacun se reconnecte une fois à la mise à jour (le jeton du `sessionStorage` est oublié).
-- En HTTP seul (compose par défaut, évaluation), le cookie n'est pas `Secure` : HTTPS (S2)
-  reste exigé en production.
-- Le mode démonstration et les tests d'API ne changent pas de comptes.
+- Everyone signs in again once at the update (the `sessionStorage` token is forgotten).
+- Over plain HTTP (default compose, evaluation), the cookie is not `Secure`: HTTPS (S2)
+  remains required in production.
+- The demo mode and the API tests do not change accounts.
 
-## Alternatives envisagées
+## Alternatives considered
 
-- **`sessionStorage` et CSP** — écarté : une faille XSS lirait toujours le jeton.
-- **Session côté serveur** (cookie opaque, état en base) — écarté pour l'instant : le JWT reste
-  la seule source des rôles et des groupes AD, sans table de sessions à maintenir.
+- **`sessionStorage` and CSP** — set aside: an XSS flaw would still read the token.
+- **Server-side session** (opaque cookie, state in the database) — set aside for now: the JWT remains
+  the only source of the roles and AD groups, without a session table to maintain.

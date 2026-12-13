@@ -1,55 +1,53 @@
-# ADR-0010 — Les contributions sont signées sous le Developer Certificate of Origin, sans cession de droits
+# ADR-0010 — Contributions are signed off under the Developer Certificate of Origin, without assignment of rights
 
-<sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
+<sub>[← Documentation](../readme.md) · [All decisions](readme.md)</sub>
 
-- **Date** : 2026-10-06
-- **Statut** : accepté
-- **Décideur** : Leipa
+- **Date**: 2026-10-06
+- **Status**: accepted
+- **Decision-maker**: Leipa
 
-## Contexte
+## Context
 
-Le projet s'ouvre aux contributions extérieures. Il faut décider, **avant la première
-d'entre elles**, du cadre juridique des contributions : ce choix ne se rattrape pas, car
-changer de licence ensuite demande l'accord de chaque contributeur
-([ADR-0006](adr-0006-agplv3-licence.md)). Deux modèles existent :
+The project is opening up to outside contributions. The legal framework of contributions must be decided **before the first
+of them**: this choice cannot be made up for later, because
+changing the licence afterwards requires the agreement of each contributor
+([ADR-0006](adr-0006-agplv3-licence.md)). Two models exist:
 
-- **DCO** (*Developer Certificate of Origin*) : le contributeur certifie, par une ligne
-  `Signed-off-by` dans chaque commit, qu'il a le droit de soumettre son code sous la
-  licence du projet. Il reste titulaire de ses droits.
-- **CLA** (*Contributor License Agreement*) : le contributeur signe un accord qui cède ou
-  concède largement ses droits au mainteneur, ce qui permet notamment une **double
-  licence** commerciale.
+- **DCO** (*Developer Certificate of Origin*): the contributor certifies, through a
+  `Signed-off-by` line in each commit, that they have the right to submit their code under the
+  project's licence. They remain the holder of their rights.
+- **CLA** (*Contributor License Agreement*): the contributor signs an agreement that assigns or
+  broadly grants their rights to the maintainer, which in particular allows a commercial **dual
+  licence**.
 
-## Décision
+## Decision
 
-S-Aloha adopte le **DCO 1.1**. Chaque commit porte `Signed-off-by` (`git commit -s`).
-Aucun CLA, aucune cession de droits. Le modèle reste **100 % AGPLv3**.
+S-Aloha adopts the **DCO 1.1**. Each commit carries `Signed-off-by` (`git commit -s`).
+No CLA, no assignment of rights. The model remains **100 % AGPLv3**.
 
-## Conséquences
+## Consequences
 
-- Contribuer ne demande aucune démarche juridique : une option de `git commit`.
-  Le [guide de contribution](../../CONTRIBUTING.md) et le modèle de pull request le
-  rappellent.
-- Le projet **renonce à une double licence commerciale** : le code des contributeurs
-  extérieurs ne pourra être distribué que sous AGPLv3 (ou version ultérieure). Le
-  financement repose donc sur le sponsoring et les services
-  ([ADR-0011](adr-0011-funding-sponsoring-and-services.md)), pas sur la vente de
+- Contributing requires no legal step: an option of `git commit`.
+  The [contributing guide](../../CONTRIBUTING.md) and the pull request template
+  remind it.
+- The project **gives up a commercial dual licence**: the code of outside
+  contributors can only be distributed under the AGPLv3 (or a later version). The
+  funding therefore relies on sponsoring and services
+  ([ADR-0011](adr-0011-funding-sponsoring-and-services.md)), not on selling
   licences.
-- Vérification : à la relecture de chaque pull request ; une vérification automatique
-  (application DCO de GitHub ou contrôle de CI) pourra être ajoutée.
+- Verification: at the review of each pull request; an automatic check
+  (GitHub's DCO app or a CI check) may be added.
 
-## Alternatives envisagées
+## Alternatives considered
 
-- **CLA** — écarté : freine les contributions (signature préalable, méfiance envers une
-  cession de droits) et ne sert qu'un modèle de double licence que le projet ne retient
-  pas.
-- **Aucun cadre** — écarté : rien n'atteste que le contributeur avait le droit de
-  soumettre son code (code d'employeur, code copié).
+- **CLA** — set aside: slows contributions down (prior signature, distrust of an
+  assignment of rights) and only serves a dual licence model that the project does not adopt.
+- **No framework** — set aside: nothing attests that the contributor had the right to
+  submit their code (employer's code, copied code).
 
 ## Addendum — 2026-10-06
 
-La vérification automatique est en place : job **DCO** de la CI, exigé pour fusionner
-dans `main` (`.github/workflows/ci.yml`). Il refuse tout commit d'une pull request dont
-le `Signed-off-by` ne correspond pas à l'adresse de l'auteur ; les commits des bots
-(Dependabot) en sont exemptés. La décision est inchangée.
-
+The automatic check is in place: the CI's **DCO** job, required to merge
+into `main` (`.github/workflows/ci.yml`). It refuses any commit of a pull request whose
+`Signed-off-by` does not match the author's address; the commits of bots
+(Dependabot) are exempt. The decision is unchanged.

@@ -1,87 +1,87 @@
-# ADR-0027 — Navigation en espaces : un rail d'espaces et un panneau contextuel, une palette « Aller à »
+# ADR-0027 — Navigation in workspaces: a workspace rail and a contextual panel, a "Go to" palette
 
-<sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
+<sub>[← Documentation](../readme.md) · [All decisions](readme.md)</sub>
 
-- **Date** : 2026-11-30
-- **Statut** : accepté
-- **Décideur** : Leipa
+- **Date**: 2026-11-30
+- **Status**: accepted
+- **Decision-maker**: Leipa
 
-## Contexte
+## Context
 
-La barre latérale empilait six sections (Pilotage, Pratiques, Projets, Conformité &
-réglementation, Paramétrage, Administration) dans une seule liste de 248 px. Un audit de
-la barre (2026-11-30) a mesuré :
+The sidebar stacked six sections (Steering, Practices, Projects, Compliance &
+regulation, Configuration, Administration) in a single 248 px list. An audit of
+the bar (2026-11-30) measured:
 
-- **25 entrées de premier niveau pour un Admin**, environ 1 180 px de liste pour environ
-  690 px visibles en 1440 × 900 : l'Administration passait sous le pli, et le style qui
-  devait ancrer Paramétrage et Administration au pied (`margin-top: auto`) ne tenait que
-  si la liste était plus courte que l'écran ;
-- **les trois fonctionnalités mises en avant étaient les moins visibles du menu** : aucune
-  entrée pour le tri assisté, la CMDB assistée en quatrième sous-entrée de Configuration,
-  visible seulement Configuration ouverte, le serveur MCP réduit à une icône sans libellé
-  au pied ;
-- « Mes préférences » n'était jamais marquée active ; Paramétrage portait le repère bleu des
-  pratiques ; les titres de section n'atteignaient que 3,9:1 de contraste ;
-- « Configuration » et « Paramétrage » se côtoyaient, « Amélioration (CSI) » était le seul
-  sigle anglais, « NIS 2 » nommait un référentiel alors que le registre accueillera les
-  référentiels importés (ADR-0025) ;
-- rien n'aidait à aller vite : ni recherche globale, ni création rapide, ni compteur sur
-  les files de travail (sas de staging, propositions de la CMDB assistée).
+- **25 top-level entries for an Admin**, about 1,180 px of list for about
+  690 px visible at 1440 × 900: Administration fell below the fold, and the style that
+  was meant to anchor Configuration and Administration at the bottom (`margin-top: auto`) only held
+  if the list was shorter than the screen;
+- **the three highlighted features were the least visible in the menu**: no
+  entry for assisted triage, the assisted CMDB as the fourth sub-entry of Configuration,
+  visible only with Configuration open, the MCP server reduced to an icon without a label
+  at the bottom;
+- "My preferences" was never marked active; Configuration carried the blue marker of the
+  practices; the section titles only reached a contrast of 3.9:1;
+- the CMDB's "Configuration" and the managers' "Configuration" section sat side by side, "Improvement (CSI)" was the only
+  English acronym, "NIS 2" named a framework while the register would host the
+  imported frameworks (ADR-0025);
+- nothing helped to go fast: no global search, no quick creation, no counter on
+  the work queues (staging area, assisted CMDB suggestions).
 
-## Décision
+## Decision
 
-1. **Un rail d'espaces de 64 px, toujours visible** : Pilotage, Pratiques, Projets,
-   Conformité, **Assistance** (dès qu'une fonctionnalité assistée est activée) et, au pied,
-   Réglages, la cloche et le menu du compte. Un espace n'apparaît que s'il a une entrée
-   visible pour le rôle (NAV-01).
-2. **Un panneau de 216 px montre l'arbre de l'espace affiché**, sous-entrées toujours
-   visibles. L'espace affiché est celui de la page ouverte, ou celui choisi dans le rail
-   tant qu'il contient la page ouverte ; le panneau se replie (rail seul, choix mémorisé),
-   et le rail montre alors les entrées d'un espace dans un menu volant (NAV-02).
-3. **Réglages** réunit Mon compte (préférences, jetons d'accès), Paramétrage et
-   Administration en sous-groupes (accès, plateforme, traçabilité et données) : « faire » et
-   « régler » ne se côtoient plus.
-4. **Assistance** réunit les raccourcis du tri assisté, de la CMDB assistée et du serveur
-   MCP vers des pages qui existent ailleurs ; ce n'est jamais l'espace de rattachement d'une
-   page, et un seul panneau est affiché à la fois : l'état actif reste unique (NAV-07).
-5. **Une palette « Aller à » (Ctrl K)** trouve une page du menu, une fiche récente, une
-   création permise, et ouvre une fiche par sa référence (NAV-03) ; **« + Nouveau »** ouvre
-   le formulaire du registre par son adresse, `?nouveau=1` (NAV-05).
-6. **Compteurs des files** (sas de staging, propositions de la CMDB assistée) par un point
-   d'API léger, relu au plus une fois par minute (NAV-04) ; **épinglés et récents** gardés
-   dans le navigateur (NAV-06).
-7. **Libellés** : « Gestion des services IT » au lieu de « Plateforme ITIL », « Amélioration
-   continue », « Évaluations » (ex-« NIS 2 »), « Conformité » ; « Configuration » et
-   « Paramétrage » sont gardés.
-8. Le registre `frontend/src/modules/registry.js` reste la **source unique** : Pilotage y
-   entre, avec les espaces, l'Assistance et les créations.
+1. **A 64 px workspace rail, always visible**: Steering, Practices, Projects,
+   Compliance, **Assistance** (as soon as an assisted feature is switched on) and, at the bottom,
+   Settings, the bell and the account menu. A workspace appears only if it has an entry
+   visible for the role (NAV-01).
+2. **A 216 px panel shows the tree of the workspace displayed**, sub-entries always
+   visible. The workspace displayed is that of the open page, or the one chosen in the rail
+   as long as it contains the open page; the panel folds (rail only, choice remembered),
+   and the rail then shows a workspace's entries in a flyout menu (NAV-02).
+3. **Settings** brings together My account (preferences, access tokens), Configuration and
+   Administration in sub-groups (access, platform, traceability and data): "doing" and
+   "setting" no longer sit side by side.
+4. **Assistance** brings together the shortcuts of assisted triage, the assisted CMDB and the MCP
+   server to pages that exist elsewhere; it is never the home workspace of a
+   page, and only one panel is displayed at a time: the active state stays unique (NAV-07).
+5. **A "Go to" palette (Ctrl K)** finds a menu page, a recent record, an allowed
+   creation, and opens a record by its reference (NAV-03); **"+ New"** opens
+   the register's form through its address, `?new=1` (NAV-05).
+6. **Queue counters** (staging area, assisted CMDB suggestions) through a light API
+   endpoint, re-read at most once a minute (NAV-04); **pinned and recent items** kept
+   in the browser (NAV-06).
+7. **Labels**: "IT service management" instead of "ITIL platform", "Continual
+   improvement", "Assessments" (formerly "NIS 2"), "Compliance"; "Configuration" (the CMDB) and
+   the managers' configuration section, now "Settings", are kept.
+8. The registry `frontend/src/modules/registry.js` remains the **single source**: Steering
+   enters it, with the workspaces, Assistance and the creations.
 
-## Conséquences
+## Consequences
 
-- Un espace à la fois : passer des pratiques à la conformité coûte un clic sur le rail. En
-  contrepartie, la liste ne dépasse plus l'écran, pour aucun rôle.
-- La barre ouverte fait 280 px au lieu de 248 ; le rail seul, 64 px comme avant.
-- Deux routes nouvelles : `GET /api/console/counters` et `GET /api/links/resolve`.
-- Épinglés et récents ne suivent pas l'utilisateur d'un poste à l'autre : ils vivent dans le
-  navigateur, comme le repli du menu (confort, pas une donnée).
-- Les tests de la coque sont réécrits et `docs/reference/frontend.md` (Navigation cible,
-  Design) refait dans la même PR. Les captures de `docs/screenshots` montrent encore
-  l'ancienne barre : elles seront refaites après la revue du contenu des pages, qui les
-  changera aussi.
-- F12 et F13 trouvent leur place sans entrée nouvelle : Évaluations (registre commun),
-  Réglages › Paramétrage › Référentiels, onglet « Agents nomades » de Découverte du réseau.
+- One workspace at a time: moving from the practices to compliance costs one click on the rail. In
+  return, the list no longer exceeds the screen, for any role.
+- The open bar is 280 px instead of 248; the rail alone, 64 px as before.
+- Two new routes: `GET /api/console/counters` and `GET /api/links/resolve`.
+- Pinned and recent items do not follow the user from one workstation to another: they live in the
+  browser, like the menu's folding (comfort, not data).
+- The shell's tests are rewritten and `docs/reference/frontend.md` (Target navigation,
+  Design) redone in the same PR. The screenshots in `docs/screenshots` still show
+  the old bar: they will be redone after the review of the pages' content, which will
+  change them too.
+- F12 and F13 find their place without a new entry: Assessments (shared register),
+  Settings › Configuration › Frameworks, the "Inventory agents" tab of Network discovery.
 
-## Alternatives envisagées
+## Alternatives considered
 
-- **Remise en ordre des six sections** (sections réservées repliées par défaut,
-  Administration en sous-groupes) : la longueur n'est que masquée, Administration dépliée la
-  barre refait 1,7 écran, et la mise en avant reste discrète. Écartée.
-- **Deux espaces, travail et réglages** (la barre ne porte que le travail, une entrée
-  « Réglages » ouvre un menu des réglages) : moins coûteux, mais sans compteurs, épinglés ni
-  récents, et les trois fonctionnalités assistées n'y gagnent qu'une pastille. Écartée au
-  profit du rail d'espaces, qui en garde le principe (l'espace Réglages).
-- **Une section « Fonctionnalités assistées » dans la liste** : vitrine forte, mais elle
-  double des entrées dans la même liste et rend l'état actif ambigu. Remplacée par l'espace
-  Assistance, affiché seul.
-- **Épinglés et récents côté serveur** : ils suivraient l'utilisateur, au prix d'une table,
-  d'une API et d'une migration. Écartés pour cette version.
+- **Reordering the six sections** (reserved sections folded by default,
+  Administration in sub-groups): the length is only hidden, with Administration unfolded the
+  bar is 1.7 screens again, and the highlighting stays discreet. Set aside.
+- **Two workspaces, work and settings** (the bar carries only the work, a
+  "Settings" entry opens a settings menu): less costly, but without counters, pinned or
+  recent items, and the three assisted features only gain a badge from it. Set aside in
+  favour of the workspace rail, which keeps its principle (the Settings workspace).
+- **An "Assisted features" section in the list**: a strong showcase, but it
+  duplicates entries in the same list and makes the active state ambiguous. Replaced by the
+  Assistance workspace, displayed on its own.
+- **Pinned and recent items on the server side**: they would follow the user, at the cost of a table,
+  an API and a migration. Set aside for this version.

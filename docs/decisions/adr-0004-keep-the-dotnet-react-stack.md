@@ -1,41 +1,41 @@
-# ADR-0004 — On conserve le stack .NET / React / PostgreSQL
+# ADR-0004 — We keep the .NET / React / PostgreSQL stack
 
-<sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
+<sub>[← Documentation](../readme.md) · [All decisions](readme.md)</sub>
 
-- **Date** : 2026-10-06
-- **Statut** : accepté
-- **Décideur** : Leipa
+- **Date**: 2026-10-06
+- **Status**: accepted
+- **Decision-maker**: Leipa
 
-## Contexte
+## Context
 
-Le passage à la plateforme S-Aloha ([ADR-0003](adr-0003-modular-platform-by-itil-practice.md))
-et la refonte visuelle ([ADR-0005](adr-0005-token-based-visual-language-in-native-css.md)) ont
-posé la question d'une réécriture sur un stack JavaScript de bout en bout : Next.js,
-Fastify, Drizzle, Tailwind, déploiement Kubernetes.
+The move to the S-Aloha platform ([ADR-0003](adr-0003-modular-platform-by-itil-practice.md))
+and the visual redesign ([ADR-0005](adr-0005-token-based-visual-language-in-native-css.md)) raised
+the question of a rewrite on an end-to-end JavaScript stack: Next.js,
+Fastify, Drizzle, Tailwind, Kubernetes deployment.
 
-Le stack en place est : ASP.NET Core 8 + Entity Framework Core, React 18 + Vite,
-PostgreSQL 16, authentification Active Directory on-prem (LDAP → JWT), déploiement Docker
-Compose. Il fonctionne, et la cible de déploiement est un SI d'entreprise on-prem, adossé
-à un Active Directory.
+The stack in place is: ASP.NET Core 8 + Entity Framework Core, React 18 + Vite,
+PostgreSQL 16, on-premises Active Directory authentication (LDAP → JWT), Docker
+Compose deployment. It works, and the deployment target is an on-premises enterprise IT estate, backed
+by an Active Directory.
 
-## Décision
+## Decision
 
-**On conserve le stack existant.** La refonte porte sur l'organisation du code, la
-documentation et le design, pas sur les technologies.
+**We keep the existing stack.** The redesign covers the organisation of the code, the
+documentation and the design, not the technologies.
 
-## Conséquences
+## Consequences
 
-- La restructuration modulaire se fait à stack constant : routes d'API, schéma et
-  dépendances inchangés.
-- Le nouveau design est réalisé en CSS natif à jetons, sans framework CSS — voir
+- The modular restructuring is done with the stack unchanged: API routes, schema and
+  dependencies unchanged.
+- The new design is built in native CSS with tokens, without a CSS framework — see
   [`frontend.md`](../reference/frontend.md#design).
 
-## Alternatives envisagées
+## Alternatives considered
 
-- **Réécriture Next.js / Fastify / Drizzle / Tailwind / Kubernetes** — écarté : réécriture
-  complète d'une application qui fonctionne, sans bénéfice fonctionnel ; perte de
-  l'intégration .NET native avec l'Active Directory ; Kubernetes est surdimensionné pour un
-  déploiement on-prem à trois containers.
-- **Ajouter Tailwind seul au frontend Vite** — écarté : une dépendance de build de plus
-  pour un CSS déjà organisé en jetons ; les pages existantes utilisent des styles en ligne
-  et des classes maison qu'il aurait fallu réécrire.
+- **Next.js / Fastify / Drizzle / Tailwind / Kubernetes rewrite** — set aside: complete
+  rewrite of an application that works, with no functional benefit; loss of
+  the native .NET integration with Active Directory; Kubernetes is oversized for an
+  on-premises deployment of three containers.
+- **Add Tailwind alone to the Vite frontend** — set aside: one more build dependency
+  for CSS already organised in tokens; the existing pages use inline styles
+  and home-made classes that would have had to be rewritten.

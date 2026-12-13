@@ -1,56 +1,56 @@
-# ADR-0016 — Réponses de l'API : des DTO, plus d'entités EF
+# ADR-0016 — API responses: DTOs, no more EF entities
 
-<sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
+<sub>[← Documentation](../readme.md) · [All decisions](readme.md)</sub>
 
-- **Date** : 2026-10-19
-- **Statut** : accepté le 2026-10-19
-- **Décideur** : Leipa
+- **Date**: 2026-10-19
+- **Status**: accepted on 2026-10-19
+- **Decision-maker**: Leipa
 
-## Contexte
+## Context
 
-`RecordController` et les contrôleurs des pratiques renvoient les entités EF Core telles
-quelles ; `ReferenceHandler.IgnoreCycles` évite les cycles de navigation, et quelques champs
-internes sont masqués au cas par cas (`[JsonIgnore]`). Le contrat de l'API est donc couplé au
-schéma de la base : un champ ajouté à une entité est exposé sans qu'on y pense, et une
-navigation chargée pour un calcul part dans la réponse ([audit du 2026-10-16](../archives/audit-code-2026-10-16.md)
-§ 5, chantier A2 du [plan d'action](../action-plan.md)).
+`RecordController` and the practices' controllers return the EF Core entities as
+they are; `ReferenceHandler.IgnoreCycles` avoids navigation cycles, and a few internal
+fields are hidden case by case (`[JsonIgnore]`). The API's contract is therefore coupled to
+the database schema: a field added to an entity is exposed without anyone thinking about it, and a
+navigation loaded for a calculation ends up in the response ([audit of 2026-10-16](../archives/audit-code-2026-10-16.md)
+§ 5, workstream A2 of the [action plan](../action-plan.md)).
 
-## Décision
+## Decision
 
-1. **Toutes les réponses** de l'API passent par des **DTO de réponse** explicites, pour les dix
-   pratiques et le socle (registres, fiches, sous-objets, console, reporting déjà projetés).
-   Le chantier est mené **maintenant**, d'un bloc, plutôt qu'au fil des évolutions.
-2. Les DTO **gardent les noms et les formes actuels** des champs utiles (camelCase) : le
-   frontend ne change pas, sauf pour les champs internes qui disparaissent.
-3. Une entité EF n'est **jamais** sérialisée : les contrôleurs renvoient `ActionResult<TDto>`
-   (types connus de la description OpenAPI) ; les navigations ne sortent que sous la forme d'un
-   DTO résumé (référence, titre, statut).
-4. **Contrat figé par un test** : un instantané des schémas de réponse de la description
-   OpenAPI est versionné dans les tests ; toute différence fait échouer `OpenApiTests` et doit
-   être acceptée en connaissance de cause dans la PR.
+1. **All the responses** of the API go through explicit **response DTOs**, for the ten
+   practices and the core (registers, records, sub-objects, console, reporting already projected).
+   The workstream is carried out **now**, in one go, rather than over the course of changes.
+2. The DTOs **keep the current names and shapes** of the useful fields (camelCase): the
+   frontend does not change, except for the internal fields that disappear.
+3. An EF entity is **never** serialised: the controllers return `ActionResult<TDto>`
+   (types known to the OpenAPI description); the navigations only come out as a
+   summary DTO (reference, title, status).
+4. **Contract frozen by a test**: a snapshot of the response schemas of the OpenAPI
+   description is versioned in the tests; any difference makes `OpenApiTests` fail and must
+   be accepted knowingly in the PR.
 
-## Mise en œuvre (2026-10-19)
+## Implementation (2026-10-19)
 
-- `RecordController<T, TDto, TView>` et `ProjectPartController<T, TDto, TView>` : chaque
-  pratique déclare `View(e)` ; les DTO de réponse sont dans `Models/Views.cs` de chaque module
-  (et `Core/Perimeters/Views.cs`, `AuditEntryView`, `CommentView`).
-- **Garde-fou** : `Core/Data/EntityGuard.cs`, convertisseur JSON de MVC, refuse tout type du
-  modèle EF ; toute la suite de tests passe avec lui.
-- **Instantané** : `OpenApiTests` vérifie qu'aucun schéma n'est une entité et fige les champs
-  des vues typées (`openapi-reponses.json`) ; les réponses composites (console, tableau de
-  bord, inventaire…) restent des projections explicites.
+- `RecordController<T, TDto, TView>` and `ProjectPartController<T, TDto, TView>`: each
+  practice declares `View(e)`; the response DTOs are in each module's `Models/Views.cs`
+  (and `Core/Perimeters/Views.cs`, `AuditEntryView`, `CommentView`).
+- **Safeguard**: `Core/Data/EntityGuard.cs`, an MVC JSON converter, refuses any type of the
+  EF model; the whole test suite passes with it.
+- **Snapshot**: `OpenApiTests` checks that no schema is an entity and freezes the fields
+  of the typed views (`openapi-reponses.json`); the composite responses (console,
+  dashboard, inventory…) remain explicit projections.
 
-## Conséquences
+## Consequences
 
-- Chantier transversal : un fichier de DTO par pratique, une projection par entité, des
-  contrôleurs typés. `IgnoreCycles` devient inutile mais reste sans effet.
-- Les champs purement internes (JSON figés, données brutes de découverte, navigations
-  inverses) disparaissent des réponses ; le frontend est vérifié pour chacun.
-- Un nouveau champ exposé l'est par décision : il apparaît dans l'instantané OpenAPI.
+- Cross-cutting workstream: one DTO file per practice, one projection per entity, typed
+  controllers. `IgnoreCycles` becomes useless but remains without effect.
+- Purely internal fields (frozen JSON, raw discovery data, inverse
+  navigations) disappear from the responses; the frontend is checked for each of them.
+- A new exposed field is exposed by decision: it appears in the OpenAPI snapshot.
 
-## Alternatives envisagées
+## Alternatives considered
 
-- **DTO progressifs**, pratique par pratique à l'occasion des évolutions — écarté par le
-  décideur : le contrat resterait mixte pendant longtemps.
-- **Statu quo** avec `[JsonIgnore]` au cas par cas — écarté : la protection dépend de la
-  vigilance de chaque auteur.
+- **Progressive DTOs**, practice by practice as changes come — set aside by the
+  decision-maker: the contract would stay mixed for a long time.
+- **Status quo** with `[JsonIgnore]` case by case — set aside: the protection depends on the
+  vigilance of each author.

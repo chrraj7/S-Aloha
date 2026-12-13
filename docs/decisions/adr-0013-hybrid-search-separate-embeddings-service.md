@@ -1,70 +1,70 @@
-# ADR-0013 — Recherche hybride : embeddings dans un service séparé, plein texte PostgreSQL, vecteurs sans pgvector
+# ADR-0013 — Hybrid search: embeddings in a separate service, PostgreSQL full text, vectors without pgvector
 
-<sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
+<sub>[← Documentation](../readme.md) · [All decisions](readme.md)</sub>
 
-- **Date** : 2026-10-08
-- **Statut** : accepté — point 3 (« vecteurs sans pgvector ») remplacé par [ADR-0022](adr-0022-pgvector-similarity-in-postgresql.md) le 2026-11-09 ; l'alternative écartée « service hébergé chez un tiers » est revue par l'[ADR-0023](adr-0023-optional-features-and-language-model.md) le 2026-11-23 pour le seul modèle de langage, au choix de l'Admin (le service d'embeddings reste local)
-- **Décideur** : Leipa
+- **Date**: 2026-10-08
+- **Status**: accepted — point 3 ("vectors without pgvector") replaced by [ADR-0022](adr-0022-pgvector-similarity-in-postgresql.md) on 2026-11-09; the set-aside alternative "service hosted by a third party" is revisited by [ADR-0023](adr-0023-optional-features-and-language-model.md) on 2026-11-23 for the language model only, at the Admin's choice (the embeddings service stays local)
+- **Decision-maker**: Leipa
 
-## Contexte
+## Context
 
-La recherche de S-Aloha compare des chaînes (titre, référence, mots-clés) : elle ne trouve
-pas un article qui décrit le même symptôme avec d'autres mots, ni l'incident déjà résolu
-qui ressemble à celui qu'on traite. Les pratiques ITIL en ont besoin : chercher dans la
-connaissance avant d'ouvrir un ticket, reconnaître un incident déjà vu, relier un incident
-à un problème connu ([KB-04](../reference/practices/knowledge-management.md),
+S-Aloha's search compares strings (title, reference, keywords): it does not find
+an article that describes the same symptom in other words, nor the already resolved incident
+that resembles the one being handled. The ITIL practices need this: search the
+knowledge before opening a ticket, recognise an incident already seen, link an incident
+to a known problem ([KB-04](../reference/practices/knowledge-management.md),
 [INC-19](../reference/practices/incident-management.md)).
 
-Une recherche **hybride** combine deux signaux : les **mots** (plein texte) et le **sens**
-(similarité entre vecteurs produits par un modèle d'embeddings). Décisions du décideur :
-le modèle tourne dans un **service séparé** ; la première phase n'indexe que les **données
-S-Aloha** (pas de dépôt de fichiers) ; l'application doit fonctionner **sans** ce service.
+A **hybrid** search combines two signals: the **words** (full text) and the **meaning**
+(similarity between vectors produced by an embeddings model). The decision-maker's decisions:
+the model runs in a **separate service**; the first phase indexes only **S-Aloha's
+data** (no file repository); the application must work **without** this service.
 
-## Décision
+## Decision
 
-1. **Modèle d'embeddings dans un service séparé** : `bge-m3` (multilingue, 1024
-   dimensions) servi par Ollama, appelé en HTTP par l'API (`Embeddings:Url`,
-   `Embeddings:Model`). Sans service configuré, injoignable ou trop lent, la recherche
-   reste **lexicale**, sans erreur ([RAG-02](../reference/search.md)).
-2. **Plein texte PostgreSQL** : colonne `tsvector` (configuration « french », titre et
-   passage), index GIN, classement `ts_rank_cd`.
-3. **Vecteurs sans pgvector** : stockés en `real[]` en base, chargés **en mémoire** dans
-   l'API (1024 × 4 octets par passage), similarité cosinus calculée dans l'API.
-4. **Fusion** des deux classements par **Reciprocal Rank Fusion** (k = 60), au niveau de
-   l'enregistrement (son meilleur passage).
-5. **Index dérivé** : passages de 800 caractères au plus, mis à jour en tâche de fond à
-   chaque enregistrement d'un contenu validé, reconstructible à tout moment.
+1. **Embeddings model in a separate service**: `bge-m3` (multilingual, 1024
+   dimensions) served by Ollama, called over HTTP by the API (`Embeddings:Url`,
+   `Embeddings:Model`). With no service configured, unreachable or too slow, the search
+   stays **lexical**, without error ([RAG-02](../reference/search.md)).
+2. **PostgreSQL full text**: `tsvector` column ("french" configuration, title and
+   passage), GIN index, `ts_rank_cd` ranking.
+3. **Vectors without pgvector**: stored as `real[]` in the database, loaded **in memory** in
+   the API (1024 × 4 bytes per passage), cosine similarity calculated in the API.
+4. **Fusion** of the two rankings by **Reciprocal Rank Fusion** (k = 60), at the level of
+   the record (its best passage).
+5. **Derived index**: passages of 800 characters at most, updated in the background at
+   each save of a validated content, rebuildable at any time.
 
-Spécification complète : [recherche](../reference/search.md).
+Full specification: [search](../reference/search.md).
 
-## Conséquences
+## Consequences
 
-- Aucune nouvelle dépendance pour PostgreSQL : l'image standard suffit.
-- L'API ne charge aucun modèle : sa mémoire reste celle d'une application web. Le service
-  d'embeddings demande environ 1,2 Go de poids téléchargés au premier démarrage et une
-  limite mémoire de 3 Go.
-- La mémoire de l'API croît avec l'index : environ 4 Ko par passage, soit 40 Mo pour
-  10 000 passages. **Seuil de bascule à surveiller** : au-delà de quelques dizaines de
-  milliers de passages, ou si le temps de recherche vectorielle dépasse une centaine de
-  millisecondes, passer à pgvector (nouvel ADR).
-- La recherche reste utilisable dans tous les cas : un déploiement sans le service
-  d'embeddings garde une recherche plein texte meilleure que la comparaison de chaînes.
-- Le plancher de similarité (0,5 par défaut) **n'est pas mesuré** : il doit être calibré
-  sur un jeu de requêtes réel avec `bge-m3` ([RAG-07](../reference/search.md)).
-- Changer de modèle d'embeddings, ou restaurer une base, impose une reconstruction de
-  l'index (Administration › Index de recherche).
+- No new dependency for PostgreSQL: the standard image is enough.
+- The API loads no model: its memory remains that of a web application. The embeddings
+  service needs about 1.2 GB of weights downloaded at first start-up and a
+  memory limit of 3 GB.
+- The API's memory grows with the index: about 4 KB per passage, i.e. 40 MB for
+  10,000 passages. **Switch-over threshold to watch**: beyond a few tens of
+  thousands of passages, or if the vector search time exceeds a hundred or so
+  milliseconds, move to pgvector (new ADR).
+- The search remains usable in all cases: a deployment without the embeddings
+  service keeps a full-text search better than string comparison.
+- The similarity floor (0.5 by default) **is not measured**: it must be calibrated
+  on a real set of queries with `bge-m3` ([RAG-07](../reference/search.md)).
+- Changing the embeddings model, or restoring a database, requires rebuilding
+  the index (Administration › Search index).
 
-## Alternatives envisagées
+## Alternatives considered
 
-- **Modèle ONNX dans le processus de l'API** — écarté : environ 2 Go de poids et de mémoire
-  dans le processus web, risque d'arrêt pour manque de mémoire, démarrage ralenti.
-- **pgvector** — écarté à ce stade : impose de changer l'image PostgreSQL, pour un volume
-  (quelques milliers de passages) que le calcul en mémoire traite sans difficulté. À
-  reconsidérer au seuil indiqué ci-dessus.
-- **Moteur de recherche externe** (Elasticsearch, OpenSearch, Meilisearch) — écarté : un
-  service lourd de plus à exploiter, alors que l'index plein texte de PostgreSQL suffit.
-- **Service d'embeddings hébergé chez un tiers** — écarté : les données des incidents et
-  problèmes quitteraient le SI de l'organisation, contraire au principe d'hébergement
-  chez soi.
-- **Recherche sémantique seule** — écarté : elle rate les correspondances exactes
-  (références, noms de serveurs, codes d'erreur) que le plein texte trouve à coup sûr.
+- **ONNX model inside the API's process** — set aside: about 2 GB of weights and memory
+  in the web process, risk of stopping for lack of memory, slower start-up.
+- **pgvector** — set aside at this stage: requires changing the PostgreSQL image, for a volume
+  (a few thousand passages) that in-memory calculation handles without difficulty. To
+  be reconsidered at the threshold given above.
+- **External search engine** (Elasticsearch, OpenSearch, Meilisearch) — set aside: one more
+  heavy service to operate, while PostgreSQL's full-text index is enough.
+- **Embeddings service hosted by a third party** — set aside: the data of the incidents and
+  problems would leave the organisation's IT estate, contrary to the principle of hosting
+  in-house.
+- **Semantic search alone** — set aside: it misses the exact matches
+  (references, server names, error codes) that full text finds for sure.
