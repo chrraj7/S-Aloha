@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installation de l'agent d'inventaire S-Aloha sous Linux x64 (CFG-63), en root, depuis le
 # dossier de l'archive :
-#   sudo ./install.sh --server https://saloha.exemple.org --token sae_… [--ca /chemin/ca.pem]
+#   sudo ./install.sh --server https://saloha.example.org --token sae_… [--ca /path/ca.pem]
 # L'agent tourne sous le compte système « saloha-agent » ; son jeton d'enrôlement est effacé de
 # /etc/saloha-agent/agent.json dès l'enrôlement réussi. Désinstaller :
 #   systemctl disable --now saloha-agent && rm -rf /opt/saloha-agent /etc/saloha-agent \
@@ -16,20 +16,20 @@ while [ $# -gt 0 ]; do
     --server) SERVER=${2:-}; shift 2 ;;
     --token) TOKEN=${2:-}; shift 2 ;;
     --ca) CA=${2:-}; shift 2 ;;
-    *) echo "Option inconnue : $1" >&2; exit 2 ;;
+    *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
 
-[ "$(id -u)" -eq 0 ] || { echo "À lancer en root." >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || { echo "Run as root." >&2; exit 1; }
 case "$SERVER" in
   https://*) ;;
-  *) echo "Adresse HTTPS de S-Aloha requise (--server https://…) : l'agent refuse http://." >&2; exit 2 ;;
+  *) echo "S-Aloha HTTPS address required (--server https://…): the agent refuses http://." >&2; exit 2 ;;
 esac
-[ -n "$TOKEN" ] || { echo "Jeton d'enrôlement requis (--token sae_…)." >&2; exit 2; }
+[ -n "$TOKEN" ] || { echo "Enrolment token required (--token sae_…)." >&2; exit 2; }
 case "$SERVER$TOKEN" in
-  *'"'* | *'\'* | *' '*) echo "Adresse ou jeton invalide." >&2; exit 2 ;;
+  *'"'* | *'\'* | *' '*) echo "Invalid address or token." >&2; exit 2 ;;
 esac
-[ -z "$CA" ] || [ -r "$CA" ] || { echo "Autorité introuvable : $CA" >&2; exit 2; }
+[ -z "$CA" ] || [ -r "$CA" ] || { echo "Authority not found: $CA" >&2; exit 2; }
 
 here=$(cd "$(dirname "$0")" && pwd)
 
@@ -60,4 +60,4 @@ install -m 0644 "$here/saloha-agent.service" /etc/systemd/system/saloha-agent.se
 systemctl daemon-reload
 systemctl enable --now saloha-agent
 
-echo "Agent d'inventaire installé et démarré. Journal : journalctl -u saloha-agent"
+echo "Inventory agent installed and started. Log: journalctl -u saloha-agent"

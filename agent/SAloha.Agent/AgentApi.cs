@@ -40,7 +40,7 @@ public sealed class AgentApi(HttpClient http)
         {
             var authorities = new X509Certificate2Collection();
             authorities.ImportFromPemFile(caFile);
-            if (authorities.Count == 0) throw new AgentConfigException($"Aucun certificat dans {caFile}.");
+            if (authorities.Count == 0) throw new AgentConfigException($"No certificate in {caFile}.");
             handler.SslOptions = new SslClientAuthenticationOptions
             {
                 RemoteCertificateValidationCallback = (_, certificate, _, errors) => TrustedBy(authorities, certificate as X509Certificate2, errors),
@@ -72,7 +72,7 @@ public sealed class AgentApi(HttpClient http)
                 var body = await response.Content.ReadFromJsonAsync<EnrollResponse>(JsonSerializerOptions.Web, ct);
                 return body is { AgentId: > 0, Secret.Length: > 0 }
                     ? new ApiResult.Accepted(body.IntervalHours, new AgentIdentity(body.AgentId, body.Secret))
-                    : new ApiResult.Failed("Réponse d'enrôlement incomplète.");
+                    : new ApiResult.Failed("Incomplete enrolment response.");
             }
             return await Classify(response, ct);
         }
@@ -128,10 +128,10 @@ public sealed class AgentApi(HttpClient http)
     /// <summary>Motif d'un échec, sans contenu de requête (ni jeton, ni secret).</summary>
     private static string Describe(Exception ex) => ex switch
     {
-        HttpRequestException { InnerException: AuthenticationException } => "certificat du serveur refusé",
+        HttpRequestException { InnerException: AuthenticationException } => "server certificate refused",
         HttpRequestException h => h.HttpRequestError.ToString(),
-        TaskCanceledException => "délai dépassé",
-        _ => "réponse illisible",
+        TaskCanceledException => "timeout",
+        _ => "unreadable response",
     };
 
     private sealed record EnrollResponse(int AgentId, string Secret, int? IntervalHours);

@@ -2,7 +2,7 @@
 # périmètre. Compte système dédié, sans privilège ; lecture seule partout sauf sa
 # configuration et son identité ; aucun accès aux répertoires personnels.
 [Unit]
-Description=Agent d'inventaire S-Aloha
+Description=S-Aloha inventory agent
 Documentation=https://github.com/chrraj7/S-Aloha/blob/main/docs/reference/exploitation.md
 Wants=network-online.target
 After=network-online.target

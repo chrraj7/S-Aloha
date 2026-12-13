@@ -19,9 +19,9 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
-if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'À lancer en administrateur.' }
-if (-not $Server.StartsWith('https://')) { throw "Adresse HTTPS de S-Aloha requise : l'agent refuse http://." }
-if ($CaFile -and -not (Test-Path $CaFile)) { throw "Autorité introuvable : $CaFile" }
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Run as administrator.' }
+if (-not $Server.StartsWith('https://')) { throw "S-Aloha HTTPS address required: the agent refuses http://." }
+if ($CaFile -and -not (Test-Path $CaFile)) { throw "Authority not found: $CaFile" }
 
 $name = 'SAlohaAgent'
 $bin = Join-Path $env:ProgramFiles 'S-Aloha\Agent'
@@ -51,9 +51,9 @@ $config | ConvertTo-Json | Set-Content -Encoding UTF8 -Path (Join-Path $data 'ag
 # Source du journal des événements (Application), créée ici : LocalService ne le peut pas.
 if (-not [Diagnostics.EventLog]::SourceExists('saloha-agent')) { [Diagnostics.EventLog]::CreateEventSource('saloha-agent', 'Application') }
 
-sc.exe create $name binPath= "`"$exe`" run" start= delayed-auto obj= 'NT AUTHORITY\LocalService' DisplayName= "Agent d'inventaire S-Aloha" | Out-Null
+sc.exe create $name binPath= "`"$exe`" run" start= delayed-auto obj= 'NT AUTHORITY\LocalService' DisplayName= "S-Aloha inventory agent" | Out-Null
 sc.exe description $name "Envoie l'inventaire du poste à S-Aloha (aucune donnée d'utilisateur)." | Out-Null
 sc.exe failure $name reset= 86400 actions= restart/60000/restart/60000/restart/300000 | Out-Null
 Start-Service $name
 
-Write-Host "Agent d'inventaire installé et démarré. Journal : Observateur d'événements, Application, source saloha-agent."
+Write-Host "Inventory agent installed and started. Log: Event Viewer, Application, source saloha-agent."

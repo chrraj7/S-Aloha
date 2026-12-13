@@ -82,12 +82,12 @@ public class ScheduleAndConfigTests
     [Fact]
     public void CFG_63_configuration_absente_ou_illisible()
     {
-        Assert.Contains("absente", Assert.Throws<AgentConfigException>(() => AgentConfig.Load("/nulle/part/agent.json")).Message);
+        Assert.Contains("missing", Assert.Throws<AgentConfigException>(() => AgentConfig.Load("/nulle/part/agent.json")).Message);
         var path = Path.GetTempFileName();
         try
         {
             File.WriteAllText(path, "pas du JSON");
-            Assert.Contains("illisible", Assert.Throws<AgentConfigException>(() => AgentConfig.Load(path)).Message);
+            Assert.Contains("unreadable", Assert.Throws<AgentConfigException>(() => AgentConfig.Load(path)).Message);
         }
         finally { File.Delete(path); }
     }

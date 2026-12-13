@@ -55,6 +55,6 @@ switch (command)
     }
 
     default:
-        Console.Error.WriteLine($"Commande inconnue : {command}. Attendu : run, once, inventory ou version.");
+        Console.Error.WriteLine($"Unknown command: {command}. Expected: run, once, inventory or version.");
         return 2;
 }

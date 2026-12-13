@@ -82,12 +82,12 @@ public sealed class RunnerTests : IDisposable
         Assert.Equal(TimeSpan.FromHours(1), cycle.Next);
         Assert.Null(Store.Load());
         Assert.Contains("sae_jeton-secret", File.ReadAllText(ConfigPath)); // gardé : l'Admin peut le remplacer
-        Assert.Contains(log.Lines, l => l.Contains("Jeton d'enrôlement refusé"));
+        Assert.Contains(log.Lines, l => l.Contains("Enrolment token refused"));
 
         Config(token: null);
         cycle = await runner.RunAsync(CancellationToken.None);
         Assert.Equal(TimeSpan.FromHours(1), cycle.Next);
-        Assert.Contains(log.Lines, l => l.Contains("Ni identité d'agent ni jeton"));
+        Assert.Contains(log.Lines, l => l.Contains("No agent identity and no enrolment token"));
         Assert.DoesNotContain(log.Lines, l => l.Contains("sae_jeton-secret"));
     }
 
