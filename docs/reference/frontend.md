@@ -693,11 +693,12 @@ names ending in `Fr`; in the English edition they format in `en-GB`.
 - Scale as tokens on `:root`: `--fs-2xs` 11.5 · `--fs-xs` 12 · `--fs-sm` 13 ·
   `--fs-base` 15 · `--fs-md` 16 · `--fs-lg` 20 · `--fs-xl` 28 · `--fs-2xl` 32 px;
   `html` at 16 px (`--fs-md`). **Every new font size goes through these tokens**, without a hard-coded
-  px value. In `styles.css`, a size equal to a token is written through it; sizes outside
-  the scale stay in px (14 px for cells, fields and buttons, 11 and 12.5 px, figures and charts), which the
-  consistency test prevents from multiplying.
-- Common sizes: cells, fields and buttons 14 px, labels 13, badges and column
-  headers 11.5, page title 32 (26 on mobile), subtitle 16 in `--text-secondary`.
+  px value: the consistency test refuses a `font-size` in px in the stylesheets (apart from the declaration
+  of the tokens) as in inline styles.
+- Common sizes: cells, fields, buttons, tabs and menu 15 (`--fs-base`), labels 13, badges,
+  overlines and column headers 11.5, chart graduations 11.5, page title 32 (28 on mobile),
+  figures of tiles and indicators 32, subtitle 16 in `--text-secondary`; brand name 20 in the
+  menu, 28 on the sign-in page.
 
 ### Emblem
 

@@ -42,11 +42,16 @@ it('A27 : aucun alias historique de couleur (--muted, --danger, --line…), ni d
   expect(/^\s*--(ink|muted|line|blue|blue-soft|ok|warn|danger):/m.test(css)).toBe(false)
 })
 
-it('A27 : dans styles.css, une taille de texte qui vaut un jeton s’écrit par lui ; les autres ne se multiplient pas', () => {
-  const css = readFileSync(join(ROOT, 'styles.css'), 'utf8').split('\n').filter(l => !l.trim().startsWith('--fs-'))
-  const px = css.flatMap(l => [...l.matchAll(/font-size:\s*([\d.]+)px/g)].map(m => m[1]))
-  expect(px.filter(v => ['11.5', '12', '13', '15', '16', '20', '28', '32'].includes(v))).toEqual([])
-  expect(px.length).toBeLessThanOrEqual(39) // hors de l'échelle (2026-12-12) : 14 px des cellules et champs, chiffres, graphiques
+it('A27: in the stylesheets, a font size goes through a token of the scale, never through a number of pixels', () => {
+  const sheets = dir => readdirSync(dir).flatMap(name => {
+    const path = join(dir, name)
+    return statSync(path).isDirectory() ? sheets(path) : name.endsWith('.css') ? [path] : []
+  })
+  // The walk does find the stylesheets: empty, the check would pass without reading anything.
+  expect(sheets(ROOT).map(path => relative(ROOT, path))).toEqual(expect.arrayContaining(['styles.css', 'modules/service-configuration-management/map/map.css']))
+  const css = sheets(ROOT).flatMap(path => readFileSync(path, 'utf8').split('\n')
+    .filter(l => !l.trim().startsWith('--fs-')).map(l => ({ path: relative(ROOT, path), l })))
+  expect(css.filter(({ l }) => /font-size:\s*[\d.]+px/.test(l)).map(({ path, l }) => `${path} : ${l.trim()}`)).toEqual([])
 })
 
 it('A27 : une taille de texte en ligne passe par un jeton, jamais par un nombre de pixels', () => {
