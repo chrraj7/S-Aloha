@@ -179,7 +179,7 @@ public class ChangeGovernanceTests(ApiFixture api)
             Assert.Equal(HttpStatusCode.BadRequest, (await other.PutAsJsonAsync(url, Change("Normal", "Moyen", "Planifié", slot))).StatusCode);
             var kept = await Json(await other.GetAsync(url));
             Assert.Equal(("Urgent", "Planifié"), (kept.GetProperty("changeType").GetString(), kept.GetProperty("status").GetString()));
-            // Renvoyé Normal dans l'envoi qui le met en œuvre : refusé aussi, il ne sort pas du gel par là (JERY, #332).
+            // Renvoyé Normal dans l'envoi qui le met en œuvre : refusé aussi, il ne sort pas du gel par là (PICCOLO, #332).
             object Implement(string type) => new
             {
                 title = "Gouvernance Urgent Moyen", changeType = type, risk = "Moyen", status = "Mis en œuvre",
