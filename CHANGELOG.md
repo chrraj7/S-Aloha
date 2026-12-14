@@ -17,6 +17,375 @@ below, every Monday.
 
 ## Unreleased
 
+### Added
+
+- **CMDB mapping** (F19, step 2; [ADR-0031](docs/decisions/adr-0031-mapping-and-resilience.md)): Configuration › Service mapping draws the CMDB in three tiers (Tier 2 Business, Tier 1 Applications and data, Tier 0 Infrastructure and technical components), with filters (perimeter, environment, tier, type, criticality, service), searching for an element, zoom, an overview and arrows that follow the spread of a failure (CAR-07, CAR-10). Each map has its table view, exportable as CSV (CAR-11). A service's record gains a “Service mapping” tab (CAR-05); a CI's record, “See on the map” (CAR-06). The drawing library (React Flow) is loaded only when a map is shown.
+- **Rebuild**: a CI's record gains a “Rebuild” tab: duration, recovery site, procedure designated by the reference of a knowledge article, automation, confidence level. The record says what is missing for it to be complete. The owner or a manager records the restoration tests there (CAR-15, CAR-17).
+
+- **CMDB mapping, API side** (F19, step 1; [ADR-0031](docs/decisions/adr-0031-mapping-and-resilience.md)): maps of a service (`GET /api/services/{id}/map`), of a CI (`GET /api/configuration-items/{id}/map?depth=`) and of the filtered CMDB (`GET /api/configuration-items/map`), in three tiers: Tier 2 Business (the services), Tier 1 Applications and data, Tier 0 Infrastructure and technical components (CAR-01, CAR-05 to CAR-07). A CI of another perimeter appears there without being described, and the map continues beyond it (CAR-08). The drawing follows with step 2.
+- **Data**: a “Data” CI type (data set: RTO, RPO, GDPR) and the relations *Owns*, *Reads* and *Writes*, from an application to data; the loss of the data affects the applications that use it, and data have at most one owning application (CAR-02, CAR-03).
+- **Continuity of a service**: target RTO and RPO, entered on the service's record (CAR-04).
+- **Rebuild, API side**: rebuild sheet of a CI (duration, recovery site, procedure drawn from a knowledge article, automation, confidence) and restoration tests, recorded by the CI's owner or a manager (CAR-15, CAR-17); the tab follows with step 2.
+
+- **NIS 2 evidence of resilience** (F19, step 4; [ADR-0031](docs/decisions/adr-0031-mapping-and-resilience.md)): on a requirement about mapping, business continuity and recovery, or exercises and tests, “Attach the state of resilience” adds a piece of evidence frozen at its date, computed in the assessment's perimeter. It counts:
+  - the mapped services, those that have a target RTO and RPO, those whose rebuild meets the RTO;
+  - the critical components with a complete sheet;
+  - the restoration tests up to date, failed or never done;
+  - the continuity gaps.
+
+  It is attached next to the discovery one, and the export carries it (CAR-19).
+- **Resilience indicators** in the configuration reporting, for managers, with their export (CAR-20).
+- **MCP server**: a read-only `service_map` tool. For a service, it gives its map, its continuity gaps and its rebuild order; for a CI, its map. “My work” also carries the restoration tests to redo (CAR-21).
+
+- **Resilience** (F19, step 3; [ADR-0031](docs/decisions/adr-0031-mapping-and-resilience.md)):
+  - **Simulating a failure** on the map: a chosen element, what it affects step by step up to the services, without changing or notifying anything (CAR-12).
+  - **Continuity gaps** of a service, flagged on its map and in Configuration › Resilience, without blocking (CAR-13):
+    - an application or data slower to restore than its target RTO, or without an RTO;
+    - data with an RPO longer than its target RPO;
+    - an estimated rebuild duration beyond the target RTO.
+  - **Critical components**: the CIs whose loss affects a service of High criticality or a Vital application, ranked by services affected, with the state of their rebuild sheet (CAR-14).
+  - **A service's “Rebuild” tab**: the rebuild order in waves and the duration estimated by the critical path, compared with the target RTO (CAR-16, CAR-18).
+    - A CI without a duration makes the estimate incomplete and is named.
+    - A dependency cycle is flagged, without an order.
+    - CSV export and printing, to attach to the recovery plan.
+  - **Restoration tests to redo**: CIs a service depends on, without a successful test for 12 months. They appear in the console (My work for the owner, Follow-ups for the managers) and in Configuration › Resilience (CAR-17).
+
+- **Inventory agent, S-Aloha side**: in Network discovery, an “Inventory
+  agents” tab creates the enrolment tokens of a perimeter (shown only once), tracks and
+  revokes the agents, and sets how often they send (every 24 hours by default). An enrolled agent
+  drops the inventory of its workstation into the staging area, source “Agent”, reconciled like the
+  other assets; an agent silent for 30 days or behind in version is flagged in
+  the console's follow-ups (CFG-58 to CFG-62). The agent's executable follows.
+
+- **Inventory agent**: a light service for Windows x64 and Linux x64 workstations that
+  agentless discovery does not query. Enrolled with a perimeter token (erased afterwards), it
+  sends the workstation's inventory (system, vendor, model, serial number, interfaces,
+  software, services) to the staging area, at startup then at the perimeter's interval, over
+  HTTPS only, on the organisation's network; no user data.
+  `saloha-agent inventory` shows what would be sent. Installation scripts provided
+  (Windows service under `LocalService`, hardened systemd unit); full documentation in
+  the reference, “Inventory agent” page (CFG-63).
+
+- **Inventory agent published with each version**: the release carries its Windows x64
+  (`saloha-agent.exe`, `install.ps1`) and Linux x64 (binary, `install.sh`, systemd unit) archives,
+  `SHA256SUMS` and a provenance attestation from the CI, verifiable with
+  `gh attestation verify`; neither code signing nor automatic updates (CFG-64).
+
+- **English edition, publication**: development images `edge-en`, published at each merge into `pub/en` (`S_ALOHA_VERSION=edge-en`); the documentation site carries the English edition under `/en/`, the French one at the root, each with a link to the other; CodeQL analyses the pull requests to `pub/en` and its pushes.
+
+- **Projects**: three predefined register views in the menu of the Projects space, as for incidents: “My projects” (those I lead), “Scoping” and “In progress”.
+
+- **NIS 2 evidence of discovery**: on a requirement about inventory, mapping or
+  maintenance in operational condition, “Attach the state of discovery” adds to the answer the state of the
+  assessment's perimeter, frozen at its date: CIs by type, staging area, unknown assets,
+  end-of-support dates passed or near, last successful scan, active and
+  silent inventory agents. Only one per answer: attaching it again replaces it; the export cites it by
+  its dated title (NIS-25).
+
+- **Configurable NIS 2 framework**: the Admin imports a complete structure as CSV or XLSX
+  (Configuration › NIS 2 framework: check, then save; a faulty row refuses the
+  file), which replaces the embedded ReCyF as the current version; they export it to
+  modify it and can go back to the embedded structure (NIS-26). Validated assessments keep
+  the requirements they assessed.
+- **Levels and maturity by levels**: each requirement can carry a level from 2 to 5, set
+  by the Admin; when all the assessed requirements have one, maturity is the highest
+  level fully scored 3, otherwise the score thresholds remain the rule (NIS-27, NIS-28). The
+  summary, the export and reporting state the rule applied.
+
+- **Organisation identity**: in Administration › Organisation, the Admin sets the name and the short name of the organisation, a message for the sign-in page, the support contact (email, phone, link) and a logo for a light background and for a dark background, with a preview of the panel and the sign-in page in both themes; each change is recorded in the audit log (ORG-01, ORG-03, ORG-05, ORG-06).
+- **Co-branding**: the organisation's logo and name move to the top of the navigation panel, the sign-in page and the tab title; S-Aloha stays named, and the “Source code · AGPLv3” link stays on the sign-in page and in the navigation. Without a setting, nothing changes on screen (ORG-02, ORG-04).
+- **Support**: the support contact appears on the sign-in page, on the error pages and at the foot of emails (ORG-06).
+- **Public reading**: `GET /api/organisation` returns, without signing in, the name, the short name, the message, the support contact, the presence and version of the logos, and the time zone; `GET /api/organisation/logo` serves the logos (ORG-05, ORG-07).
+
+- **Organisation**: the Admin sets the organisation's time zone, the working calendar offered to new services and the time of the daily digest (`GET/PUT /api/admin/settings/organisation`, ORG-10, ORG-16, ORG-18); the Health page says whether the time zone is found. On upgrade, the time zone takes the value of `Discovery:TimeZone`, otherwise `Europe/Paris`.
+
+- **Administration › Organisation**: a page for the Admin, “Time” card — organisation's time zone chosen from a list with search, organisation time, working calendar offered to new services, time of the daily digest (ORG-10, ORG-16, ORG-18).
+- **New service**: its form is prefilled with the organisation's working calendar (days, time range, public holidays), with no effect on existing services (ORG-16).
+
+- **Projects**: “Portfolio” page in the Projects space — projects in progress or suspended, average progress, projects out of tolerance, open and critical risks, progress table (out of tolerance first), projects by method and risk matrix (PRJ-35). The Projects space has two sub-entries: “Register” and “Portfolio”.
+
+- **Assisted drafting, API side** (F17, step 1; [ADR-0030](docs/decisions/adr-0030-assisted-drafting.md)): a draft request is made on demand, for an article drawn from a resolved or closed incident, or for the review of a major incident on the linked problem (`POST /api/assisted-drafting/requests`). Only one open request per task and per record, 20 per user per hour, failed without news from the container within 10 minutes (RED-04). The request keeps its requester's rights: the sources are read with them, work notes included if they are entitled to them (RED-03). The draft is visible and decided only by its requester, and is never recomputed: a record that changed is only flagged (RED-09). An accepted article draft becomes an article with the Draft status, linked to the incident, whose author is the one who accepts (four eyes of KB-16 unchanged); a review fills in the problem's description, or is added to it under the subheading “Major incident review”. The audit log carries the origin “Assisted drafting” (RED-10). Admin settings: tasks offered, bounds of the sources, requests per hour, timeout (RED-13). The container and the interface follow: until then, the feature stays unavailable.
+
+- **Assisted drafting, container side** (F17, step 2): the `features` container declares assisted drafting and handles the draft requests. It reads the sources with the requester's rights (for a review, only the major incidents and the children they can see), pseudonymises them — people named by the record and comment authors included —, calls the language model with priority over background analyses, then drops the whole draft (RED-01, RED-03 to RED-05). The output is validated by its schema, and the review must have its four parts in order. Every reference, date, time and number of the draft must appear in the sources, otherwise the draft is discarded and counted separately (RED-06, RED-07). An article draft restores neither account nor email, and flags the host names, addresses and work notes it relies on (RED-08). A failed model or two discarded drafts make the request fail, with its reason. The interface follows (step 3): until then, nothing appears on screen.
+
+- **Assisted drafting, interface side** (F17, step 3). On a resolved or closed incident whose resolution is filled in, a “Knowledge” panel lists the linked articles, or invites to prepare an article draft (RED-02); on a problem linked to a major incident, its manager can prepare the major incident review. The request follows its course (“Being prepared…”); one can leave the page, the draft waits on the record; on failure, the reason and “Try again”. Only the requester reviews the draft, side by side with its sources, edits it (Markdown preview), then creates the article draft, fills in the problem's description, redoes it or discards it, with the RED-08 warnings and the changed record shown above (RED-09). Administration › Optional features › Assisted drafting: the settings (RED-13). Measurement and calibration remain (step 4) before enabling it.
+
+- **Assisted drafting, measurement** (F17, step 4; RED-11). In Administration › Optional features › Assisted drafting, the measurement per task over 30 and 90 days:
+  - drafts accepted as they are, corrected (with the average share of the text reworked), rejected, expired;
+  - drafts discarded by validation (form, facts absent from the sources);
+  - requests finished and failed, and their duration;
+  - for articles, the share published within 30 days.
+
+  A task mostly rejected is flagged. Managers read the decisions in reporting, Assisted features tab, for their perimeters (REP-70). During preparation, the screen gives the usual duration of a request.
+- **Assisted drafting test set** (RED-12): `demo/donnees/redaction-assistee.json`, 30 resolved incidents and 6 fictitious major incidents, with the facts each draft must take up. The measurement on a real model is launched with `RED_CALIBRATION_URL` (`tests/SAloha.Features.Tests/DraftingCalibrationTests.cs`).
+
+- **Registers**: each register states its order (“Most recent first”) and is sorted by its headers — Reference and Status everywhere, Priority for incidents and problems, Deadline for requests and improvements; the sort is read in the address. The API accepts the `sort` parameter on a practice's list (`sort=priority`, `sort=-dueDate`).
+
+### Changed
+
+- **Configuration › Resilience**: the list of services reads the CMDB only once for all services, instead of once per service; its response time no longer grows with their number (CAR-13, CAR-18, #565).
+
+- **Administration and settings**: the Organisation page now has a single “Save” for identity and time (logos are still applied as soon as they are uploaded, and the page says so); a file is chosen everywhere with a button (NIS 2 framework, CI import, logos); the assignment field of a perimeter has a name; a deleted perimeter reads in grey without fading its “Restore” button.
+
+- **Records**: the filled button is the first step that moves forward (“Resolve” on an incident in progress, “Close” on a resolved incident, “Confirm the closure” on a fulfilled request, “Validate” on an assessment in progress), placed first; the steps that stop or go back (“Retire”, “Suspend”, “Archive”, “Mark expired”, “Reopen”, “Back to draft”…) stay outlined, and a record without a step that moves forward no longer has a filled button.
+
+- **Service mapping**: a relation that skips a row of the map turns at a right angle to the right of the column, instead of crossing the elements placed between its two ends; all labels stay readable (CAR-10).
+
+- **Degraded service**: a service is flagged degraded as soon as a CI it depends on, even indirectly, is out of service, and no longer only a CI linked to it; the service's record gives the path (CFG-18, CAR-09).
+
+- **On a phone**: the eleven registers, the corrective actions and the Assisted CMDB proposals show one card per row instead of a table to swipe sideways; each value carries the name of its column, and “Apply” and “Reject” stay in the card.
+
+- **Service mapping**: on a phone, the filters fold under a “Filters” button, which says how many are set (“Filters (2)”); the map or the table is shown without having to scroll through six lists. On a large screen, nothing changes.
+
+- **Service mapping**: the map opens at a readable scale, even if it shows only part of a large CMDB (“Show all” gives the overview, “Readable view” goes back to it); on a phone, the table view opens first; each element of the map carries the icon of its type (server, network, storage, database…).
+
+- **Configuration**: inventory without a pressed tile on opening, “Not specified” in grey text rather than as a badge; rebuild sheet read like the other records, restoration test entered under visible labels; naming convention with areas that grow with the text and the “Save” button stuck to the bottom of the screen; network discovery: a single create button when no task exists.
+
+- **Registers**: while a record is being created, the form takes the place of the list and its filters instead of opening above them; “← Back to the register” brings back the list.
+
+- **Demo mode**: the sample data include resilience (continuity targets, rebuild sheets, restoration tests), a filled-in NIS 2 self-assessment, a security incident and its notification to the ANSSI, and two projects.
+
+- **Interface (internal)**: the historical colour aliases are removed in favour of the tokens, inline text sizes go through the type scale, the identifiers of six forms and dialogs are unique (`useId`); the help text of the email preferences goes back up to the size of help texts (it went down to 10.8 px). No other visible change.
+
+- **Interface (internal)**: the administration pages (users, organisation, duplicates, search index, perimeters, optional features and their settings, health, audit log) and an account's preferences (emails, access tokens) no longer have inline styles (27 replaced by classes, with identical rendering, checked by screenshots); the cap on inline styles moves to 85 in total.
+
+- **Interface (internal)**: a service's detail, the staging area, the CI import, resilience, the inventory, rebuild, root cause analyses, corrective actions, the problem and change registers, the change schedule, the follow-up of an improvement and the sent versions of a notification no longer have inline styles (35 replaced by classes, with identical rendering, checked by screenshots); the cap on inline styles moves to 50 in total.
+
+- **Interface (internal)**: the last inline styles with a fixed value disappear (35, in the common components of records and registers, the emblem, reporting, the board and the burndown of an agile project), replaced by classes with identical rendering, checked by screenshots; only 15 remain, all computed (width of a bar, indent by depth…), and the consistency test now refuses an inline style made only of literals.
+
+- **Interface (internal)**: a problem's record and network discovery no longer have inline styles (45 replaced by classes, with identical rendering, checked by screenshots); the cap on the interface's inline styles moves from 400 to 335, and from 25 to 21 per file.
+
+- **Interface (internal)**: a CI's record and the NIS 2 framework no longer have inline styles, apart from the computed indent of the impact view (40 replaced by classes, with identical rendering, checked by screenshots); the cap on inline styles moves to 295 in total and 17 per file.
+
+- **Interface (internal)**: an assessment's questionnaire and an article's record no longer have inline styles (30 replaced by classes, with identical rendering, checked by screenshots); the common message (`Notice`) accepts a class; the cap on inline styles moves to 265 in total and 15 per file.
+
+- **Interface (internal)**: the records of an agreement, a perimeter and an incident, and an assessment's summary, no longer have inline styles, apart from the computed length of a bar (37 replaced by classes, with identical rendering, checked by screenshots); the cap on inline styles moves to 230 in total.
+
+- **Interface (internal)**: a request's record, the request catalogue, a project's overview and the platform settings no longer have inline styles (33 replaced by classes, with identical rendering, checked by screenshots); the cap on inline styles moves to 195 in total.
+
+- **Interface (internal)**: the Assisted CMDB, the map panel, the language model settings and “Search first” no longer have inline styles (25 replaced by classes, with identical rendering, checked by screenshots); the cap on inline styles moves to 170 in total.
+
+- **Interface (internal)**: the record of a staging area asset and that of a change no longer have inline styles, apart from the computed indent of the impact view (26 replaced by classes, with identical rendering, checked by screenshots on test data); the cap on inline styles moves to 145 in total and 5 per file.
+
+- **Interface (internal)**: a project's boards, the assisted triage suggestions, the comparison of assessments, the standard change models, and a record's links and comments no longer have inline styles (30 replaced by classes, with identical rendering, checked by screenshots); the cap on inline styles moves to 115 in total and 4 per file.
+
+- **Move to .NET 11**: API, `features` and `mcp` containers, inventory agent and tests on
+  `net11.0`; EF Core, JwtBearer and the Microsoft libraries at 11.0.1, Npgsql EF 11.0.0,
+  Swashbuckle 11.0, MailKit 5.1; images `sdk:11.0` and `aspnet:11.0`. .NET 11 is supported
+  until November 2028, like .NET 10.
+- **Frontend**: build on Node.js 26 (LTS); React Flow 13.1, Vite 8.4.2, jsdom 31.
+
+- **English edition**: the action plan and the documentation update protocol are in English; with them, every page of the documentation outside the archives is in English (the dated archives and the changelog keep their original language).
+
+- **English edition**: the installation and administration pages of the documentation are in English: operations, security, optional features, inventory agent, administration, organisation, perimeters.
+
+- **English edition**: every message of the API and of the MCP server is in English (errors and validations, notifications and email digests, audit labels, exports and their headers, platform health, frozen discovery and resilience evidence, the MCP server's instructions and tool descriptions). Numbers and dates in these texts follow the British format. The CMDB CSV export of a rebuild plan and the audit export have English headers; the incident filter "SLA at risk" reads `sla=at-risk`.
+
+- **English edition, tests**: the .NET tests read in English — about 600 test method names (API, `features`, `mcp` and agent), rule identifier first, and their comments and project files; the four test names quoted by the action plan and the business rules follow. Test data and assertions are unchanged; `ApiFixture.cs` and the API test project file wait for the verification batch (`outillage`).
+
+- **English edition**: the archives at the root of `docs/archives/` are translated: their index, the findings (initial state, functional review, code audit, audit of the pages' content) and the daily journals up to 2026-10-29. They stay frozen records: quotes of the French interface of the time, such as the old tagline, are kept as they were.
+
+- **English edition**: the assisted features work in English: instructions to the language model, response schemas, assisted triage and assisted CMDB reasons, drafts (knowledge articles and major incident reviews, whose four headings are “Symptoms and impact”, “Timeline”, “Recovery” and “Leads for the analysis”) and the messages of the `features` container. The pseudonymisation tokens become `HOST_n`, `SERIAL_n`, `ACCOUNT_n` and `EMAIL_n`; the drafting and CMDB prompt versions move to 2. The language model test is traced under the task name `test` (`EnglishEssayTask` migration).
+
+- **English edition, code**: the comments of the API (`backend/`, migrations included) are in English, rule identifiers kept; two comments that still named the "french" search configuration now say "english".
+
+- **English edition**: the changelog is translated, every released version and the dated stages before 1.0.0 included, with the interface labels as they read in English, and so are the pending notes of `changelog.d/`. `scripts/changelog.py` now reads English headings: “Unreleased”, and the sections Added, Changed, Fixed, Security, Removed and Upgrading.
+
+- **English edition**: the architecture decision records (ADR-0001 to ADR-0031) and their index are in English. Their content is translated as it stands, history included (statuses, addenda, the maintainer's decisions); ADR-0030 states that the drafts are written in English, like the interface of this edition.
+
+- **English edition**: the demo data are in English: services (“Email”, “Remote access (VPN)”, “Finance ERP”, “Printing”), records, knowledge articles, projects and the demo directory's user “Ursula User”. The calibration sets of the assisted features (`demo/donnees/tri-assiste.json`, `cmdb-assistee.json`, `redaction-assistee.json`) are translated with English keys and English CI naming conventions, and the triage calibration script writes its report in English.
+
+- **English edition**: the documentation files have English names (`docs/reference/practices/incident-management.md`, `docs/reference/operations.md`, `docs/action-plan.md`, `docs/sponsoring.md`, the ADRs…), and every link of the repository follows. The site is configured in English (navigation, search, theme labels). The pages themselves are translated in the next batches.
+
+- **English edition**: the documentation pages of the assisted features and of the cross-cutting capabilities are in English: assisted ticket triage, assisted CMDB, assisted drafting, MCP server, mapping and resilience, search, reporting.
+
+- **English edition**: the frontend page of the documentation (structure, routes, module registry, target navigation, shared record tabs, design, session) is in English.
+
+- **English edition, code**: the comments of the interface (`frontend/src`, styles and `index.html` included, tests excepted) and of `frontend/nginx.conf` are in English, rule identifiers kept. The inline theme script of `index.html` changed with its comment: its hash in the nginx content security policy follows (S5).
+
+- **English edition, tests**: the interface tests read in English — their titles (`describe`, `it`), about 580, and their comments; rule identifiers kept, quoted labels as the screens write them. Test data and assertions are unchanged.
+
+- **English edition**: the whole interface is in English (navigation, consoles, registers, records, forms, administration, reporting, help texts, messages), with British spelling. Dates and numbers follow the British format (`15/01/2026 09:12`, `250,000`, `99.8`), months and weekdays are in English. The URL parameter that opens a creation form is `?new=1`. The knowledge search button is named “Find”, apart from the register's “Search” filter.
+
+- **English edition**: the inventory agent writes its log, its errors and its command-line messages in English; its installation scripts, its service name and the README of its archives are in English.
+
+- **English edition**: the journals of October and November in `docs/archives/journaux/` (147 entries) are translated. They stay frozen records: names of CI jobs, French framework themes and verbatim quotes of the time are kept as they were.
+
+- **English edition**: the journals of December in `docs/archives/journaux/` (137 entries) are translated, which completes the archives. They stay frozen records: names of CI jobs, French framework themes and verbatim quotes of the time are kept as they were.
+
+- **English edition, NIS 2 framework**: the built-in ReCyF structure is in English (objective titles, pillars and themes; requirement codes unchanged), labelled “ReCyF v2.5 of 17/03/2026 (working version)”; assessments recorded under the French label take the English one. The structure import reads English headers, and still the French headers and pillar names of the ANSSI structure; the text import reads “Content” besides “Text”.
+
+- **English edition, code**: the comments of the `features` and `mcp` containers, of the inventory agent and its installers, of the demonstration (directory, data loader, calibration), of the compose files, the Caddyfile, the Garage configuration, the Dockerfiles, `.dockerignore` and project files, and of the site and publication scripts are in English, together with `https/certs/readme.md`. Compose profile names (`fonctionnalites`, `pieces-jointes`) are unchanged.
+
+- **English edition**: the thirteen practice pages of the functional reference (problems, incidents, service requests, change enablement, service configuration, service levels, knowledge, continual improvement, NIS 2 compliance, assessments against imported frameworks, regulatory notifications, project management, and their index) are in English, with the values, messages and labels of the English interface. A few labels of the earlier pages are aligned with the interface (“Active” SLAs, “Follow-ups”, “Decisions”).
+
+- **English edition**: the documentation home page, the product page, the sponsoring page and the glossary are in English. The site's build hook also recognises the contributors' tracking notes written in English (steps, maintainer's decisions, work streams, the “Batch” column), so that they stay off the site as their French forms do.
+
+- **English edition, search** (RAG-05): the lexical part of the hybrid search reads the passages with the PostgreSQL configuration “english” (English stems and stop words) instead of “french”. The `EnglishSearchConfig` migration rebuilds the column and its index; PostgreSQL computes the vectors of the passages already indexed, and the embeddings do not change.
+
+- **English edition**: the business rules, the architecture and the database pages of the documentation are in English.
+
+- **English edition, tooling**: the comments of the workflows (except `ci.yml`, `codeql.yml` and `pages.yml`, translated with the publication of the English edition), of `dependabot.yml`, of the verification scripts (`check-*.py`, `garde-fous.py`, `preuve.py`, `recette.py`, `changelog.py`) with their docstrings, of `ApiFixture.cs` and of the API test project are in English. Job and check names, labels and command-line options are unchanged; the scripts' messages stay as they are.
+
+- **English edition**: the values the application stores and exchanges (statuses, types, closure codes, levels, audit actions, CMDB import columns, logo themes) are in English, with British spelling; the `EnglishValues` migration converts an existing database, one way only. The organisation's logos are read as `logos.light` and `logos.dark`, and the change type "Urgent" becomes "Emergency".
+
+- **Empty states**: an empty list says what is missing and leads somewhere — an empty register offers to create the first record (if the role allows it), a filter without results offers to clear it, the empty request catalogue leads the manager to managing it, the standard change models and a problem's corrective actions offer the first item; a single create button on screen.
+
+- **Assessments**: the comparison of two assessments first shows only the scores that changed (“Gaps only”, with “Show all”), and an objective expands its themes; in the summary, “By pillar” moves above “By security objective”, across the full width.
+
+- **Records**: the header takes the full width (it wrapped at mid-screen and left a lone “·”); a passed deadline — taking on or resolving an incident, an overdue request — leaves the grey as a red badge; the open tab is written into the address (`?tab=history`), so that a link leads to it and returning from a linked record finds it again.
+
+- **Filters**: the filter bars of users, the audit log, the inventory, service mapping and a record's history show the label of each field (“Practice”, “Environment”, “Criticality”…), which disappeared as soon as a filter was set.
+
+- **Lists**: a single pager (“1–25 of 122”, Previous, Next) for the registers, the staging area and the audit log; in Knowledge, the search by meaning (“Describe the symptom”, “Search” button) no longer bears the same name as the list's filter (“Filter the articles”); on a phone, a register's filter bar lines up (search and button on one line, one filter per line).
+
+- **Emails**: their subject starts with the organisation's short name (“Papeete: 3 new notification(s)”), “S-Aloha” without a setting; their times are given in the organisation's time zone, and no longer in UTC (ORG-03, ORG-13).
+- **`PUT /api/admin/settings/organisation`**: an absent field stays unchanged, an empty value clears an optional field; the “Identity” card and the “Time” card are each saved separately.
+
+- **Organisation's time**: “today”, delays, the periods of reporting and of the audit log, the year of references and the default review date are computed in the organisation's time zone, and no longer in UTC (ORG-12).
+- **SLA**: a service without a time zone counts its hours in the organisation's, and no longer in UTC; the deadlines already computed for existing incidents do not change (ORG-15).
+- **Discovery**: scan windows follow the organisation's time zone; `Discovery:TimeZone` is now only its initial value (ORG-17).
+- **Emails**: the daily digest leaves every day at the set time (07:30 by default), organisation time, instead of 24 hours after the previous one (ORG-18).
+
+- **Displayed times**: all times are shown in the organisation's time zone, for all users; when the workstation is in another time zone, the offset follows the time (“09:12 UTC+1”) (ORG-13).
+- **“Date and time” fields**: forms, freeze periods, awareness of an incident and submission of a notification are entered in the organisation's time, whatever the workstation, and say so below the field (ORG-14).
+- **CSV exports**: the times of reporting and of the audit log are given in the organisation's time zone, named in their column header (“Date (Europe/Paris)”); the header of the log export changes accordingly (ORG-13).
+- **Organisation's days**: the follow-ups by notification (delays, reviews, deadlines), the current week of the dashboard, the SLAs to review and the NIS 2 evidence of discovery count days in the organisation's time zone, and no longer in UTC; on the interface side, “today”, the periods of reporting, the audit log and the change schedule too (ORG-12).
+
+- **Registers on a 1,024 px screen**: the secondary columns (service, assignee, category, owner, method…) are read below the row's title, in grey, instead of pushing the status off the screen; they come back as columns as soon as there is room.
+
+- **On a phone**: the card per row extends to the change schedule, an assessment's gaps, a project's components (phases, milestones, deliverables, risks), an agreement's monthly compliance, a service's rebuild plan, an incident's notifications and the measurements of the assisted features. In a card, the title always comes below the reference and the status.
+
+- **On a phone**: the card per row extends to the CMDB map as a table, the request catalogue, a request's tasks, a service's agreements, a CI's restoration tests and a perimeter's assignments.
+
+- **Console**: in the follow-ups table, the reason reads as a cell and no longer as a grey header in capitals; on a phone, each follow-up is a card, with the oldest references whole.
+- **Registers**: the common register goes through the common table, with no visible change.
+
+- **On a phone**: the card per row extends to the staging area, the Assisted CMDB analyses, network discovery (tasks, credentials, end-of-support dates, keys and certificates, tokens and agents), the NIS 2 settings and the language model calls. The remove buttons of a CI relation receive a name read by screen readers.
+
+- **On a phone**: the card per row extends to reporting, the Links and History tabs of records, the inventory, resilience, the standard change models, the audit log, perimeters, users, the platform's health and access tokens. These tables go through a common component: column headers read by screen readers, an empty value written “—” everywhere.
+
+- **Interface**: every font size goes through the typographic scale. Cells, fields, buttons, tabs and menu links go from 14 to 15 px, the size the scale reserves for body text and fields: more readable, at the cost of a few headings on two lines in tables. Small texts (badges, overlines, graduations) go to 11.5 px, large figures to 32 px; the page title on a phone goes to 28 px.
+
+- **Interface (internal)**: in the style sheet, the 27 text sizes written in pixels that already equalled a token of the type scale go through that token (identical rendering); the consistency test now requires it and prevents sizes outside the scale from multiplying.
+
+- **Interface**: the subtitle of registers says what is done there (“Report an outage, follow its resolution and its SLA.”); the “CI register” and “Agreements (SLA)” pages bear the name of their menu entry; an optional feature is “Switched off” (and no longer “Off”), its operations details folded under “Technical details”; the console leads to the “To follow up” group with a link below the tiles; the emojis (person, group, hourglass, snowflake) are replaced by line icons.
+
+- **Published images**: `latest` follows the highest published version; a fix release of an older series publishes its tag without moving `latest` back. Only a `vX.Y.Z` tag (three numbers, no suffix) pushed by the maintainer publishes images.
+
+### Fixed
+
+- The title of the register page and the back link of the assessment record now say
+  “Assessments”, like the menu, instead of “NIS 2 compliance” (#478).
+
+- **Service levels**: a month below the target says so in full (“below
+  target”), for compliance as for availability, instead of a single “⚠”
+  (#501).
+
+- **Requests reporting**: a request fulfilled on the day of its entered deadline counts as on time (REQ-41).
+- **Follow-ups**: the date of an instant (implementation of a change, last activity, last verification, computed deadline) is the organisation's; a follow-up already sent may be sent a second time after the upgrade if its displayed date changes.
+
+- **Incidents**: attaching an incident to a parent, and detaching it, are recorded in its history, with the references of the old and the new parent (INC-16, SOC-20, #539).
+- **Assisted features**: a known value sent to the model under a token (account, host name, address) is no longer replaced inside a word or a longer address (“administrator”, `10.1.2.34`), and an email is replaced whole (OPT-24, #541).
+
+- **MCP server**: in the rebuild plan of `service_map`, the names of CIs without a duration and those of a cycle are marked as entered by a user (`userEntered`), like the titles of the waves (MCP-07, CAR-21, #563).
+
+- **Rebuild plan**: a dependency cycle now names only the CIs that are part of it, and not everything that depends on it (the service's “Rebuild” tab, CSV export, MCP tool `service_map`; CAR-16, #564).
+
+- **Accessibility**: keyboard focus no longer leaves dialogs, the “Go to” palette or the navigation drawer; the browser tab carries the title of the open page (“INC-2026-0038 — … · S-Aloha”); the “⋯ More” menu of a record closes with Escape or a click elsewhere; the buttons of the mobile bar are 44 px; animations and transitions are switched off when the system asks for reduced motion.
+
+- **Dialogs**: when two dialogs are open one on top of the other (the “Go to” palette during a step dialog), the keyboard stays in the top one and Escape closes only that one; both used to close together.
+
+- **Console**: the choice of a tile is written into the address (`/#decisions`); on returning from a record, the console reopens on that group.
+- **Console**: the Decisions tile counts the staging area assets to handle, like the menu counter, and not the staging area views.
+- **All pages**: the texts reserved for screen readers no longer scroll the whole page, sidebar included.
+- **Light theme**: the counter of the console's lists reaches the minimum contrast (4.5:1).
+
+- **Console**: a tile at zero is no longer an inert link announced as “disabled”, and its number is readable; the legend of Urgent for the User says what they find there (their overdue items and their SLAs at risk).
+
+- **Narrow screen (phone)**: the console no longer scrolls sideways; a record's “More” menu stays on screen; the header of the CI CSV import wraps instead of pushing the page.
+
+- **English edition**: durations in days read "2 d 3 h" instead of the French "2 j 3 h", in the console (time since a cyber incident was reported, legal deadlines, refused host keys) and on a regulatory notification.
+
+- **English edition**: the last French words left in the code are translated. The API names the NIS 2 final report step “Final report” (timeline, next deadline, frozen versions, dashboard; earlier frozen versions are renamed by a migration), the CAB authorisation reads “CAB: …”, the improvement opened by a failed sustainability check is titled “Rework: …”, and the platform health, feature activation and attachment messages no longer carry French words or French spacing. In the interface, linking a similar case that is already linked shows it linked again instead of an error, the resilience page shortens the missing items of a rebuild sheet, the “Proposed” and “Switched off” badges of the request catalogue and the standard change models take their colour, the article's reading tab is named “Reading” and the OUI register button “Import oui.csv”.
+
+- **English edition, NIS 2 framework**: at each start-up, the pillars of the built-in structure went back to their French names, which the structure import refused: an export of the built-in structure could not be imported again.
+
+- **English edition, interface**: four form examples still began with the French "Ex.:" and the service hours example still read "Lun–Ven 7h–19h"; they now read "E.g.:" and "Mon–Fri 7am–7pm" (incident parent reference, CI name, service hours, NIS 2 referential version label).
+
+- **English edition**: the French words that are also English words, which the earlier passes had kept, are translated. The sign-in page reads “Sign in”; a record's tabs read “Links”, “Board” and “Rebuild”, and an article again opens on its “Reading” tab, a project on its board; the record menu reads “⋯ More”; the steps “Analyse”, “Launch”, “Qualify” and “Requalify”, the menu entry and page “Agreements (SLA)”, the “Audit log” page, the theme switch, the copy button, the inventory, staging area, discovery, reporting and change schedule columns (“Location”, “Department”, “Reconciliation”, “Field”, “End”, “Approval”…) and the CI attributes “Hypervisor”, “Firmware” and “Volume (GB)” are in English. An unticked checkbox reads “…: no”, an excluded NIS 2 requirement “Not applicable”, and an invalid incident channel is named “Channel” in the API's message.
+- **Site**: the home page of the documentation site is in English, and its quick start builds the English edition.
+
+- **Empty states**: a register whose configuration gives no empty-state text shows “No record” instead of making the page fail (no shipped register was in this case).
+
+- **Rebuild plan**: in the CSV export, the reference and the title of the service, then the CIs of a cycle, each take their own cell, even when a title contains a semicolon.
+
+- **Records**: an incident's “Probable outage” banner carries an alert colour (red, amber once the parent incident is declared major) and its statuses are badges; deletions and removals (“Delete the analysis”, an action's “Delete”, the “×” of a link, a relation, an assignment, a comment) are in red; bulleted lists no longer overflow their frame.
+
+- **Records**: an overdue corrective action is flagged in the problem's record (deadline in red, “late” badge), as in the list of actions; the fields “Reference of the parent incident”, “Requalify as” and “Requalification reason” have a visible label, and their example starts with “e.g.”.
+
+- **Registers**: the create form opened by “+ New” or by the menu (“Report an incident”) no longer stays open above the list when returning to the register, and “Close” closes it for good (it came back on reload and on returning from a record).
+
+- **Interface**: a reserved page opened by its address says “Restricted access” instead of “An error occurred (403)”; the page of a switched-off optional feature says that it is not enabled, and to the Admin where to enable it.
+
+- **Records and settings**: a tab bar wider than the screen wraps instead of
+  scrolling (eight records and network discovery at 1,024 px, all records on a phone); the read name of a tab separates the label from its count (“Links 6”); on a phone, a long mention in a record's header wraps instead of widening the page.
+
+- **Audit log**: the “Reference” filter ignores case; it now finds the settings (“Organisation”, “Mail”).
+
+- **Delays**: west of Greenwich, an action is no longer overdue from the afternoon of its deadline (in Papeete, from 2 pm); a request's deadline is compared with the organisation's midnight.
+
+- **Calendar dates**: west of Greenwich, a deadline, a review date or an end of support is no longer shown on the day before; a calendar date is never converted (ORG-11).
+- **Requests**: a deadline entered as a day is no longer overdue from that very day west of Greenwich; it runs until midnight, organisation time (REQ-30, ORG-11).
+
+- **Search, attachments**: the reading cap for the XML of an Office document (20 million characters, RAG-12) applies to the whole file, all its parts together; beyond it, the text already extracted is kept.
+
+- **Reporting**: the tab bar no longer scrolls horizontally (short labels, wrapping on a narrow screen), the filters and exports are on the title's line, a zero value no longer has a bar, and chart cards no longer overflow a phone's screen. Elsewhere, a tab bar that is too wide fades the edge where tabs remain and keeps the chosen tab visible.
+
+- **Staging area**: "Next asset →", clicked a second time while the next asset was loading, went back to that asset instead of moving to the following one or returning to the staging area.
+
+- **Tests**: the console's “C3” test waits for the scroll to the group in the address instead of reading it at once; it failed intermittently (#607).
+
+- **Values**: the numbers of a record and of the measurements are written with the edition's separators (“250,000”, “99.8”, “29.0 s”); an unticked checkbox repeats its question (“Major incident: no”) instead of a lone “No”.
+- **Registers**: a search or a filter without results says “Nothing matches these filters” and offers to clear them, instead of claiming that the register is empty.
+- **Statuses and loading**: the statuses still in plain text (a record's links, an incident's notifications, change models, perimeters, resilience criticalities) are badges; four administration pages load with a skeleton instead of a sentence.
+- **Miscellaneous**: an incomplete rebuild sheet says what is missing in short words; “Abandonment reason” is shown only for an abandoned project; the origin of a search result reads “same words”, “same topic”.
+
+- **Administration**: roles read “Administrator”, “Manager”, “User” on the Users and Perimeters pages, as in the console (they showed the raw role names “Admin”, “Manager”, “User”); the audit log names a field as the record does (“Category”, “Assigned to”) and writes dates readably, instead of the technical name and the raw date.
+
+### Security
+
+- **Critical components**: a Vital application of a perimeter the user cannot see appears in “Affects” as “CI in another perimeter”, without a reference or a title; it still counts for the component's criticality (CAR-14, CAR-08).
+
+- **Logos**: only PNG and WebP are accepted, recognised by the file's signature, of 512 KB and 32 to 2,048 pixels per side at most; SVG is refused; logos are served with their type and `nosniff`, without changing the CSP (ORG-05).
+
+### Removed
+
+- **Wiki**: the generated mirror of `docs/` is disabled; the documentation is read in the repository.
+
+### Upgrading
+
+- **New interface dependency**: `@xyflow/react` (React Flow, MIT licence), in a separate chunk.
+
+- **Database migration** `CartographyResilience` (target RTO and RPO of services, rebuild sheet of CIs, `RestorationTests` table), applied at API startup or with `--migrate`.
+
+- **Database migration** `InventoryAgents` (enrolment tokens, agents, frequency per
+  perimeter), applied at API startup or with `--migrate`. The `/api/agent/…` routes
+  serve only the organisation's network: a reverse proxy exposed on the Internet must not
+  publish them.
+
+- **Images**: rebuild or pull the images (`docker compose build --pull`); no setting
+  and no database migration to plan. Building from source requires the .NET 11 SDK, and
+  `dotnet-ef` version 11 to create a migration.
+
+- The `EnglishSearchConfig` migration rebuilds the full-text column of `SearchPassages`: on a large index, the start-up that applies it takes a little longer.
+
+- **Database migration** `NisConfigurableReferential` (level and withdrawal of requirements,
+  current version), applied at API startup or with `--migrate`. Nothing changes for
+  an installation that keeps the embedded structure.
+
+- **Database migration** `AssistedDraftingRequests` (draft requests; `Proposals.After` as `text`, requester and request of a proposal), applied at API startup or with `--migrate`.
+
 ## [1.1.1] — 2026-12-10
 
 Security fix release, cut from 1.1.0: it brings only the fix for

@@ -26,7 +26,7 @@
 | [NIS 2 compliance](nis2-compliance.md) | NIS | 27 | 0 | 0 | 0 |
 | [Assessments against imported frameworks](imported-framework-assessments.md) (abandoned, 15 rules withdrawn) | REF | 0 | 0 | 0 | 0 |
 | [Regulatory notifications](regulatory-notifications.md) | DRG | 12 | 0 | 0 | 0 |
-| [Project management](project-management.md) | PRJ | 23 | 0 | 0 | 0 |
+| [Project management](project-management.md) | PRJ | 24 | 0 | 0 | 0 |
 | [Perimeters](../perimeters.md) | PER | 13 | 0 | 0 | 0 |
 | [Search](../search.md) | RAG | 13 | 0 | 0 | 0 |
 | [Reporting](../reporting.md) | REP | 44 | 0 | 0 | 0 |
@@ -37,10 +37,10 @@
 | [Organisation](../organisation.md) | ORG | 16 | 0 | 0 | 0 |
 | [Assisted drafting](../assisted-drafting.md) | RED | 13 | 0 | 0 | 1 |
 | [Mapping and resilience](../mapping-and-resilience.md) | CAR | 21 | 0 | 0 | 0 |
-| **Total** | | **506** | **0** | **0** | **1** |
+| **Total** | | **507** | **0** | **0** | **1** |
 
 <!-- site:hors -->
-*Counts as of 2026-12-09 (main `eec57c0`), from the rule tables (excluding the indicators in § 8
+*Counts as of 2026-12-14 (main `02f0d93`), from the rule tables (excluding the indicators in § 8
 of the practices; the REP rules of [reporting](../reporting.md) that display them are counted).
 The rules of the administration console (ADM, 20) and of navigation in workspaces (NAV, 9,
 [ADR-0027](../../decisions/adr-0027-navigation-in-workspaces.md)) have been counted since 2026-12-05; they
@@ -75,7 +75,8 @@ with the interface (step 3), and RED-11 with the measurement (step 4); RED-12 re
 day, the map kept the three tiers of the proposal, and step 1 (model and API) did CAR-01 to CAR-09, then step 2 (the map with React Flow, the table
 view, the "Rebuild" tab) CAR-10, CAR-11 and CAR-15, and step 3 (resilience) CAR-12 to CAR-14
 and CAR-16 to CAR-18, then step 4 (the NIS 2 evidence, the indicators, the MCP tool) CAR-19 to CAR-21: all 21 rules
-are done.*
+are done. On 2026-12-11, PRJ-35 (the project portfolio, `/projects/portfolio`) was added and done
+(#577), counted since 2026-12-14.*
 <!-- /site:hors -->
 
 ## Interface and navigation

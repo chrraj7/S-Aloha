@@ -18,7 +18,7 @@
 
 ## Next session
 
-*Updated on 2026-12-11.* State: **506 rules ✅, 1 🔜**: CMDB mapping and resilience, done (21 batch 3 rules specified on 2026-12-09, [§ F19](#cmdb-mapping-and-resilience-f19); the model and the API, CAR-01 to CAR-09, then the map, CAR-10, CAR-11 and CAR-15, then resilience, CAR-12 to CAR-14 and CAR-16 to CAR-18, then the NIS 2 evidence, the indicators and the MCP tool, CAR-19 to CAR-21, done the same day; screenshots the same day, highlighted on 2026-12-10); assisted drafting, 1 (batch 3, specified on 2026-12-07, [§ F17](#assisted-drafting-f17); its code began on 2026-12-08 without waiting for the launch, maintainer's decision of 2026-12-07: the API, the container, the interface and the measurement; calibration measured on 2026-12-11, the maintainer's review score remains, RED-12); the organisation (batch 3, [§ F16](#organisation-f16)) is specified and done the same day: the time on the API side, then on the interface side, then the identity; all the rules specified earlier are done. F13 phase 4 is
+*Updated on 2026-12-14.* State: **507 rules ✅, 1 🔜**: CMDB mapping and resilience, done (21 batch 3 rules specified on 2026-12-09, [§ F19](#cmdb-mapping-and-resilience-f19); the model and the API, CAR-01 to CAR-09, then the map, CAR-10, CAR-11 and CAR-15, then resilience, CAR-12 to CAR-14 and CAR-16 to CAR-18, then the NIS 2 evidence, the indicators and the MCP tool, CAR-19 to CAR-21, done the same day; screenshots the same day, highlighted on 2026-12-10); assisted drafting, 1 (batch 3, specified on 2026-12-07, [§ F17](#assisted-drafting-f17); its code began on 2026-12-08 without waiting for the launch, maintainer's decision of 2026-12-07: the API, the container, the interface and the measurement; calibration measured on 2026-12-11, the maintainer's review score remains, RED-12); the organisation (batch 3, [§ F16](#organisation-f16)) is specified and done the same day: the time on the API side, then on the interface side, then the identity; all the rules specified earlier are done. F13 phase 4 is
 closed: the agent's API (CFG-58 to CFG-62) on 2026-12-05 (#509), the NIS 2 evidence of the discovery (NIS-25) on 2026-12-07 (#510),
 the agent's executable (CFG-63) and its distribution with each release (CFG-64) the same day ([inventory agent](reference/inventory-agent.md)). The configurable NIS 2 framework (NIS-26 to NIS-28),
 decided on 2026-12-05 instead of F12 (whose 15 rules are withdrawn), is done the same
@@ -69,9 +69,8 @@ triage, assisted CMDB, MCP server) was delivered and highlighted on 2026-11-24
 ([§ F14](#optional-features-f14)), F15 on 2026-12-01 and its remaining findings on
 2026-12-05, the configurable NIS 2 framework on 2026-12-05 (#507), the inventory agent (F13
 phase 4) and the organisation (F16) on 2026-12-07; CMDB mapping and resilience (F19) on 2026-12-09, highlighted on 2026-12-10; what remains: assisted drafting (F17, specified on
-2026-12-07, code begun on 2026-12-08: the API, the container, the interface and the measurement; calibration measured on 2026-12-11, the maintainer's review score remains), the good first issues entrusted to contributors
-([#502](https://github.com/chrraj7/S-Aloha/issues/502) to [#504](https://github.com/chrraj7/S-Aloha/issues/504); [#478](https://github.com/chrraj7/S-Aloha/issues/478), first contribution from a fork, done on 2026-12-09 by [#533](https://github.com/chrraj7/S-Aloha/pull/533)) or opened on 2026-12-07
-([#527](https://github.com/chrraj7/S-Aloha/issues/527) to [#530](https://github.com/chrraj7/S-Aloha/issues/530)), `dotnet format` (Q5, [#519](https://github.com/chrraj7/S-Aloha/pull/519), brought up to date on `main` on 2026-12-11 without waiting for #503, at the maintainer's request),
+2026-12-07, code begun on 2026-12-08: the API, the container, the interface and the measurement; calibration measured on 2026-12-11, the maintainer's review score remains), the remaining good first issues
+([#502](https://github.com/chrraj7/S-Aloha/issues/502) and [#503](https://github.com/chrraj7/S-Aloha/issues/503), open; [#504](https://github.com/chrraj7/S-Aloha/issues/504), closed on 2026-12-11 by the maintainer without a linked pull request; done: [#478](https://github.com/chrraj7/S-Aloha/issues/478), first contribution from a fork, on 2026-12-09 by [#533](https://github.com/chrraj7/S-Aloha/pull/533), then [#527](https://github.com/chrraj7/S-Aloha/issues/527) to [#530](https://github.com/chrraj7/S-Aloha/issues/530) on 2026-12-12 by [#596](https://github.com/chrraj7/S-Aloha/pull/596), [#579](https://github.com/chrraj7/S-Aloha/pull/579) and [#595](https://github.com/chrraj7/S-Aloha/pull/595)),
 the operator's action before going into production (section 5: S1 and S2 done on the code side, S3 and
 O1 on 2026-10-29) and the community tasks (section 8); the launch (C7) is postponed without a
 date (decision of 2026-12-11).
@@ -457,7 +456,7 @@ opened as issues:
   settings, 76, 81, 82 ([#481](https://github.com/chrraj7/S-Aloha/issues/481), [#495](https://github.com/chrraj7/S-Aloha/pull/495)); consistency of statuses, dates and styles, 87, 91,
   93 ([#482](https://github.com/chrraj7/S-Aloha/issues/482), [#496](https://github.com/chrraj7/S-Aloha/pull/496)). The four `good first issue`s were handled too (decision of
   2026-12-05);
-- **remaining**: NIS 2 labels, 6, 62, 77 ([#478](https://github.com/chrraj7/S-Aloha/issues/478)); F12 abandoned on 2026-12-05, the page keeps the title "NIS 2 framework";
+- **handled on 2026-12-09**: NIS 2 labels, 6, 62, 77 ([#478](https://github.com/chrraj7/S-Aloha/issues/478), closed on 2026-12-09 by [#533](https://github.com/chrraj7/S-Aloha/pull/533)); F12 abandoned on 2026-12-05, the page keeps the title "NIS 2 framework";
 - **settled by steps 5 and 6**: 35 (catalogue management columns reserved for
   managers), 54 (problem record read-only in blocks), 69 and 80 (shared confirmation
   dialog);
