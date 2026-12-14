@@ -26,7 +26,7 @@
 | [Conformité NIS 2](conformite-nis2.md) | NIS | 27 | 0 | 0 | 0 |
 | [Évaluations sur référentiels importés](evaluations-referentiels-importes.md) (abandonné, 15 règles retirées) | REF | 0 | 0 | 0 | 0 |
 | [Déclarations réglementaires](declarations-reglementaires.md) | DRG | 12 | 0 | 0 | 0 |
-| [Gestion de projet](gestion-de-projet.md) | PRJ | 23 | 0 | 0 | 0 |
+| [Gestion de projet](gestion-de-projet.md) | PRJ | 24 | 0 | 0 | 0 |
 | [Périmètres](../perimetres.md) | PER | 13 | 0 | 0 | 0 |
 | [Recherche](../recherche.md) | RAG | 13 | 0 | 0 | 0 |
 | [Reporting](../reporting.md) | REP | 44 | 0 | 0 | 0 |
@@ -37,10 +37,10 @@
 | [Organisation](../organisation.md) | ORG | 16 | 0 | 0 | 0 |
 | [Rédaction assistée](../redaction-assistee.md) | RED | 13 | 0 | 0 | 1 |
 | [Cartographie et résilience](../cartographie-et-resilience.md) | CAR | 21 | 0 | 0 | 0 |
-| **Total** | | **506** | **0** | **0** | **1** |
+| **Total** | | **507** | **0** | **0** | **1** |
 
 <!-- site:hors -->
-*Comptes au 2026-12-09 (main `eec57c0`), sur les tableaux de règles (hors indicateurs du § 8
+*Comptes au 2026-12-14 (main `02f0d93`), sur les tableaux de règles (hors indicateurs du § 8
 des pratiques ; les règles REP du [reporting](../reporting.md) qui les affichent sont comptées).
 Les règles de la console d'administration (ADM, 20) et de la navigation en espaces (NAV, 9,
 [ADR-0027](../../decisions/adr-0027-navigation-en-espaces.md)) y sont comptées depuis le 2026-12-05 ; elles
@@ -75,7 +75,8 @@ avec l'interface (étape 3), et RED-11 avec la mesure (étape 4) ; reste RED-12,
 jour, la carte garde les trois tiers de la proposition, et l'étape 1 (modèle et API) fait CAR-01 à CAR-09, puis l'étape 2 (la carte par React Flow, la vue en
 tableau, l'onglet « Reconstruction ») CAR-10, CAR-11 et CAR-15, et l'étape 3 (la résilience) CAR-12 à CAR-14
 et CAR-16 à CAR-18, puis l'étape 4 (la preuve NIS 2, les indicateurs, l'outil MCP) CAR-19 à CAR-21 : les 21 règles
-sont faites.*
+sont faites. Le 2026-12-11, PRJ-35 (le portefeuille des projets, `/projects/portfolio`) est ajoutée et faite
+(#577), comptée depuis le 2026-12-14.*
 <!-- /site:hors -->
 
 ## Interface et navigation
