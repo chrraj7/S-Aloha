@@ -70,9 +70,8 @@ tickets, CMDB assistée, serveur MCP) est livré et mis en avant le 2026-11-24
 ([§ F14](#fonctionnalités-optionnelles-f14)), F15 le 2026-12-01 et ses constats restants le
 2026-12-05, le référentiel NIS 2 configurable le 2026-12-05 (#507), l'agent d'inventaire (F13
 phase 4) et l'organisation (F16) le 2026-12-07 ; la cartographie de la CMDB et résilience (F19) le 2026-12-09, mise en avant le 2026-12-10 ; restent la rédaction assistée (F17, spécifiée le
-2026-12-07, code commencé le 2026-12-08 : l'API, le conteneur, l'interface et la mesure ; calibrage mesuré le 2026-12-11, reste la note de relecture du mainteneur), les good first issues confiées aux contributeurs
-([#502](https://github.com/chrraj7/S-Aloha/issues/502) à [#504](https://github.com/chrraj7/S-Aloha/issues/504) ; [#478](https://github.com/chrraj7/S-Aloha/issues/478), première contribution d'un fork, faite le 2026-12-09 par [#533](https://github.com/chrraj7/S-Aloha/pull/533)) ou ouvertes le 2026-12-07
-([#527](https://github.com/chrraj7/S-Aloha/issues/527) à [#530](https://github.com/chrraj7/S-Aloha/issues/530)), `dotnet format` (Q5, [#519](https://github.com/chrraj7/S-Aloha/pull/519), remise à niveau sur `main` le 2026-12-11 sans attendre #503, à la demande du mainteneur),
+2026-12-07, code commencé le 2026-12-08 : l'API, le conteneur, l'interface et la mesure ; calibrage mesuré le 2026-12-11, reste la note de relecture du mainteneur), les good first issues restantes
+([#502](https://github.com/chrraj7/S-Aloha/issues/502) et [#503](https://github.com/chrraj7/S-Aloha/issues/503), ouvertes ; [#504](https://github.com/chrraj7/S-Aloha/issues/504), fermée le 2026-12-11 par le mainteneur sans pull request liée ; faites : [#478](https://github.com/chrraj7/S-Aloha/issues/478), première contribution d'un fork, le 2026-12-09 par [#533](https://github.com/chrraj7/S-Aloha/pull/533), puis [#527](https://github.com/chrraj7/S-Aloha/issues/527) à [#530](https://github.com/chrraj7/S-Aloha/issues/530) le 2026-12-12 par [#596](https://github.com/chrraj7/S-Aloha/pull/596), [#579](https://github.com/chrraj7/S-Aloha/pull/579) et [#595](https://github.com/chrraj7/S-Aloha/pull/595)) ,
 l'action de l'exploitant avant mise en production (section 5 : S1 et S2 faits côté code, S3 et
 O1 le 2026-10-29) et les tâches de communauté (section 8) ; le lancement (C7) est reporté sans
 date (décision du 2026-12-11).
@@ -458,7 +457,7 @@ ouverts en issues :
   réglages, 76, 81, 82 ([#481](https://github.com/chrraj7/S-Aloha/issues/481), [#495](https://github.com/chrraj7/S-Aloha/pull/495)) ; cohérence des statuts, des dates et des styles, 87, 91,
   93 ([#482](https://github.com/chrraj7/S-Aloha/issues/482), [#496](https://github.com/chrraj7/S-Aloha/pull/496)). Les quatre `good first issue` ont été traitées aussi (décision du
   2026-12-05) ;
-- **reste** : libellés NIS 2, 6, 62, 77 ([#478](https://github.com/chrraj7/S-Aloha/issues/478)) ; F12 abandonné le 2026-12-05, la page garde le titre « Référentiel NIS 2 » ;
+- **traités le 2026-12-09** : libellés NIS 2, 6, 62, 77 ([#478](https://github.com/chrraj7/S-Aloha/issues/478), fermée le 2026-12-09 par [#533](https://github.com/chrraj7/S-Aloha/pull/533)) ; F12 abandonné le 2026-12-05, la page garde le titre « Référentiel NIS 2 » ;
 - **réglés par les étapes 5 et 6** : 35 (colonnes de gestion du catalogue réservées aux
   gestionnaires), 54 (fiche du problème en lecture par blocs), 69 et 80 (boîte de confirmation
   commune) ;
