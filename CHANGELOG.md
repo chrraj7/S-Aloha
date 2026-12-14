@@ -17,6 +17,307 @@ ci-dessous, chaque lundi.
 
 ## Non publié
 
+### Ajouté
+
+- **Cartographie de la CMDB** (F19, étape 2 ; [ADR-0031](docs/decisions/adr-0031-cartographie-et-resilience.md)) : Configuration › Cartographie dessine la CMDB en trois tiers (Tier 2 Métier, Tier 1 Applications et données, Tier 0 Infrastructure et composants techniques), avec des filtres (périmètre, environnement, tier, type, criticité, service), la recherche d'un élément, le zoom, une vue d'ensemble et des flèches qui suivent la propagation d'une panne (CAR-07, CAR-10). Chaque carte a sa vue en tableau, exportable en CSV (CAR-11). La fiche d'un service gagne un onglet « Cartographie » (CAR-05) ; celle d'un CI, « Voir sur la carte » (CAR-06). La bibliothèque de dessin (React Flow) n'est chargée qu'à l'affichage d'une carte.
+- **Reconstruction** : la fiche d'un CI gagne un onglet « Reconstruction » : durée, site de secours, procédure désignée par la référence d'un article de connaissance, automatisation, niveau de confiance. La fiche dit ce qui manque pour être complète. Le propriétaire ou un gestionnaire y enregistre les tests de restauration (CAR-15, CAR-17).
+
+- **Cartographie de la CMDB, côté API** (F19, étape 1 ; [ADR-0031](docs/decisions/adr-0031-cartographie-et-resilience.md)) : cartes d'un service (`GET /api/services/{id}/map`), d'un CI (`GET /api/configuration-items/{id}/map?depth=`) et de la CMDB filtrée (`GET /api/configuration-items/map`), en trois tiers : Tier 2 Métier (les services), Tier 1 Applications et données, Tier 0 Infrastructure et composants techniques (CAR-01, CAR-05 à CAR-07). Un CI d'un autre périmètre y figure sans être décrit, et la carte se poursuit au-delà (CAR-08). Le dessin suit avec l'étape 2.
+- **Données** : un type de CI « Données » (jeu de données : RTO, RPO, RGPD) et les relations *Possède*, *Lit* et *Écrit*, d'une application vers des données ; la perte des données touche les applications qui s'en servent, et des données ont au plus une application propriétaire (CAR-02, CAR-03).
+- **Continuité d'un service** : RTO et RPO cibles, saisis sur la fiche du service (CAR-04).
+- **Reconstruction, côté API** : fiche de reconstruction d'un CI (durée, site de secours, procédure tirée d'un article de connaissance, automatisation, confiance) et tests de restauration, enregistrés par le propriétaire du CI ou un gestionnaire (CAR-15, CAR-17) ; l'onglet suit avec l'étape 2.
+
+- **Preuve NIS 2 de la résilience** (F19, étape 4 ; [ADR-0031](docs/decisions/adr-0031-cartographie-et-resilience.md)) : sur une exigence de cartographie, de continuité et reprise d'activité ou d'exercices et de tests, « Joindre l'état de la résilience » ajoute une preuve figée à sa date, calculée dans le périmètre de l'évaluation. Elle compte :
+  - les services cartographiés, ceux qui ont un RTO et un RPO cibles, ceux dont la reconstruction tient le RTO ;
+  - les composants critiques à fiche complète ;
+  - les tests de restauration à jour, échoués ou jamais faits ;
+  - les écarts de continuité.
+
+  Elle se joint à côté de celle de la découverte, et l'export l'apporte (CAR-19).
+- **Indicateurs de la résilience** dans le reporting de la configuration, pour les gestionnaires, avec leur export (CAR-20).
+- **Serveur MCP** : un outil `service_map`, en lecture seule. Pour un service, il donne sa carte, ses écarts de continuité et son ordre de reconstruction ; pour un CI, sa carte. « Mon travail » porte aussi les tests de restauration à refaire (CAR-21).
+
+- **Résilience** (F19, étape 3 ; [ADR-0031](docs/decisions/adr-0031-cartographie-et-resilience.md)) :
+  - **Simulation d'une panne** sur la carte : un élément choisi, ce qu'il touche de proche en proche jusqu'aux services, sans rien modifier ni notifier (CAR-12).
+  - **Écarts de continuité** d'un service, signalés sur sa carte et dans Configuration › Résilience, sans blocage (CAR-13) :
+    - une application ou des données plus lentes à rétablir que son RTO cible, ou sans RTO ;
+    - des données au RPO plus long que son RPO cible ;
+    - une durée estimée de reconstruction au-delà du RTO cible.
+  - **Composants critiques** : les CI dont la perte touche un service de criticité Élevée ou une application Vitale, classés par services touchés, avec l'état de leur fiche de reconstruction (CAR-14).
+  - **Onglet « Reconstruction » d'un service** : l'ordre de reconstruction en vagues et la durée estimée par le chemin critique, comparée au RTO cible (CAR-16, CAR-18).
+    - Un CI sans durée rend l'estimation incomplète et est nommé.
+    - Un cycle de dépendances est signalé, sans ordre.
+    - Export CSV et impression, à joindre au plan de reprise.
+  - **Tests de restauration à refaire** : CI dont un service dépend, sans test réussi depuis 12 mois. Ils apparaissent dans la console (Mon travail pour le propriétaire, Relances pour les gestionnaires) et dans Configuration › Résilience (CAR-17).
+
+- **Agent d'inventaire, côté S-Aloha** : dans Découverte du réseau, un onglet « Agents
+  d'inventaire » crée les jetons d'enrôlement d'un périmètre (affichés une seule fois), suit et
+  révoque les agents, et règle leur fréquence d'envoi (24 heures par défaut). Un agent enrôlé
+  dépose l'inventaire de son poste au sas de staging, source « Agent », rapproché comme les
+  autres actifs ; un agent silencieux depuis 30 jours ou en retard de version est signalé dans
+  les relances de la console (CFG-58 à CFG-62). L'exécutable de l'agent suit.
+
+- **Agent d'inventaire** : un service léger pour les postes Windows x64 et Linux x64 que la
+  découverte sans agent n'interroge pas. Enrôlé par un jeton de périmètre (effacé ensuite), il
+  envoie l'inventaire du poste (système, constructeur, modèle, numéro de série, interfaces,
+  logiciels, services) au sas de staging, au démarrage puis à l'intervalle du périmètre, en
+  HTTPS seulement, sur le réseau de l'organisation ; aucune donnée d'utilisateur.
+  `saloha-agent inventory` montre ce qui serait envoyé. Scripts d'installation fournis
+  (service Windows sous `LocalService`, unité systemd durcie) ; documentation complète dans
+  la référence, page « Agent d'inventaire » (CFG-63).
+
+- **Agent d'inventaire publié avec chaque version** : la release porte ses archives Windows x64
+  (`saloha-agent.exe`, `install.ps1`) et Linux x64 (binaire, `install.sh`, unité systemd),
+  `SHA256SUMS` et une attestation de provenance de la CI, vérifiable par
+  `gh attestation verify` ; ni signature de code ni mise à jour automatique (CFG-64).
+
+- **Projets** : trois vues prédéfinies du registre dans le menu de l'espace Projets, comme pour les incidents : « Mes projets » (ceux que je pilote), « En cadrage » et « En cours ».
+
+- **Preuve NIS 2 de la découverte** : sur une exigence de recensement, de cartographie ou de
+  maintien en condition, « Joindre l'état de la découverte » ajoute à la réponse l'état du
+  périmètre de l'évaluation, figé à sa date : CI par type, sas de staging, actifs inconnus,
+  fins de support dépassées ou proches, dernier scan réussi, agents d'inventaire actifs et
+  silencieux. Une seule par réponse : la joindre de nouveau la remplace ; l'export la cite par
+  son titre daté (NIS-25).
+
+- **Référentiel NIS 2 configurable** : l'Admin importe une structure complète en CSV ou XLSX
+  (Paramétrage › Référentiel NIS 2 : vérifier, puis enregistrer ; une ligne fautive refuse le
+  fichier), qui remplace le ReCyF embarqué comme version en vigueur ; il l'exporte pour la
+  modifier et peut revenir à la structure embarquée (NIS-26). Les évaluations validées gardent
+  les exigences qu'elles ont évaluées.
+- **Niveaux et maturité par niveaux** : chaque exigence peut porter un niveau de 2 à 5, réglé
+  par l'Admin ; quand toutes les exigences évaluées en ont un, la maturité est le plus haut
+  niveau entièrement noté 3, sinon les seuils de score restent la règle (NIS-27, NIS-28). La
+  synthèse, l'export et le reporting disent la règle appliquée.
+
+- **Identité de l'organisation** : dans Administration › Organisation, l'Admin règle le nom et le nom court de l'organisation, un message pour la page de connexion, le contact du support (courriel, téléphone, lien) et un logo pour fond clair et pour fond sombre, avec un aperçu du panneau et de la page de connexion dans les deux thèmes ; chaque modification est tracée au journal d'audit (ORG-01, ORG-03, ORG-05, ORG-06).
+- **Co-marquage** : le logo et le nom de l'organisation passent en tête du panneau de navigation, de la page de connexion et du titre de l'onglet ; S-Aloha reste nommé, et le lien « Code source · AGPLv3 » reste sur la page de connexion et dans la navigation. Sans réglage, rien ne change à l'écran (ORG-02, ORG-04).
+- **Support** : le contact du support paraît sur la page de connexion, sur les pages d'erreur et au pied des courriels (ORG-06).
+- **Lecture publique** : `GET /api/organisation` rend, sans connexion, le nom, le nom court, le message, le contact du support, la présence et la version des logos, et le fuseau ; `GET /api/organisation/logo` sert les logos (ORG-05, ORG-07).
+
+- **Organisation** : l'Admin règle le fuseau de l'organisation, le calendrier ouvré proposé aux nouveaux services et l'heure du résumé quotidien (`GET/PUT /api/admin/settings/organisation`, ORG-10, ORG-16, ORG-18) ; la page Santé dit si le fuseau est trouvé. À la mise à niveau, le fuseau prend la valeur de `Discovery:TimeZone`, sinon `Europe/Paris`.
+
+- **Administration › Organisation** : une page pour l'Admin, carte « Heure » — fuseau de l'organisation choisi dans une liste avec recherche, heure de l'organisation, calendrier ouvré proposé aux nouveaux services, heure du résumé quotidien (ORG-10, ORG-16, ORG-18).
+- **Nouveau service** : son formulaire est prérempli du calendrier ouvré de l'organisation (jours, plage horaire, jours fériés), sans effet sur les services existants (ORG-16).
+
+- **Projets** : page « Portefeuille » dans l'espace Projets — projets en cours ou suspendus, avancement moyen, projets hors tolérance, risques ouverts et critiques, tableau d'avancement (hors tolérance d'abord), projets par méthode et matrice des risques (PRJ-35). L'espace Projets a deux sous-entrées : « Registre » et « Portefeuille ».
+
+- **Rédaction assistée, côté API** (F17, étape 1 ; [ADR-0030](docs/decisions/adr-0030-redaction-assistee.md)) : une demande de brouillon se fait à la demande, pour un article tiré d'un incident résolu ou clos, ou pour la revue d'un incident majeur sur le problème relié (`POST /api/assisted-drafting/requests`). Une seule demande ouverte par tâche et par fiche, 20 par utilisateur et par heure, en échec sans nouvelles du conteneur sous 10 minutes (RED-04). La demande garde les droits de son demandeur : les sources se lisent avec eux, notes de travail comprises s'il y a droit (RED-03). Le brouillon n'est visible et décidé que par son demandeur, et n'est jamais recalculé : la fiche qui a changé est seulement signalée (RED-09). Un brouillon d'article accepté devient un article au statut Brouillon, relié à l'incident, dont l'auteur est celui qui accepte (quatre yeux de KB-16 inchangés) ; une revue remplit la description du problème, ou s'y ajoute sous l'intertitre « Revue de l'incident majeur ». Le journal d'audit porte l'origine « Rédaction assistée » (RED-10). Réglages de l'Admin : tâches proposées, bornes des sources, demandes par heure, délai (RED-13). Le conteneur et l'interface suivent : d'ici là, la fonctionnalité reste indisponible.
+
+- **Rédaction assistée, côté conteneur** (F17, étape 2) : le conteneur `features` déclare la rédaction assistée et traite les demandes de brouillon. Il lit les sources avec les droits du demandeur (pour une revue, seuls les incidents majeurs et les enfants qu'il voit), les pseudonymise — personnes nommées par la fiche et auteurs des commentaires compris —, appelle le modèle de langage en priorité sur les analyses de fond, puis dépose le brouillon entier (RED-01, RED-03 à RED-05). La sortie est validée par son schéma, et la revue doit avoir ses quatre parties dans l'ordre. Toute référence, date, heure et nombre du brouillon doit figurer dans les sources, sinon le brouillon est écarté et compté à part (RED-06, RED-07). Un brouillon d'article ne rétablit ni compte ni courriel, et signale les noms d'hôte, adresses et notes de travail sur lesquels il s'appuie (RED-08). Un modèle en panne ou deux brouillons écartés mettent la demande en échec, avec son motif. L'interface suit (étape 3) : d'ici là, rien ne paraît à l'écran.
+
+- **Rédaction assistée, côté interface** (F17, étape 3). Sur un incident résolu ou clos dont la résolution est renseignée, un encadré « Connaissance » liste les articles reliés, ou invite à préparer un brouillon d'article (RED-02) ; sur un problème relié à un incident majeur, son gestionnaire peut préparer la revue de l'incident majeur. La demande suit son cours (« En préparation… ») ; on peut quitter la page, le brouillon attend sur la fiche ; en échec, le motif et « Réessayer ». Seul le demandeur relit le brouillon, côte à côte avec ses sources, le modifie (aperçu Markdown), puis crée le brouillon d'article, remplit la description du problème, le refait ou l'écarte, avertissements de RED-08 et fiche changée affichés au-dessus (RED-09). Administration › Fonctionnalités optionnelles › Rédaction assistée : les réglages (RED-13). Reste la mesure et le calibrage (étape 4) avant de l'activer.
+
+- **Rédaction assistée, mesure** (F17, étape 4 ; RED-11). Dans Administration › Fonctionnalités optionnelles › Rédaction assistée, la mesure par tâche sur 30 et 90 jours :
+  - brouillons acceptés tels quels, corrigés (avec la part moyenne du texte retouchée), rejetés, expirés ;
+  - brouillons écartés par la validation (forme, faits absents des sources) ;
+  - demandes terminées et en échec, et leur durée ;
+  - pour les articles, la part publiée dans les 30 jours.
+
+  Une tâche surtout rejetée est signalée. Les gestionnaires lisent les décisions dans le reporting, onglet Fonctionnalités assistées, pour leurs périmètres (REP-70). Pendant la préparation, l'écran donne la durée habituelle d'une demande.
+- **Jeu d'essai de la rédaction assistée** (RED-12) : `demo/donnees/redaction-assistee.json`, 30 incidents résolus et 6 incidents majeurs fictifs, avec les faits que chaque brouillon doit reprendre. La mesure sur un vrai modèle se lance par `RED_CALIBRATION_URL` (`tests/SAloha.Features.Tests/DraftingCalibrationTests.cs`).
+
+- **Registres** : chaque registre dit son ordre (« Les plus récents d'abord ») et se trie par ses en-têtes — Référence et Statut partout, Priorité pour les incidents et les problèmes, Échéance pour les demandes et les améliorations ; le tri se lit dans l'adresse. L'API accepte le paramètre `sort` sur la liste d'une pratique (`sort=priority`, `sort=-dueDate`).
+
+- **Site de documentation** : l'édition anglaise (branche `pub/en`) est publiée sous `/en/`, l'édition française restant à la racine ; chacune porte un lien vers l'autre. Une poussée sur `pub/en` reconstruit le site depuis `main`.
+
+### Modifié
+
+- **Configuration › Résilience** : la liste des services lit la CMDB une seule fois pour tous les services, au lieu d'une fois par service ; son temps de réponse ne croît plus avec leur nombre (CAR-13, CAR-18, #565).
+
+- **Administration et réglages** : la page Organisation n'a plus qu'un « Enregistrer » pour l'identité et l'heure (les logos restent appliqués dès le dépôt, et la page le dit) ; un fichier se choisit partout par un bouton (référentiel NIS 2, import de CI, logos) ; le champ d'affectation d'un périmètre a un nom ; un périmètre supprimé se lit en gris sans effacer son bouton « Restaurer ».
+
+- **Fiches** : le bouton plein est le premier pas qui avance (« Résoudre » sur un incident en cours, « Clore » sur un incident résolu, « Confirmer la clôture » sur une demande satisfaite, « Valider » sur une évaluation en cours), placé en tête ; les pas qui arrêtent ou reculent (« Retirer », « Suspendre », « Archiver », « Marquer expiré », « Rouvrir », « Repasser en brouillon »…) restent en contour, et une fiche sans pas qui avance n'a plus de bouton plein.
+
+- **Cartographie** : une relation qui saute une ligne de la carte passe en équerre à droite de la colonne, au lieu de traverser les éléments placés entre ses deux extrémités ; toutes les étiquettes restent lisibles (CAR-10).
+
+- **Service dégradé** : un service est signalé dégradé dès qu'un CI dont il dépend, même indirectement, est hors service, et non plus seulement un CI qui lui est relié ; la fiche du service donne le chemin (CFG-18, CAR-09).
+
+- **Sur téléphone** : les onze registres, les actions correctives et les propositions de la CMDB assistée montrent une carte par ligne au lieu d'un tableau à faire glisser de côté ; chaque valeur porte le nom de sa colonne, et « Appliquer » et « Rejeter » restent dans la carte.
+
+- **Cartographie** : sur téléphone, les filtres se replient sous un bouton « Filtres », qui dit combien sont réglés (« Filtres (2) ») ; la carte ou le tableau s'affiche sans qu'il faille faire défiler six listes. Sur grand écran, rien ne change.
+
+- **Cartographie** : la carte s'ouvre à une échelle lisible, quitte à ne montrer qu'une partie d'une grande CMDB (« Tout voir » donne la vue d'ensemble, « Vue lisible » y revient) ; sur téléphone, la vue en tableau s'ouvre d'abord ; chaque élément de la carte porte l'icône de son type (serveur, réseau, stockage, base de données…).
+
+- **Configuration** : inventaire sans tuile enfoncée à l'ouverture, « Non renseigné » en texte gris plutôt qu'en badge ; fiche de reconstruction lue comme les autres fiches, test de restauration saisi sous des libellés visibles ; convention de nommage aux zones qui grandissent avec le texte et au bouton « Enregistrer » collé en bas de l'écran ; découverte du réseau : un seul bouton de création quand aucune tâche n'existe.
+
+- **Registres** : pendant la création d'un enregistrement, le formulaire prend la place de la liste et de ses filtres au lieu de s'ouvrir au-dessus ; « ← Retour au registre » rend la liste.
+
+- **Mode démonstration** : les données d'exemple comprennent la résilience (cibles de continuité, fiches de reconstruction, tests de restauration), une auto-évaluation NIS 2 renseignée, un incident de sécurité et sa déclaration à l'ANSSI, et deux projets.
+
+- **Interface (interne)** : les alias historiques de couleur sont retirés au profit des jetons, les tailles de texte en ligne passent par l'échelle typographique, les identifiants de six formulaires et boîtes de dialogue sont uniques (`useId`) ; le texte d'aide des préférences de courriel remonte à la taille des aides (il descendait à 10,8 px). Aucun autre changement visible.
+
+- **Interface (interne)** : les pages d'administration (utilisateurs, organisation, doublons, index de recherche, périmètres, fonctionnalités optionnelles et leurs réglages, santé, journal d'audit) et les préférences d'un compte (courriels, jetons d'accès) n'ont plus de style en ligne (27 remplacés par des classes, au rendu identique, vérifié par captures) ; le plafond des styles en ligne passe à 85 au total.
+
+- **Interface (interne)** : le détail d'un service, le sas, l'import de CI, la résilience, l'inventaire, la reconstruction, les analyses de cause racine, les actions correctives, les registres des problèmes et des changements, le calendrier des changements, le suivi d'une amélioration et les versions envoyées d'une déclaration n'ont plus de style en ligne (35 remplacés par des classes, au rendu identique, vérifié par captures) ; le plafond des styles en ligne passe à 50 au total.
+
+- **Interface (interne)** : les derniers styles en ligne à valeur fixe disparaissent (35, dans les composants communs des fiches et des registres, l'emblème, le reporting, le tableau et le burndown d'un projet agile), remplacés par des classes au rendu identique, vérifié par captures ; il n'en reste que 15, tous calculés (largeur d'une barre, retrait selon la profondeur…), et le test de cohérence refuse désormais un style en ligne fait de seuls littéraux.
+
+- **Interface (interne)** : la fiche d'un problème et la découverte du réseau n'ont plus de style en ligne (45 remplacés par des classes, au rendu identique, vérifié par captures) ; le plafond des styles en ligne de l'interface passe de 400 à 335, et de 25 à 21 par fichier.
+
+- **Interface (interne)** : la fiche d'un CI et le référentiel NIS 2 n'ont plus de style en ligne, hors le retrait calculé de la vue d'impact (40 remplacés par des classes, au rendu identique, vérifié par captures) ; le plafond des styles en ligne passe à 295 au total et 17 par fichier.
+
+- **Interface (interne)** : le questionnaire d'une évaluation et la fiche d'un article n'ont plus de style en ligne (30 remplacés par des classes, au rendu identique, vérifié par captures) ; le message commun (`Notice`) accepte une classe ; le plafond des styles en ligne passe à 265 au total et 15 par fichier.
+
+- **Interface (interne)** : les fiches d'un accord, d'un périmètre et d'un incident, et la synthèse d'une évaluation, n'ont plus de style en ligne, hors la longueur calculée d'une barre (37 remplacés par des classes, au rendu identique, vérifié par captures) ; le plafond des styles en ligne passe à 230 au total.
+
+- **Interface (interne)** : la fiche d'une demande, le catalogue de demandes, la vue d'ensemble d'un projet et les réglages de la plateforme n'ont plus de style en ligne (33 remplacés par des classes, au rendu identique, vérifié par captures) ; le plafond des styles en ligne passe à 195 au total.
+
+- **Interface (interne)** : la CMDB assistée, le panneau de la carte, les réglages du modèle de langage et « Chercher d'abord » n'ont plus de style en ligne (25 remplacés par des classes, au rendu identique, vérifié par captures) ; le plafond des styles en ligne passe à 170 au total.
+
+- **Interface (interne)** : la fiche d'un actif du sas et celle d'un changement n'ont plus de style en ligne, hors le retrait calculé de la vue d'impact (26 remplacés par des classes, au rendu identique, vérifié par captures sur des données d'essai) ; le plafond des styles en ligne passe à 145 au total et 5 par fichier.
+
+- **Interface (interne)** : les tableaux d'un projet, les suggestions du tri assisté, la comparaison d'évaluations, les modèles de changement standard, les liens et les commentaires d'une fiche n'ont plus de style en ligne (30 remplacés par des classes, au rendu identique, vérifié par captures) ; le plafond des styles en ligne passe à 115 au total et 4 par fichier.
+
+- **Passage à .NET 11** : API, conteneurs `features` et `mcp`, agent d'inventaire et tests en
+  `net11.0` ; EF Core, JwtBearer et les bibliothèques Microsoft en 11.0.1, Npgsql EF 11.0.0,
+  Swashbuckle 11.0, MailKit 5.1 ; images `sdk:11.0` et `aspnet:11.0`. .NET 11 est maintenu
+  jusqu'en novembre 2028, comme .NET 10.
+- **Frontend** : construction sur Node.js 26 (LTS) ; React Flow 13.1, Vite 8.4.2, jsdom 31.
+
+- **États vides** : une liste vide dit ce qui manque et mène quelque part — un registre vide propose de créer le premier enregistrement (si le rôle le permet), un filtre sans résultat propose de l'effacer, le catalogue de demandes vide mène le gestionnaire à sa gestion, les modèles de changement standard et les actions correctives d'un problème proposent le premier élément ; un seul bouton de création à l'écran.
+
+- **Évaluations** : la comparaison de deux évaluations ne montre d'abord que les scores qui ont évolué (« Écarts seulement », avec « Tout afficher »), et un objectif déplie ses thématiques ; dans la synthèse, « Par pilier » passe au-dessus de « Par objectif de sécurité », sur toute la largeur.
+
+- **Fiches** : l'en-tête occupe toute la largeur (il passait à la ligne à mi-écran et laissait un « · » seul) ; une échéance dépassée — prise en charge ou résolution d'un incident, demande en retard — sort du gris en badge rouge ; l'onglet ouvert s'écrit dans l'adresse (`?tab=historique`), si bien qu'un lien y mène et que le retour d'une fiche liée le retrouve.
+
+- **Filtres** : les barres de filtres des utilisateurs, du journal d'audit, de l'inventaire, de la cartographie et de l'historique d'une fiche montrent le libellé de chaque champ (« Pratique », « Environnement », « Criticité »…), qui disparaissait dès qu'un filtre était réglé.
+
+- **Listes** : une seule pagination (« 1–25 sur 122 », Précédent, Suivant) pour les registres, le sas de staging et le journal d'audit ; aux Connaissances, la recherche par le sens (« Décrivez le symptôme », bouton « Chercher ») ne porte plus le même nom que le filtre de la liste (« Filtrer les articles ») ; sur téléphone, la barre de filtres d'un registre s'aligne (recherche et bouton sur une ligne, un filtre par ligne).
+
+- **Courriels** : leur objet commence par le nom court de l'organisation (« Papeete : 3 nouvelle(s) notification(s) »), « S-Aloha » sans réglage ; leurs heures sont données dans le fuseau de l'organisation, et non plus en UTC (ORG-03, ORG-13).
+- **`PUT /api/admin/settings/organisation`** : un champ absent reste inchangé, une valeur vide efface un champ facultatif ; la carte « Identité » et la carte « Heure » s'enregistrent chacune à part.
+
+- **Heure de l'organisation** : « aujourd'hui », les retards, les périodes du reporting et du journal d'audit, l'année des références et la date de revue par défaut se calculent dans le fuseau de l'organisation, et non plus en UTC (ORG-12).
+- **SLA** : un service sans fuseau compte ses heures dans celui de l'organisation, et non plus en UTC ; les échéances déjà calculées des incidents existants ne changent pas (ORG-15).
+- **Découverte** : les fenêtres de scan suivent le fuseau de l'organisation ; `Discovery:TimeZone` n'en est plus que la valeur initiale (ORG-17).
+- **Courriels** : le résumé quotidien part chaque jour à l'heure réglée (07:30 par défaut), heure de l'organisation, au lieu de 24 heures après le précédent (ORG-18).
+
+- **Heures affichées** : toutes les heures s'affichent dans le fuseau de l'organisation, pour tous les utilisateurs ; quand le poste est dans un autre fuseau, le décalage suit l'heure (« 09:12 UTC+1 ») (ORG-13).
+- **Champs « date et heure »** : formulaires, périodes de gel, prise de connaissance d'un incident et envoi d'une déclaration se saisissent à l'heure de l'organisation, quel que soit le poste, et le disent sous le champ (ORG-14).
+- **Exports CSV** : les heures du reporting et du journal d'audit sont données dans le fuseau de l'organisation, nommé dans l'en-tête de leur colonne (« Date (Europe/Paris) ») ; l'en-tête de l'export du journal change en conséquence (ORG-13).
+- **Jours de l'organisation** : les relances par notification (retards, revues, échéances), la semaine en cours du tableau de bord, les SLA à revoir et la preuve NIS 2 de la découverte comptent les jours dans le fuseau de l'organisation, et non plus en UTC ; côté interface, « aujourd'hui », les périodes du reporting, le journal d'audit et le calendrier des changements aussi (ORG-12).
+
+- **Registres sur un écran de 1 024 px** : les colonnes secondaires (service, assigné, catégorie, propriétaire, méthode…) se lisent sous le titre de la ligne, en gris, au lieu de pousser le statut hors de l'écran ; elles reviennent en colonnes dès que la place suffit.
+
+- **Sur téléphone** : la carte par ligne s'étend au calendrier des changements, aux écarts d'une évaluation, aux composants d'un projet (phases, jalons, livrables, risques), au respect mensuel d'un accord, au plan de reconstruction d'un service, aux déclarations d'un incident et aux mesures des fonctionnalités assistées. Dans une carte, le titre vient toujours sous la référence et le statut.
+
+- **Sur téléphone** : la carte par ligne s'étend à la carte de la CMDB en tableau, au catalogue de demandes, aux tâches d'une demande, aux accords d'un service, aux tests de restauration d'un CI et aux affectations d'un périmètre.
+
+- **Console** : dans le tableau des relances, le motif se lit comme une cellule et non plus comme un en-tête gris en capitales ; sur téléphone, chaque relance est une carte, les références les plus anciennes entières.
+- **Registres** : le registre commun passe par le tableau commun, sans changement visible.
+
+- **Sur téléphone** : la carte par ligne s'étend au sas de staging, aux analyses de la CMDB assistée, à la découverte du réseau (tâches, identifiants, fins de support, clés et certificats, jetons et agents), aux réglages NIS 2 et aux appels du modèle de langage. Les boutons de retrait d'une relation de CI reçoivent un nom lu par les lecteurs d'écran.
+
+- **Sur téléphone** : la carte par ligne s'étend au reporting, aux onglets Liens et Historique des fiches, à l'inventaire, à la résilience, aux modèles de changement standard, au journal d'audit, aux périmètres, aux utilisateurs, à la santé de la plateforme et aux jetons d'accès. Ces tableaux passent par un composant commun : en-têtes de colonne lus par les lecteurs d'écran, valeur vide écrite « — » partout.
+
+- **Interface** : toutes les tailles de texte passent par l'échelle typographique. Les cellules, champs, boutons, onglets et liens du menu passent de 14 à 15 px, la taille que l'échelle réserve au corps de texte et aux champs : plus lisibles, au prix de quelques titres sur deux lignes dans les tableaux. Les petits textes (badges, surtitres, graduations) passent à 11,5 px, les grands chiffres à 32 px ; le titre de page sur téléphone passe à 28 px.
+
+- **Interface (interne)** : dans la feuille de style, les 27 tailles de texte écrites en pixels qui valaient déjà un jeton de l'échelle typographique passent par ce jeton (rendu identique) ; le test de cohérence l'exige désormais et empêche les tailles hors de l'échelle de se multiplier.
+
+- **Interface** : le sous-titre des registres dit ce qu'on y fait (« Déclarez une panne, suivez sa résolution et son SLA. ») ; les pages « Registre des CI » et « Accords (SLA) » portent le nom de leur entrée de menu ; une fonctionnalité optionnelle est « Désactivée » (et non plus « Coupée »), son détail d'exploitation replié sous « Détail technique » ; la console mène au groupe « À suivre » par un lien sous les tuiles ; les émojis (personne, groupe, sablier, flocon) sont remplacés par des icônes au trait.
+
+- **Images publiées** : `latest` suit la plus haute version publiée ; une version corrective d'une série plus ancienne publie son tag sans faire reculer `latest`. Seul un tag `vX.Y.Z` (trois nombres, sans suffixe) poussé par le mainteneur publie des images.
+
+### Corrigé
+
+- Le titre de la page du registre et le lien de retour de la fiche d'évaluation disent désormais
+  « Évaluations », comme le menu, au lieu de « Conformité NIS 2 » (#478).
+
+- **Niveaux de service** : un mois sous la cible le dit en toutes lettres (« sous la
+  cible »), pour le respect comme pour la disponibilité, au lieu d'un seul « ⚠ »
+  (#501).
+
+- **Reporting des demandes** : une demande satisfaite le jour de son échéance saisie compte dans les délais (REQ-41).
+- **Relances** : la date d'un instant (mise en œuvre d'un changement, dernière activité, dernière vérification, échéance calculée) est celle de l'organisation ; une relance déjà envoyée peut l'être une seconde fois après la mise à niveau si sa date affichée change.
+
+- **Incidents** : le rattachement d'un incident à un parent, et son détachement, sont tracés dans son historique, avec les références de l'ancien et du nouveau parent (INC-16, SOC-20, #539).
+- **Fonctionnalités assistées** : une valeur connue envoyée au modèle sous un jeton (compte, nom d'hôte, adresse) n'est plus remplacée à l'intérieur d'un mot ni d'une adresse plus longue (« administrateur », `10.1.2.34`), et un courriel est remplacé en entier (OPT-24, #541).
+
+- **Serveur MCP** : dans le plan de reconstruction de `service_map`, les noms des CI sans durée et ceux d'un cycle sont marqués comme saisis par un utilisateur (`userEntered`), comme les titres des vagues (MCP-07, CAR-21, #563).
+
+- **Plan de reconstruction** : un cycle de dépendances ne nomme plus que les CI qui en font partie, et non tout ce qui en dépend (onglet « Reconstruction » du service, export CSV, outil MCP `service_map` ; CAR-16, #564).
+
+- **Accessibilité** : le focus du clavier ne sort plus des boîtes de dialogue, de la palette « Aller à » ni du tiroir de navigation ; l'onglet du navigateur porte le titre de la page ouverte (« INC-2026-0038 — … · S-Aloha ») ; le menu « ⋯ Plus » d'une fiche se ferme par Échap ou par un clic ailleurs ; les boutons de la barre mobile font 44 px ; animations et transitions sont coupées quand le système demande un mouvement réduit.
+
+- **Boîtes de dialogue** : quand deux boîtes sont ouvertes l'une sur l'autre (la palette « Aller à » pendant une boîte d'étape), le clavier reste dans celle du dessus et Échap ne ferme qu'elle ; les deux se fermaient ensemble.
+
+- **Console** : le choix d'une tuile s'inscrit dans l'adresse (`/#decisions`) ; au retour d'une fiche, la console rouvre sur ce groupe.
+- **Console** : la tuile Décisions compte les actifs du sas à traiter, comme le compteur du menu, et non les vues du sas.
+- **Toutes les pages** : les textes réservés aux lecteurs d'écran ne font plus défiler toute la page, barre latérale comprise.
+- **Thème clair** : le compteur des listes de la console atteint le contraste minimal (4,5:1).
+
+- **Console** : une tuile à zéro n'est plus un lien inerte annoncé « désactivé », et son chiffre est lisible ; la légende d'Urgent de l'Utilisateur dit ce qu'il y trouve (ses retards et ses SLA en risque).
+
+- **Écran étroit (téléphone)** : la console ne défile plus de côté ; le menu « Plus » d'une fiche reste dans l'écran ; l'en-tête de l'import CSV des CI se coupe au lieu de pousser la page.
+
+- **États vides** : un registre dont la configuration ne donne pas de texte d'état vide affiche « Aucun enregistrement » au lieu de faire échouer la page (aucun registre livré n'était dans ce cas).
+
+- **Plan de reconstruction** : dans l'export CSV, la référence et le titre du service, puis les CI d'un cycle, occupent chacun leur cellule, même quand un titre contient un point-virgule.
+
+- **Fiches** : le bandeau « Panne probable » d'un incident porte une couleur d'alerte (rouge, ambre une fois l'incident parent déclaré majeur) et ses statuts sont des badges ; les suppressions et les retraits (« Supprimer l'analyse », « Supprimer » d'une action, « × » d'un lien, d'une relation, d'une affectation, d'un commentaire) sont en rouge ; les listes à puces ne sortent plus de leur cadre.
+
+- **Fiches** : une action corrective en retard est signalée dans la fiche du problème (échéance en rouge, badge « en retard »), comme dans la liste des actions ; les champs « Référence de l'incident parent », « Requalifier en » et « Motif de la requalification » ont un libellé visible, et leur exemple commence par « Ex. : ».
+
+- **Registres** : le formulaire de création ouvert par « + Nouveau » ou par le menu (« Déclarer un incident ») ne reste plus ouvert au-dessus de la liste quand on revient au registre, et « Fermer » le ferme pour de bon (il revenait au rechargement et au retour d'une fiche).
+
+- **Interface** : une page réservée ouverte par son adresse dit « Accès réservé » au lieu de « Une erreur est survenue (403) » ; la page d'une fonctionnalité optionnelle coupée dit qu'elle n'est pas activée, et à l'Admin où l'activer.
+
+- **Fiches et réglages** : une barre d'onglets plus large que l'écran passe à la ligne au lieu de défiler (huit fiches et la découverte du réseau à 1 024 px, toutes les fiches sur téléphone) ; le nom lu d'un onglet sépare le libellé de son compte (« Liens 6 ») ; sur téléphone, une mention longue de l'en-tête d'une fiche passe à la ligne au lieu d'élargir la page.
+
+- **Journal d'audit** : le filtre « Référence » ignore la casse ; il trouve désormais les réglages (« Organisation », « Messagerie »).
+
+- **Retards** : à l'ouest de Greenwich, une action n'est plus en retard dès l'après-midi de son échéance (à Papeete, dès 14 h) ; l'échéance d'une demande se compare à minuit de l'organisation.
+
+- **Dates du calendrier** : à l'ouest de Greenwich, une échéance, une date de revue ou une fin de support ne s'affiche plus la veille ; une date du calendrier n'est jamais convertie (ORG-11).
+- **Demandes** : une échéance saisie au jour n'est plus en retard dès ce jour-là à l'ouest de Greenwich ; elle court jusqu'à minuit, heure de l'organisation (REQ-30, ORG-11).
+
+- **Recherche, pièces jointes** : le plafond de lecture du XML d'un document Office (20 millions de caractères, RAG-12) vaut pour le fichier entier, toutes ses parties confondues ; au-delà, le texte déjà extrait est gardé.
+
+- **Reporting** : la barre d'onglets ne défile plus horizontalement (libellés courts, passage à la ligne sur un écran étroit), les filtres et les exports sont sur la ligne du titre, une valeur nulle n'a plus de barre, et les cartes de graphiques ne dépassent plus de l'écran d'un téléphone. Ailleurs, une barre d'onglets trop large estompe le bord où il reste des onglets et garde l'onglet choisi visible.
+
+- **Sas de staging** : « Actif suivant → », cliqué une seconde fois pendant le chargement de l'actif suivant, ramenait à cet actif au lieu de passer au suivant ou de revenir au sas.
+
+- **Tests** : le test « C3 » de la console attend le défilement vers le groupe de l'adresse au lieu de le lire aussitôt ; il échouait par intermittence (#607).
+
+- **Valeurs** : les nombres d'une fiche et des mesures s'écrivent à la française (« 250 000 », « 99,8 », « 29,0 s ») ; une case décochée répète sa question (« Incident majeur : non ») au lieu d'un « Non » isolé.
+- **Registres** : une recherche ou un filtre sans résultat dit « Rien ne correspond à ces filtres » et propose de les effacer, au lieu d'affirmer que le registre est vide.
+- **Statuts et chargements** : les statuts encore en texte nu (liens d'une fiche, déclarations d'un incident, modèles de changement, périmètres, criticités de la résilience) sont des badges ; quatre pages d'administration chargent par un squelette au lieu d'une phrase.
+- **Divers** : une fiche de reconstruction incomplète dit ce qui manque en mots courts ; « Motif d'abandon » ne s'affiche que pour un projet abandonné ; l'origine d'un résultat de recherche se lit « mêmes mots », « même sujet ».
+
+- **Administration** : les rôles se lisent « Administrateur », « Gestionnaire », « Utilisateur » sur les pages Utilisateurs et Périmètres, comme sur la console (ils y étaient « Admin », « Manager », « User ») ; le journal d'audit nomme un champ comme la fiche (« Catégorie », « Assigné à ») et écrit les dates lisiblement, au lieu du nom technique et de la date brute.
+
+### Sécurité
+
+- **Composants critiques** : une application Vitale d'un périmètre que l'utilisateur ne voit pas figure dans « Touche » comme « CI d'un autre périmètre », sans référence ni titre ; elle compte toujours pour la criticité du composant (CAR-14, CAR-08).
+
+- **Logos** : seuls le PNG et le WebP sont acceptés, reconnus sur la signature du fichier, de 512 Ko et de 32 à 2 048 pixels de côté au plus ; le SVG est refusé ; les logos sont servis avec leur type et `nosniff`, sans changement de la CSP (ORG-05).
+
+### Retiré
+
+- **Wiki** : le miroir généré de `docs/` est désactivé ; la documentation se lit dans le dépôt.
+
+### Mise à jour
+
+- **Nouvelle dépendance de l'interface** : `@xyflow/react` (React Flow, licence MIT), dans un morceau à part.
+
+- **Migration de la base** `CartographyResilience` (RTO et RPO cibles des services, fiche de reconstruction des CI, table `RestorationTests`), appliquée au démarrage de l'API ou par `--migrate`.
+
+- **Migration de la base** `InventoryAgents` (jetons d'enrôlement, agents, fréquence par
+  périmètre), appliquée au démarrage de l'API ou par `--migrate`. Les routes `/api/agent/…` ne
+  servent qu'au réseau de l'organisation : un reverse proxy exposé sur Internet ne doit pas les
+  publier.
+
+- **Images** : reconstruire ou tirer les images (`docker compose build --pull`) ; ni réglage
+  ni migration de base à prévoir. Construire depuis les sources demande le SDK .NET 11, et
+  `dotnet-ef` en version 11 pour créer une migration.
+
+- **Migration de la base** `NisConfigurableReferential` (niveau et retrait des exigences,
+  version en vigueur), appliquée au démarrage de l'API ou par `--migrate`. Rien ne change pour
+  une installation qui garde la structure embarquée.
+
+- **Migration de la base** `AssistedDraftingRequests` (demandes de brouillon ; `Proposals.After` en `text`, demandeur et demande d'une proposition), appliquée au démarrage de l'API ou par `--migrate`.
+
 ## [1.1.1] — 2026-12-10
 
 Version corrective de sécurité, tirée de la 1.1.0 : elle n'apporte que la correction de la
