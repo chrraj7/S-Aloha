@@ -441,10 +441,14 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
             var expected = proposed?.Expected?.Invoke(current, proposal.After) ?? proposal.After;
             await ProposalDecisions.DecideAsync(db, proposal, final == expected ? Proposal.Accepted : Proposal.Corrected, final, MyDisplay);
         }
-        // SOC-23 : la lecture filtre sur le périmètre copié dans la notification ; il suit le déplacement.
+        // SOC-23, PER-07 : notifications et propositions (OPT-14) se lisent sur le périmètre qu'elles ont copié ; il suit le déplacement.
         if (moveTo is not null)
+        {
             await db.Notifications.Where(n => n.TargetType == LinkType && n.TargetId == id)
                 .ExecuteUpdateAsync(u => u.SetProperty(n => n.PerimeterId, moveTo.Value));
+            await db.Proposals.Where(p => p.TargetType == LinkType && p.TargetId == id)
+                .ExecuteUpdateAsync(u => u.SetProperty(p => p.PerimeterId, moveTo.Value));
+        }
         await NotifyAsync(e, left, ownerBefore);
         return Ok(View(e));
     }

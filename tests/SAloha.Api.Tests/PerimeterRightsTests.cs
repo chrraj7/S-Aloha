@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using SAloha.Api.Core.Features;
 
 namespace SAloha.Api.Tests;
 
@@ -275,6 +276,17 @@ public class PerimeterRightsTests(ApiFixture api)
 
         // L'enfant ouvert détaché, le parent se déplace et emmène l'enfant terminé, toujours rattaché.
         await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(open)}/parent", new { parentReference = "" }));
+        // Les propositions (OPT-14) du parent et de l'enfant terminé portent aussi une copie du périmètre.
+        await using (var seed = api.Database())
+        {
+            foreach (var target in new[] { parent, done })
+                seed.Proposals.Add(new Proposal
+                {
+                    Feature = FeatureCatalog.AssistedTriage, TargetType = "incident", TargetId = Id(target), PerimeterId = siege,
+                    Field = "category", After = "Réseau",
+                });
+            await seed.SaveChangesAsync();
+        }
         var moved = await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(parent)}", Inc("Coupure réseau Siège", usine)));
         Assert.Equal(usine, moved.GetProperty("perimeterId").GetInt32());
         var followed = await Json(await usineReader.GetAsync($"/api/incidents/{Id(done)}"));
@@ -295,6 +307,8 @@ public class PerimeterRightsTests(ApiFixture api)
             || (n.TargetType == "notification" && n.TargetId == Id(declaration))).Select(n => n.PerimeterId).ToListAsync();
         Assert.NotEmpty(copies);
         Assert.All(copies, p => Assert.Equal(usine, p));
+        Assert.Equal([usine, usine], await db.Proposals.Where(x => x.TargetType == "incident" && (x.TargetId == Id(parent) || x.TargetId == Id(done)))
+            .Select(x => x.PerimeterId).ToListAsync());
     }
 
     [Fact]

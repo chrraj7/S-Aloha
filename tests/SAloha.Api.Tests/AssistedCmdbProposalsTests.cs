@@ -131,4 +131,38 @@ public class AssistedCmdbProposalsTests(ApiFixture api) : IAsyncLifetime
         using var off = Factory();
         Assert.Equal(HttpStatusCode.NotFound, (await As(off, manager, "User").GetAsync(Queue)).StatusCode);
     }
+
+    [Fact]
+    public async Task PER_07_les_propositions_suivent_le_CI_deplace_dans_la_file_du_nouveau_perimetre_seulement()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var admin = api.Client();
+        var from = (await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = $"Départ {tag}" }))).GetProperty("id").GetInt32();
+        var to = (await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = $"Arrivée {tag}" }))).GetProperty("id").GetInt32();
+        string managerFrom = $"gest.depart.{tag}", managerTo = $"gest.arrivee.{tag}";
+        await using (var db = api.Database())
+        {
+            foreach (var (perimeter, manager) in new[] { (from, managerFrom), (to, managerTo) })
+                db.PerimeterAssignments.Add(new PerimeterAssignment
+                {
+                    PerimeterId = perimeter, PrincipalType = "User", PrincipalId = manager, PrincipalDisplayName = "Gestionnaire", Role = "Manager",
+                });
+            db.OptionalFeatures.Add(new OptionalFeature { Key = FeatureCatalog.AssistedCmdb, Enabled = true, UpdatedAt = DateTime.UtcNow });
+            await db.SaveChangesAsync();
+        }
+        var title = $"SRV-DEPLACE-{tag}";
+        var ci = (await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci(title, from)))).GetProperty("id").GetInt32();
+        using var host = Factory();
+        await Propose(host, ci, "operatingSystem", "Windows Server 2019 Standard");
+        var gestFrom = As(host, managerFrom, "User");
+        var gestTo = As(host, managerTo, "User");
+        Assert.Equal(1, (await Json(await gestFrom.GetAsync(Queue))).GetArrayLength());
+
+        // L'Admin déplace le CI : l'ancien gestionnaire ne le voit plus, ni dans sa file ; le nouveau l'y trouve, à son périmètre.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/configuration-items/{ci}", Ci(title, to))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await gestFrom.GetAsync($"/api/configuration-items/{ci}")).StatusCode);
+        Assert.DoesNotContain(title, await (await gestFrom.GetAsync(Queue)).Content.ReadAsStringAsync());
+        var queue = await Json(await gestTo.GetAsync(Queue));
+        Assert.Equal([(ci, to)], queue.EnumerateArray().Select(p => (p.GetProperty("ciId").GetInt32(), p.GetProperty("perimeterId").GetInt32())));
+    }
 }
