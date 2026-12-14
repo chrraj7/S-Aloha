@@ -18,7 +18,7 @@ permissions:
 # 2026-11-11, la classe se recalcule aussi sur `labeled` et `unlabeled` : une écriture qui
 # REMPLACE la liste des étiquettes (pose d'`a-verifier` par l'API « set labels ») avait
 # effacé `risque-sensible` de #298 et `risque-code` de #299 à la seconde où le workflow les
-# avait posées ; sans classe, VEGETA ne fusionne pas. Le dépôt est public : ces
+# avait posées ; sans classe, ANDRANA ne fusionne pas. Le dépôt est public : ces
 # exécutions ne coûtent rien. Reposer une étiquette déjà présente n'émet pas d'événement,
 # le recalcul converge.
 jobs:
