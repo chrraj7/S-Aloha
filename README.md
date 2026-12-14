@@ -396,15 +396,15 @@ S-Aloha est un projet ouvert : code, documentation, retours d'usage, tout compte
 
 ## 💛 Sponsors
 
-S-Aloha est un logiciel libre sous **AGPLv3**, sans version propriétaire ni fonctionnalité réservée. Les organisations et développeurs qui soutiennent le projet sur [GitHub Sponsors](https://github.com) accélèrent la feuille de route au bénéfice de tous (voir [Soutenir S-Aloha](docs/soutenir.md)).
+S-Aloha est un logiciel libre sous **AGPLv3**, sans version propriétaire ni fonctionnalité réservée. Les organisations et développeurs qui soutiennent le projet sur [GitHub Sponsors](https://github.com/sponsors/chrraj7) accélèrent la feuille de route au bénéfice de tous (voir [Soutenir S-Aloha](docs/soutenir.md)).
 
 ### Sponsors Or
 <!-- Emplacement réservé aux sponsors du palier Or (500 $/mois) : logo en tête -->
-*Votre logo ici — [Devenir sponsor Or](https://github.com)*
+*Votre logo ici — [Devenir sponsor Or](https://github.com/sponsors/chrraj7)*
 
 ### Sponsors Argent & Bronze
 <!-- Emplacement réservé aux sponsors des paliers Argent (100 $/mois) et Bronze (25 $/mois) -->
-*Votre organisation ici — [Soutenir S-Aloha sur GitHub Sponsors](https://github.com)*
+*Votre organisation ici — [Soutenir S-Aloha sur GitHub Sponsors](https://github.com/sponsors/chrraj7)*
 
 ## Documentation
 
