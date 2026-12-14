@@ -224,6 +224,9 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
             // SOC-23 : celles de l'incident lui-même suivent dans le socle ; ici, celles des enfants.
             foreach (var n in await Db.Notifications.Where(n => n.TargetType == LinkType && children.Contains(n.TargetId)).ToListAsync())
                 n.PerimeterId = e.PerimeterId;
+            // PER-07 : leurs propositions (OPT-14) aussi, comme celles de l'incident dans le socle.
+            foreach (var p in await Db.Proposals.Where(p => p.TargetType == LinkType && children.Contains(p.TargetId)).ToListAsync())
+                p.PerimeterId = e.PerimeterId;
             // PER-07, DRG-01 : la lecture des déclarations filtre sur le périmètre copié dans chacune ;
             // il suit l'incident déplacé (et ses enfants terminés), dans le même enregistrement.
             var declarations = await Db.RegulatoryNotifications.Where(d => d.IncidentId == e.Id || children.Contains(d.IncidentId)).ToListAsync();
