@@ -62,6 +62,8 @@ S-Aloha is a **modular platform**: a **core** shared by every ITIL practice, and
 backend/                              # SAloha.Api project (namespace SAloha.Api.*)
 ├── Program.cs                        # DI, JWT, policies, CORS, migrations at startup
 ├── Core/                             # core — depends on no module
+│   ├── Administration/               # AdminController (users, health, global audit log), Duplicates (duplicates, ADM-40 to ADM-42), LastLogin, Heartbeats
+│   ├── Attachments/                  # Attachment, AttachmentsController (attachments, S3 storage, SOC-25)
 │   ├── Audit/                        # AuditEntry, AuditInterceptor (SOC-20 log), AuditController, ForcedTransition
 │   ├── Auth/                         # AuthController, LdapService (also IUserDirectory: role of another account, INC-13), TokenService, AuthDtos
 │   ├── Data/                         # AppDbContext, References (XXX-YYYY-NNNN), DatabaseSchema + Migrations/
@@ -72,8 +74,11 @@ backend/                              # SAloha.Api project (namespace SAloha.Api
 │   ├── Links/                        # ItemLink, ItemLinks registry, LinksController (links between practices)
 │   ├── Notifications/                # Notification, NotificationRead, Notifier (emission), DatedEvents (dated events), NotificationsController (SOC-21)
 │   ├── Organisation/                 # OrganisationSettings, OrganisationLogo, LogoImage (PNG/WebP signature), OrganisationClock (organisation time, UtcClock), OrganisationController (ADR-0029)
+│   ├── Observability/                # DatabaseReady (`/health/ready` probe), Telemetry
 │   ├── Perimeters/                   # Perimeter, PerimeterAssignment, PerimeterAccess (effective role), PerimetersController (ADR-0014)
 │   ├── Pilotage/                     # ConsoleController, ReportsController, DashboardController (cross-cutting views)
+│   ├── Platform/                     # PlatformSettings, PlatformSettingsController (mail and storage), MailSender, ObjectStorage
+│   ├── Search/                       # SearchController, HybridSearch, SearchIndexer, IndexQueue, Chunker, EmbeddingClient (hybrid search)
 │   └── Records/                      # Record (base entity), RecordController<T,TDto>, Allowed, Dates
 └── Modules/
     ├── ProblemManagement/            # Problem management: Problems, Analyses, Actions

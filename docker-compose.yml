@@ -73,7 +73,7 @@ services:
   embeddings:
     # bge-m3 embeddings served by Ollama, outside the API process (ADR-0013).
     # First start: download of the model (~1.2 GB), kept in the volume.
-    image: ollama/ollama:0.40.20
+    image: ollama/ollama:0.40.21
     entrypoint: ["/bin/sh", "-c", "ollama serve & until ollama list >/dev/null 2>&1; do sleep 1; done; ollama pull bge-m3 && wait"]
     volumes:
       - ollama:/root/.ollama

@@ -55,7 +55,7 @@ Compose project `s-aloha`, four services, plus three optional ones (`garage`, `f
 | `db` | `pgvector/pgvector:0.8.7-pg16` | — | `saloha` database (PostgreSQL 16 and the `vector` extension, [ADR-0022](../decisions/adr-0022-pgvector-similarity-in-postgresql.md)), persistent `pgdata` volume, `pg_isready` healthcheck |
 | `api` | `backend/Dockerfile` (.NET 11 SDK → ASP.NET 11 runtime, `SAloha.Api.dll`) | 8080 | REST API + Swagger; starts when `db` is healthy; healthcheck on `/health/ready` ([§ Health](#health-and-version)) |
 | `web` | `frontend/Dockerfile` (node → nginx) | 80 | React build; proxies `/api/` to `api:8080` (`frontend/nginx.conf`); answers 404 on `/internal/…` (OPT-11) |
-| `embeddings` | `ollama/ollama:0.40.20` | — (internal network) | `bge-m3` model for hybrid search; `ollama` volume; 3 GB memory cap; optional ([§ Search](#search)) |
+| `embeddings` | `ollama/ollama:0.40.21` | — (internal network) | `bge-m3` model for hybrid search; `ollama` volume; 3 GB memory cap; optional ([§ Search](#search)) |
 | `garage` | `dxflrs/garage:v2.6.0` | — (internal network) | S3 object storage for the attachments; started only with the `pieces-jointes` profile; configuration `garage/garage.toml`, `garage-meta` and `garage-data` volumes ([§ Attachments and emails](#attachments-and-emails)) |
 | `mcp` | `features/SAloha.Mcp/Dockerfile` (.NET 11 SDK → ASP.NET 11 runtime, `SAloha.Mcp.dll`) | — (internal network) | Read-only MCP server; started only with the `mcp` profile; nginx forwards `/mcp` to it, it calls the API's public port `api:8080`; no database, no secret; healthcheck on `/health`, without a token ([§ Optional features](#optional-features)) |
 | `features` | `features/SAloha.Features/Dockerfile` (.NET 11 SDK → ASP.NET 11 runtime, `SAloha.Features.dll`) | — (internal network) | Optional features outside the API (assisted ticket triage, assisted CMDB); started only with the `fonctionnalites` profile; reaches the API on its internal port `api:8081`, never published; healthcheck on `/health`, with the token ([§ Optional features](#optional-features)) |
@@ -326,7 +326,7 @@ relies on the compose file's **`embeddings`** service: Ollama and the `bge-m3` m
 reachable by the API on the internal network (`http://embeddings:11434`), **no port
 published**.
 
-- **First start**: `docker compose up` downloads the `ollama/ollama:0.40.20` image then
+- **First start**: `docker compose up` downloads the `ollama/ollama:0.40.21` image then
   the `bge-m3` model (**about 1.2 GB**) into the `ollama` volume; the next starts
   reuse it. Plan for the disk space and 3 GB of memory (`mem_limit`).
 - **The API does not wait for the service**: as long as the model is not ready, search is
