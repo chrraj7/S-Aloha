@@ -221,7 +221,7 @@ it('A25 : un tri seul n’est pas un filtre — le registre vide garde son messa
   expect(screen.queryByRole('button', { name: 'Effacer les filtres' })).toBeNull()
 })
 
-// Revue de #633 (ANDRANA) : une configuration sans `empty`, ou sans titre, ne fait pas échouer l'état vide.
+// Revue de #633 (VEGETA) : une configuration sans `empty`, ou sans titre, ne fait pas échouer l'état vide.
 it('A16 : sans texte d’état vide, le registre vide dit « Aucun enregistrement »', async () => {
   page = vi.fn(() => Promise.resolve({ items: [], total: 0 }))
   renderAt('/incidents', config({ empty: undefined }))
