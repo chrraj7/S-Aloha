@@ -249,7 +249,7 @@ flowchart TD
         NET["Réseau local (ICMP / TCP / SNMP v2c et v3)"]
         SYS["Systèmes distants (SSH / WinRM)"]
         VIRT["Hyperviseurs (Proxmox VE / vCenter)"]
-        AGT["Agent d'inventaire (HTTPS, réseau interne), à venir"]
+        AGT["Agent d'inventaire (HTTPS, réseau interne)"]
     end
 
     subgraph Engine ["Moteur de découverte (service d'arrière-plan)"]
@@ -291,8 +291,8 @@ série et modèle de l'ENTITY-MIB) ✅ ; bannières SSH et HTTP (CFG-49) et cons
 préfixe MAC (CFG-50) ✅ ; SNMP v3 et table des interfaces (CFG-51) ✅ ;
 inventaire SSH (CFG-52, CFG-53) ✅ ; hyperviseurs Proxmox VE et vCenter, relation « Héberge »
 proposée (CFG-54, CFG-55) ✅ ; flux réseau proposés en « Se connecte à » (CFG-56) ✅ ; inventaire WinRM (CFG-57) ✅, à valider sur
-un Windows réel (phase 3) ; agent d'inventaire : API ✅ (CFG-58 à CFG-62), exécutable 🔜
-(phase 4).
+un Windows réel (phase 3) ; agent d'inventaire : API ✅ (CFG-58 à CFG-62), exécutable et distribution ✅
+(CFG-63, CFG-64 ; phase 4).
 
 ```mermaid
 stateDiagram-v2
