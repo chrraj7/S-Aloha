@@ -329,7 +329,8 @@ Détails (registre des modules, thème, design) : [frontend.md](frontend.md).
   F9 et F10 : article retouché, changement modifié) ; mise à niveau du schéma — 2 tests
   (`MigrationTests` : base créée par `EnsureCreated` avant et après les modules ITIL) ; et 2 tests
   d'interface (`RecordForm.test.jsx` : conversions formulaire ↔ API).
-- **Taux de couverture de l'API** (Q5) : mesuré à chaque exécution de la CI par le job
+- **Taux de couverture de l'API** (Q5) : mesuré à chaque fusion sur `main` (et non sur les pull
+  requests depuis le 2026-12-15 : il y rejouait les mêmes tests sans rien bloquer) par le job
   **Couverture**, qui rejoue les tests du job **API** instrumentés par coverlet
   (`--collect:"XPlat Code Coverage"`), en parallèle, sans seuil bloquant : l'instrumentation
   ajoutait au job API environ 50 s avant le premier test (2026-12-11). Les taux de lignes et de
@@ -352,11 +353,11 @@ construction des images, analyse de sécurité du code et des dépendances.
 <!-- site:hors -->
 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) rejoue ces contrôles à chaque
 push sur `main` et sur chaque pull request, en douze jobs : **API** (formatage du code C#, tests ci-dessus, agent d'inventaire compris, et
-`dotnet list package --vulnerable`), **Couverture** (les mêmes tests instrumentés, en parallèle,
-taux publiés sans seuil), **Interface** (`npm ci`, tests, build,
+`dotnet list package --vulnerable`), **Couverture** (les mêmes tests instrumentés, sur `main`
+seulement, taux publiés sans seuil), **Interface** (`npm ci`, tests, build,
 `npm audit` haut et critique par `scripts/check-audit-npm.py` : exception datée possible
 pour l'outillage de build et de test, jamais pour le paquet livré), **Documentation** (`scripts/check-docs.py`) et
-**Images Docker** (build des images de l'API, de l'interface et des conteneurs `features` et `mcp`, sans publication), **DCO** (chaque commit porte le
+**Images Docker** (construction de front de toutes les images, par `scripts/publier-images.sh --sans-envoi`), **DCO** (chaque commit porte le
 `Signed-off-by` de son auteur, bots exceptés ;
 [ADR-0010](../decisions/adr-0010-certificat-d-origine-dco.md) ; sur `main`, les commits
 arrivés par la fusion, pour repérer un squash dont le message a perdu la signature) et, sur

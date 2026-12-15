@@ -1,5 +1,5 @@
 # Contrôles de chaque push sur main et de chaque pull request : tests de l'API
-# (PostgreSQL réel via Testcontainers) et leur couverture, à part et sans seuil, tests et build de l'interface, santé
+# (PostgreSQL réel via Testcontainers) et, sur main, leur couverture, sans seuil, tests et build de l'interface, santé
 # de la documentation, build des images (API, interface, conteneurs features et mcp), signature DCO de chaque commit
 # (ADR-0010), recette de la pile de démonstration sur une base vierge. Sur une pull request,
 # en plus : preuve que ses tests échouent sans son changement, dépendances ajoutées
@@ -69,7 +69,10 @@ jobs:
     # job API, instrumentés par coverlet, dans un job à part et en parallèle : l'instrumentation
     # ajoutait au job API environ 50 s avant le premier test (2026-12-11). Les migrations, générées,
     # sont exclues : elles portaient le taux de lignes à 99 %.
+    # Sur main seulement depuis le 2026-12-15 : sur une pull request, ce job rejouait tous les tests
+    # du job API et finissait le dernier (207 s contre 160 s), pour un taux qui n'y bloque rien.
     name: Couverture (.NET)
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -142,10 +145,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: docker build -t s-aloha-api backend
-      - run: docker build -t s-aloha-web frontend
-      - run: docker build -t s-aloha-features features/SAloha.Features
-      - run: docker build -t s-aloha-mcp features/SAloha.Mcp
+      # Toutes les images, de front et sans envoi : le script de publication lui-même est donc éprouvé ici.
+      - name: Construction
+        run: bash scripts/publier-images.sh --sans-envoi
 
   recette:
     # Recette sur une pile neuve, à chaque PR et sur main : pile de démonstration construite
