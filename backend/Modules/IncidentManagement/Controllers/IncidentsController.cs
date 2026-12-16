@@ -236,6 +236,20 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
             var ids = declarations.Select(d => d.Id).ToList();
             foreach (var n in await Db.Notifications.Where(n => n.TargetType == "notification" && ids.Contains(n.TargetId)).ToListAsync())
                 n.PerimeterId = e.PerimeterId;
+            // TRI-11 : une panne probable ne regroupe jamais deux périmètres. L'API la garde même conteneur
+            // arrêté (TRI-07) : l'incident déplacé et ses enfants qui le suivent la quittent ici, et elle se
+            // ferme sous deux incidents ouverts, comme sur un signalement.
+            var leaving = children.Append(e.Id).ToList();
+            var outages = await Db.ProbableOutages.Include(o => o.Members)
+                .Where(o => o.ClosedAt == null && o.PerimeterId != e.PerimeterId && o.Members.Any(m => leaving.Contains(m.IncidentId))).ToListAsync();
+            foreach (var outage in outages)
+            {
+                outage.Members.RemoveAll(m => leaving.Contains(m.IncidentId));
+                var rest = outage.Members.Select(m => m.IncidentId).ToList();
+                if (await Db.Incidents.CountAsync(i => rest.Contains(i.Id) && InternalOutagesController.Open.Contains(i.Status)) < ProbableOutage.MinMembers)
+                    outage.ClosedAt = DateTime.UtcNow;
+                outage.UpdatedAt = DateTime.UtcNow;
+            }
         }
         if (creating || resumed || entry.Property(x => x.Priority).IsModified || entry.Property(x => x.AffectedService).IsModified
             || entry.Property(x => x.ServiceId).IsModified || e.ResolutionDueAt is null)
