@@ -1,7 +1,8 @@
 # Retire des textes publiés par le compte du mainteneur un pied de page ajouté
 # automatiquement par un outil (motif dans le secret PIED_A_RETIRER, jamais affiché) :
 # un commentaire d'issue ou de PR est republié propre (sans historique de l'ancien
-# texte), une description de PR, une revue ou un commentaire de ligne est corrigé.
+# texte), le texte d'une issue, une description de PR, une revue ou un commentaire de
+# ligne est corrigé.
 # scripts/retirer-pied.py ; ne lit que le texte de l'événement, n'exécute rien du dépôt.
 name: Commentaires
 
@@ -10,6 +11,8 @@ on:
   # script de la branche par défaut, jamais le code d'une PR.
   issue_comment:  # zizmor: ignore[dangerous-triggers]
     types: [created]
+  issues:
+    types: [opened, edited]
   pull_request_review:
     types: [submitted]
   pull_request_review_comment:

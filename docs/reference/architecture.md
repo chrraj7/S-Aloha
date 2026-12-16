@@ -414,7 +414,7 @@ fusionnée. [`filet.yml`](../../.github/workflows/filet.yml) ouvre
 une issue `main-rouge` quand la CI de `main` échoue, avec le commit, sa PR et la commande
 d'annulation. Deux workflows
 d'entretien : [`commentaires.yml`](../../.github/workflows/commentaires.yml)
-retire des textes du compte du mainteneur (commentaires, descriptions et revues de PR) un
+retire des textes du compte du mainteneur (issues, commentaires, descriptions et revues de PR) un
 pied de page ajouté automatiquement par un outil, dont le motif est lu dans le secret
 `PIED_A_RETIRER` (les textes d'un autre auteur, même modifiés par le mainteneur, restent tels
 quels) ; [`fusion-office.yml`](../../.github/workflows/fusion-office.yml) repose
