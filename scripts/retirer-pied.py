@@ -3,16 +3,24 @@
 
 Lancé par .github/workflows/commentaires.yml. Le motif vient de la variable PIED
 (secret PIED_A_RETIRER) : toute ligne qui le contient est retirée, ainsi que le
-séparateur « --- » qui la précède. Un commentaire d'issue ou de PR est supprimé puis
-republié propre, pour que l'ancien texte ne reste pas dans son historique ; le texte
-d'une issue, une description de PR, une revue ou un commentaire de ligne est modifié.
-Le texte d'une issue ou d'une PR est relu juste avant : celui de l'événement peut être
+séparateur « --- » qui la précède.
+
+- Sur un événement, le texte concerné est traité aussitôt. Un commentaire d'issue ou de PR
+  est supprimé puis republié propre, pour que l'ancien texte ne reste pas dans son
+  historique ; le texte d'une issue, une description de PR, une revue ou un commentaire de
+  ligne est modifié.
+- Chaque jour (`schedule`) ou à la main, les textes modifiés depuis JOURS jours sont relus.
+  Tous sont alors modifiés sur place, commentaires compris : republier un commentaire ancien
+  changerait sa date et sa place dans la discussion. `--essai` les nomme sans rien écrire.
+
+Un texte est toujours relu juste avant d'être corrigé : celui de l'événement peut être
 dépassé, et l'écrire effacerait une modification faite entre-temps.
 
 Sans motif, ou si le texte ne le contient pas, rien n'est fait. Seuls les textes du
 propriétaire du dépôt sont touchés : le texte d'un autre auteur (description de sa PR
 modifiée par le propriétaire, par exemple) reste tel quel (décision du 2026-12-07).
 """
+import datetime
 import json
 import os
 import sys
@@ -21,6 +29,7 @@ import urllib.request
 
 API = os.environ.get('GITHUB_API_URL', 'https://api.github.com')
 DEPOT = os.environ.get('GITHUB_REPOSITORY', '')
+JOURS = 3
 
 
 def nettoyer(texte, motif):
@@ -43,52 +52,99 @@ def appel(methode, chemin, corps=None):
         return json.loads(r.read() or b'null')
 
 
+def pages(chemin):
+    n = 1
+    while True:
+        lot = appel('GET', f'{chemin}{"&" if "?" in chemin else "?"}per_page=100&page={n}')
+        yield from lot
+        if len(lot) < 100:
+            return
+        n += 1
+
+
+def corriger(methode, chemin, motif, proprietaire, republier=None, essai=False):
+    """Relit le texte, le corrige s'il porte le motif. Rend ce qui a été fait, ou None."""
+    try:
+        objet = appel('GET', chemin)
+    except urllib.error.HTTPError as e:
+        if e.code == 404:   # supprimé entre-temps
+            return None
+        raise
+    texte = objet.get('body') or ''
+    if (objet.get('user') or {}).get('login') != proprietaire or motif not in texte:
+        return None
+    if essai:
+        return f'à corriger : {chemin}'
+    corps = {'body': nettoyer(texte, motif) or '.'}
+    if republier:
+        appel('POST', republier, corps)
+        appel('DELETE', chemin)
+        return f'republié : {chemin}'
+    appel(methode, chemin, corps)
+    return f'corrigé : {chemin}'
+
+
+def de_l_evenement(evenement, donnees):
+    """(méthode, chemin, republier) du texte que l'événement annonce."""
+    depot = f'/repos/{DEPOT}'
+    if evenement == 'issue_comment':
+        return ('PATCH', f'{depot}/issues/comments/{donnees["comment"]["id"]}',
+                f'{depot}/issues/{donnees["issue"]["number"]}/comments')
+    if evenement == 'pull_request_review':
+        return ('PUT', f'{depot}/pulls/{donnees["pull_request"]["number"]}'
+                f'/reviews/{donnees["review"]["id"]}', None)
+    if evenement == 'pull_request_review_comment':
+        return 'PATCH', f'{depot}/pulls/comments/{donnees["comment"]["id"]}', None
+    if evenement == 'issues':
+        return 'PATCH', f'{depot}/issues/{donnees["issue"]["number"]}', None
+    return 'PATCH', f'{depot}/pulls/{donnees["pull_request"]["number"]}', None
+
+
+def recents(motif):
+    """(méthode, chemin) des textes modifiés depuis JOURS jours qui portent le motif."""
+    depot = f'/repos/{DEPOT}'
+    debut = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=JOURS)
+    depuis = f'since={debut:%Y-%m-%dT%H:%M:%SZ}'
+    porte = lambda o: motif in (o.get('body') or '')
+    for sorte in ('issues', 'pulls'):
+        for c in pages(f'{depot}/{sorte}/comments?{depuis}'):
+            if porte(c):
+                yield 'PATCH', f'{depot}/{sorte}/comments/{c["id"]}'
+    for i in pages(f'{depot}/issues?state=all&{depuis}'):   # issues et PR
+        sorte = 'pulls' if 'pull_request' in i else 'issues'
+        if porte(i):
+            yield 'PATCH', f'{depot}/{sorte}/{i["number"]}'
+        if sorte == 'pulls':
+            for r in pages(f'{depot}/pulls/{i["number"]}/reviews'):
+                if porte(r):
+                    yield 'PUT', f'{depot}/pulls/{i["number"]}/reviews/{r["id"]}'
+
+
 def main():
     motif = os.environ.get('PIED', '').strip()
     if not motif:
         print('Secret PIED_A_RETIRER absent : rien à faire.')
         return
-    evenement = os.environ['GITHUB_EVENT_NAME']
-    donnees = json.load(open(os.environ['GITHUB_EVENT_PATH']))
-    if evenement == 'issue_comment':
-        objet = donnees['comment']
-    elif evenement == 'pull_request_review':
-        objet = donnees['review']
-    elif evenement == 'pull_request_review_comment':
-        objet = donnees['comment']
-    elif evenement == 'issues':
-        objet = donnees['issue']
-    else:
-        objet = donnees['pull_request']
-    auteur = (objet.get('user') or {}).get('login')
-    proprietaire = donnees['repository']['owner']['login']
-    if auteur != proprietaire:
-        print(f'Texte de {auteur}, pas du propriétaire : laissé tel quel.')
+    evenement, proprietaire = os.environ['GITHUB_EVENT_NAME'], DEPOT.split('/')[0]
+    if evenement not in ('schedule', 'workflow_dispatch'):
+        with open(os.environ['GITHUB_EVENT_PATH']) as f:
+            methode, chemin, republier = de_l_evenement(evenement, json.load(f))
+        print(corriger(methode, chemin, motif, proprietaire, republier) or 'Rien à retirer.')
         return
-    chemin = {'issues': 'issues', 'pull_request': 'pulls'}.get(evenement)
-    if chemin:
-        chemin = f'/repos/{DEPOT}/{chemin}/{objet["number"]}'
-        objet = appel('GET', chemin)
-    texte = objet.get('body') or ''
-    if motif not in texte:
-        print('Aucun pied de page.')
-        return
-    propre = nettoyer(texte, motif)
-    if evenement == 'issue_comment':
-        numero = donnees['issue']['number']
-        appel('POST', f'/repos/{DEPOT}/issues/{numero}/comments', {'body': propre})
-        appel('DELETE', f'/repos/{DEPOT}/issues/comments/{objet["id"]}')
-        print(f'Commentaire de #{numero} republié sans pied de page.')
-    elif evenement == 'pull_request_review':
-        numero = donnees['pull_request']['number']
-        appel('PUT', f'/repos/{DEPOT}/pulls/{numero}/reviews/{objet["id"]}', {'body': propre or '.'})
-        print(f'Revue de #{numero} corrigée.')
-    elif evenement == 'pull_request_review_comment':
-        appel('PATCH', f'/repos/{DEPOT}/pulls/comments/{objet["id"]}', {'body': propre})
-        print('Commentaire de ligne corrigé.')
-    else:
-        appel('PATCH', chemin, {'body': propre})
-        print(f'Texte de #{objet["number"]} corrigé.')
+    faits, echecs = 0, 0
+    for methode, chemin in recents(motif):
+        try:
+            fait = corriger(methode, chemin, motif, proprietaire, essai='--essai' in sys.argv)
+        except urllib.error.HTTPError as e:   # un refus n'arrête pas les autres
+            print(f'::error::{chemin} : HTTP {e.code}')
+            echecs += 1
+            continue
+        if fait:
+            print(fait)
+            faits += 1
+    print(f'{faits} texte(s) des {JOURS} derniers jours, {echecs} refus.')
+    if echecs:
+        sys.exit(1)
 
 
 if __name__ == '__main__':

@@ -417,7 +417,8 @@ d'entretien : [`commentaires.yml`](../../.github/workflows/commentaires.yml)
 retire des textes du compte du mainteneur (issues, commentaires, descriptions et revues de PR) un
 pied de page ajouté automatiquement par un outil, dont le motif est lu dans le secret
 `PIED_A_RETIRER` (les textes d'un autre auteur, même modifiés par le mainteneur, restent tels
-quels) ; [`fusion-office.yml`](../../.github/workflows/fusion-office.yml) repose
+quels) ; il agit à la publication ou à la modification, et relit chaque matin les textes des
+trois derniers jours pour rattraper ceux qui lui auraient échappé ; [`fusion-office.yml`](../../.github/workflows/fusion-office.yml) repose
 l'étiquette `fusion-office` sur une PR fusionnée qui ne la porte pas, quand le compte du
 mainteneur y commente « Fusion d'office ». Une PR venue d'un fork a un jeton en lecture
 seule : [`contributions.yml`](../../.github/workflows/contributions.yml) lui pose depuis la
