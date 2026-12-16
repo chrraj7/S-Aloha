@@ -205,6 +205,58 @@ public class ProbableOutagesTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task PER_07_TRI_11_l_incident_deplace_quitte_la_panne_de_son_ancien_perimetre_qui_se_ferme_sous_deux()
+    {
+        using var factory = Factory();
+        var admin = As(factory, "hery.rakoto", "Admin");
+        var (siege, usine, service) = await SetupAsync(admin, "per07t");
+        await Json(await admin.PostAsJsonAsync($"/api/admin/perimeters/{usine}/assignments",
+            new { principalType = "User", principalId = "gestu.per07t", principalDisplayName = "gestu.per07t", role = "Manager" }));
+        var a = await IncidentAsync(admin, "Proxy 1 (PER-07 panne)", siege, service);
+        var b = await IncidentAsync(admin, "Proxy 2 (PER-07 panne)", siege, service);
+        var c = await IncidentAsync(admin, "Proxy 3 (PER-07 panne)", siege, service);
+        Assert.Equal(201, (await Internal(factory, "POST", "/internal/outages", Signal(service, Id(a), Id(b), Id(c)))).Status);
+        var gestSiege = As(factory, "gestion.per07t");
+        var gestUsine = As(factory, "gestu.per07t");
+        async Task<string> ConsoleAsync(HttpClient who) => (await Json(await who.GetAsync("/api/console"))).GetProperty("management").GetProperty("probableOutages").GetRawText();
+        var refA = a.GetProperty("reference").GetString()!;
+        Assert.Contains(refA, await ConsoleAsync(gestSiege));   // témoin : avant le déplacement, la panne mène à A
+
+        // Le conteneur arrêté ne signale rien : c'est l'API qui retire l'incident déplacé de la panne de l'ancien périmètre.
+        async Task MoveAsync(JsonElement x) => await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(x)}", new
+        {
+            title = x.GetProperty("title").GetString(), description = "Plus de courriels", status = x.GetProperty("status").GetString(),
+            impact = "Moyen", urgency = "Moyenne", perimeterId = usine, serviceId = service, isMajor = false,
+        }));
+        await MoveAsync(a);
+        Assert.Equal(HttpStatusCode.NotFound, (await gestSiege.GetAsync($"/api/incidents/{Id(a)}")).StatusCode);
+        var siegeView = await ConsoleAsync(gestSiege);
+        Assert.DoesNotContain(refA, siegeView);
+        Assert.Contains(b.GetProperty("reference").GetString()!, siegeView);   // B et C restent une panne du Siège
+        Assert.DoesNotContain(refA, await ConsoleAsync(gestUsine));
+        await using (var db = api.Database())
+        {
+            var outage = await db.ProbableOutages.AsNoTracking().Include(o => o.Members).SingleAsync(o => o.PerimeterId == siege);
+            Assert.Null(outage.ClosedAt);
+            Assert.Equal([Id(b), Id(c)], outage.Members.Select(m => m.IncidentId).Order());
+        }
+
+        // Un second départ laisse un seul incident ouvert : la panne se ferme, comme sur un signalement (TRI-11).
+        await MoveAsync(b);
+        Assert.Equal(0, JsonDocument.Parse(await ConsoleAsync(gestSiege)).RootElement.GetArrayLength());
+        await using var check = api.Database();
+        Assert.False(await check.ProbableOutages.AnyAsync(o => o.PerimeterId == siege && o.ClosedAt == null));
+
+        // Une panne restée ouverte avec des incidents déjà partis (déplacés avant cette garde) : la console ne les compte plus.
+        check.ProbableOutages.Add(new SAloha.Api.Modules.IncidentManagement.ProbableOutage
+        {
+            PerimeterId = siege, ServiceId = service, Members = [new() { IncidentId = Id(a) }, new() { IncidentId = Id(b) }, new() { IncidentId = Id(c) }],
+        });
+        await check.SaveChangesAsync();
+        Assert.Equal(0, JsonDocument.Parse(await ConsoleAsync(gestSiege)).RootElement.GetArrayLength());
+    }
+
+    [Fact]
     public async Task OPT_13_les_incidents_ouverts_se_lisent_page_apres_page_avec_leurs_CI()
     {
         using var factory = Factory();

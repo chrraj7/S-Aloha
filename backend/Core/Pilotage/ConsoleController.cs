@@ -343,14 +343,15 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 var memberIds = open.SelectMany(o => o.Members.Select(m => m.IncidentId)).Distinct().ToList();
                 var members = await db.Incidents.AsNoTracking()
                     .Where(i => memberIds.Contains(i.Id) && InternalOutagesController.Open.Contains(i.Status))
-                    .Select(i => new { i.Id, i.Reference, i.CreatedAt, i.ParentId }).ToListAsync();
+                    .Select(i => new { i.Id, i.Reference, i.CreatedAt, i.ParentId, i.PerimeterId }).ToListAsync();
                 var parentIds = members.Where(i => i.ParentId != null).Select(i => i.ParentId!.Value).Distinct().ToList();
                 var parents = await db.Incidents.AsNoTracking().Where(i => parentIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.Reference);
                 var serviceIds = open.Where(o => o.ServiceId != null).Select(o => o.ServiceId!.Value).Distinct().ToList();
                 var services = await db.Services.AsNoTracking().Where(x => serviceIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Title);
                 foreach (var o in open)
                 {
-                    var group = members.Where(i => o.Members.Any(m => m.IncidentId == i.Id)).OrderBy(i => i.CreatedAt).ThenBy(i => i.Id).ToList();
+                    // TRI-11 : seuls comptent les incidents restés dans le périmètre de la panne (déplacés avant que l'API ne les en retire).
+                    var group = members.Where(i => i.PerimeterId == o.PerimeterId && o.Members.Any(m => m.IncidentId == i.Id)).OrderBy(i => i.CreatedAt).ThenBy(i => i.Id).ToList();
                     if (group.Count < ProbableOutage.MinMembers) continue;
                     var first = group[0];
                     var parentId = first.ParentId ?? first.Id;
