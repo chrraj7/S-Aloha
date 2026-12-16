@@ -4,8 +4,10 @@
 Lancé par .github/workflows/commentaires.yml. Le motif vient de la variable PIED
 (secret PIED_A_RETIRER) : toute ligne qui le contient est retirée, ainsi que le
 séparateur « --- » qui la précède. Un commentaire d'issue ou de PR est supprimé puis
-republié propre, pour que l'ancien texte ne reste pas dans son historique ; une
-description de PR, une revue ou un commentaire de ligne est modifié.
+republié propre, pour que l'ancien texte ne reste pas dans son historique ; le texte
+d'une issue, une description de PR, une revue ou un commentaire de ligne est modifié.
+Le texte d'une issue ou d'une PR est relu juste avant : celui de l'événement peut être
+dépassé, et l'écrire effacerait une modification faite entre-temps.
 
 Sans motif, ou si le texte ne le contient pas, rien n'est fait. Seuls les textes du
 propriétaire du dépôt sont touchés : le texte d'un autre auteur (description de sa PR
@@ -38,7 +40,7 @@ def appel(methode, chemin, corps=None):
     req.add_header('Authorization', f'Bearer {os.environ["GH_TOKEN"]}')
     req.add_header('Accept', 'application/vnd.github+json')
     with urllib.request.urlopen(req, timeout=30) as r:
-        return r.status
+        return json.loads(r.read() or b'null')
 
 
 def main():
@@ -54,6 +56,8 @@ def main():
         objet = donnees['review']
     elif evenement == 'pull_request_review_comment':
         objet = donnees['comment']
+    elif evenement == 'issues':
+        objet = donnees['issue']
     else:
         objet = donnees['pull_request']
     auteur = (objet.get('user') or {}).get('login')
@@ -61,6 +65,10 @@ def main():
     if auteur != proprietaire:
         print(f'Texte de {auteur}, pas du propriétaire : laissé tel quel.')
         return
+    chemin = {'issues': 'issues', 'pull_request': 'pulls'}.get(evenement)
+    if chemin:
+        chemin = f'/repos/{DEPOT}/{chemin}/{objet["number"]}'
+        objet = appel('GET', chemin)
     texte = objet.get('body') or ''
     if motif not in texte:
         print('Aucun pied de page.')
@@ -79,8 +87,8 @@ def main():
         appel('PATCH', f'/repos/{DEPOT}/pulls/comments/{objet["id"]}', {'body': propre})
         print('Commentaire de ligne corrigé.')
     else:
-        appel('PATCH', f'/repos/{DEPOT}/pulls/{objet["number"]}', {'body': propre})
-        print(f'Description de #{objet["number"]} corrigée.')
+        appel('PATCH', chemin, {'body': propre})
+        print(f'Texte de #{objet["number"]} corrigé.')
 
 
 if __name__ == '__main__':
