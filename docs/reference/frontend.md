@@ -330,8 +330,8 @@ A `soon` module appears greyed out, not clickable, with the “Soon” badge.
   Admin only). “Doing” and “setting” no longer sit side by side.
 - **Assistance** brings together the shortcuts of the three assisted features (assisted triage,
   assisted CMDB, MCP server) towards pages that exist elsewhere: it is their showcase in
-  the navigation, never an empty page. [Assisted drafting](assisted-drafting.md) (🔜, F17)
-  will have its section there; its gestures live on the records: “Knowledge” box of a resolved
+  the navigation, never an empty page. [Assisted drafting](assisted-drafting.md) (F17)
+  has its section there (settings, Admin); its gestures live on the records: “Knowledge” box of a resolved
   incident, “Prepare the major incident review” on the problem, side-by-side review
   for the requester only ([§ 4](assisted-drafting.md#4-interface)).
 - A **work queue** (drafts to publish, CIs to verify, staging area) is not
