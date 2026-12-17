@@ -4,13 +4,13 @@
     python3 scripts/recette.py http://localhost [--fonctionnalites] [--mcp]
 
 Passe par l'interface (nginx, port 80) comme un navigateur : page d'accueil servie,
-connexion de chaque rôle de démonstration, jeu de données complet lu par l'API, santé
-de la plateforme vue par l'Admin. Avec --fonctionnalites (pile lancée avec le profil
-« fonctionnalites ») : le conteneur « features » doit être joignable par l'API, jeton
-reconnu. Avec --mcp (profil « mcp ») : /mcp répond 404 tant que l'Admin n'a pas activé le
-serveur MCP ; activé, un jeton personnel liste par nginx les sept outils de lecture et en
-appelle un ; coupé de nouveau, 404. Code 1 au premier écart. Lancé par le job Recette de
-la CI (docs/reference/architecture.md § Intégration continue).
+connexion de chaque rôle de démonstration, refus de l'annuaire et lecture de ses comptes,
+jeu de données complet lu par l'API, santé de la plateforme vue par l'Admin. Avec
+--fonctionnalites (pile lancée avec le profil « fonctionnalites ») : le conteneur « features »
+doit être joignable par l'API, jeton reconnu. Avec --mcp (profil « mcp ») : /mcp répond 404
+tant que l'Admin n'a pas activé le serveur MCP ; activé, un jeton personnel liste par nginx les
+sept outils de lecture et en appelle un ; coupé de nouveau, 404. Code 1 au premier écart. Lancé
+par le job Recette de la CI (docs/reference/architecture.md § Intégration continue).
 """
 import json
 import sys
@@ -25,6 +25,8 @@ COMPTES = {
     'manager': ('demo.manager', 'Demo-Manager-2026'),
     'user': ('demo.user', 'Demo-User-2026'),
 }
+# Compte de service de l'annuaire (docker-compose.demo.yml) : mot de passe juste, aucun groupe de rôle.
+COMPTE_SANS_ROLE = ('svc-saloha', 'Demo-Service-2026')
 # Au moins ce que charge demo/donnees/charger.py (docs/reference/exploitation.md § Mode démonstration).
 ATTENDU = {
     '/api/services': 5, '/api/agreements': 4, '/api/configuration-items': 9, '/api/incidents': 7,
@@ -95,6 +97,40 @@ def recette_mcp(jetons):
     controle('/mcp absent de nouveau une fois le serveur MCP coupé', code_mcp(secret) == 404)
 
 
+def code_connexion(nom, mdp):
+    try:
+        appel('/api/auth/login', corps={'username': nom, 'password': mdp})
+        return 200
+    except urllib.error.HTTPError as e:
+        return e.code
+
+
+def recette_annuaire(jetons):
+    """Ce que les tests de l'API, branchés sur un double, ne prouvent pas : les refus d'un vrai
+    Active Directory, puis la lecture de ses comptes et de ses groupes."""
+    nom, mdp = COMPTES['admin']
+    for cas, compte, secret, attendu in (
+            ('mot de passe faux', nom, mdp + 'x', 401),
+            # Un AD accepte une liaison sans mot de passe comme anonyme : elle ne doit jamais partir.
+            ('mot de passe vide', nom, '', 400),
+            ('compte inconnu', 'demo.absent', mdp, 401),
+            # Sans échappement, ce filtre LDAP trouverait demo.admin.
+            ('joker dans l\'identifiant', nom[:-2] + '*', mdp, 401),
+            ('compte hors des groupes de rôle', *COMPTE_SANS_ROLE, 401)):
+        code = code_connexion(compte, secret)
+        controle(f'Connexion refusée, {cas}', code == attendu, f'HTTP {code}, {attendu} attendu')
+    session = appel('/api/auth/login', corps={'username': nom.upper(), 'password': mdp})
+    controle('Connexion sans égard à la casse, sous le nom de l\'annuaire', session['username'] == nom, session['username'])
+
+    attendus = {COMPTES[r][0]: r.capitalize() for r in COMPTES}
+    lus = {u['username']: u['role'] for u in appel('/api/admin/users', jetons['admin'])['users']}
+    controle('Utilisateurs de l\'annuaire, chacun à son rôle', lus == attendus, ', '.join(f'{n} {r}' for n, r in sorted(lus.items())))
+    trouves = {(e['id'], e['type']) for e in appel('/api/directory/search?q=demo.', jetons['user'])}
+    controle('Recherche de comptes', trouves == {(n, 'User') for n in attendus}, ', '.join(sorted(i for i, _ in trouves)))
+    groupes = [e for e in appel('/api/directory/search?q=GRP-SALOHA', jetons['user']) if e['type'] == 'Group']
+    controle(f'Recherche de groupes : {len(groupes)}', len(groupes) == 3)
+
+
 def controle(libelle, ok, detail=''):
     print(('✔ ' if ok else '✖ ') + libelle + (f' — {detail}' if detail else ''))
     if not ok:
@@ -120,6 +156,8 @@ def main():
             controle(f'Connexion {nom}', False, f'HTTP {e.code}')
     if len(jetons) < len(COMPTES):
         sys.exit(1)
+
+    recette_annuaire(jetons)
 
     for chemin, minimum in ATTENDU.items():
         liste = appel(chemin, jetons['manager'])

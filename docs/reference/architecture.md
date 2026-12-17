@@ -369,7 +369,8 @@ vierge (annuaire Samba AD, API, interface, conteneur `features` du profil `fonct
 conteneur `mcp` du profil `mcp`, sans le service d'embeddings), les données
 d'exemple chargées par l'API (`demo/donnees/charger.py`), puis
 [`scripts/recette.py`](../../scripts/recette.py) par l'interface : connexion des trois rôles,
-jeu de données complet, santé de la base, de l'annuaire et du conteneur `features` (joignable,
+refus d'un vrai annuaire (mot de passe faux ou vide, compte inconnu, joker, compte sans groupe de rôle),
+lecture de ses comptes et de ses groupes, jeu de données complet, santé de la base, de l'annuaire et du conteneur `features` (joignable,
 jeton reconnu), serveur MCP par nginx (`/mcp` en 404 coupé ; activé, les sept outils listés et
 `search` appelé avec un jeton personnel ; de nouveau 404 une fois coupé) ; c'est la recette avant fusion ;
 sur une pull request seulement, **Preuve** ([`scripts/preuve.py`](../../scripts/preuve.py) :
