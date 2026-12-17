@@ -46,6 +46,7 @@ et l'arbitrage du portefeuille (choix d'investissement entre applications ou pro
 | Action | User | Manager | Admin | Statut |
 |---|---|---|---|---|
 | Créer, modifier un CI, gérer ses relations | ✔ | ✔ | ✔ | ✅ |
+| Changer le propriétaire d'un CI qui en a un (sans propriétaire : librement) | Propriétaire | ✔ | ✔ | ✅ CFG-11 |
 | Passer un CI à **Retiré**, ou le créer à ce statut | ✘ | ✔ | ✔ | ✅ CFG-12 |
 | Enregistrer une vérification | Propriétaire | ✔ | ✔ | ✅ CFG-15 |
 | Modifier la fiche de reconstruction | ✔ | ✔ | ✔ | ✅ [CAR-15](../cartographie-et-resilience.md#33-reconstruction) |
@@ -127,7 +128,7 @@ Tier 0 Infrastructure et composants techniques, qui réunit les couches 2 et 3 (
 | `Environment` | texte 20 | ✔ | Production, Recette, Développement, Autre | ✅ |
 | `Location` | texte 150 | | Emplacement ; pour le matériel physique : Site > Bâtiment > Salle > Baie > U (CFG-44) | ✅ |
 | `Status` | texte 30 | ✔ | Planifié, En service, Hors service, Retiré ; choisi à la création (défaut En service) | ✅ |
-| `Owner…` | AD | En service | Propriétaire du CI (CFG-11) | ✅ |
+| `Owner…` | AD | En service | Propriétaire du CI (CFG-11) ; changé par le propriétaire en place ou un gestionnaire | ✅ |
 | `IpAddress`, `MacAddress` | texte 45, 17 | | Types Serveur, Réseau, Stockage, Poste de travail. IPv4 ou IPv6 valide ; MAC normalisée `00:1A:2B:3C:4D:5E` (saisie avec tirets, points ou sans séparateur acceptée) ; 400 sinon. Critères de rapprochement (CFG-41) | ✅ |
 | `OperatingSystem` | texte 150 | | Système ou micrologiciel ; mis à jour par la découverte ; comparé aux fins de support (CFG-47) | ✅ |
 | `Attributes` | clé/valeur (jsonb) | | Autres attributs propres au type (version, éditeur, CPU, mémoire…) ; clés définies par type, nombres et adresses vérifiés | ✅ CFG-16 |
@@ -382,7 +383,7 @@ d'un actif :
 | CFG-06 | Dans la vue d'impact, chaque CI n'apparaît qu'une fois, à sa plus courte distance, avec la relation par laquelle il est atteint ; un cycle ne boucle pas | ✅ | |
 | CFG-07 | Registre filtrable par type (`type`), statut et texte ; le texte cherche aussi le code applicatif, le numéro de série et l'adresse IP | ✅ | |
 | CFG-10 | **Transitions contraintes** selon le § 4.1 (SOC-05) ; Retiré est final | ✅ | 1 |
-| CFG-11 | Le **propriétaire** est obligatoire pour un CI En service | ✅ | 1 |
+| CFG-11 | Le **propriétaire** est obligatoire pour un CI En service. Il n'est changé que par le propriétaire en place (ou un membre du groupe propriétaire) ou par un gestionnaire du périmètre (400 sinon) : un tiers ne se désigne pas pour faire à l'envoi suivant la vérification (CFG-15) ou le test de restauration ([CAR-17](../cartographie-et-resilience.md#33-reconstruction)) réservés au propriétaire. Un CI **sans propriétaire** se voit désigner le sien librement (décision du mainteneur du 2026-12-16, #722) | ✅ | 1 |
 | CFG-12 | **Retirer** un CI, ou le créer au statut Retiré : Manager uniquement | ✅ | 1 |
 | CFG-13 | Un CI relié à un **incident ou changement ouvert** ne peut pas être retiré (400, avec les références en cause) | ✅ | 1 |
 | CFG-14 | Un CI **Retiré** ne peut plus être relié à un nouvel incident, changement ou CI (400) ; ses liens existants restent visibles | ✅ | 1 |
@@ -520,6 +521,7 @@ premier identifiant et à ne plus changer), `IntervalMinutes` (relevé des tâch
 - **CFG-03** — *Quand* on relie un CI à lui-même, *alors* 400 ; une relation identique déjà présente, 409.
 - **CFG-05** — *Étant donné* `SRV-MAIL-01` *dépend de* `FW-SIEGE-01`, *alors* la vue aval de `FW-SIEGE-01` contient `SRV-MAIL-01`, et la vue amont de `SRV-MAIL-01` contient `FW-SIEGE-01`.
 - **CFG-06** — *Étant donné* A dépend de B et B dépend de A, *alors* la vue d'impact de A se termine et liste B une seule fois.
+- **CFG-11** — *Étant donné* un CI En service dont `owner.x` est propriétaire, *quand* un User tiers s'en désigne propriétaire, *alors* 400, et sa vérification comme son test de restauration restent refusés (403) ; `owner.x` passe la main, ou un gestionnaire réaffecte, accepté ; un CI Planifié sans propriétaire, le User s'en désigne, accepté.
 - **CFG-13** — *Étant donné* un CI relié à un incident En cours, *quand* un Manager le retire, *alors* 400 qui cite l'incident.
 - **CFG-14** — *Étant donné* un CI Retiré, *quand* on le relie à un nouveau changement, *alors* 400.
 - **CFG-17** — *Étant donné* un CI `SRV-MAIL-01` en Production, *quand* on en crée un second du même nom en Production, *alors* 409 ; en Recette, accepté.

@@ -138,6 +138,41 @@ public class ConfigurationImpactTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task CFG_11_CFG_15_CAR_17_un_tiers_ne_se_designe_pas_proprietaire_d_un_CI_pour_le_verifier()
+    {
+        // #722 (décision du mainteneur du 2026-12-16, option A) : la réserve « Propriétaire » de
+        // la vérification et du test de restauration ne se contourne plus en deux envois.
+        var (srv, _, _, m) = await Setup("cfg11o");
+        var uri = $"/api/configuration-items/{Id(srv)}";
+        object Body(string? owner, string title = "srv-cfg11o") => new
+        {
+            title, ciType = "Serveur", environment = "Production", status = owner is null ? "Planifié" : "En service",
+            ownerType = owner is null ? null : "User", ownerId = owner, ownerDisplayName = owner
+        };
+        object Test() => new { testedOn = DateTime.UtcNow.Date.AddDays(-1), result = "Réussi" };
+
+        // Refusé : un User tiers se désigne propriétaire, puis vérifie et teste.
+        var third = api.Client("User", "tiers.cfg11o");
+        Assert.Equal(HttpStatusCode.BadRequest, (await third.PutAsJsonAsync(uri, Body("tiers.cfg11o"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await third.PostAsync($"{uri}/verify", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await third.PostAsJsonAsync($"{uri}/restoration-tests", Test())).StatusCode);
+        // Il modifie encore la fiche sans toucher au propriétaire (CFG : « Créer, modifier un CI : User »).
+        await Json(await third.PutAsJsonAsync(uri, Body("owner.cfg11o", "srv-cfg11o-renomme")));
+
+        // Permis : le propriétaire en place passe la main, puis un gestionnaire réaffecte.
+        await Json(await api.Client("User", "owner.cfg11o").PutAsJsonAsync(uri, Body("relais.cfg11o")));
+        Assert.Equal(HttpStatusCode.BadRequest, (await third.PutAsJsonAsync(uri, Body("tiers.cfg11o"))).StatusCode);
+        await Json(await m.PutAsJsonAsync(uri, Body("tiers.cfg11o")));
+        await Json(await third.PostAsync($"{uri}/verify", null));
+        await Json(await third.PostAsJsonAsync($"{uri}/restoration-tests", Test()));
+
+        // Un CI sans propriétaire (Planifié) se voit désigner le sien librement.
+        var free = await Json(await m.PostAsJsonAsync("/api/configuration-items", Body(null, "srv-cfg11o-libre")));
+        var mine = await Json(await third.PutAsJsonAsync($"/api/configuration-items/{Id(free)}", Body("tiers.cfg11o", "srv-cfg11o-libre")));
+        Assert.Equal("tiers.cfg11o", mine.GetProperty("ownerId").GetString());
+    }
+
+    [Fact]
     public async Task CFG_15_console_CI_a_verifier_pour_le_proprietaire_et_le_gestionnaire()
     {
         var (srv, app, _, m) = await Setup("cfg15c");
