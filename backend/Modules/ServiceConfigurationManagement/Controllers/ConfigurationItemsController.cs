@@ -149,6 +149,8 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     protected override async Task<string?> CheckStatusAsync(ConfigurationItem e, string status)
     {
         if (CiRules.CheckStatus(e, status) is { } error) return error;
+        if (OwnerChangedByThirdParty(e))
+            return "Seul le propriétaire du CI (ou un membre du groupe propriétaire) ou un gestionnaire en change le propriétaire.";
 
         if (status == "Retiré")
         {
@@ -178,6 +180,22 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// CFG-11 (décision du mainteneur du 2026-12-16, #722) : la vérification (CFG-15) et le test de
+    /// restauration (CAR-17) sont réservés au propriétaire ; s'il pouvait se désigner librement, un
+    /// tiers les faisait en deux envois. Le propriétaire d'avant l'envoi (ou un membre du groupe
+    /// propriétaire) ou un gestionnaire le change ; un CI sans propriétaire se voit désigner le sien
+    /// librement, à la différence des enregistrements engagés (<c>ReassignedByThirdParty</c>).
+    /// </summary>
+    private bool OwnerChangedByThirdParty(ConfigurationItem e)
+    {
+        if (e.Id == 0 || IsManager) return false;
+        var entry = Db.Entry(e);
+        var (type, id) = (entry.Property(x => x.OwnerType).OriginalValue, entry.Property(x => x.OwnerId).OriginalValue);
+        if (string.IsNullOrWhiteSpace(id) || User.Designates(type, id)) return false;
+        return !string.Equals(id, e.OwnerId, StringComparison.OrdinalIgnoreCase) || (type ?? "User") != (e.OwnerType ?? "User");
     }
 
     // CFG-17, CFG-43, CFG-44 : nom par environnement, code applicatif et numéro de série uniques.
