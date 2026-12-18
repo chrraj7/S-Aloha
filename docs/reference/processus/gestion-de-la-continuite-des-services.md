@@ -1,25 +1,32 @@
 # 🛟 Gestion de la continuité des services
 
-> Prouver que l'organisation sait **reprendre ses services** et **tenir une crise** : des
-> exercices de reprise et de crise, leur programme et leurs résultats, et le **pilotage de la
-> capacité de reconstruction** dans le temps. Pratique ITIL *Service continuity management*,
-> qui s'appuie sur la [cartographie et résilience](../cartographie-et-resilience.md). Préfixe des
-> règles : **SCM**. Socle commun et conventions (✅ / 🔜, lots) : [règles métier](../regles-metier.md).
-> Décision : [ADR-0032](../../decisions/adr-0032-gestion-de-la-continuite-des-services.md).
-> <!-- site:hors -->Spécifiée le 2026-12-18 (chantier F20, #735), 20 règles en lot 3, aucune faite.<!-- /site:hors -->
+> Donner à l'organisation le moyen de **piloter sa capacité de reconstruction** : savoir à tout
+> moment où elle en est, la préparer, l'éprouver par des exercices, **conduire une reconstruction
+> en direct**, en exercice comme lors d'un incident réel, et en tirer les leçons. Tout se calcule à
+> partir de ce que S-Aloha sait déjà ; l'assistance, optionnelle, ne fait que préparer des textes.
+> Pratique ITIL *Service continuity management*, bâtie sur la
+> [cartographie et résilience](../cartographie-et-resilience.md). Préfixe des règles : **SCM**.
+> Socle commun et conventions (✅ / 🔜, lots) : [règles métier](../regles-metier.md). Décision :
+> [ADR-0032](../../decisions/adr-0032-gestion-de-la-continuite-des-services.md).
+> <!-- site:hors -->Spécifiée le 2026-12-18 (chantier F20, #735) et révisée le même jour après une passe en profondeur : 39 règles en lot 3, aucune faite.<!-- /site:hors -->
 
 <sub>[← Règles métier](../regles-metier.md) · [Toutes les pratiques](readme.md) · [Cartographie et résilience](../cartographie-et-resilience.md)</sub>
 
 ## 1. Objectif et périmètre
 
 La cartographie dit ce dont un service dépend, dans quel ordre le reconstruire et en combien de
-temps, **sur le papier**. Seul un exercice dit si c'est vrai : le service a-t-il repris dans son
-RTO cible, les procédures ont-elles servi, l'organisation a-t-elle su décider pendant la crise ?
-Cette pratique tient le **programme** des exercices, enregistre leurs **résultats** mesurés contre
-les cibles, fait suivre leurs **constats**, et montre comment la capacité de reconstruction de
-l'organisation **évolue**.
+temps, **sur le papier**. Cette pratique en fait un outil de pilotage. Elle répond à cinq
+questions :
 
-Ce qui existe déjà, et qu'elle ne refait pas :
+| Question | Réponse de la pratique | Règles |
+|---|---|---|
+| Où en sommes-nous ? | Un **niveau de préparation** par service, de 0 à 5, un **indice** de 0 à 100, un poste de pilotage toujours à jour | SCM-30, SCM-34, SCM-35 |
+| Que faire d'abord ? | Ce qui manque à chaque service pour gagner un niveau, classé par criticité, et le gain d'indice attendu | SCM-31, SCM-36 |
+| Est-ce vrai ? | Des **exercices** de reprise et de crise, mesurés contre les cibles ; un programme annuel | SCM-01 à SCM-11 |
+| Que se passe-t-il maintenant ? | La **conduite en direct** d'une reconstruction, en exercice ou après un incident majeur : étapes chronométrées, reprise projetée face au RTO, journal | SCM-12 à SCM-18, SCM-25 |
+| Qu'avons-nous appris et prouvé ? | Constats suivis, durées révisées, évolution dans le temps, preuve pour NIS 2 | SCM-07, SCM-17, SCM-24, SCM-32 |
+
+Ce qui existe déjà, et que la pratique réutilise sans le refaire :
 
 | Existant | Règle |
 |---|---|
@@ -27,72 +34,137 @@ Ce qui existe déjà, et qu'elle ne refait pas :
 | Incohérences de continuité, composants critiques | [CAR-13, CAR-14](../cartographie-et-resilience.md#32-résilience) |
 | Fiche de reconstruction, ordre en vagues, tests de restauration par CI, durée estimée | [CAR-15 à CAR-18](../cartographie-et-resilience.md#33-reconstruction) |
 | Preuve calculée de la résilience, indicateurs de la résilience | [CAR-19, CAR-20](../cartographie-et-resilience.md#34-nis-2-et-pilotage) |
+| Incident majeur, piloté par un gestionnaire | [INC-12, INC-13](gestion-des-incidents.md#5-règles-de-gestion) |
+| Changement Normal ou Urgent relié aux CI qu'il touche | [CHG-16](habilitation-des-changements.md#5-règles-de-gestion) |
+| Articles de connaissance publiés, revus chaque année | [KB-01, KB-17](gestion-des-connaissances.md#5-règles-de-gestion) |
 | Registre d'amélioration continue, source et origine d'une amélioration | [CSI-01, CSI-10](amelioration-continue.md#5-règles-de-gestion) |
+| Score de santé à la formule affichée ; scores d'une évaluation NIS 2 par thématique | [REP-01](../reporting.md#3-synthèse-globale), [NIS-10](conformite-nis2.md#6-délais-calculs-et-alertes) |
+| Brouillons assistés aux faits vérifiés ; outils en lecture seule pour l'assistant de chacun | [RED-07](../redaction-assistee.md#3-règles), [MCP-05](../serveur-mcp.md#2-règles) |
 | Pièces jointes, journal d'audit, notifications | [SOC-25, SOC-20](../regles-metier.md#9-traçabilité-commentaires-administration), [SOC-21](../regles-metier.md#8-notifications) |
 
-Le référentiel NIS 2 embarqué consacre son objectif 15 aux exercices (« Exercices, tests et
-entraînements », 15.1-EI/EE, 15.2-EE, 15.3-EE ; ISO 27001 7.2 et 7.3, ISO 27002 5.30 et 6.3), et
-ses objectifs 13 (continuité et reprise d'activité) et 14 (gestion de crise) en dépendent
-([conformité NIS 2](conformite-nis2.md)).
+### Pratiques de référence
+
+Chaque choix s'appuie sur un texte publié ; la liste complète, avec les passages retenus, est dans
+l'[ADR-0032](../../decisions/adr-0032-gestion-de-la-continuite-des-services.md).
+
+| Référence | Ce que la pratique en retient | Règles |
+|---|---|---|
+| Règlement d'exécution (UE) 2024/2690, annexe, points 4.1 à 4.3 ; guide technique de l'ENISA (juin 2025) | Un ordre de reprise et des objectifs de reprise ; des plans testés au moins une fois l'an, et après un incident ou un changement significatif ; les leçons reportées dans les plans ; un **journal d'activation et d'exécution** (décisions, étapes, temps de reprise final) ; des plans accessibles pendant une panne | SCM-10, SCM-11, SCM-15, SCM-17, SCM-21, SCM-37, SCM-42 |
+| ANSSI, « Cyberattaques et remédiation » : *Piloter la remédiation* (2023), *Préparer la remédiation* (2026) | La reconstruction se pilote comme un projet : un pilote, un suivi d'actions tenu à jour, un point de situation court pour les décideurs, une reprise validée avec le métier, des conditions de sortie ; des points à préparer à froid ; un kit gardé hors du système d'information | SCM-13 à SCM-17, SCM-40 à SCM-42, SCM-50 |
+| ISO 22301:2019, § 8.5 et 9.1 ; ISO/IEC 27031:2025 | Un programme d'exercices qui valide dans le temps les solutions de continuité ; un rapport après chaque exercice ; des objectifs mesurés | SCM-08, SCM-10, SCM-33 |
+| NIST SP 800-184 (2016), § 3 et 4 ; NIST SP 800-84 | Les mesures de reprise sont un **sous-produit** de l'action, jamais une saisie de plus ; un exercice sur table se discute, un exercice fonctionnel s'exécute ; comparer des organisations entre elles trompe | SCM-05, SCM-13, SCM-33, SCM-35 |
+| NIST CSF 2.0, fonction *Recover* (RC.RP, RC.CO) | Actions de reprise choisies, priorisées et exécutées ; actifs restaurés vérifiés ; fin de reprise prononcée sur des critères ; avancement communiqué | SCM-12, SCM-14, SCM-17 |
+| Glossaire de continuité du *Disaster Recovery Journal* | La capacité **démontrée**, en exercice ou en situation réelle (RTC, RPC), se compare à l'objectif (RTO, RPO) | SCM-14, SCM-20, SCM-34 |
+| CISA, *Cyber Resilience Review* (2020), domaine *Service Continuity Management* | Des niveaux de maturité **cumulatifs** : un niveau n'est atteint que si les précédents le sont ; des plans développés, testés, exécutés et revus | SCM-34 |
+| Argonne National Laboratory, *Resilience Measurement Index* (2013) | Un indice de 0 à 100, somme pondérée de composants lisibles ; une mesure **relative**, qui sert à prioriser et à simuler l'effet d'une mesure | SCM-35, SCM-36 |
+
+L'[Indice de Résilience Numérique](https://digitalresilienceinitiative.org/) (IRN, aDRI, 2026) est
+un voisin, pas un modèle : il évalue les dépendances numériques d'une organisation, par un tiers
+agréé. L'indice de S-Aloha ne le calcule pas et n'en reprend ni le nom ni la grille ; ses mesures
+documentent ce que le pilier « Résilience opérationnelle » de l'IRN examine (continuité d'activité,
+gestion des incidents, plans de reprise).
+
+### Limites
+
+- **S-Aloha vit dans le système d'information.** Si celui-ci est à terre ou compromis, la conduite
+  en direct n'est ni possible ni sûre : l'ANSSI rappelle que les informations d'un incident se
+  gardent hors d'atteinte de l'attaquant, souvent sur papier. La pratique le prévoit : un dossier
+  de reconstruction tenu **hors ligne** (SCM-42), une feuille de conduite imprimable (SCM-12) et la
+  saisie après coup (SCM-18). La conduite en direct sert les exercices, et les incidents qui
+  laissent S-Aloha debout et digne de confiance.
+- **L'indice est une mesure relative.** Un indice élevé ne garantit pas qu'un sinistre restera sans
+  conséquence ; il dit que la reconstruction est préparée, testée et éprouvée. Il se lit dans le
+  temps, au sein de l'organisation, et ne compare pas deux organisations entre elles.
+- **Les sauvegardes ne sont pas décrites** dans la CMDB (emplacement, copie hors ligne, fréquence) :
+  la pratique en mesure les effets, par les tests de restauration et la perte de données
+  constatée. Les décrire est une suite possible.
+- La redondance n'est pas modélisée : toute dépendance est nécessaire
+  ([ADR-0031](../../decisions/adr-0031-cartographie-et-resilience.md)).
 
 **Hors périmètre** :
-- la **conduite d'une crise réelle** (main courante, cellule de crise en temps réel) : une crise
-  réelle se suit comme un incident majeur ([gestion des incidents](gestion-des-incidents.md)) et,
-  si elle est cyber, par ses [déclarations réglementaires](declarations-reglementaires.md) ;
-- l'**analyse d'impact métier** (impacts dans le temps, par service) : à décider avec un besoin
-  réel ;
+- la **gestion stratégique d'une crise** (cellule de crise, communication de crise) et
+  l'investigation d'une attaque : la pratique conduit la reconstruction, pas la crise ;
+- l'**analyse d'impact métier** (impacts dans le temps, par service) : à décider avec un besoin réel ;
 - la planification automatique des exercices ;
-- tout **modèle de langage** : comme la cartographie, tout se calcule.
+- tout calcul confié à un **modèle de langage** : niveaux, indice, projections et relances se
+  calculent ; l'assistance ne rédige que des brouillons (SCM-50).
 
 ## 2. Rôles et droits
 
 | Rôle | Rôle applicatif | Responsabilités |
 |---|---|---|
-| Responsable de la continuité (RPCA) | Manager | Tient le programme, suit la couverture et la capacité de reconstruction |
-| Organisateur d'un exercice | Manager | Prépare l'exercice, enregistre sa réalisation, rédige le retour d'expérience, le clôt |
-| Participant | User | Prend part à l'exercice, complète ses mesures et ses constats |
-| Responsable d'un service | User ou Manager | Voit quand son service doit être exercé ([SLM-01](gestion-des-niveaux-de-service.md)) |
+| Responsable de la continuité (RPCA) | Manager | Tient le programme, suit l'indice et les priorités, fixe l'objectif |
+| Organisateur, pilote d'une opération | Manager | Prépare l'exercice, conduit l'opération, rédige le retour d'expérience, clôt |
+| Intervenant | User | Traite les étapes qui lui sont confiées |
+| Participant | User | Prend part à l'exercice, ajoute des constats et des entrées au journal |
+| Responsable d'un service | User ou Manager | Prononce la reprise de son service ; voit quand il doit être exercé ([SLM-01](gestion-des-niveaux-de-service.md)) |
 
 | Action | User | Manager | Admin | Statut |
 |---|---|---|---|---|
-| Consulter le registre, le programme et un exercice | ✔ | ✔ | ✔ | 🔜 SCM-01 |
-| Compléter les mesures et les constats d'un exercice dont on est participant | ✔ | ✔ | ✔ | 🔜 SCM-04 |
-| Créer, préparer, enregistrer la réalisation, clore, annuler | ✘ | ✔ | ✔ | 🔜 SCM-02 |
+| Consulter le registre, le programme, un exercice ou une activation réelle, et sa conduite | ✔ | ✔ | ✔ | 🔜 SCM-01 |
+| Ajouter un constat ou une entrée au journal d'un exercice dont on est participant | ✔ | ✔ | ✔ | 🔜 SCM-04, SCM-15 |
+| Traiter une étape dont on est l'intervenant | ✔ | ✔ | ✔ | 🔜 SCM-13 |
+| Prononcer la reprise d'un service dont on est le responsable | ✔ | ✔ | ✔ | 🔜 SCM-14 |
+| Créer, préparer, démarrer, terminer, saisir les mesures, clore, annuler ; ouvrir une activation réelle | ✘ | ✔ | ✔ | 🔜 SCM-02, SCM-16 |
 | Supprimer un exercice | ✘ | ✘ | ✔ | 🔜 SCM-02 |
-| Voir le pilotage de la capacité de reconstruction | ✘ | ✔ (périmètres gérés) | ✔ | 🔜 SCM-30 |
+| Poste de pilotage, priorités, simulation, objectif | ✘ | ✔ (périmètres gérés) | ✔ | 🔜 SCM-30 |
+| Tenir l'état de préparation, produire le dossier hors ligne | ✘ | ✔ (périmètres gérés) | ✔ | 🔜 SCM-41, SCM-42 |
+| Régler les points de préparation | ✘ | ✘ | ✔ | 🔜 SCM-40 |
 
 Un exercice appartient à un **périmètre** et se voit de qui voit ce périmètre ; les services du
-catalogue, référentiel partagé, sont visibles de tous ([PER-05](../perimetres.md)).
+catalogue, référentiel partagé, sont visibles de tous ([PER-05](../perimetres.md)). Les **services
+d'un périmètre** sont ceux qui lui sont rattachés ou que supporte l'un de ses CI, comme pour la
+preuve de la résilience ([CAR-19](../cartographie-et-resilience.md#34-nis-2-et-pilotage)).
 
 ## 3. Données
 
 Exercice (`ContinuityExercises`, `EXE-AAAA-NNNN`) ; champs communs :
-[socle](../regles-metier.md#5-règles-communes-aux-processus).
+[socle](../regles-metier.md#5-règles-communes-aux-processus). Une activation réelle est un
+exercice au format du même nom : même registre, même fiche.
 
 | Champ | Type | Oblig. | Valeurs / règle | Statut |
 |---|---|---|---|---|
-| `Type` | texte 20 | ✔ | **Reprise** (un ou plusieurs services remis en marche, mesurés contre leurs cibles) ou **Crise** (l'organisation mise en situation : décision, communication, coordination) | 🔜 |
-| `Format` | texte 20 | ✔ | Sur table, Simulation, Grandeur réelle | 🔜 |
+| `Type` | texte 20 | ✔ | **Reprise** (un ou plusieurs services remis en marche) ou **Crise** (l'organisation mise en situation : décision, communication, coordination) | 🔜 |
+| `Format` | texte 20 | ✔ | Voir ci-dessous ; Activation réelle réservée à SCM-16 | 🔜 |
+| `ScenarioKind` | texte 40 | ✔ | Rançongiciel ou destruction logique ; Perte d'un site ; Panne matérielle majeure ; Défaillance d'un fournisseur ou d'un opérateur ; Perte de l'annuaire ou des moyens d'administration ; Erreur humaine ou corruption de données ; Autre | 🔜 SCM-10 |
 | `Title` | texte 200 | ✔ | | 🔜 |
 | `PerimeterId` | lien | ✔ | Périmètre de l'exercice ([PER](../perimetres.md)) | 🔜 |
-| `PlannedOn` | date du calendrier | ✔ | Date prévue ([ORG-11](../organisation.md)) | 🔜 |
+| `PlannedOn` | date du calendrier | ✔ (exercice) | Date prévue ([ORG-11](../organisation.md#2-règles)) ; absente d'une activation réelle | 🔜 |
 | `OrganizerId` | utilisateur | ✔ | Un Manager ; par défaut, le créateur | 🔜 |
-| `Scenario`, `Objectives` | texte | à la préparation | Situation simulée (ex. chiffrement du stockage, perte du site principal) ; ce que l'exercice doit montrer | 🔜 |
-| Participants (`ExerciseParticipants`) | liens | à la préparation | Utilisateurs ou groupes ; au moins un | 🔜 SCM-04 |
-| Services visés (`ExerciseServices`) | liens | Reprise | Services du catalogue En service ; au moins un pour une Reprise, facultatifs pour une Crise. Par service, à la réalisation d'une Reprise : **RTO mesuré** et **RPO constaté** (heures, une décimale, positifs ou nuls) | 🔜 SCM-03, SCM-05 |
-| CI exercés (`ExerciseConfigurationItems`) | liens | | CI de la carte d'un service visé ([CAR-05](../cartographie-et-resilience.md#31-modèle-et-carte)) ; à la réalisation : Réussi ou Échoué | 🔜 SCM-03, SCM-06 |
-| `PerformedOn`, `DurationHours` | date du calendrier, heures | à la réalisation | Date de réalisation, jamais dans le futur ([ORG-12](../organisation.md)) ; durée, une décimale, positive | 🔜 SCM-05 |
-| `Result` | texte 20 | à la réalisation | Atteint, Partiellement atteint, Non atteint (au regard des objectifs) | 🔜 SCM-05 |
+| `Scenario`, `Objectives` | texte | à la préparation | Situation simulée ; ce que l'exercice doit montrer | 🔜 |
+| `IncidentId` | lien | activation réelle | Incident majeur d'origine | 🔜 SCM-16 |
+| `StartedAt`, `EndedAt` | date UTC | à la conduite | Instant de départ (T0) et de fin de l'opération | 🔜 SCM-13, SCM-17 |
+| Participants (`ExerciseParticipants`) | liens | à la préparation | Utilisateurs ou groupes, au moins un pour un exercice ; présence notée à la réalisation | 🔜 SCM-04 |
+| Services visés (`ExerciseServices`) | liens | Reprise | Services En service ; par service : instant et auteur de la **reprise**, complète ou partielle, ou « non repris » et son motif ; **temps de reprise mesuré** et **perte de données constatée** (heures, une décimale) | 🔜 SCM-03, SCM-14 |
+| Étapes (`ExerciseSteps`) | liste | Reprise mesurée | Une par CI du plan, ou action libre : vague, durée prévue, procédure et site de secours recopiés de la fiche, intervenant, statut (À faire, En cours, Faite, En échec, Sans objet, Non réalisée), instants de début et de fin, tentatives, « ajoutée en cours d'opération » | 🔜 SCM-12, SCM-13 |
+| Journal (`ExerciseLogEntries`) | liste | | Instant, auteur, nature (Décision, Fait marquant, Difficulté, Point de situation), texte (2 000) | 🔜 SCM-15 |
+| `PerformedOn`, `DurationHours` | date du calendrier, heures | à la réalisation | Date de réalisation, jamais dans le futur ([ORG-12](../organisation.md#2-règles)) ; durée, une décimale | 🔜 SCM-05, SCM-17 |
+| `Result` | texte 20 | à la réalisation | Atteint, Partiellement atteint, Non atteint (au regard des objectifs) | 🔜 |
 | Constats (`ExerciseFindings`) | liste | | Texte (500), gravité (Mineur, Majeur), suite : une amélioration, un problème ou un changement relié, ou **accepté** avec un motif | 🔜 SCM-07 |
 | `Feedback` | texte | à la clôture | Retour d'expérience : ce qui a marché, ce qui a manqué, ce qui change | 🔜 SCM-08 |
 | `CancellationReason` | texte | si annulé | | 🔜 SCM-09 |
 
-Pièces jointes de l'exercice : compte rendu, chronologie, main courante de l'exercice
-([SOC-25](../regles-metier.md#9-traçabilité-commentaires-administration)).
+| Format | Ce qui se passe | Mesuré |
+|---|---|---|
+| Sur table | Le plan se déroule en salle, à la discussion ; rien n'est exécuté | Non |
+| Simulation | Le plan s'exécute hors production : environnement d'essai, site de secours isolé, restauration à blanc | Oui |
+| Grandeur réelle | Le service est réellement basculé ou reconstruit | Oui |
+| Activation réelle | Une vraie interruption, après un incident majeur (SCM-16) | Oui |
 
-Relevé de la capacité de reconstruction (`ReconstructionCapacitySnapshots`) : une ligne par
-semaine et par périmètre, et une pour l'ensemble, portant les mesures de SCM-30 à leur date
-(SCM-32). Il ne se modifie pas.
+Une **épreuve** est une Reprise réalisée à un format mesuré. Elle seule démontre un temps de
+reprise.
+
+Autres données :
+
+| Objet | Contenu | Statut |
+|---|---|---|
+| Relevé de la capacité (`ReconstructionCapacitySnapshots`) | Chaque semaine, une ligne par service En service : niveau, criticité, périmètre, RTO cible, durée estimée, dernier temps de reprise mesuré ; version de la formule de l'indice. Ne se modifie pas | 🔜 SCM-32 |
+| Objectif (`ReconstructionCapacityTargets`) | Par périmètre : indice visé et échéance | 🔜 SCM-35 |
+| Points de préparation (`PreparationPoints`) et leur état par périmètre (`PreparationStates`) | Thème, intitulé, description, actif ; état, responsable, preuve, date de revue | 🔜 SCM-40, SCM-41 |
+| Dossiers hors ligne produits (`OfflineKitExports`) | Périmètre, date, auteur ; jamais le fichier | 🔜 SCM-42 |
+
+Pièces jointes de l'exercice : compte rendu, chronologie, supports
+([SOC-25](../regles-metier.md#9-traçabilité-commentaires-administration)).
 
 ## 4. Cycle de vie
 
@@ -100,123 +172,227 @@ semaine et par périmètre, et une pour l'ensemble, portant les mesures de SCM-3
 stateDiagram-v2
     direction LR
     [*] --> Planifie : Manager
-    Planifie --> Prepare : scénario, objectifs, participants
-    Prepare --> Realise : date, durée, résultat, mesures
-    Realise --> Clos : retour d'expérience, constats soldés
+    Planifie --> Prepare : scénario, objectifs, participants, plan
+    Prepare --> EnCours : démarrer
+    EnCours --> Realise : fin de l'opération
+    Prepare --> Realise : sans conduite
+    Realise --> Clos : retour d'expérience, constats suivis
     Planifie --> Annule : motif
     Prepare --> Annule : motif
+    [*] --> EnCours : activation réelle
     Planifie : Planifié
     Prepare : Préparé
+    EnCours : En cours
     Realise : Réalisé
     Annule : Annulé
 ```
 
 | De → Vers | Qui | Conditions (400 sinon) | Effets |
 |---|---|---|---|
-| — → Planifié | Manager | Type, format, titre, périmètre, date prévue ; une Reprise vise au moins un service (SCM-03) | Inscrit au programme de l'année de sa date prévue (SCM-10) |
-| Planifié → Préparé | Organisateur ou gestionnaire du périmètre | Scénario, objectifs, au moins un participant | Participants notifiés (SCM-23) |
-| Préparé → Réalisé | Organisateur ou gestionnaire du périmètre | Date de réalisation, durée, résultat ; une Reprise : RTO mesuré et RPO constaté de chaque service visé, résultat de chaque CI exercé (SCM-05) | Tests de restauration enregistrés (SCM-06) ; écarts calculés (SCM-20) |
+| — → Planifié | Manager | Type, format (hors Activation réelle), nature du scénario, titre, périmètre, date prévue ; une Reprise vise au moins un service (SCM-03) | Inscrit au programme de l'année de sa date prévue (SCM-10) |
+| Planifié → Préparé | Organisateur ou gestionnaire du périmètre | Scénario, objectifs, au moins un participant ; Reprise mesurée : plan d'exécution dressé (SCM-12) | Participants notifiés (SCM-23) |
+| Préparé → En cours | Organisateur ou gestionnaire du périmètre | « Démarrer » (SCM-13) | T0 fixé, plan figé |
+| En cours → Réalisé | Organisateur ou gestionnaire du périmètre | Fin de l'opération (SCM-17) | Mesures et écarts (SCM-20) ; tests de restauration (SCM-06) ; durées à revoir |
+| Préparé → Réalisé | Organisateur ou gestionnaire du périmètre | Réalisation sans conduite (SCM-05) | Les mêmes |
 | Réalisé → Clos | Organisateur ou gestionnaire du périmètre | Retour d'expérience ; chaque constat a une suite, ou est accepté s'il est Mineur (SCM-08) | Exercice figé |
 | Planifié, Préparé → Annulé | Organisateur ou gestionnaire du périmètre | Motif | Reste au registre, compté comme annulé au programme (SCM-09) |
+| — → En cours | Gestionnaire du périmètre de l'incident | Activation réelle depuis un incident majeur (SCM-16) | Reliée à l'incident |
 
-Clos et Annulé sont des statuts finaux : un exercice à refaire est un nouvel exercice.
+Une opération En cours ne s'annule pas : elle se termine, au besoin avec le résultat « Non
+atteint ». Clos et Annulé sont des statuts finaux : un exercice à refaire est un nouvel exercice.
 
 ## 5. Règles de gestion
 
-### 5.1. Exercices
+### 5.1. Exercices et activations réelles
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
-| SCM-01 | **Registre des exercices** (filtres : type, format, statut, année, service visé, périmètre) et **fiche** ; un exercice appartient à un périmètre, visible de qui le voit ([PER-05](../perimetres.md)) | 🔜 | 3 |
-| SCM-02 | Créer, préparer, enregistrer la réalisation, clore et annuler : un **Manager**, organisateur de l'exercice ou gestionnaire de son périmètre ; supprimer : Admin ; transitions selon le § 4 ([SOC-05](../regles-metier.md#5-règles-communes-aux-processus)) | 🔜 | 3 |
-| SCM-03 | **Services et CI visés** : une Reprise vise au moins un service du catalogue En service ; ses CI exercés se choisissent dans la carte de ces services ([CAR-05](../cartographie-et-resilience.md#31-modèle-et-carte)), un CI hors de ces cartes : 400. Une Crise peut ne viser aucun service. Les services et les CI se changent jusqu'à la réalisation | 🔜 | 3 |
-| SCM-04 | Les **participants** (utilisateurs, ou membres des groupes désignés) complètent les mesures et les constats tant que l'exercice est Préparé ou Réalisé ; tout se fige à la clôture | 🔜 | 3 |
-| SCM-05 | **Réalisation** : date de réalisation, ni dans le futur ([ORG-12](../organisation.md)) ni avant la création de l'exercice ; durée positive ; résultat. Une Reprise exige le RTO mesuré et le RPO constaté de chaque service visé, et le résultat de chaque CI exercé | 🔜 | 3 |
-| SCM-06 | **Tests de restauration** : la réalisation d'une Reprise enregistre, pour chaque CI exercé, un test de restauration ([CAR-17](../cartographie-et-resilience.md#33-reconstruction)) daté de la réalisation, du résultat du CI, au nom de l'organisateur, avec la référence de l'exercice en commentaire et un lien vers lui. Ces tests comptent comme les autres : un test réussi complète la fiche de reconstruction (CAR-15) et lève la relance à 12 mois (CAR-17). Supprimer l'exercice ne les supprime pas | 🔜 | 3 |
+| SCM-01 | **Registre** des exercices et des activations réelles (filtres : type, format, nature du scénario, statut, année, service visé, périmètre) et **fiche** ; un exercice appartient à un périmètre, visible de qui le voit ([PER-05](../perimetres.md)) | 🔜 | 3 |
+| SCM-02 | Créer, préparer, démarrer, terminer, clore et annuler : un **Manager**, organisateur de l'exercice ou gestionnaire de son périmètre ; supprimer : Admin ; transitions selon le § 4 ([SOC-05](../regles-metier.md#5-règles-communes-aux-processus)) | 🔜 | 3 |
+| SCM-03 | **Services visés et champ** : une Reprise vise au moins un service du catalogue En service ; une Crise peut n'en viser aucun. Le champ d'une Reprise mesurée est son plan d'exécution (SCM-12) : les CI des cartes des services visés. Un CI étranger à ces cartes ne s'y ajoute qu'en cours d'opération, comme dépendance découverte (SCM-13). Un CI d'un périmètre que l'on ne voit pas y figure sans être décrit ([CAR-08](../cartographie-et-resilience.md#31-modèle-et-carte)) ; son étape se traite par qui le voit | 🔜 | 3 |
+| SCM-04 | **Participants** : des utilisateurs ou des groupes ; leur présence se note à la réalisation. Tant que l'exercice n'est pas Clos, un participant ajoute des constats et des entrées au journal. Les **mesures** (instants, temps de reprise, perte de données, issue des étapes) ne s'écrivent que par l'organisateur ou un gestionnaire du périmètre, par l'intervenant d'une étape pour la sienne, et par le responsable d'un service pour sa reprise. Tout se fige à la clôture | 🔜 | 3 |
+| SCM-05 | **Réalisation sans conduite** (Préparé → Réalisé) : date de réalisation, ni dans le futur ([ORG-12](../organisation.md#2-règles)) ni avant la création de l'exercice, durée positive, résultat. À un format mesuré s'ajoutent, pour chaque service visé, le temps de reprise mesuré et la perte de données constatée, et pour chaque étape du plan son issue (Faite, En échec, Sans objet). Un exercice **Sur table** ne porte aucune mesure : elles sont refusées (400), puisque rien n'y est exécuté | 🔜 | 3 |
+| SCM-06 | **Tests de restauration** : la réalisation d'une Reprise mesurée, conduite ou non, enregistre pour chaque étape Faite ou En échec un test de restauration du CI ([CAR-17](../cartographie-et-resilience.md#33-reconstruction)), Réussi ou Échoué, daté de la fin de l'étape ou, à défaut, de la réalisation, avec la référence de l'exercice en commentaire et un lien vers lui. Le test n'est enregistré que si l'organisateur, ou celui qui a terminé l'étape, a le droit d'en enregistrer un sur ce CI (CAR-17) ; sinon l'exercice le signale « test non enregistré ». Ces tests comptent comme les autres : un test réussi complète la fiche de reconstruction (CAR-15) et lève la relance à 12 mois. Supprimer l'exercice ne les supprime pas. Un exercice Sur table n'en enregistre aucun | 🔜 | 3 |
 | SCM-07 | **Constats et suites** : chaque constat reçoit une suite. « Proposer une amélioration » crée une amélioration Proposée au registre d'amélioration continue, source « **Exercice** », l'exercice relié comme origine ([CSI-10](amelioration-continue.md#5-règles-de-gestion)), à valider par un gestionnaire. Un problème ou un changement existant peut aussi être relié. Un constat Mineur peut être **accepté**, avec un motif | 🔜 | 3 |
-| SCM-08 | **Clôture** : le retour d'expérience est exigé, et chaque constat a sa suite ; un constat **Majeur** ne s'accepte pas, il exige une amélioration, un problème ou un changement | 🔜 | 3 |
+| SCM-08 | **Clôture** : le retour d'expérience est exigé, et chaque constat a sa suite ; un constat **Majeur** ne s'accepte pas, il exige une amélioration, un problème ou un changement. Une activation réelle se clôt de même | 🔜 | 3 |
 | SCM-09 | **Annulation** : un exercice Planifié ou Préparé s'annule avec un motif ; il reste au registre et compte au programme comme annulé | 🔜 | 3 |
-| SCM-10 | **Programme annuel**, par périmètre (gestionnaires : leurs périmètres ; Admin : tous) : exercices de l'année (par date prévue) prévus, réalisés, annulés et en retard (date prévue passée, ni réalisé ni annulé), taux de réalisation ; services En service avec un RTO cible, avec la date de leur dernière Reprise réalisée ; périmètres, avec la date de leur dernière Crise réalisée. Export CSV | 🔜 | 3 |
-| SCM-11 | **Rapport d'exercice**, imprimable : scénario, objectifs, participants, mesures par service et écarts (SCM-20), CI exercés et résultats, constats et suites, retour d'expérience. Le registre s'exporte en CSV ([SOC-19](../regles-metier.md#7-reporting)) | 🔜 | 3 |
+| SCM-10 | **Programme annuel**, par périmètre, visible de qui voit le périmètre : exercices de l'année (par date prévue) prévus, réalisés, annulés et en retard (date prévue passée, ni réalisé ni annulé), taux de réalisation ; services En service avec un RTO cible, avec la date et le format de leur dernière Reprise ; périmètres, avec la date de leur dernière Crise ; natures de scénario jouées depuis 36 mois, et celles qui ne l'ont jamais été ; taux de participation. Les activations réelles y figurent à part, sans compter au taux de réalisation. Export CSV | 🔜 | 3 |
+| SCM-11 | **Rapport d'exercice**, imprimable : scénario, objectifs, participants et présences, plan d'exécution et issue de chaque étape, temps de reprise mesuré par service et écarts (SCM-20), courbe de rétablissement (SCM-25), journal (SCM-15), constats et suites, retour d'expérience. C'est le journal d'activation et d'exécution qu'attend un auditeur : décisions prises, étapes suivies, temps de reprise final. Le registre s'exporte en CSV ([SOC-19](../regles-metier.md#7-reporting)) | 🔜 | 3 |
 
-### 5.2. Pilotage de la capacité de reconstruction
+### 5.2. Conduite en direct
 
-La capacité de reconstruction réunit ce que la cartographie prépare et ce que les exercices
-éprouvent. Elle ne se résume pas en une note : chaque mesure garde son numérateur et son
-dénominateur, pour qu'un auditeur sache ce qu'elle compte.
+Une Reprise à un format mesuré se **conduit** : son plan devient une liste d'étapes que les
+intervenants font avancer, et S-Aloha chronomètre. Les mesures sortent de la conduite elle-même ;
+personne ne les ressaisit. Une Crise ou un exercice Sur table se conduit sans plan : un départ, un
+journal, une fin.
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
-| SCM-30 | **Vue d'ensemble** (gestionnaires : leurs périmètres ; Admin : tous, et par périmètre), calculée à la demande sur les services En service : cartographiés (au moins un CI) ; avec RTO et RPO cibles ; dont la durée estimée tient le RTO cible, ou dont l'estimation est incomplète ([CAR-18](../cartographie-et-resilience.md#33-reconstruction)) ; avec un RTO cible et exercés depuis 12 mois (SCM-21) ; dont le dernier RTO mesuré tient la cible (SCM-20). S'y ajoutent les composants critiques à fiche de reconstruction complète ([CAR-14, CAR-15](../cartographie-et-resilience.md#32-résilience)), les CI à test de restauration à jour (CAR-17), les périmètres exercés en crise depuis 12 mois, les constats sans suite et les suites en retard | 🔜 | 3 |
-| SCM-31 | **Par service** : un tableau des services En service avec criticité, RTO cible, durée estimée, dernier RTO mesuré et sa date, dernière Reprise, CI à tester, écarts ; trié par criticité, puis par écart ; filtres par périmètre et par criticité ; export CSV | 🔜 | 3 |
-| SCM-32 | **Évolution dans le temps** : chaque lundi, à 02:00 dans le fuseau de l'organisation ([ORG-12](../organisation.md)), une tâche périodique fige les mesures de SCM-30, par périmètre et pour l'ensemble (`ReconstructionCapacitySnapshots`). La vue montre leur évolution sur 12 mois, une courbe par mesure, et l'écart avec le relevé d'il y a trois mois. Le passé ne se reconstitue pas : l'évolution commence au premier relevé. Les relevés sont conservés et ne se modifient pas | 🔜 | 3 |
-| SCM-33 | **Indicateurs** (reporting des gestionnaires, périmètres gérés) : taux de réalisation du programme de l'année ; part des services avec un RTO cible exercés depuis 12 mois ; RTO mesurés tenus ; délai entre réalisation et clôture ; constats soldés, par gravité et par suite ; et leur export | 🔜 | 3 |
+| SCM-12 | **Plan d'exécution** d'une Reprise mesurée, dressé à la préparation depuis les cartes des services visés ([CAR-05](../cartographie-et-resilience.md#31-modèle-et-carte)) : une **étape** par CI, chaque CI une fois même s'il sert plusieurs services ; les étapes rangées en **vagues** par le calcul de l'ordre de reconstruction ([CAR-16](../cartographie-et-resilience.md#33-reconstruction)) appliqué à l'ensemble de ces cartes, les CI d'un cycle de dépendances partageant une vague, signalée. Dans une vague, les étapes se classent par criticité du service le plus critique qu'elles servent, puis par RTO cible le plus court. Chaque étape recopie de la fiche de reconstruction (CAR-15) la durée prévue, la procédure et le site de secours. L'organisateur désigne un intervenant par étape, en écarte du champ (Sans objet, avec un motif) et ajoute des actions libres. Le plan se dresse et se redresse tant que l'exercice n'est pas démarré ; il est **figé au démarrage**. Il s'imprime et s'exporte en CSV : c'est la feuille de conduite | 🔜 | 3 |
+| SCM-13 | **Démarrage et étapes** : « Démarrer » passe l'exercice En cours et fixe l'instant de départ, T0. Une étape passe de À faire à En cours, puis à Faite ou En échec ; S-Aloha note l'instant de chaque passage. Une étape En échec se reprend : nouvelle tentative, comptée. Agissent sur une étape son intervenant, l'organisateur et les gestionnaires du périmètre de l'exercice. Une étape lancée avant que ses prérequis soient Faits est acceptée et signalée ; une étape En échec est signalée sur celles qui en dépendent. Une étape ajoutée en cours d'opération pour un CI absent du plan est une **dépendance découverte**, comptée. Chaque geste est une requête à part : deux intervenants ne s'écrasent pas | 🔜 | 3 |
+| SCM-14 | **Reprise d'un service**, à un format mesuré : le responsable du service ([SLM-01](gestion-des-niveaux-de-service.md)), l'organisateur ou un gestionnaire du périmètre prononce le service **repris**, à un instant donné. C'est la validation par le métier : l'équipe technique ne la prononce pas seule. Temps de reprise mesuré = instant de reprise − T0, en heures, une décimale ; la perte de données constatée se saisit en même temps. La reprise est **complète** si toutes les étapes de la carte du service sont Faites ou Sans objet ; sinon elle est **partielle**, acceptée avec un commentaire qui nomme ce qui reste, et ne vaut pas preuve (SCM-34). Un service qu'on renonce à reprendre est marqué **non repris**, avec un motif | 🔜 | 3 |
+| SCM-15 | **Journal de l'opération** : des entrées horodatées et signées, de nature Décision, Fait marquant, Difficulté ou Point de situation, écrites par l'organisateur, les participants et les gestionnaires du périmètre. S-Aloha y inscrit de lui-même le départ, chaque étape En échec ou lancée avant ses prérequis, chaque reprise de service et la fin. Une entrée ne se modifie ni ne se retire : une correction est une nouvelle entrée. Le journal entre dans le rapport (SCM-11) | 🔜 | 3 |
+| SCM-16 | **Activation réelle** : devant un incident majeur ([INC-12](gestion-des-incidents.md#5-règles-de-gestion)), un gestionnaire du périmètre de l'incident ouvre depuis sa fiche une activation réelle : une Reprise au format du même nom, reliée à l'incident, dans son périmètre, **En cours d'emblée**. Elle vise au moins un service, par défaut celui de l'incident. T0 est le début de l'interruption : par défaut la création de l'incident, corrigeable avec un motif tracé. Son plan se dresse comme en SCM-12 et se complète en cours d'opération (services ajoutés, étapes ajoutées). Une seule activation En cours par incident (409). Elle ne figure pas au programme et suit ensuite le cycle commun : Réalisée, puis Close avec son retour d'expérience | 🔜 | 3 |
+| SCM-17 | **Fin de l'opération** (En cours → Réalisé) : prononcée par l'organisateur ou un gestionnaire quand aucune étape n'est En cours et, à un format mesuré, que chaque service visé est repris ou non repris (400 sinon) ; les étapes restées À faire passent « Non réalisée ». La fin fixe la date de réalisation et la durée (fin − T0), calcule les écarts (SCM-20) et enregistre les tests de restauration (SCM-06) ; le résultat se saisit alors. Pour chaque étape Faite dont la durée réelle s'écarte de plus de 25 % de la durée prévue, la fiche de reconstruction du CI affiche la durée mesurée, **à revoir** : qui peut modifier le CI la retient d'un geste, ou l'écarte ; la liste reste visible sur l'exercice | 🔜 | 3 |
+| SCM-18 | **Hors ligne et après coup** : la capacité à reconstruire ne dépend pas de S-Aloha. La feuille de conduite s'imprime avant l'opération (SCM-12). Les instants (T0, étapes, reprises) et les entrées du journal se saisissent ou se corrigent après coup par l'organisateur ou un gestionnaire, entre T0 et l'instant présent, tant que l'exercice n'est pas Clos ; un instant saisi après coup est marqué tel et tracé ([SOC-20](../regles-metier.md#9-traçabilité-commentaires-administration)). Une opération menée sur le papier se reporte ainsi en entier | 🔜 | 3 |
+
+### 5.3. Pilotage de la capacité de reconstruction
+
+Le **niveau de préparation** d'un service En service se calcule, sans rien saisir. Les niveaux sont
+cumulatifs : un niveau n'est atteint que si les précédents le sont.
+
+| Niveau | Nom | Condition, en plus des précédentes |
+|---|---|---|
+| 0 | Non cartographié | Aucun CI sur la carte du service |
+| 1 | Cartographié | Au moins un CI sur sa carte ([CAR-05](../cartographie-et-resilience.md#31-modèle-et-carte)) |
+| 2 | Cadré | RTO et RPO cibles fixés (CAR-04) |
+| 3 | Préparé | Ordre de reconstruction calculable, sans cycle (CAR-16) ; une durée et une procédure pour chaque CI de la carte ; durée estimée dans le RTO cible ([CAR-18](../cartographie-et-resilience.md#33-reconstruction)) |
+| 4 | Testé | Un test de restauration réussi de moins de 12 mois pour chaque CI de la carte (CAR-17) |
+| 5 | Éprouvé | Une épreuve de moins de 12 mois dont la reprise du service est complète (SCM-14), dans le RTO cible, avec une perte de données constatée dans le RPO cible |
+
+L'**indice de capacité de reconstruction** agrège ces niveaux. Sa formule s'affiche sous sa valeur,
+comme celle du score de santé ([REP-01](../reporting.md#3-synthèse-globale)).
+
+| ID | Règle | Statut | Lot |
+|---|---|---|---|
+| SCM-30 | **Poste de pilotage** (Pilotage › Capacité de reconstruction ; gestionnaires : leurs périmètres ; Admin : tous, et par périmètre), calculé à chaque affichage : l'indice, son objectif et sa tendance (SCM-35) ; la répartition des services par niveau et par criticité (SCM-34) ; les **opérations en cours**, exercices et activations réelles, avec leur avancement et leur reprise projetée (SCM-25) ; les priorités (SCM-36) ; les preuves : services éprouvés depuis 12 mois, temps de reprise tenus, preuves à confirmer (SCM-37) ; l'organisation : taux de préparation (SCM-41), âge du dossier hors ligne (SCM-42), périmètres exercés en crise depuis 12 mois, constats sans suite et suites en retard ; enfin, à côté du calculé, le **déclaré** : les scores des thématiques de continuité, de crise et d'exercices de la dernière évaluation NIS 2 validée du périmètre ([NIS-10](conformite-nis2.md#6-délais-calculs-et-alertes)) | 🔜 | 3 |
+| SCM-31 | **Par service** : un tableau des services En service avec leur criticité, leur niveau, **ce qui leur manque** pour le niveau suivant (les CI nommés : sans durée, sans procédure, à tester ; l'épreuve absente, trop ancienne ou hors cible), le RTO cible, la durée estimée, le dernier temps de reprise mesuré et sa date, les écarts ; filtres par périmètre, criticité et niveau ; export CSV | 🔜 | 3 |
+| SCM-32 | **Relevé hebdomadaire et évolution** : chaque lundi (heure de l'organisation, [ORG-12](../organisation.md#2-règles)), une tâche périodique fige, pour chaque service En service, son niveau et ses mesures (`ReconstructionCapacitySnapshots`), avec la version de la formule. La vue montre sur 12 mois l'indice face à son objectif, la répartition par niveau, et l'histoire de chaque service ; elle donne l'écart avec le relevé d'il y a trois mois. L'indice d'une semaine passée se recalcule depuis les relevés. Le passé d'avant le premier relevé ne se reconstitue pas. Les relevés sont conservés et ne se modifient pas | 🔜 | 3 |
+| SCM-33 | **Indicateurs** (reporting des gestionnaires, périmètres gérés), ceux du § 8, et leur export | 🔜 | 3 |
+| SCM-34 | **Niveau de préparation** d'un service En service, de 0 à 5, selon le tableau ci-dessus, calculé à la demande. Un CI d'un autre périmètre compte comme les autres (CAR-08). Une carte tronquée (CAR-05) plafonne le service au niveau 2, et le dit. La **dernière** épreuve fait foi : une épreuve plus récente hors cible ramène le service sous le niveau 5 | 🔜 | 3 |
+| SCM-35 | **Indice de capacité de reconstruction**, de 0 à 100, d'un périmètre ou de l'ensemble : 100 × Σ (poids × niveau) / (5 × Σ poids), sur les services En service du champ, poids 3 pour une criticité Élevée, 2 pour Moyenne, 1 pour Faible ; arrondi à l'entier ; « sans objet » sans service. La formule s'affiche sous l'indice, avec le niveau moyen pondéré, Σ (poids × niveau) / Σ poids, l'indice des seuls services de criticité Élevée et la répartition par niveau. Un gestionnaire fixe pour un périmètre un **objectif** : un indice et une échéance ; le poste de pilotage en montre l'écart. L'indice ne compare pas deux organisations, et ne garantit rien : il se lit dans le temps | 🔜 | 3 |
+| SCM-36 | **Priorités et simulation** : les services classés par criticité, puis du niveau le plus bas au plus haut, puis par RTO cible le plus court, chacun avec ce qui lui manque (SCM-31) et le **gain d'indice** de son prochain niveau, soit 100 × poids / (5 × Σ poids). Une **simulation** montre l'indice qu'on obtiendrait en portant un ou plusieurs services à un niveau choisi, et l'écart à l'objectif ; rien n'est enregistré | 🔜 | 3 |
+| SCM-37 | **Preuve à confirmer** : un service éprouvé depuis moins de 12 mois est signalé quand, depuis cette épreuve, un changement Normal ou Urgent a été mis en œuvre sur un CI de sa carte ([CHG-16](habilitation-des-changements.md#5-règles-de-gestion)), ou qu'un incident majeur l'a touché. Il garde son niveau ; il remonte à son responsable (Mon travail) et aux gestionnaires du périmètre du service (Relances), avec les changements et incidents en cause. Le signal tombe à l'épreuve suivante, ou quand un gestionnaire atteste « preuve maintenue », avec un motif tracé ; un nouvel événement le relance | 🔜 | 3 |
+
+### 5.4. Préparation
+
+Reconstruire demande plus que des fiches techniques : savoir joindre les bonnes personnes sans la
+messagerie, retrouver un média d'installation, ouvrir un compte de secours. Ces points se préparent
+à froid.
+
+| ID | Règle | Statut | Lot |
+|---|---|---|---|
+| SCM-40 | **Points de préparation** : un référentiel tenu par l'Admin (Réglages › Paramétrage › Continuité) : thème, intitulé, description, actif ou non. S-Aloha embarque 27 points, un par sous-partie du guide de l'ANSSI *Préparer la remédiation* (v1.0, janvier 2026, Licence Ouverte 2.0) qui porte des actions d'anticipation : priorités métier et accès aux décideurs, supervision, plans de continuité et de reprise, restauration des données, kit de continuité, postures de discrétion, communication avec l'écosystème, cartographies métiers et techniques, localisation, interconnexions, moyens de communication et de chiffrement hors du système d'information, accès Internet de secours, carnet d'adresses de crise, assurance, prestataires, contacts externes, accès physiques et logiques, comptes « bris de glace », médias d'installation, licences, matériel, acteurs, ressources humaines, logistique. L'Admin en ajoute, en reformule et en désactive ; un point désactivé garde ses états | 🔜 | 3 |
+| SCM-41 | **État de préparation**, par périmètre : pour chaque point actif, un gestionnaire du périmètre tient l'état — À faire, Prêt, ou Sans objet avec un motif —, un responsable, et la **preuve** d'un point Prêt : un ou plusieurs articles de connaissance Publiés ([KB-01](gestion-des-connaissances.md#5-règles-de-gestion)), qui disent où se trouve l'élément et comment s'en servir, ou une mention lue des seuls gestionnaires (500 caractères). Jamais un secret : ni mot de passe ni clé, dans l'article comme dans la mention. Un point Prêt se **revoit** tous les 12 mois ; passé ce délai, ou quand tous ses articles sont archivés ou en revue échue (KB-17), il passe « À revoir » et remonte aux gestionnaires (Relances). Taux de préparation = points Prêts et à jour / points actifs hors Sans objet | 🔜 | 3 |
+| SCM-42 | **Dossier de reconstruction hors ligne** : un gestionnaire produit, pour un périmètre, le dossier à garder **hors du système d'information** : pour chaque service En service, son plan de reconstruction (vagues, CI, durées, procédures, sites de secours, CAR-16) et le texte des procédures reliées ; les responsables des services et les propriétaires des CI ; les points de préparation et leurs articles. Il s'imprime et se télécharge en archive (CSV et textes). Chaque production est tracée (périmètre, date, auteur), jamais le fichier. Le poste de pilotage donne l'âge du dernier dossier ; au-delà de 90 jours, relance aux gestionnaires (Relances). L'écran rappelle de le conserver hors ligne, en lieu sûr | 🔜 | 3 |
+
+### 5.5. Assistance
+
+Tout ce qui précède fonctionne sans modèle de langage. Quand l'Admin active la
+[rédaction assistée](../redaction-assistee.md), trois textes peuvent être préparés à la demande.
+
+| ID | Règle | Statut | Lot |
+|---|---|---|---|
+| SCM-50 | **Brouillons assistés** : trois tâches de la rédaction assistée ([RED-01](../redaction-assistee.md#3-règles)), activées une à une (RED-13), demandées par l'organisateur ou un gestionnaire du périmètre. **Scénario d'exercice**, sur un exercice Planifié : un scénario, des objectifs et une chronologie d'événements à annoncer aux participants, tirés des services visés, de leurs cartes, de leurs composants critiques et des constats des exercices précédents. **Point de situation**, sur une opération En cours : un texte court pour les décideurs — avancement, retards, étapes en échec, reprises, reprise projetée face au RTO, dernières décisions du journal. **Retour d'expérience**, sur un exercice Réalisé : ce qui a marché, ce qui a manqué, ce qui change, depuis les mesures, les écarts, le journal et les constats | 🔜 | 3 |
+| SCM-51 | **Mêmes garanties que la rédaction assistée** : des sources lues dans les périmètres du demandeur (RED-03) et pseudonymisées ([OPT-24](../fonctionnalites-optionnelles.md#4-connecteur-de-modèle-de-langage)) ; une sortie validée, aux **faits vérifiés** : toute référence, date, heure, durée et tout nombre du brouillon figurent dans les sources (RED-07) ; une proposition visible de son seul demandeur, qui la corrige, l'accepte ou l'écarte (RED-09). Acceptée, elle remplit le scénario et les objectifs, ajoute une entrée « Point de situation » au journal, ou remplit le retour d'expérience, par les routes de la pratique et sous le nom de qui accepte (RED-10). Mesure et calibrage comme RED-11 et RED-12 : une tâche non calibrée reste coupée. Sans la fonctionnalité, rien ne manque : chaque texte se rédige à la main, et aucun calcul n'en dépend | 🔜 | 3 |
+| SCM-52 | **Serveur MCP** : un outil `reconstruction_capacity`, en lecture seule ([MCP-05](../serveur-mcp.md#2-règles)), donne selon les droits du titulaire du jeton l'indice et son objectif, le niveau de chaque service avec ce qui lui manque, et les opérations en cours avec leur avancement et leur reprise projetée. L'assistant de chacun répond ainsi à « où en est la reconstruction ? » sans rien écrire | 🔜 | 3 |
 
 ## 6. Délais, calculs et alertes
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
-| SCM-20 | **Écarts mesurés**, signalés sans blocage sur l'exercice et sur la fiche du service (dernière Reprise) : un RTO mesuré au-delà du RTO cible du service ; un RPO constaté au-delà du RPO cible ; un RTO mesuré au-delà de la durée estimée ([CAR-18](../cartographie-et-resilience.md#33-reconstruction)), qui signale une **estimation à revoir** ; une estimation incomplète est dite telle, jamais comparée | 🔜 | 3 |
-| SCM-21 | **Couverture à 12 mois**, relances sans blocage : un service En service avec un RTO cible, sans Reprise réalisée le visant depuis 12 mois, remonte à son responsable (Mon travail) et aux gestionnaires (Relances) ; un périmètre sans Crise réalisée depuis 12 mois remonte à ses gestionnaires (Relances). Un exercice Réalisé ou Clos compte, à sa date de réalisation | 🔜 | 3 |
+| SCM-20 | **Écarts mesurés**, signalés sans blocage sur l'exercice et sur la fiche du service (dernière épreuve) : un temps de reprise mesuré au-delà du RTO cible ; une perte de données constatée au-delà du RPO cible ; un temps de reprise mesuré au-delà de la durée estimée ([CAR-18](../cartographie-et-resilience.md#33-reconstruction)), qui signale une **estimation à revoir** ; une estimation incomplète est dite telle, jamais comparée | 🔜 | 3 |
+| SCM-21 | **Couverture à 12 mois**, relances sans blocage : un service En service avec un RTO cible, sans Reprise réalisée le visant depuis 12 mois, tout format confondu, remonte à son responsable (Mon travail) et aux gestionnaires du périmètre du service (Relances) ; un périmètre sans Crise réalisée depuis 12 mois remonte à ses gestionnaires (Relances). Un exercice Réalisé ou Clos compte, à sa date de réalisation. Un exercice Sur table couvre le service, sans l'éprouver : seul un format mesuré donne le niveau 5 (SCM-34) | 🔜 | 3 |
 | SCM-22 | **Échéances d'un exercice** ([console](../regles-metier.md#2-consoles-par-rôle)) : Planifié à 7 jours ou moins de sa date prévue → organisateur (Mon travail, « à préparer ») ; date prévue passée sans réalisation → **en retard**, organisateur (Mon travail) et gestionnaires du périmètre (Relances) ; Réalisé depuis 30 jours sans clôture → **retour d'expérience en retard**, mêmes destinataires | 🔜 | 3 |
-| SCM-23 | Notifications ([SOC-21](../regles-metier.md#8-notifications)) : exercice Préparé → participants ; J-7 d'un exercice Préparé → participants et organisateur ; exercice Réalisé → participants ; en retard, retour d'expérience en retard (SCM-22) → organisateur ; service à exercer (SCM-21) → son responsable, une fois à l'échéance | 🔜 | 3 |
-| SCM-24 | **Preuve NIS 2** : la preuve calculée de la résilience ([CAR-19](../cartographie-et-resilience.md#34-nis-2-et-pilotage)) s'enrichit de l'état des exercices, dans le périmètre de l'évaluation et figé à sa date : Reprises et Crises réalisées depuis 12 mois ; services avec un RTO cible exercés depuis 12 mois, et ceux dont le dernier RTO mesuré tient la cible ; périmètres exercés en crise ; constats ouverts et suites en retard. Mêmes thématiques que CAR-19, même route, pas de nouveau type de preuve | 🔜 | 3 |
+| SCM-23 | Notifications ([SOC-21](../regles-metier.md#8-notifications)) : exercice Préparé → participants ; J-7 d'un exercice Préparé → participants et organisateur ; départ et fin d'une opération → participants ; étape confiée → son intervenant ; étape En échec, reprise projetée au-delà du RTO (une fois par service) → organisateur et gestionnaires du périmètre ; service repris → son responsable et les gestionnaires ; activation réelle ouverte → gestionnaires du périmètre ; en retard, retour d'expérience en retard (SCM-22) → organisateur ; service à exercer (SCM-21), preuve à confirmer (SCM-37) → son responsable, une fois | 🔜 | 3 |
+| SCM-24 | **Preuve NIS 2** : la preuve calculée de la résilience ([CAR-19](../cartographie-et-resilience.md#34-nis-2-et-pilotage)) s'enrichit, dans le périmètre de l'évaluation et figée à sa date : de l'indice et de la répartition des services par niveau ; des Reprises et des Crises réalisées depuis 12 mois, par format, activations réelles comprises ; des services éprouvés depuis 12 mois et de ceux dont le temps de reprise mesuré tient le RTO cible ; des preuves à confirmer ; des constats ouverts et des suites en retard ; du taux de préparation et de l'âge du dossier hors ligne. Mêmes thématiques que CAR-19, même route, pas de nouveau type de preuve | 🔜 | 3 |
+| SCM-25 | **Tableau de conduite** d'une opération En cours : l'avancement (étapes Faites sur le total, par vague) ; les étapes **prêtes**, dont les prérequis sont Faits, dans l'ordre de SCM-12 ; les étapes **en retard**, dont la durée écoulée dépasse la durée prévue ; les étapes En échec. Pour chaque service visé : son RTO cible, le temps écoulé depuis T0, et sa **reprise projetée** : l'instant présent, plus la plus longue chaîne de durées restantes jusqu'à lui (durée prévue des étapes À faire ; pour une étape En cours, durée prévue moins durée écoulée, jamais négative). Le service est dit **tenable** si la projection reste dans T0 + RTO, **en risque** sinon, **dépassé** quand T0 + RTO est passé sans reprise ; la projection est dite incomplète quand une étape restante n'a pas de durée. La **courbe de rétablissement** montre, au fil du temps, la part des services visés repris, pondérée par leur criticité (poids de SCM-35) | 🔜 | 3 |
+| SCM-26 | **En direct** : le tableau de conduite et le poste de pilotage relisent leurs données sans recharger la page, toutes les 15 secondes pour la conduite, toutes les 60 pour le pilotage, tant que la page est à l'écran. Ils affichent l'heure de la dernière lecture, et disent quand le serveur ne répond plus : des données périmées ne passent pas pour fraîches. Aucune dépendance n'est ajoutée | 🔜 | 3 |
 
 ## 7. Liens avec les autres pratiques
 
 | Lien | Sens | Règle | Statut |
 |---|---|---|---|
-| Exercice → Service | Services éprouvés, RTO mesuré et RPO constaté, écarts sur la fiche du service | SCM-03, SCM-20 | 🔜 |
-| Exercice → CI | CI exercés, tests de restauration enregistrés | SCM-06, [CAR-17](../cartographie-et-resilience.md#33-reconstruction) | 🔜 |
+| Exercice → Service | Services visés, reprise prononcée, temps de reprise mesuré, écarts sur la fiche du service | SCM-03, SCM-14, SCM-20 | 🔜 |
+| Exercice → CI | Étapes du plan, tests de restauration enregistrés, durées à revoir sur la fiche de reconstruction | SCM-06, SCM-12, SCM-17, [CAR-15, CAR-17](../cartographie-et-resilience.md#33-reconstruction) | 🔜 |
+| Incident majeur → Activation réelle | Reconstruction conduite et mesurée, reliée à l'incident | SCM-16, [INC-12](gestion-des-incidents.md#5-règles-de-gestion) | 🔜 |
+| Changement, incident majeur → Service | Preuve à confirmer après un changement sur la carte du service, ou un incident majeur | SCM-37, [CHG-16](habilitation-des-changements.md#5-règles-de-gestion) | 🔜 |
 | Exercice → Amélioration | Constat suivi (source « Exercice », origine reliée) | SCM-07, [CSI-10](amelioration-continue.md#5-règles-de-gestion) | 🔜 |
 | Exercice → Problème, Changement | Constat suivi | SCM-07 | 🔜 |
-| Exercice → Article | Procédure de reconstruction suivie pendant l'exercice | Lien manuel | 🔜 |
-| Exercice → Évaluation NIS 2 | État des exercices dans la preuve de la résilience | SCM-24, [CAR-19](../cartographie-et-resilience.md#34-nis-2-et-pilotage) | 🔜 |
+| Article → Préparation, Reconstruction | Article Publié, preuve d'un point de préparation ; procédure d'une étape | SCM-41, [KB-17](gestion-des-connaissances.md#5-règles-de-gestion), CAR-15 | 🔜 |
+| Continuité → Évaluation NIS 2 | État de la capacité de reconstruction dans la preuve de la résilience ; scores déclarés au poste de pilotage | SCM-24, SCM-30, [CAR-19](../cartographie-et-resilience.md#34-nis-2-et-pilotage) | 🔜 |
+| Continuité → Rédaction assistée, Serveur MCP | Trois brouillons à la demande ; un outil en lecture seule | SCM-50 à SCM-52 | 🔜 |
 
 ## 8. Console et indicateurs
 
-Menu : entrée **Continuité** de l'espace Pratiques, après les niveaux de service : registre des
-exercices, programme, pilotage (gestionnaires)
-([frontend § Navigation cible](../frontend.md#navigation-cible)). 🔜
+Menu ([frontend § Navigation cible](../frontend.md#navigation-cible)) : **Pilotage › Capacité de
+reconstruction** (gestionnaires) ; **Pratiques › Continuité**, après les niveaux de service :
+registre des exercices, programme, préparation. La conduite s'ouvre depuis un exercice En cours. 🔜
 
-Console : exercices à préparer, en retard, retour d'expérience attendu (Mon travail de
-l'organisateur) ; services à exercer (Mon travail de leur responsable) ; services non exercés
-depuis 12 mois, périmètres sans exercice de crise, exercices et retours d'expérience en retard
-(Relances des gestionnaires). 🔜
+Console 🔜 :
+- **Urgent** (gestionnaires) : activations réelles en cours ; opérations dont un service est en
+  risque ou dépassé (SCM-25).
+- **Mon travail** : mes étapes d'une opération en cours ; exercices à préparer, en retard, retour
+  d'expérience attendu (organisateur) ; services à exercer, preuves à confirmer (responsable du
+  service) ; durées à revoir (propriétaire du CI).
+- **Relances** (gestionnaires) : services non exercés depuis 12 mois ; périmètres sans exercice de
+  crise ; exercices et retours d'expérience en retard ; preuves à confirmer ; points de préparation
+  à revoir ; dossier hors ligne de plus de 90 jours.
 
 | Indicateur | Calcul | Statut |
 |---|---|---|
+| Indice de capacité de reconstruction | SCM-35, avec la répartition par niveau et par criticité | 🔜 SCM-33 |
 | Taux de réalisation du programme | Exercices réalisés / exercices prévus de l'année, hors annulés | 🔜 SCM-33 |
-| Couverture des services | Services En service avec un RTO cible et une Reprise réalisée depuis 12 mois / services En service avec un RTO cible | 🔜 SCM-33 |
-| RTO tenus | Services dont le dernier RTO mesuré tient la cible / services exercés depuis 12 mois | 🔜 SCM-33 |
+| Couverture des services | Services avec un RTO cible exercés depuis 12 mois / services avec un RTO cible ; dont éprouvés, à un format mesuré | 🔜 SCM-33 |
+| Objectifs de reprise tenus | Épreuves de la période dont le temps de reprise mesuré tient le RTO cible / épreuves de la période | 🔜 SCM-33 |
+| Marge de reprise | Temps de reprise mesuré / RTO cible, médiane et pire cas | 🔜 SCM-33 |
+| Dépendances découvertes | Étapes ajoutées pour un CI absent du plan, par épreuve | 🔜 SCM-33 |
+| Durées révisées | Durées à revoir retenues ou écartées / durées à revoir | 🔜 SCM-33 |
 | Délai du retour d'expérience | Clôture − réalisation, moyenne et maximum sur la période | 🔜 SCM-33 |
-| Constats soldés | Constats avec une suite ou acceptés / constats, par gravité et par suite | 🔜 SCM-33 |
+| Constats suivis | Constats avec une suite ou acceptés / constats, par gravité et par suite | 🔜 SCM-33 |
+| Participation | Participants présents / participants désignés | 🔜 SCM-33 |
+| Préparation | Taux de préparation (SCM-41) ; âge du dossier hors ligne (SCM-42) | 🔜 SCM-33 |
 
 ## 9. API
 
 | Route | Policy | Rôle |
 |---|---|---|
-| `GET /api/continuity-exercises` (filtres `type`, `format`, `status`, `year`, `service`, `perimeter`), `GET /api/continuity-exercises/{id}` | User | Registre, fiche (SCM-01) ; `?format=csv` (SCM-11) 🔜 |
-| `POST /api/continuity-exercises`, `PUT /api/continuity-exercises/{id}` | Manager (mesures et constats : participant) | Création, contenu, transitions (SCM-02 à SCM-09) 🔜 |
+| `GET /api/continuity-exercises` (filtres `type`, `format`, `scenario`, `status`, `year`, `service`, `perimeter`), `GET /api/continuity-exercises/{id}` | User | Registre, fiche (SCM-01) ; `?format=csv` (SCM-11) 🔜 |
+| `POST /api/continuity-exercises`, `PUT /api/continuity-exercises/{id}` | Manager (constats : participant) | Création, contenu, transitions (SCM-02 à SCM-09) 🔜 |
+| `POST /api/continuity-exercises/{id}/plan` | Manager | Dresse ou redresse le plan d'exécution d'un exercice Planifié ou Préparé (SCM-12) ; `GET …/plan?format=csv` : feuille de conduite 🔜 |
+| `POST /api/continuity-exercises/{id}/start`, `POST …/finish` | Manager | Départ, fin de l'opération (SCM-13, SCM-17) 🔜 |
+| `GET /api/continuity-exercises/{id}/conduct` | User | Tableau de conduite : étapes, avancement, reprise projetée par service, courbe, dernières entrées du journal (SCM-25) 🔜 |
+| `POST /api/continuity-exercises/{id}/steps`, `POST …/steps/{stepId}/start`, `…/finish`, `…/fail`, `PUT …/steps/{stepId}` | Intervenant de l'étape, organisateur, gestionnaire | Étape ajoutée ; début, fin, échec ; intervenant et instants corrigés (SCM-13, SCM-18) 🔜 |
+| `POST /api/continuity-exercises/{id}/services/{serviceId}/recovery` | Responsable du service, organisateur, gestionnaire | Reprise prononcée, ou « non repris » (SCM-14) 🔜 |
+| `GET`, `POST /api/continuity-exercises/{id}/log` | User ; écriture : participant, organisateur, gestionnaire | Journal de l'opération (SCM-15) 🔜 |
+| `POST /api/incidents/{id}/activation` | Manager du périmètre de l'incident | Ouvre une activation réelle depuis un incident majeur (SCM-16) ; 409 s'il en a déjà une En cours 🔜 |
 | `POST /api/continuity-exercises/{id}/findings/{findingId}/improvement` | Manager | Amélioration proposée depuis un constat (SCM-07) 🔜 |
 | `DELETE /api/continuity-exercises/{id}` | Admin | Suppression 🔜 |
-| `GET /api/continuity-exercises/programme?year=&perimeter=` | Manager | Programme annuel (SCM-10) ; `?format=csv` 🔜 |
-| `GET /api/continuity/capacity?perimeter=` | Manager (Admin : tous) | Vue d'ensemble et par service (SCM-30, SCM-31) ; `?format=csv` 🔜 |
+| `GET /api/continuity-exercises/programme?year=&perimeter=` | User | Programme annuel (SCM-10) ; `?format=csv` 🔜 |
+| `GET /api/continuity/capacity?perimeter=` | Manager (Admin : tous) | Poste de pilotage : indice, objectif, niveaux, priorités, opérations en cours, preuves, organisation (SCM-30, SCM-34 à SCM-37) 🔜 |
+| `GET /api/continuity/capacity/services?perimeter=&criticality=&level=` | Manager (Admin : tous) | Par service, avec ce qui manque (SCM-31) ; `?format=csv` 🔜 |
 | `GET /api/continuity/capacity/history?perimeter=&months=12` | Manager (Admin : tous) | Relevés hebdomadaires (SCM-32) 🔜 |
+| `PUT /api/continuity/capacity/target?perimeter=` | Manager du périmètre | Objectif : indice et échéance (SCM-35) 🔜 |
+| `POST /api/services/{id}/proof-confirmation` | Manager du périmètre du service | « Preuve maintenue », avec un motif (SCM-37) 🔜 |
+| `GET /api/continuity/preparation?perimeter=`, `PUT /api/continuity/preparation/{pointId}?perimeter=` | Manager du périmètre | État de préparation (SCM-41) 🔜 |
+| `GET`, `PUT /api/settings/preparation-points` | Admin | Points de préparation (SCM-40) 🔜 |
+| `POST /api/continuity/offline-kit?perimeter=`, `GET /api/continuity/offline-kit?perimeter=` | Manager du périmètre | Produit le dossier hors ligne et le trace ; date du dernier (SCM-42) 🔜 |
 
 Type de lien inter-processus : `exercise` (préfixe `EXE`). La preuve de la résilience garde sa
-route (`POST /api/assessments/{id}/responses/{requirementId}/resilience-evidence`, CAR-19) et
-porte l'état des exercices (SCM-24).
+route (`POST /api/assessments/{id}/responses/{requirementId}/resilience-evidence`, CAR-19) et porte
+l'état de la capacité (SCM-24). Les brouillons assistés passent par les routes de la rédaction
+assistée (`POST /api/assisted-drafting/requests`, tâches `exercise-scenario`, `situation-report`
+et `exercise-feedback`, SCM-50).
 
 ## 10. Scénarios d'acceptation
 
-- **SCM-03** — *Étant donné* le service « Gestion des sinistres » dont la carte compte « Portail Sinistre » et sa VM, *quand* un Manager prépare une Reprise de ce service et y ajoute un CI d'un autre service, *alors* 400 ; une Crise sans service est acceptée.
-- **SCM-05** — *Étant donné* une Reprise Préparée de « Gestion des sinistres », *quand* l'organisateur enregistre la réalisation sans le RTO mesuré du service, *alors* 400 ; avec une date de demain, 400.
-- **SCM-06** — *Étant donné* une Reprise dont « Portail Sinistre » est exercé avec succès et sa VM en échec, *quand* la réalisation est enregistrée le 2027-03-10, *alors* « Portail Sinistre » a un test de restauration Réussi du 2027-03-10 qui cite l'exercice, sa relance à 12 mois disparaît, et la VM a un test Échoué de la même date.
+- **SCM-05** — *Étant donné* une Reprise Sur table Préparée, *quand* l'organisateur enregistre sa réalisation avec un temps de reprise mesuré, *alors* 400 ; sans mesure, la réalisation passe, et aucun test de restauration n'est enregistré.
+- **SCM-06** — *Étant donné* une Reprise en Simulation dont l'étape « Portail Sinistre » est Faite et celle de sa VM En échec, *quand* la réalisation est enregistrée le 2027-03-10, *alors* « Portail Sinistre » a un test de restauration Réussi du 2027-03-10 qui cite l'exercice, sa relance à 12 mois disparaît, et la VM a un test Échoué de la même date ; pour un CI d'un périmètre que l'organisateur ne gère pas, l'exercice signale « test non enregistré ».
 - **SCM-08** — *Étant donné* un exercice Réalisé avec un constat Majeur accepté, *quand* on le clôt, *alors* 400 qui cite le constat ; relié à une amélioration, la clôture passe.
-- **SCM-07** — *Étant donné* un constat « La procédure de restauration de la base n'est pas à jour », *quand* l'organisateur propose une amélioration, *alors* une amélioration Proposée, source « Exercice », porte l'exercice comme origine, et le constat la cite comme suite.
-- **SCM-20** — *Étant donné* un service au RTO cible de 4 heures et à la durée estimée de 3 heures, *quand* une Reprise mesure 5 heures, *alors* l'exercice et la fiche du service signalent le dépassement du RTO cible et une estimation à revoir, sans rien bloquer.
+- **SCM-12** — *Étant donné* deux services qui partagent un serveur physique, *quand* on dresse le plan d'une Reprise qui les vise tous deux, *alors* le serveur n'a qu'une étape, en vague 1, et les étapes d'une même vague commencent par celles du service de criticité Élevée.
+- **SCM-13** — *Étant donné* une opération En cours, *quand* un intervenant lance l'application avant que sa VM soit Faite, *alors* l'étape passe En cours, signalée « avant ses prérequis », et le journal le note ; *quand* un User qui n'est ni l'intervenant, ni l'organisateur, ni gestionnaire tente de la terminer, *alors* 403.
+- **SCM-14** — *Étant donné* une opération partie à 09:00 et un service au RTO cible de 4 heures, *quand* son responsable prononce la reprise à 12:30, toutes les étapes de sa carte Faites, *alors* le temps de reprise mesuré est de 3,5 heures et la reprise est complète ; *quand* une étape de sa carte est encore À faire, *alors* la reprise n'est acceptée qu'avec un commentaire, et elle est partielle.
+- **SCM-16** — *Étant donné* un incident majeur créé à 08:12 sur le service « Messagerie », *quand* un gestionnaire de son périmètre ouvre une activation réelle, *alors* elle est En cours, vise « Messagerie », part de 08:12 et l'incident la cite ; *quand* il en ouvre une seconde, *alors* 409.
+- **SCM-17** — *Étant donné* une étape prévue pour 2 heures et Faite en 3, *quand* l'opération se termine, *alors* la fiche de reconstruction du CI affiche « 3 h mesurées, à revoir » ; *quand* un service visé n'est ni repris ni non repris, *alors* la fin est refusée (400).
+- **SCM-18** — *Étant donné* une opération menée sur le papier, *quand* l'organisateur saisit le lendemain les instants de chaque étape, *alors* ils sont acceptés, marqués « saisi après coup » et tracés ; un instant antérieur à T0 ou futur est refusé (400).
+- **SCM-20** — *Étant donné* un service au RTO cible de 4 heures et à la durée estimée de 3 heures, *quand* une épreuve mesure 5 heures, *alors* l'exercice et la fiche du service signalent le dépassement du RTO cible et une estimation à revoir, sans rien bloquer.
 - **SCM-21** — *Étant donné* un service En service au RTO cible de 8 heures, dont la dernière Reprise réalisée date de 13 mois, *quand* son responsable ouvre la console, *alors* le service figure dans Mon travail parmi les services à exercer ; un service sans RTO cible n'y figure pas.
-- **SCM-22** — *Étant donné* un exercice Réalisé il y a 31 jours et non clos, *alors* il figure, retour d'expérience en retard, dans Mon travail de l'organisateur et dans Relances des gestionnaires du périmètre.
-- **SCM-24** — *Étant donné* une évaluation En cours du périmètre Siège et l'exigence `15.1-EI/EE`, *quand* un User joint l'état de la résilience, *alors* la preuve donne aussi les Reprises et Crises réalisées depuis 12 mois et les services exercés du seul Siège ; sur l'exigence `14.1-EI/EE`, 400, comme aujourd'hui.
-- **SCM-32** — *Étant donné* une organisation sur Europe/Paris, *quand* vient le lundi 02:00 à Paris, *alors* un relevé par périmètre et un pour l'ensemble sont figés ; la vue de l'évolution les montre, et rien ne se calcule pour les semaines d'avant le premier relevé.
+- **SCM-24** — *Étant donné* une évaluation En cours du périmètre Siège et l'exigence `15.1-EI/EE`, *quand* un User joint l'état de la résilience, *alors* la preuve donne aussi l'indice et les épreuves du seul Siège ; sur l'exigence `14.1-EI/EE`, 400, comme aujourd'hui.
+- **SCM-25** — *Étant donné* un serveur (2 h), sa VM (1 h) et l'application (3 h) d'un service au RTO cible de 4 heures, *quand*, deux heures et demie après T0, le serveur est Fait et la VM En cours depuis 30 minutes, *alors* la reprise est projetée à T0 + 6 heures et le service est en risque ; à T0 + 4 heures sans reprise, il est dépassé.
+- **SCM-34** — *Étant donné* un service cartographié, aux RTO et RPO cibles fixés, dont un CI n'a pas de durée de reconstruction, *alors* il est au niveau 2 et « ce qui manque » nomme ce CI ; la durée saisie et l'estimation dans le RTO, il passe au niveau 3 ; ses CI tous testés depuis moins de 12 mois, au niveau 4.
+- **SCM-35** — *Étant donné* trois services En service : A, Élevée, niveau 5 ; B, Moyenne, niveau 3 ; C, Faible, niveau 1, *alors* l'indice vaut 100 × (15 + 6 + 1) / 30, soit 73, et le niveau moyen pondéré 3,7.
+- **SCM-36** — *Étant donné* les mêmes services, *alors* le gain d'indice du prochain niveau est de 6,7 pour B et de 3,3 pour C ; *quand* on simule B au niveau 4, *alors* l'indice simulé vaut 80 et rien n'est enregistré.
+- **SCM-37** — *Étant donné* un service éprouvé le 2027-03-10, *quand* un changement Normal est mis en œuvre le 2027-04-02 sur un CI de sa carte, *alors* le service garde son niveau, signalé « preuve à confirmer », et figure dans Mon travail de son responsable avec le changement ; *quand* un gestionnaire atteste « preuve maintenue », *alors* le signal tombe et le motif est tracé.
+- **SCM-41** — *Étant donné* le point « Comptes bris de glace » Prêt, prouvé par un article Publié, *quand* la date de revue de l'article est passée, *alors* le point passe « À revoir », sort du taux de préparation et figure dans Relances.
+- **SCM-42** — *Étant donné* un périmètre dont le dernier dossier hors ligne date de 91 jours, *alors* il figure dans Relances des gestionnaires, et le poste de pilotage donne son âge.
+- **SCM-51** — *Étant donné* la tâche « Point de situation » activée et une opération En cours, *quand* l'organisateur demande un brouillon qui annonce une reprise à une heure absente des sources, *alors* le brouillon est écarté (« fait absent des sources ») ; conforme, il est proposé au seul organisateur, et accepté, il devient une entrée du journal sous son nom.

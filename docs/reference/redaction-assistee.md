@@ -56,6 +56,10 @@ essai, puis l'échec avec son motif.
 
 ## 3. Règles
 
+Trois tâches de plus sont spécifiées avec la [gestion de la continuité des services](processus/gestion-de-la-continuite-des-services.md#55-assistance) :
+scénario d'exercice, point de situation d'une opération en cours, retour d'expérience (🔜 SCM-50, SCM-51). Elles
+suivent les règles ci-dessous.
+
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
 | RED-01 | **Tâches** : **Article** — depuis un incident Résolu ou Clos dont la résolution est renseignée, un brouillon d'article de connaissance ; **Revue d'incident majeur** — depuis un problème relié à au moins un incident majeur ([INC-15](processus/gestion-des-incidents.md)), une description du problème en quatre parties : symptômes et impact, chronologie, rétablissement, pistes pour l'analyse. Chaque tâche s'active à part (RED-13) | ✅ (API : éligibilité et droits, étape 1 ; conteneur : les deux tâches, étape 2 ; revue aux quatre intertitres « ### Symptômes et impact », « ### Chronologie », « ### Rétablissement », « ### Pistes pour l'analyse », dans l'ordre) | 3 |

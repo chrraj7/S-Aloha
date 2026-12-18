@@ -362,6 +362,7 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 |---|---|---|---|
 | Ma console (filtre « Périmètre » dès que l'on en a plusieurs, PER-09) | Tous | [socle § 2](regles-metier.md#2-consoles-par-rôle) | ✅ |
 | Reporting : tableau de bord à onglets (synthèse, incidents, demandes, problèmes, changements et projets, conformité, configuration et inventaire ; fonctionnalités assistées pour les gestionnaires, une fonctionnalité activée), période, service, export CSV et PDF | Tous | [REP-01 à REP-70](reporting.md), [SOC-18, SOC-19](regles-metier.md#7-reporting) | ✅ |
+| Capacité de reconstruction : indice et objectif, niveau de chaque service et ce qui lui manque, priorités et simulation, opérations en cours, évolution sur 12 mois ; relu toutes les 60 secondes | Manager, Admin | [SCM-30 à SCM-37](processus/gestion-de-la-continuite-des-services.md#53-pilotage-de-la-capacité-de-reconstruction) | 🔜 |
 | Épinglés et récents | Tous | NAV-06 | ✅ |
 | Notifications : **cloche** au pied du rail (barre supérieure en mobile) avec compteur, pas une entrée de menu ; `core/components/NotificationBell.jsx` | Tous | [SOC-21](regles-metier.md#8-notifications) | ✅ |
 
@@ -391,10 +392,11 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 | | Accords (SLA) | Tous | SLM-02 | ✅ |
 | | Respect des SLA (tableau mensuel) : tableau de bord, onglet Conformité, « Respect des SLA, par service » ; disponibilité sur la fiche du SLA | Tous | SLM-20, SLM-21 | ✅ |
 | | SLA expirant : liste de la console (Relances, SLA en vigueur dont la fin de validité tombe dans les 30 jours) | Manager | SLM-24 | ✅ |
-| [Continuité](processus/gestion-de-la-continuite-des-services.md) | Registre des exercices de reprise et de crise | Tous | SCM-01 | 🔜 |
-| | Programme annuel : exercices prévus, réalisés, annulés, en retard ; services et périmètres à exercer ; export CSV | Manager | SCM-10 | 🔜 |
-| | Pilotage de la capacité de reconstruction : vue d'ensemble, par service, évolution sur 12 mois | Manager | SCM-30 à SCM-32 | 🔜 |
-| | Exercices à préparer, en retard, retour d'expérience attendu ; services à exercer : listes de la console (Mon travail, Relances) | Tous (organisateur, responsable du service), Manager | SCM-21, SCM-22 | 🔜 |
+| [Continuité](processus/gestion-de-la-continuite-des-services.md) | Registre des exercices de reprise et de crise, et des activations réelles | Tous | SCM-01 | 🔜 |
+| | Programme annuel : exercices prévus, réalisés, annulés, en retard ; services et périmètres à exercer ; natures de scénario jouées ; export CSV | Tous | SCM-10 | 🔜 |
+| | Conduite en direct d'une opération En cours, ouverte depuis sa fiche : étapes par vague, étapes prêtes, en retard, en échec ; reprise projetée de chaque service face à son RTO ; journal ; relue toutes les 15 secondes | Tous (gestes : intervenant, organisateur, responsable du service, Manager) | SCM-13 à SCM-15, SCM-25, SCM-26 | 🔜 |
+| | Préparation : points de préparation du périmètre, leurs preuves et leur revue ; dossier de reconstruction hors ligne | Manager | SCM-41, SCM-42 | 🔜 |
+| | Étapes confiées, exercices à préparer ou en retard, retour d'expérience attendu, services à exercer, preuves à confirmer, durées à revoir : listes de la console (Urgent, Mon travail, Relances) | Tous (intervenant, organisateur, responsable du service, propriétaire du CI), Manager | SCM-21, SCM-22, SCM-37 | 🔜 |
 | [Connaissances](processus/gestion-des-connaissances.md) | Base de connaissances, avec le bloc « Chercher d'abord » (recherche hybride) en tête du registre | Tous | KB-04, RAG-05 | ✅ |
 | | Brouillons à publier : bloc « Décisions » de la console (KB-21) ; fiche : onglet **Lecture** (Markdown, KB-10) ; « Cycle de l'article » (soumission, revue, archivage demandé, utilisation) et versions publiées dans la colonne de contexte | Manager, Admin (soumission : tous) | KB-21, KB-10, KB-17 | ✅ (console, fiche) / 🔜 (sous-entrée de menu) |
 | [Amélioration continue](processus/amelioration-continue.md) | Registre d'amélioration | Tous | CSI-01 | ✅ |

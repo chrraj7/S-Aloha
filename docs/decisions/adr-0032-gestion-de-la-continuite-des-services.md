@@ -1,10 +1,11 @@
-# ADR-0032 — Gestion de la continuité des services : des exercices mesurés, une capacité de reconstruction suivie dans le temps
+# ADR-0032 — Gestion de la continuité des services : une capacité de reconstruction pilotée en direct, éprouvée par des exercices
 
 <sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
 
 - **Date** : 2026-12-18
 - **Statut** : proposé
 - **Décideur** : Leipa
+- **Révision** : 2026-12-18, le jour même, après une passe en profondeur de la première version
 
 ## Contexte
 
@@ -15,81 +16,199 @@ le chemin critique, tests de restauration CI par CI. Elle laissait hors du chant
 exercices de reprise, « une pratique à part, la gestion de la continuité des services, pourra
 suivre ».
 
-Le 2026-12-09, le mainteneur a décidé deux compléments, à spécifier le moment venu : le **suivi
-des exercices** de reprise et de crise (programme, résultats ; thématique NIS 2 « Exercices, tests
-et entraînements ») et le **pilotage de la capacité de reconstruction** (vue d'ensemble et
-évolution dans le temps). La proposition (#735) posait six décisions. Le mainteneur les a
-tranchées le 2026-12-18 : les options recommandées pour les quatre premières, l'autre option pour
-la preuve NIS 2 et pour le calendrier du pilotage.
+Le 2026-12-09, le mainteneur a décidé deux compléments : le **suivi des exercices** de reprise et
+de crise, et le **pilotage de la capacité de reconstruction**. La proposition (#735) posait six
+décisions, tranchées le 2026-12-18 ; une première spécification a suivi (#736, 20 règles).
 
-Le référentiel NIS 2 embarqué consacre son objectif 15 aux exercices (15.1-EI/EE, 15.2-EE,
-15.3-EE), et ses objectifs 13 (continuité) et 14 (gestion de crise) en dépendent. Rien, dans
-S-Aloha, ne dit aujourd'hui si un service a vraiment repris dans son RTO cible.
+Le même jour, le mainteneur a fixé l'objectif du chantier : **offrir aux organisations qui
+emploient S-Aloha un outil pour piloter leur capacité de reconstruction, à partir des
+fonctionnalités déjà disponibles, en direct, avec ou sans assistance**, en s'appuyant sur des
+pratiques de référence. Il a demandé une passe en profondeur de la première version, puis précisé
+que « en direct » couvre à la fois un tableau de bord toujours à jour et la conduite d'une
+reconstruction, en exercice comme lors d'un incident réel.
+
+La passe a relevé, dans la première version :
+- **pas de synthèse** : une liste de compteurs, sans niveau par service ni indice, et un refus de
+  principe d'une « note unique », alors que le reporting affiche déjà un score de santé à la
+  formule lisible (REP-01) ;
+- **une mesure exigée d'un exercice sur table**, où rien n'est exécuté, et des tests de
+  restauration « réussis » qu'un tel exercice aurait enregistrés ;
+- **la conduite d'une reconstruction réelle écartée**, alors que c'est le moment où l'organisation
+  a le plus besoin de son plan, et que le journal d'exécution est une preuve attendue ;
+- **aucun lien avec les changements** : une preuve restait valable après une refonte du service ;
+- des contradictions : qui voit le programme, qui modifie une mesure après la réalisation, quels
+  services relèvent d'un périmètre, le droit d'enregistrer un test sur le CI d'un autre périmètre ;
+- **l'organisation absente** : rien sur ce qui se prépare hors des fiches techniques, ni sur un
+  plan accessible quand le système d'information est à terre.
 
 ## Décision
 
 1. **Une pratique à part**, la gestion de la continuité des services (préfixe `SCM`), au gabarit
-   des pratiques ([gestion de la continuité des services](../reference/processus/gestion-de-la-continuite-des-services.md)).
-   Son objet est l'**exercice** (`EXE-AAAA-NNNN`), de type Reprise ou Crise, au format Sur table,
-   Simulation ou Grandeur réelle. Son cycle est Planifié, Préparé, Réalisé, Clos, et Annulé avec
-   un motif (décision D1).
-2. **Une Reprise se mesure** : pour chaque service visé, un RTO mesuré et un RPO constaté,
-   comparés au RTO et au RPO cibles et à la durée estimée. Un dépassement est signalé, jamais
-   bloquant ; une durée mesurée au-delà de l'estimation signale une estimation à revoir (SCM-20).
-3. **L'exercice écrit les tests de restauration** : la réalisation d'une Reprise enregistre le test
-   de chaque CI exercé (CAR-17), réussi ou échoué. Un seul geste, et la fiche de reconstruction se
-   complète d'elle-même (SCM-06, décision D2).
-4. **Couverture à 12 mois glissants**, comme les tests de restauration : un service En service avec
-   un RTO cible s'exerce au moins une fois en 12 mois, et chaque périmètre fait un exercice de crise
-   dans le même délai. À défaut, relance, sans blocage (SCM-21, décision D3).
-5. **Les constats vont au registre d'amélioration continue**, source « Exercice », ou à un problème
-   ou un changement relié. Un constat Majeur ne s'accepte pas : il exige une suite (SCM-07,
-   SCM-08, décision D4).
-6. **Pas de nouvelle preuve NIS 2** : la preuve calculée de la résilience (CAR-19) s'enrichit de
-   l'état des exercices, avec ses thématiques et sa route (SCM-24, décision D5).
-7. **Le pilotage de la capacité de reconstruction est spécifié avec les exercices** (décision D6) :
-   une vue d'ensemble et une vue par service, calculées à la demande, et un **relevé
-   hebdomadaire** figé par périmètre, seul historique conservé, d'où se lit l'évolution sur 12 mois
-   (SCM-30 à SCM-32).
-8. **Tout se calcule**, sans modèle de langage, comme la cartographie : écarts, couverture,
-   relances et relevés se testent en CI.
+   des pratiques ([document](../reference/processus/gestion-de-la-continuite-des-services.md)). Son
+   objet est l'**exercice** (`EXE-AAAA-NNNN`), Reprise ou Crise (décision D1).
+2. **Quatre formats, dont trois mesurés** : Sur table (rien n'est exécuté, aucune mesure),
+   Simulation, Grandeur réelle, et Activation réelle. Une Reprise à un format mesuré est une
+   **épreuve** : elle seule démontre un temps de reprise (SCM-05, SCM-34). On mesure la capacité
+   démontrée (le temps de reprise mesuré, la perte de données constatée) pour la comparer à
+   l'objectif (RTO, RPO) : ce que les glossaires de continuité nomment RTC et RPC.
+3. **L'épreuve écrit les tests de restauration** des CI qu'elle a réellement remis en marche, avec
+   les droits de qui les a traités (SCM-06, décision D2).
+4. **Un niveau de préparation par service, de 0 à 5, cumulatif** : non cartographié, cartographié,
+   cadré, préparé, testé, éprouvé. Il se calcule, et dit ce qui manque pour le niveau suivant
+   (SCM-34, SCM-31).
+5. **Un indice de capacité de reconstruction, de 0 à 100** : la moyenne des niveaux, pondérée par
+   la criticité des services (3, 2, 1). Sa formule s'affiche, il se décompose par niveau et par
+   criticité, un objectif se fixe par périmètre. C'est une mesure relative : elle se lit dans le
+   temps et ne compare pas deux organisations (SCM-35).
+6. **Des priorités et une simulation** : le gain d'indice du prochain niveau de chaque service, et
+   l'indice qu'on obtiendrait en portant des services à un niveau choisi (SCM-36).
+7. **La conduite en direct** d'une Reprise mesurée : un plan d'exécution dressé depuis les cartes
+   de tous les services visés, des étapes chronométrées, une reprise prononcée par le métier, un
+   journal, une fin sur critères, une reprise projetée face au RTO. Les mesures sortent de la
+   conduite, sans ressaisie (SCM-12 à SCM-17, SCM-25).
+8. **L'activation réelle** : après un incident majeur, la même conduite, reliée à l'incident. Elle
+   vaut épreuve (SCM-16).
+9. **Hors ligne et après coup** : une feuille de conduite imprimable, une saisie après coup
+   marquée et tracée, un dossier de reconstruction à garder hors du système d'information
+   (SCM-18, SCM-42).
+10. **Couverture à 12 mois glissants** (décision D3), tout format confondu ; et une **preuve à
+    confirmer** quand un changement ou un incident majeur a touché le service depuis sa dernière
+    épreuve (SCM-21, SCM-37).
+11. **Les constats vont au registre d'amélioration continue**, source « Exercice » (décision D4) ;
+    les durées mesurées reviennent vers les fiches de reconstruction, à revoir (SCM-07, SCM-17).
+12. **Pas de nouvelle preuve NIS 2** : la preuve calculée de la résilience (CAR-19) s'enrichit
+    (SCM-24, décision D5).
+13. **Le pilotage est spécifié avec les exercices** (décision D6) : un poste de pilotage calculé à
+    chaque affichage, et un relevé hebdomadaire par service, seul historique conservé, d'où se
+    recalcule l'indice passé (SCM-30, SCM-32).
+14. **La préparation** : 27 points tirés du guide de l'ANSSI, prouvés par des articles de
+    connaissance revus chaque année (SCM-40, SCM-41).
+15. **L'assistance est optionnelle** : trois brouillons de la rédaction assistée (scénario
+    d'exercice, point de situation, retour d'expérience) et un outil en lecture seule du serveur
+    MCP. Niveaux, indice, projections et relances se calculent sans modèle de langage
+    (SCM-50 à SCM-52).
+16. **« En direct » par relecture périodique**, sans dépendance nouvelle (SCM-26).
 
 ## Conséquences
 
-- Six tables : exercices, participants, services visés, CI exercés, constats, relevés (migration).
-  Un test de restauration gagne un lien facultatif vers l'exercice qui l'a enregistré.
-- La source d'une amélioration gagne la valeur « Exercice » (CSI-10). CAR-17 et CAR-19 sont
-  amendées par renvoi, leurs statuts ✅ inchangés.
-- **La thématique 14 (gestion de crise) reste sans preuve calculée.** La preuve de la résilience
-  garde ses thématiques ; les exercices de crise y figurent, mais se joignent aux exigences des
-  objectifs 13 et 15. Ouvrir la 14 est une suite possible, à décider.
-- Le relevé hebdomadaire compte une ligne par périmètre et une pour l'ensemble, soit environ 52
-  lignes par an et par périmètre. L'évolution commence au premier relevé : le passé ne se
-  reconstitue pas, faute d'historique de la CMDB.
-- Une nouvelle entrée de menu, Continuité, dans l'espace Pratiques ; des listes dans Mon travail et
-  dans Relances.
-- La conduite d'une crise réelle reste celle d'un incident majeur et, s'il est cyber, de ses
-  déclarations réglementaires.
+- **39 règles**, toutes en lot 3. Onze tables : exercices, participants, services visés, étapes,
+  journal, constats, relevés, objectifs, points de préparation, états de préparation, dossiers
+  produits (migration). Un test de restauration gagne un lien facultatif vers l'exercice.
+- **Le pilotage se livre d'abord** : les niveaux 0 à 4 ne dépendent que de la cartographie déjà en
+  place (carte, cibles, fiches, tests). L'indice a donc une valeur dès la première étape, avant
+  tout exercice ; le niveau 5 arrive avec les épreuves.
+- La source d'une amélioration gagne la valeur « Exercice » (CSI-10). CAR-15, CAR-16, CAR-17 et
+  CAR-19 sont amendées par renvoi, leurs statuts ✅ inchangés. L'incident majeur, le changement,
+  l'article de connaissance, la rédaction assistée et le serveur MCP gagnent chacun un lien.
+- **La thématique 14 (gestion de crise) reste sans preuve calculée** : la preuve de la résilience
+  garde ses thématiques. L'ouvrir est une suite possible, à décider.
+- **S-Aloha vit dans le système d'information.** S'il est à terre ou compromis, la conduite en
+  direct n'est ni possible ni sûre : le dossier hors ligne fait foi, et l'opération se reporte
+  après coup. Le document de la pratique le dit en tête.
+- **Une opération se voit de tout son périmètre**, comme un incident de sécurité aujourd'hui. Une
+  diffusion restreinte, que la posture de discrétion de l'ANSSI appellerait dans une attaque, n'est
+  pas spécifiée ; à décider avec un besoin réel.
+- **Les sauvegardes ne sont pas décrites** dans la CMDB ; la pratique en mesure les effets. Suite
+  possible : emplacement, copie hors ligne, fréquence.
+- Le relevé hebdomadaire compte une ligne par service et par semaine. L'évolution commence au
+  premier relevé : le passé ne se reconstitue pas, faute d'historique de la CMDB.
 
 ## Alternatives envisagées
 
-- **Un volet de Configuration › Résilience**, règles CAR-22 et suivantes, sans nouvelle pratique
-  (D1, option B) : écarté. L'exercice a son propre cycle, ses participants et ses constats ;
-  ADR-0031 annonçait une pratique à part.
-- **Des tests de restauration séparés des exercices** (D2, option B) : écarté, car la même
-  restauration se saisirait deux fois.
-- **Un programme libre, sans relance** (D3, option B) : écarté. La couverture à 12 mois s'aligne
-  sur CAR-17, et NIS 2 attend des exercices réguliers.
-- **Des constats internes à l'exercice, sans lien** (D4, option B) : écarté, car un constat sans
-  suite suivie se perd.
-- **Une nouvelle preuve calculée, type `exercises`, sur les thématiques 13, 14 et 15** (D5,
-  option A, celle que recommandait la proposition) : écartée par le mainteneur, qui préfère une
-  seule preuve de la résilience, enrichie.
+- **Un volet de Configuration › Résilience**, sans nouvelle pratique (D1, option B) : écarté.
+  L'exercice a son propre cycle, ses participants et ses constats.
+- **Des tests de restauration séparés des exercices** (D2, option B) : écarté, la même restauration
+  se saisirait deux fois.
+- **Un programme libre, sans relance** (D3, option B) : écarté. Les textes de référence demandent
+  des tests au moins annuels.
+- **Des constats internes à l'exercice** (D4, option B) : écarté, un constat sans suite se perd.
+- **Une nouvelle preuve calculée, type `exercises`** (D5, option A, recommandée par la
+  proposition) : écartée par le mainteneur, qui préfère une seule preuve de la résilience.
 - **Le pilotage spécifié après les exercices** (D6, option A, recommandée) : écarté par le
-  mainteneur ; les deux compléments sont spécifiés ensemble.
-- **Une note unique de la capacité de reconstruction** : écartée. Une moyenne pondérée cache ce
-  qu'elle compte ; chaque mesure garde son numérateur et son dénominateur.
-- **Un relevé quotidien** : écarté, car les mesures bougent à l'échelle de la semaine, et un relevé
-  par jour multiplierait les lignes par sept sans rien montrer de plus.
-- **La main courante d'une crise réelle** : hors champ. La crise réelle se suit déjà comme un
-  incident majeur.
+  mainteneur.
+- **Pas d'indice : des mesures, chacune avec son numérateur et son dénominateur** (première
+  version) : abandonné à la révision. Une liste de compteurs ne dit ni où l'on en est ni par quoi
+  commencer. L'indice garde ce que cette position défendait : il se décompose jusqu'au CI qui
+  manque.
+- **Un indice additif**, cinq critères indépendants à 20 points : écarté. Il laisserait monter
+  l'indice d'un service éprouvé une fois et jamais cartographié depuis. L'échelle cumulative
+  interdit de sauter une marche.
+- **Un score à pénalités**, comme le score de santé (REP-01) : écarté. Il part de 100 et retranche
+  des incidents ; la capacité de reconstruction se construit, elle part de 0.
+- **Des poids réglables par l'Admin** : écartés. Changer une pondération changerait le sens de
+  l'historique. La version de la formule est notée dans chaque relevé, si elle devait évoluer.
+- **Reprendre l'Indice de Résilience Numérique** (IRN, aDRI) : écarté. Il mesure les dépendances
+  numériques, pas la reconstruction ; son score officiel est réservé à l'association et à ses
+  agréés, et son référentiel ne se réutilise pas librement. S-Aloha ne le calcule pas et n'en
+  reprend pas le nom.
+- **Un objet « reconstruction » distinct de l'exercice** pour l'incident réel : écarté. Les mêmes
+  étapes, le même journal, les mêmes constats se seraient écrits deux fois. L'activation réelle est
+  un format du même enregistrement.
+- **Laisser la crise réelle à l'incident majeur** (première version) : abandonné. L'incident
+  majeur ne porte ni plan, ni étapes, ni temps de reprise.
+- **Un canal temps réel** (WebSocket, événements serveur) : écarté. Une relecture toutes les
+  15 secondes suffit à une opération qui dure des heures, sans rien ajouter à l'architecture.
+- **Un questionnaire de préparation noté**, comme une évaluation NIS 2 : écarté. Les référentiels
+  importés ont été abandonnés ([ADR-0025](adr-0025-referentiels-de-conformite-importes.md)), et les
+  thématiques de continuité du référentiel NIS 2 s'évaluent déjà. Les points de préparation
+  renvoient à des articles de connaissance, qui portent le contenu et sa revue.
+- **Une fréquence d'exercice selon la criticité** : non retenue. La décision D3 garde 12 mois pour
+  tous ; l'indice distingue déjà le service exercé sur table du service éprouvé.
+- **Un relevé quotidien** : écarté, les mesures bougent à l'échelle de la semaine.
+
+## Références
+
+Textes lus pour cette décision, et ce qui en est retenu.
+
+- **Règlement d'exécution (UE) 2024/2690** de la Commission, annexe, point 4 : un plan qui donne
+  l'ordre de reprise et les objectifs de reprise (4.1.2) ; des plans testés, revus et mis à jour à
+  intervalles planifiés, et après un incident ou un changement significatif, qui intègrent les
+  leçons des tests (4.1.4) ; des tests réguliers de restauration, aux résultats
+  documentés (4.2.6) ; un plan de gestion de crise testé de même (4.3.4).
+- **ENISA**, *NIS2 Technical Implementation Guidance*, version 1.0, juin 2025, § 4.1 à 4.3 : tester
+  les plans au moins une fois par an ; tenir des journaux d'activation et d'exécution, avec les
+  décisions prises, les étapes suivies et le temps de reprise final ; enregistrer les temps de
+  reprise tenus et manqués ; garder les plans accessibles pendant une panne, y compris sur papier ;
+  ordonner la reprise par dépendances, importance du service et objectifs de reprise.
+  <https://www.enisa.europa.eu/publications/nis2-technical-implementation-guidance>
+- **ANSSI**, collection « Cyberattaques et remédiation » : *Piloter la remédiation* (décembre
+  2023) — la séquence endiguement, éviction, éradication et la reconstruction qui les accompagne ;
+  le pilotage comme gestion de projet et suivi d'actions ; un format synthétique d'avancement pour
+  les décideurs ; le rétablissement d'une activité validé avec le métier ; des conditions de
+  sortie. *Préparer la remédiation* (version 1.0, janvier 2026, Licence Ouverte 2.0) — les points
+  à préparer à froid, qui « devraient faire partie de la gestion de la continuité d'activité » ; la
+  copie du kit de continuité hors du système d'information ; des informations d'incident gardées
+  hors d'atteinte de l'attaquant. <https://cyber.gouv.fr/piloter-la-remediation-dun-incident-cyber>
+- **ISO 22301:2019**, § 8.5 (programme d'exercices, qui valide dans le temps les stratégies et
+  solutions de continuité, et produit des rapports) et § 9.1 (surveillance, mesure, analyse et
+  évaluation) ; **ISO/IEC 27031:2025**, préparation des technologies de l'information à la
+  continuité d'activité.
+- **NIST SP 800-184**, *Guide for Cybersecurity Event Recovery*, décembre 2016 : § 3.1, les
+  exercices et les tests confirment ou infirment les objectifs de reprise ; § 4, les mesures de
+  reprise doivent être un sous-produit automatique de l'action et ne jamais la gêner, et comparer
+  ces mesures entre organisations peut tromper ; tableau 4-1, exemples de mesures (fréquence des
+  exercices, dépendances non identifiées, reprises ayant atteint leurs objectifs).
+  <https://doi.org/10.6028/NIST.SP.800-184>
+- **NIST SP 800-84**, *Guide to Test, Training, and Exercise Programs for IT Plans and
+  Capabilities*, 2006 : l'exercice sur table se discute, l'exercice fonctionnel s'exécute dans un
+  environnement simulé.
+- **NIST Cybersecurity Framework 2.0**, 2024, fonction *Recover* (RC.RP, RC.CO).
+- ***Disaster Recovery Journal***, glossaire de continuité : *Recovery Time Capability* et
+  *Recovery Point Capability*, la capacité démontrée lors d'un exercice ou d'un événement réel.
+  <https://drj.com/bc_glossary_index/r/>
+- **CISA**, *Cyber Resilience Review : Method Description and Self-Assessment User Guide*, avril
+  2020 : niveaux de maturité de MIL0 à MIL5, dont chacun suppose les précédents ; domaine *Service
+  Continuity Management* (plans développés, revus, testés, exécutés et revus).
+- **Argonne National Laboratory**, *Resilience Measurement Index: An Indicator of Critical
+  Infrastructure Resilience*, ANL/DIS-13-01, 2013 : un indice de 0 à 100, somme pondérée de
+  composants (préparation, atténuation, réponse, rétablissement) ; une mesure relative, dont un
+  niveau élevé ne garantit pas qu'un événement restera sans conséquence ; un tableau de bord qui
+  simule l'effet d'une mesure. <https://www.osti.gov/biblio/1087819>
+- **Règlement (UE) 2022/2554** (DORA), article 11, paragraphe 6 : des plans testés au moins une
+  fois par an et après tout changement substantiel, pour les entités financières.
+- **aDRI**, Indice de Résilience Numérique, 2026 : huit piliers, dont la « résilience
+  opérationnelle » (continuité d'activité, gestion des incidents, plans de reprise).
+  <https://digitalresilienceinitiative.org/>
+- Bruneau et al., « A Framework to Quantitatively Assess and Enhance the Seismic Resilience of
+  Communities », *Earthquake Spectra*, 19 (4), 2003 : la rapidité du rétablissement comme mesure,
+  d'où vient la courbe de rétablissement (SCM-25).

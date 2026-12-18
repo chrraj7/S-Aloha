@@ -156,6 +156,7 @@ les conditions de statut.
 | Demande → Changement | Besoin non standard | REQ-12 | ✅ (requalification de la demande : changement créé et relié, ou lien manuel) |
 | Changement → Incident | Incident causé par le changement | CHG-33 | ✅ (lien, indicateur) |
 | Changement → Article | Procédure | Lien manuel | ✅ |
+| Changement → Service | Un changement Normal ou Urgent mis en œuvre sur un CI de la carte d'un service éprouvé : preuve à confirmer | [SCM-37](gestion-de-la-continuite-des-services.md#53-pilotage-de-la-capacité-de-reconstruction) | 🔜 |
 
 ## 8. Console et indicateurs
 
