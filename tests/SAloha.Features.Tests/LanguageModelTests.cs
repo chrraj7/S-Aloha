@@ -54,6 +54,18 @@ public class PseudonymizerTests
     }
 
     [Fact]
+    public void OPT_24_le_serveur_d_un_chemin_reseau_est_un_hote_et_le_chemin_n_est_pas_un_compte()
+    {
+        // Calibrage de RED-12 (2026-12-11) : « \\srv-fic-01\paie » devenait « \l'utilisateur » dans un brouillon
+        // d'article, « srv-fic-01\paie » étant pris pour un compte DOMAINE\nom.
+        var pseudo = new Pseudonymizer().Hold(Pseudonymizer.Account, Pseudonymizer.Mail);
+        var sent = pseudo.Apply(@"EXEMPLE\hery.rakoto a purgé \\srv-fic-01\paie\archives ; voir aussi \\srv-fic-01.corp.local\paie et \\10.1.2.3\paie.");
+        Assert.Equal(@"COMPTE_1 a purgé \\HOTE_1\paie\archives ; voir aussi \\HOTE_2\paie et \\IP_1\paie.", sent);
+        Assert.Equal(@"l'utilisateur a purgé \\srv-fic-01\paie\archives ; voir aussi \\srv-fic-01.corp.local\paie et \\10.1.2.3\paie.",
+            SAloha.Features.AssistedDrafting.DraftingTasks.Neutral(pseudo.Restore(sent)));
+    }
+
+    [Fact]
     public void RED_08_noms_prenom_nom_a_faire_verifier_dans_l_annuaire_puis_declares_comme_comptes()
     {
         // Ni la partie d'un courriel, ni un compte DOMAINE\nom, ni un nom à trois parties ; un doublon une fois.
