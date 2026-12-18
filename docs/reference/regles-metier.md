@@ -172,7 +172,7 @@ Référentiel : les **pratiques ITIL** ([ADR-0007](../decisions/adr-0007-pratiqu
 | Conformité NIS 2 (sécurité de l'information) | [conformite-nis2](processus/conformite-nis2.md) | Évaluer la conformité au Référentiel Cyber France | Complète |
 | Gestion de projet | [gestion-de-projet](processus/gestion-de-projet.md) | Faire aboutir les projets de la DSI | Complète |
 | Déclarations réglementaires (sécurité de l'information) | [declarations-reglementaires](processus/declarations-reglementaires.md) | Déclarer les incidents cyber aux autorités dans les délais (NIS 2, RGPD) | Spécifiée |
-| Gestion de la continuité des services | [gestion-de-la-continuite-des-services](processus/gestion-de-la-continuite-des-services.md) | Éprouver la reprise des services et la tenue d'une crise par des exercices ; piloter la capacité de reconstruction | Spécifiée |
+| Gestion de la continuité des services | [gestion-de-la-continuite-des-services](processus/gestion-de-la-continuite-des-services.md) | Piloter la capacité de reconstruction : la préparer, l'éprouver par des exercices, conduire une reconstruction en direct | Spécifiée |
 
 ```mermaid
 flowchart LR
@@ -193,6 +193,7 @@ flowchart LR
     INC -- "cyber, à déclarer" --> DRG[Déclaration réglementaire]
     SVC -- "éprouvé par" --> EXE[Exercice]
     EXE -- "constat" --> CSI
+    INC -- "majeur, à reconstruire" --> EXE
 ```
 
 ## 5. Règles communes aux processus

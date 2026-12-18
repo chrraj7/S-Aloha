@@ -49,7 +49,7 @@ porteur AD, créateur, dates) : [socle](../regles-metier.md#5-règles-communes-a
 | `Outcome` | texte | à la réalisation | Résultat constaté | ✅ |
 | `DueDate` | date | | Échéance | ✅ |
 | `ValidatedBy`, `ValidatedAt`, `CompletedAt` | texte, date | auto | SOC-08 | ✅ |
-| `Source` | texte 20 | ✔ | Suggestion (défaut), Incident, Problème, SLA, Audit, Retour client, Exercice (🔜 [SCM-07](gestion-de-la-continuite-des-services.md#51-exercices)) ; l'enregistrement d'origine, s'il est donné à la proposition, est relié | ✅ CSI-10 |
+| `Source` | texte 20 | ✔ | Suggestion (défaut), Incident, Problème, SLA, Audit, Retour client, Exercice (🔜 [SCM-07](gestion-de-la-continuite-des-services.md#51-exercices-et-activations-réelles)) ; l'enregistrement d'origine, s'il est donné à la proposition, est relié | ✅ CSI-10 |
 | `Value`, `Effort` | entier 1–3 | à la validation | Valeur métier, effort estimé ; la priorité en découle. Exigés à l'entrée dans Validée (une amélioration validée avant la règle reste modifiable) ; sur une amélioration Validée ou En cours, changés par un gestionnaire seulement | ✅ CSI-12 |
 | `AbandonReason` | texte | à l'abandon | Motif | ✅ |
 | `FollowUpDate` | date | | Date de contrôle de la durabilité (étape 7) ; ne change plus une fois le contrôle conclu | ✅ CSI-15 |
@@ -124,7 +124,7 @@ stateDiagram-v2
 | SLA → Amélioration | Cible non tenue | CSI-20, SLM-23 | ✅ |
 | Problème → Amélioration | Cause systémique, récurrence (amélioration proposée par le système) | CSI-20, PRB-23 | ✅ |
 | Incident → Amélioration | Tendance (source « Incident », origine reliée) | CSI-10 | ✅ |
-| Exercice → Amélioration | Constat d'un exercice de reprise ou de crise (source « Exercice », origine reliée) | [SCM-07](gestion-de-la-continuite-des-services.md#51-exercices), CSI-10 | 🔜 |
+| Exercice → Amélioration | Constat d'un exercice ou d'une activation réelle (source « Exercice », origine reliée) | [SCM-07](gestion-de-la-continuite-des-services.md#51-exercices-et-activations-réelles), CSI-10 | 🔜 |
 | Amélioration → Changement | Mise en œuvre | Lien manuel | ✅ |
 
 ## 8. Console et indicateurs

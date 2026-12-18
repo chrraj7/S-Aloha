@@ -134,7 +134,7 @@ ci-dessous sont permises (SOC-05).
 | Incident → Service | Mesure du respect | SLM-10, SLM-20 | ✅ |
 | CI → Service | Services supportés | CFG-21 | ✅ |
 | Service → [Cartographie](../cartographie-et-resilience.md) | Carte du service, cohérence de ses RTO et RPO, ordre et durée de reconstruction | CAR-04, CAR-05, CAR-13, CAR-16, CAR-18 | ✅ |
-| Service → [Continuité](gestion-de-la-continuite-des-services.md) | Exercices de reprise du service, RTO mesuré et écarts, relance à 12 mois | SCM-03, SCM-20, SCM-21 | 🔜 |
+| Service → [Continuité](gestion-de-la-continuite-des-services.md) | Niveau de préparation du service et ce qui lui manque ; reprise prononcée par son responsable, temps de reprise mesuré et écarts ; relance à 12 mois, preuve à confirmer | SCM-14, SCM-20, SCM-21, SCM-34, SCM-37 | 🔜 |
 | Demande → Service | Modèles de demande par service | REQ-20 | ✅ |
 | SLA → Amélioration | Écart à la cible | SLM-23, CSI-20 | ✅ |
 
