@@ -44,10 +44,16 @@ public sealed partial class Pseudonymizer
         return token;
     }
 
-    // Courriels d'abord (ils contiennent un domaine et parfois un compte déclaré), puis valeurs déclarées, comptes
-    // DOMAINE\nom, MAC, IP, FQDN.
+    // Courriels d'abord (ils contiennent un domaine et parfois un compte déclaré), puis valeurs déclarées, serveur d'un
+    // chemin réseau \\serveur\partage, comptes DOMAINE\nom, MAC, IP, FQDN.
     [GeneratedRegex(@"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")] private static partial Regex Mails();
-    [GeneratedRegex(@"\b[A-Za-z][A-Za-z0-9-]{1,14}\\[A-Za-z0-9._-]{2,}\b")] private static partial Regex Accounts();
+    // Le serveur d'un chemin UNC, nom court ou FQDN (une adresse IP reste au motif des IP) : un jeton d'hôte, rétabli.
+    [GeneratedRegex(@"(?<=(?<![\w\\])\\\\)(?=[A-Za-z0-9.-]*[A-Za-z])[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?(?=\\)")]
+    private static partial Regex UncHosts();
+    // Un compte DOMAINE\nom, mais pas un segment de chemin UNC (\\serveur\partage\dossier) : sans cette réserve,
+    // « srv-fic-01\paie » devenait un compte, rendu « l'utilisateur » dans un brouillon d'article (RED-08).
+    [GeneratedRegex(@"(?<!\\\\[^\s\\]+\\(?:[^\s\\]+\\)*)(?<!\\\\)\b[A-Za-z][A-Za-z0-9-]{1,14}\\[A-Za-z0-9._-]{2,}\b")]
+    private static partial Regex Accounts();
     [GeneratedRegex(@"\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b")] private static partial Regex Macs();
     [GeneratedRegex(@"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b")] private static partial Regex Ipv4();
     // IPv6, formes compressées comprises (fe80::1) : repérage large, puis validée par IPAddress.
@@ -73,6 +79,7 @@ public sealed partial class Pseudonymizer
         text = Mails().Replace(text, m => TokenFor(Mail, m.Value));
         foreach (var (kind, value) in declared.OrderByDescending(d => d.Value.Length))
             text = Regex.Replace(text, $@"(?<!\w){Regex.Escape(value)}(?!\w)", _ => TokenFor(kind, value), RegexOptions.IgnoreCase);
+        text = UncHosts().Replace(text, m => TokenFor(Host, m.Value));
         text = Accounts().Replace(text, m => TokenFor(Account, m.Value));
         text = Macs().Replace(text, m => TokenFor(Mac, m.Value));
         text = Ipv4().Replace(text, m => TokenFor(Ip, m.Value));
