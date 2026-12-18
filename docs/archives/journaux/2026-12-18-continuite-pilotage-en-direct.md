@@ -34,8 +34,11 @@
   d'une reconstruction, en exercice comme lors d'un incident réel ; l'assistance s'ajoute à un
   socle qui fonctionne sans elle. Sur les sept choix soumis : le nom « indice de capacité de
   reconstruction », les poids fixes, les 27 points et la visibilité sont retenus ; les seuils
-  deviennent réglables par l'Admin ; l'ANSSI et les sources doivent être citées ; l'exercice sur
-  table et l'auteur de la reprise restent à analyser.
+  deviennent réglables par l'Admin ; l'ANSSI et les sources doivent être citées. Après analyse :
+  un exercice sur table couvre l'année d'un service ordinaire, un service critique exige une épreuve
+  (criticité réglable, Élevée par défaut) ; la reprise se prononce par qui a autorité sur le service,
+  les quatre yeux étant un réglage ; l'état de préparation se tient une fois pour l'organisation, et
+  quatre points sensibles ne se prouvent que par une mention réservée aux gestionnaires.
 - **Sources et droits** : le document de la pratique gagne un § 11, public, qui cite chaque source
   avec ses droits. S-Aloha n'embarque que la structure des points de préparation (référence, thème,
   intitulé), sans le texte du guide de l'ANSSI, comme pour le référentiel NIS 2 (ADR-0012), et

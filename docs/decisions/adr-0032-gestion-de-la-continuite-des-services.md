@@ -63,7 +63,8 @@ La passe a relevé, dans la première version :
 6. **Des priorités et une simulation** : le gain d'indice du prochain niveau de chaque service, et
    l'indice qu'on obtiendrait en portant des services à un niveau choisi (SCM-36).
 7. **La conduite en direct** d'une Reprise mesurée : un plan d'exécution dressé depuis les cartes
-   de tous les services visés, des étapes chronométrées, une reprise prononcée par le métier, un
+   de tous les services visés, des étapes chronométrées, une reprise prononcée par qui a autorité
+   sur le service, l'instant de remise en état noté de lui-même, un
    journal, une fin sur critères, une reprise projetée face au RTO. Les mesures sortent de la
    conduite, sans ressaisie (SCM-12 à SCM-17, SCM-25).
 8. **L'activation réelle** : après un incident majeur, la même conduite, reliée à l'incident. Elle
@@ -71,7 +72,8 @@ La passe a relevé, dans la première version :
 9. **Hors ligne et après coup** : une feuille de conduite imprimable, une saisie après coup
    marquée et tracée, un dossier de reconstruction à garder hors du système d'information
    (SCM-18, SCM-42).
-10. **Couverture à 12 mois glissants** (décision D3), tout format confondu ; et une **preuve à
+10. **Couverture à 12 mois glissants** (décision D3) : par une épreuve pour les services critiques,
+    par tout format pour les autres ; et une **preuve à
     confirmer** quand un changement ou un incident majeur a touché le service depuis sa dernière
     épreuve (SCM-21, SCM-37).
 11. **Les constats vont au registre d'amélioration continue**, source « Exercice » (décision D4) ;
@@ -89,19 +91,26 @@ La passe a relevé, dans la première version :
     MCP. Niveaux, indice, projections et relances se calculent sans modèle de langage
     (SCM-50 à SCM-52).
 16. **« En direct » par relecture périodique**, sans dépendance nouvelle (SCM-26).
-17. **Trois seuils réglables par l'Admin**, aux valeurs proposées par défaut : l'écart de durée à
+17. **Des réglages tenus par l'Admin**, aux valeurs proposées par défaut : l'écart de durée à
     revoir (25 %), l'âge du dossier hors ligne (90 jours), le délai du retour d'expérience
-    (30 jours) (SCM-27).
+    (30 jours), la criticité qui exige une épreuve (Élevée), les quatre yeux sur la reprise (non)
+    (SCM-27).
 18. **Les sources sont citées, avec leurs droits**, dans le document public de la pratique (§ 11),
     et non dans cette seule décision, que le site ne publie pas. S-Aloha reprend des principes,
     reformulés, jamais le texte d'une source.
 
 Choix arrêtés par le mainteneur le 2026-12-18, sur les sept points que la révision lui soumettait :
-le nom « indice de capacité de reconstruction » ; les poids fixes 3, 2 et 1 ; les seuils réglables
-par l'Admin, aux valeurs proposées par défaut ; les 27 points de préparation ; une opération visible
-de tout son périmètre. Il a demandé que l'ANSSI et les sources soient citées. Deux points restent à
-analyser avec lui : ce que vaut un exercice sur table (SCM-21, SCM-34), et qui prononce la reprise
-d'un service (SCM-14).
+- le nom « indice de capacité de reconstruction » ; les poids fixes 3, 2 et 1 ;
+- **l'exercice sur table** : il couvre l'année d'un service ordinaire, mais un service critique
+  exige une épreuve, à un format mesuré ; la criticité visée se règle, Élevée par défaut (SCM-21) ;
+- **la reprise d'un service** se prononce par qui a autorité sur lui, son responsable ou un
+  gestionnaire de son périmètre ; les quatre yeux sont un réglage de l'Admin (SCM-14) ;
+- les seuils sont réglables par l'Admin, aux valeurs proposées par défaut (SCM-27) ;
+- les 27 points de préparation : S-Aloha n'en embarque que la structure ; leur état se tient une
+  fois pour l'organisation, un périmètre pouvant tenir le sien ; quatre points sensibles ne se
+  prouvent que par une mention réservée aux gestionnaires (SCM-40, SCM-41) ;
+- une opération se voit de tout son périmètre ;
+- l'ANSSI et les sources sont citées.
 
 ## Conséquences
 
@@ -171,8 +180,16 @@ d'un service (SCM-14).
   projet n'embarque que la structure des contenus de l'ANSSI depuis
   l'[ADR-0012](adr-0012-referentiel-nis2-structure-versionnee-texte-importe.md), et l'organisation
   rédige ses propres descriptions. À rouvrir si le mainteneur le souhaite.
-- **Une fréquence d'exercice selon la criticité** : non retenue. La décision D3 garde 12 mois pour
-  tous ; l'indice distingue déjà le service exercé sur table du service éprouvé.
+- **Un exercice sur table qui couvre toujours l'année, ou qui ne la couvre jamais** : écartés par
+  le mainteneur. Le premier laisse un service critique sans jamais de mesure ; le second impose
+  autant d'épreuves que de services. La fréquence reste de 12 mois pour tous (D3) ; c'est le
+  format exigé qui suit la criticité.
+- **Une reprise que l'organisateur prononce pour tout service** : écartée. Il aurait validé un
+  service d'un périmètre qu'il ne gère pas. Les quatre yeux imposés à tous bloqueraient une petite
+  équipe : ils sont un réglage.
+- **Un état de préparation par périmètre, d'office** : écarté, 27 points à tenir autant de fois
+  qu'il y a de périmètres. L'état est commun à l'organisation, sauf pour un périmètre qui tient le
+  sien.
 - **Un relevé quotidien** : écarté, les mesures bougent à l'échelle de la semaine.
 
 ## Références

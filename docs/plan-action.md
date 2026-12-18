@@ -678,13 +678,15 @@ Choix de la révision arrêtés par le mainteneur (2026-12-18) :
   (ADR-0012) ;
 - une opération se voit de tout son périmètre : pas de diffusion restreinte ;
 - **l'ANSSI et les sources sont citées**, avec leurs droits, dans le document public de la pratique
-  (§ 11) et partout où les points de préparation s'affichent.
-
-Restent à trancher, à analyser avec le mainteneur :
-- ce que vaut un exercice sur table : il couvre aujourd'hui le service pour l'année sans
-  l'éprouver, seul un format mesuré donnant le niveau 5 (SCM-21, SCM-34) ;
-- qui prononce la reprise d'un service : aujourd'hui son responsable, l'organisateur ou un
-  gestionnaire (SCM-14).
+  (§ 11) et partout où les points de préparation s'affichent ;
+- **l'exercice sur table** couvre l'année d'un service ordinaire ; un service critique exige une
+  épreuve, à un format mesuré ; la criticité visée se règle, Élevée par défaut (SCM-21) ;
+- **la reprise d'un service** se prononce par qui a autorité sur lui : son responsable ou un
+  gestionnaire de son périmètre ; les quatre yeux sont un réglage de l'Admin, non par défaut
+  (SCM-14) ;
+- **l'état de préparation** se tient une fois pour l'organisation, un périmètre pouvant tenir le
+  sien ; quatre points sensibles ne se prouvent que par une mention réservée aux gestionnaires
+  (SCM-40, SCM-41).
 
 #### Étapes
 
