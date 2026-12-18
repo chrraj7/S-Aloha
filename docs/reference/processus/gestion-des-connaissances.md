@@ -30,6 +30,7 @@ lui-même.
 | Créer, modifier un brouillon | ✔ | ✔ | ✔ | ✅ |
 | Publier | ✘ | ✔ | ✔ | ✅ |
 | Retoucher un article publié | ✔ (repasse en Brouillon) | ✔ (reste publié) | ✔ | ✅ |
+| Changer le responsable d'un article qui en a un (sans responsable : librement) | Responsable | ✔ | ✔ | ✅ KB-03 |
 | Soumettre son brouillon à publication | ✔ | — | — | ✅ KB-21 |
 | Confirmer à la revue, demander l'archivage | Responsable | ✔ | ✔ | ✅ KB-17 |
 | Archiver, réactiver | ✘ | ✔ | ✔ | ✅ KB-18 |
@@ -84,7 +85,7 @@ stateDiagram-v2
 |---|---|---|---|
 | KB-01 | Types d'article : Solution, Procédure, Erreur connue, FAQ ; résumé, contenu, mots-clés, date de revue | ✅ | |
 | KB-02 | **Publié** : gestionnaire uniquement, contenu obligatoire ; horodate `PublishedAt` / `PublishedBy`, effacés au retour en Brouillon | ✅ | |
-| KB-03 | **Retoucher un article publié** (titre, résumé, contenu ou type) le ramène en **Brouillon** ; la retouche par un gestionnaire vaut publication, sauf s'il serait le seul rédacteur de la nouvelle version (KB-16, hors Admin) : l'article repasse alors en Brouillon (décision tacite du 2026-11-09, #215) ; mots-clés, date de revue et responsable se modifient librement | ✅ | |
+| KB-03 | **Retoucher un article publié** (titre, résumé, contenu ou type) le ramène en **Brouillon** ; la retouche par un gestionnaire vaut publication, sauf s'il serait le seul rédacteur de la nouvelle version (KB-16, hors Admin) : l'article repasse alors en Brouillon (décision tacite du 2026-11-09, #215) ; mots-clés et date de revue se modifient librement ; le **responsable**, par le responsable en place (ou un membre du groupe responsable) ou par un gestionnaire du périmètre (400 sinon) : un tiers ne se désigne pas pour faire à l'envoi suivant la revue (KB-17) réservée au responsable ; un article **sans responsable** se voit désigner le sien librement (décision du mainteneur du 2026-12-17, #730) | ✅ | |
 | KB-04 | La **recherche** du registre porte sur le titre, la référence, les mots-clés et le contenu, sans tenir compte de la casse ; le registre ne renvoie pas le contenu (SOC-13). En tête du registre, le bloc « **Chercher d'abord** » interroge la **recherche hybride** (mots et sens) sur les articles publiés, problèmes établis et incidents résolus ([RAG-05](../recherche.md)) | ✅ | |
 | KB-05 | **Revue échue** : un article Publié dont la date de revue est passée remonte dans « Relances » des gestionnaires | ✅ | |
 | KB-10 | Le contenu est rendu en **Markdown** (titres, listes, code, citations, gras, italique, liens http(s) et mailto), sans interpréter de HTML brut ; onglet **Lecture** de la fiche | ✅ | |
@@ -132,7 +133,7 @@ responsable, KB-13) ; mes articles (Mon travail).
 | Route | Policy | Rôle |
 |---|---|---|
 | `GET /api/knowledge` (filtres `status`, `q`, `owner`), `GET /api/knowledge/{id}` | User | Registre (sans contenu), fiche |
-| `POST /api/knowledge`, `PUT /api/knowledge/{id}` | User (Publié : Manager) | Rédaction, transitions |
+| `POST /api/knowledge`, `PUT /api/knowledge/{id}` | User (Publié : Manager ; changer le responsable : responsable en place ou Manager, KB-03) | Rédaction, transitions |
 | `DELETE /api/knowledge/{id}` | Admin | Suppression |
 | `POST /api/knowledge/{id}/submit` | User | Soumettre un brouillon à publication (KB-21) |
 | `POST /api/knowledge/{id}/review` (`{ nextReviewDate }`), `POST /api/knowledge/{id}/archive-request` (`{ reason }`) | Responsable de l'article, Manager | Revue confirmée, archivage demandé (KB-17) |
@@ -144,7 +145,7 @@ responsable, KB-13) ; mes articles (Mon travail).
 ## 10. Scénarios d'acceptation
 
 - **KB-02** — *Étant donné* un brouillon sans contenu, *quand* un Manager le publie, *alors* 400 ; un User qui publie, 403.
-- **KB-03** — *Étant donné* un article Publié, *quand* un User modifie son contenu, *alors* il repasse Brouillon, `PublishedAt` vide ; s'il ne modifie que les mots-clés, il reste Publié. *Étant donné* un article Publié dont un gestionnaire non Admin est le seul rédacteur, *quand* il en réécrit le contenu, *alors* il repasse Brouillon sans nouvelle version ; retouché par un autre gestionnaire, il reste Publié avec une version de plus.
+- **KB-03** — *Étant donné* un article Publié, *quand* un User modifie son contenu, *alors* il repasse Brouillon, `PublishedAt` vide ; s'il ne modifie que les mots-clés, il reste Publié. *Étant donné* un article Publié dont un gestionnaire non Admin est le seul rédacteur, *quand* il en réécrit le contenu, *alors* il repasse Brouillon sans nouvelle version ; retouché par un autre gestionnaire, il reste Publié avec une version de plus. *Étant donné* un article Publié dont `responsable.x` est responsable, *quand* un User tiers s'en désigne responsable, *alors* 400, et sa revue comme sa demande d'archivage restent refusées (403) ; `responsable.x` passe la main, ou un gestionnaire réaffecte, accepté, l'article reste Publié ; un article sans responsable, le User s'en désigne, accepté.
 - **KB-10** — *Étant donné* un contenu « `# Étapes` » et « `<script>` », *alors* la fiche affiche un titre et le texte `<script>` échappé.
 - **KB-11** — *Quand* un Manager publie un article sans date de revue le 7 octobre 2026, *alors* sa date de revue est le 7 octobre 2027.
 - **KB-17** — *Étant donné* un article Publié dont Fara est responsable, *quand* Fara confirme l'article sans date, *alors* il reste Publié et sa revue passe à dans un an ; un autre User, 403.

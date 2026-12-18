@@ -58,6 +58,8 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
     protected override async Task<string?> CheckStatusAsync(KnowledgeArticle e, string status)
     {
         var error = CheckStatus(e, status);
+        if (error is null && OwnerChangedByThirdParty(e))
+            return "Seul le responsable de l'article (ou un membre du groupe responsable) ou un gestionnaire en change le responsable.";
         if (error is not null || status != "Publié" || e.Status == "Publié") return error;
         _authors = await WritersAsync(e);
         if (!User.IsInRole("Admin") && _authors.All(w => w == Me.ToLowerInvariant()))
@@ -170,6 +172,21 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
         await ProposalDecisions.DecideAsync(Db, p, same ? Proposal.Accepted : Proposal.Corrected,
             final.ToJsonString(System.Text.Json.JsonSerializerOptions.Web), MyDisplay);
         return CreatedAtAction(nameof(Get), new { id = article.Id }, article);
+    }
+
+    /// <summary>
+    /// KB-03 (décision du mainteneur du 2026-12-17, #730) : la revue (KB-17) est réservée au
+    /// responsable ; s'il pouvait se désigner librement, un tiers la faisait en deux envois. Le
+    /// responsable d'avant l'envoi (ou un membre du groupe responsable) ou un gestionnaire le change ;
+    /// un article sans responsable se voit désigner le sien librement, comme un CI (CFG-11).
+    /// </summary>
+    private bool OwnerChangedByThirdParty(KnowledgeArticle e)
+    {
+        if (e.Id == 0 || IsManager) return false;
+        var entry = Db.Entry(e);
+        var (type, id) = (entry.Property(x => x.OwnerType).OriginalValue, entry.Property(x => x.OwnerId).OriginalValue);
+        if (string.IsNullOrWhiteSpace(id) || User.Designates(type, id)) return false;
+        return !string.Equals(id, e.OwnerId, StringComparison.OrdinalIgnoreCase) || (type ?? "User") != (e.OwnerType ?? "User");
     }
 
     /// <summary>Responsable de l'article (en personne ou par un groupe AD) ou gestionnaire.</summary>
