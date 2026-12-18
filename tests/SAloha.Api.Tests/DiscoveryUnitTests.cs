@@ -175,6 +175,53 @@ public class DiscoveryUnitTests
         if (!ssh) Assert.StartsWith("HEAD / HTTP/1.0", request);
     }
 
+    // Le balayage réel (les tests de l'API passent par FakeCollector) : sur la boucle locale,
+    // et sur une adresse de documentation que rien ne route.
+    private static NetworkScanner Scanner() =>
+        new(Microsoft.Extensions.Logging.Abstractions.NullLogger<NetworkScanner>.Instance);
+
+    [Fact]
+    public async Task CFG_46_balayage_seuls_les_ports_ouverts_sont_retenus()
+    {
+        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var open = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        // Un port sûrement fermé : réservé, puis aussitôt relâché.
+        var released = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        released.Start();
+        var closed = ((System.Net.IPEndPoint)released.LocalEndpoint).Port;
+        released.Stop();
+        try
+        {
+            var job = new DiscoveryJob { TargetRange = "127.0.0.1", PortList = $"{closed},{open}" };
+            var o = Assert.Single(await Scanner().CollectAsync(new CollectContext(job, null, null, 4), CancellationToken.None));
+            Assert.Equal(("IpSweep", "127.0.0.1", open.ToString()), (o.Source, o.IpAddress, o.OpenPorts));
+            Assert.Null(o.Banners);      // ni SSH ni HTTP parmi les ports ouverts : aucune bannière demandée
+            Assert.Null(o.MacAddress);   // la boucle locale n'a pas d'entrée dans la table ARP
+        }
+        finally { listener.Stop(); }
+    }
+
+    [Fact]
+    public async Task CFG_46_un_hote_muet_n_est_pas_retenu()
+    {
+        // 192.0.2.1 (TEST-NET-1, RFC 5737) : réservée à la documentation, jamais routée.
+        var job = new DiscoveryJob { TargetRange = "192.0.2.1", PortList = "22,3389" };
+        Assert.Empty(await Scanner().CollectAsync(new CollectContext(job, null, null, 1), CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData("10.0.0.0/16", "22", "/24")]
+    [InlineData("pas une plage", "22", "Plage invalide")]
+    [InlineData("10.0.0.1", "22,70000", "70000")]
+    public async Task CFG_46_plage_ou_ports_invalides_refuses_avant_tout_sondage(string range, string ports, string message)
+    {
+        var job = new DiscoveryJob { TargetRange = range, PortList = ports };
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => Scanner().CollectAsync(new CollectContext(job, null, null, 4), CancellationToken.None));
+        Assert.Contains(message, error.Message);
+    }
+
     [Fact]
     public void CFG_52_lecture_de_l_inventaire_SSH()
     {
