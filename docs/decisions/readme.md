@@ -40,6 +40,7 @@ son état actuel, et pas seulement *quel* est cet état.
 | [0029](adr-0029-identite-et-heure-de-l-organisation.md) | Identité et heure de l'organisation, réglées par l'Admin : co-marquage, un fuseau de référence pour les calculs et l'affichage | 2026-12-07 | proposé |
 | [0030](adr-0030-redaction-assistee.md) | Rédaction assistée : des brouillons de texte rendus en propositions, aux faits vérifiés, à la demande | 2026-12-07 | proposé |
 | [0031](adr-0031-cartographie-et-resilience.md) | Cartographie de la CMDB et résilience : une carte en couches, des données de reconstruction, React Flow | 2026-12-09 | proposé |
+| [0032](adr-0032-gestion-de-la-continuite-des-services.md) | Gestion de la continuité des services : des exercices mesurés, une capacité de reconstruction suivie dans le temps | 2026-12-18 | proposé |
 
 Les choix fondateurs antérieurs à cette base (authentification AD LDAP → JWT, analyses
 RCA stockées en JSON) sont décrits dans [`reference/architecture.md`](../reference/architecture.md)

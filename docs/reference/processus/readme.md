@@ -37,7 +37,8 @@
 | [Organisation](../organisation.md) | ORG | 16 | 0 | 0 | 0 |
 | [Rédaction assistée](../redaction-assistee.md) | RED | 13 | 0 | 0 | 1 |
 | [Cartographie et résilience](../cartographie-et-resilience.md) | CAR | 21 | 0 | 0 | 0 |
-| **Total** | | **507** | **0** | **0** | **1** |
+| [Gestion de la continuité des services](gestion-de-la-continuite-des-services.md) | SCM | 0 | 0 | 0 | 20 |
+| **Total** | | **507** | **0** | **0** | **21** |
 
 <!-- site:hors -->
 *Comptes au 2026-12-14 (main `02f0d93`), sur les tableaux de règles (hors indicateurs du § 8
@@ -76,7 +77,10 @@ jour, la carte garde les trois tiers de la proposition, et l'étape 1 (modèle e
 tableau, l'onglet « Reconstruction ») CAR-10, CAR-11 et CAR-15, et l'étape 3 (la résilience) CAR-12 à CAR-14
 et CAR-16 à CAR-18, puis l'étape 4 (la preuve NIS 2, les indicateurs, l'outil MCP) CAR-19 à CAR-21 : les 21 règles
 sont faites. Le 2026-12-11, PRJ-35 (le portefeuille des projets, `/projects/portfolio`) est ajoutée et faite
-(#577), comptée depuis le 2026-12-14.*
+(#577), comptée depuis le 2026-12-14. Le 2026-12-18, les 20 règles de la
+[gestion de la continuité des services](gestion-de-la-continuite-des-services.md) (SCM, exercices de reprise et de crise,
+pilotage de la capacité de reconstruction ; [ADR-0032](../../decisions/adr-0032-gestion-de-la-continuite-des-services.md), proposé, chantier F20) sont
+spécifiées, toutes en lot 3.*
 <!-- /site:hors -->
 
 ## Interface et navigation

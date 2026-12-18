@@ -18,7 +18,7 @@
 
 ## Prochaine séance
 
-*Mise à jour le 2026-12-14.* État : **507 règles ✅, 1 🔜** : la cartographie de la CMDB et résilience, faite (21 règles du lot 3 spécifiées le 2026-12-09, [§ F19](#cartographie-de-la-cmdb-et-résilience-f19) ; le modèle et l'API, CAR-01 à CAR-09, puis la carte, CAR-10, CAR-11 et CAR-15, puis la résilience, CAR-12 à CAR-14 et CAR-16 à CAR-18, puis la preuve NIS 2, les indicateurs et l'outil MCP, CAR-19 à CAR-21, faits le même jour ; captures le même jour, mise en avant le 2026-12-10) ; la rédaction assistée, 1 (lot 3, spécifiée le 2026-12-07, [§ F17](#rédaction-assistée-f17) ; son code a commencé le 2026-12-08 sans attendre le lancement, décision du mainteneur du 2026-12-07 : l'API, le conteneur, l'interface et la mesure ; calibrage mesuré le 2026-12-11, reste la note de relecture du mainteneur, RED-12) ; l'organisation (lot 3, [§ F16](#organisation-f16)) est spécifiée et faite le même jour : l'heure côté API, puis côté interface, puis l'identité ; toutes les règles spécifiées auparavant sont faites. F13 phase 4 est
+*Mise à jour le 2026-12-18.* État : **507 règles ✅, 21 🔜** : la gestion de la continuité des services, 20 (lot 3, spécifiée le 2026-12-18 sur les décisions du mainteneur du même jour, [§ F20](#gestion-de-la-continuité-des-services-f20), #735 ; aucune faite : étape 1, le modèle et l'API) ; la cartographie de la CMDB et résilience, faite (21 règles du lot 3 spécifiées le 2026-12-09, [§ F19](#cartographie-de-la-cmdb-et-résilience-f19) ; le modèle et l'API, CAR-01 à CAR-09, puis la carte, CAR-10, CAR-11 et CAR-15, puis la résilience, CAR-12 à CAR-14 et CAR-16 à CAR-18, puis la preuve NIS 2, les indicateurs et l'outil MCP, CAR-19 à CAR-21, faits le même jour ; captures le même jour, mise en avant le 2026-12-10) ; la rédaction assistée, 1 (lot 3, spécifiée le 2026-12-07, [§ F17](#rédaction-assistée-f17) ; son code a commencé le 2026-12-08 sans attendre le lancement, décision du mainteneur du 2026-12-07 : l'API, le conteneur, l'interface et la mesure ; calibrage mesuré le 2026-12-11, reste la note de relecture du mainteneur, RED-12) ; l'organisation (lot 3, [§ F16](#organisation-f16)) est spécifiée et faite le même jour : l'heure côté API, puis côté interface, puis l'identité ; toutes les règles spécifiées auparavant sont faites. F13 phase 4 est
 close : l'API de l'agent (CFG-58 à CFG-62) le 2026-12-05 (#509), la preuve NIS 2 de la découverte (NIS-25) le 2026-12-07 (#510),
 l'exécutable de l'agent (CFG-63) et sa distribution avec chaque release (CFG-64) le même jour ([agent d'inventaire](reference/agent-d-inventaire.md)). Le référentiel NIS 2 configurable (NIS-26 à NIS-28),
 décidé le 2026-12-05 à la place de F12 (dont les 15 règles sont retirées), est fait le même
@@ -268,6 +268,7 @@ restantes sont spécifiées règle par règle dans [`reference/processus/`](refe
 | F16 | Socle, toutes les pratiques | ✅ **Organisation** : nom, nom court, logo, message de connexion et contact du support réglés par l'Admin, en co-marquage avec S-Aloha ; un fuseau de l'organisation pour « aujourd'hui », les retards, le reporting, l'affichage et la saisie des heures, les services sans fuseau, la découverte et le résumé quotidien. Décidé, spécifié et fait le 2026-12-07 (heure, puis identité) ; l'identité réglementaire viendra avec un besoin réel | [Chantier F16](#organisation-f16) |
 | F17 | Connaissances, Incidents, Problèmes | 🔜 **Rédaction assistée** : fonctionnalité optionnelle du conteneur `features` ; à la demande, le brouillon d'un article de connaissance tiré d'un incident résolu, ou de la revue d'un incident majeur dans la description du problème relié ; rendu en proposition, visible du seul demandeur, jamais recalculé ; références, dates, heures et nombres vérifiés dans les sources ; mesurée et calibrée comme la CMDB assistée. Décidée et spécifiée le 2026-12-07 ; code commencé le 2026-12-08 (étapes 1 à 3 : l'API, le conteneur, l'interface) | [Chantier F17](#rédaction-assistée-f17) |
 | F19 | Configuration, Niveaux de service, Conformité NIS 2 | ✅ **Cartographie de la CMDB et résilience** : carte en trois tiers (Tier 2 Métier, Tier 1 Applications et données, Tier 0 Infrastructure et composants techniques) d'un service, d'un CI ou de la CMDB filtrée, dessinée par React Flow ; type de CI « Données » et relations *Possède*, *Lit*, *Écrit* ; RTO et RPO cibles des services ; dégradation de proche en proche, composants critiques, simulation d'une panne ; fiche de reconstruction par CI, ordre en vagues, durée estimée par le chemin critique, tests de restauration ; preuve NIS 2 calculée. Proposé, spécifié et fait le 2026-12-09 (21 règles) ; mise en avant le 2026-12-10, pilier NIS 2 (README, produit, Soutenir) | [Chantier F19](#cartographie-de-la-cmdb-et-résilience-f19) |
+| F20 | Continuité des services, Configuration, Amélioration continue, Conformité NIS 2 | 🔜 **Gestion de la continuité des services** : exercices de reprise et de crise (programme annuel, préparation, réalisation mesurée contre les RTO et RPO cibles, tests de restauration enregistrés par l'exercice, constats suivis au registre d'amélioration, retour d'expérience) ; couverture à 12 mois avec relances ; preuve de la résilience enrichie ; pilotage de la capacité de reconstruction (vue d'ensemble, par service, relevé hebdomadaire et évolution sur 12 mois). Proposé et spécifié le 2026-12-18 (20 règles, #735) | [Chantier F20](#gestion-de-la-continuité-des-services-f20) |
 | Mobile | Incidents, puis demandes, problèmes et changements | 🔜 **Application mobile** [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), dépôt à part : incidents (registre, vues, filtres et tri, fiche, déclaration, modification, affectation, statuts, majeur, liens, historique), demandes de service (soumission, traitement, tâches, requalification, satisfaction), statuts des problèmes et des changements, articles, éléments de configuration et services en lecture, notifications, indicateurs, recherche, choix du serveur, filtres gardés, épinglés et récents, listes de la console, personnes et équipes, tablettes, thèmes clair et sombre faits le 2026-12-12 ; restent les essais sur appareil, ce qui demande un module natif (pièces jointes, mode hors ligne, biométrie), l'accessibilité éprouvée, la publication dans les magasins. Client de l'API : une règle de gestion reste dans l'API, jamais dans le mobile, et l'API n'évolue pas pour lui (décision du 2026-12-12 : pas de notifications push) | [Feuille de route du mobile](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md) (en anglais) |
 
 Ces chantiers sont décidés : leurs règles sont écrites et classées en lots (sauf l'application
@@ -628,6 +629,53 @@ Décision du mainteneur du 2026-12-09 : après F19, deux compléments, à spéci
   programme et leurs résultats (thématique NIS 2 « Exercices, tests et entraînements »).
 - **Pilotage de la capacité de reconstruction** de l'organisation : vue d'ensemble et évolution
   dans le temps.
+
+Les deux sont spécifiés ensemble le 2026-12-18, dans le chantier [F20](#gestion-de-la-continuité-des-services-f20) (#735).
+
+### Gestion de la continuité des services (F20)
+
+**Proposé et spécifié le 2026-12-18**, sur la suite décidée après F19. La cartographie prépare la
+reconstruction sur le papier ; seul un exercice dit si un service reprend vraiment dans son RTO
+cible. F20 ouvre une pratique, la **gestion de la continuité des services** : les exercices de
+reprise et de crise, leur programme, leurs résultats mesurés et leurs constats, et le pilotage de
+la capacité de reconstruction dans le temps. Rien n'y emploie de modèle de langage
+([ADR-0032](decisions/adr-0032-gestion-de-la-continuite-des-services.md),
+[référence](reference/processus/gestion-de-la-continuite-des-services.md)).
+
+Décisions du mainteneur (2026-12-18), sur les six questions de la proposition (#735) :
+- **une pratique à part**, préfixe `SCM`, au gabarit des pratiques, et non un volet de
+  Configuration › Résilience (D1) ;
+- **la réalisation d'une Reprise enregistre le test de restauration** de chaque CI exercé
+  (CAR-17), réussi ou échoué (D2) ;
+- **couverture à 12 mois glissants** : chaque service En service avec un RTO cible exercé, et un
+  exercice de crise par périmètre, avec relances (D3) ;
+- **les constats vont au registre d'amélioration continue**, source « Exercice », ou à un problème
+  ou un changement relié (D4) ;
+- **pas de nouvelle preuve NIS 2** : la preuve calculée de la résilience (CAR-19) s'enrichit de
+  l'état des exercices, avec ses thématiques ; la gestion de crise (thématique 14) reste sans
+  preuve calculée (D5) ;
+- **le pilotage de la capacité de reconstruction est spécifié avec les exercices**, et non après
+  (D6).
+
+#### Étapes
+
+| Étape | Contenu | Règles |
+|---|---|---|
+| 0 | Spécification (cette décision) | — |
+| 1. Modèle et API | Exercices, participants, services et CI visés, constats, cycle de vie et ses conditions ; tests de restauration enregistrés à la réalisation (migration) | SCM-01 à SCM-06, SCM-08, SCM-09 |
+| 2. Interface | Entrée Continuité de l'espace Pratiques : registre, fiche, programme annuel, rapport d'exercice ; constats et amélioration proposée (source « Exercice ») | SCM-07, SCM-10, SCM-11 |
+| 3. Échéances et relances | Écarts mesurés sur l'exercice et sur la fiche du service ; couverture à 12 mois ; exercices à préparer, en retard, retours d'expérience en retard ; notifications | SCM-20 à SCM-23 |
+| 4. Pilotage et NIS 2 | Vue d'ensemble et par service ; relevé hebdomadaire et évolution sur 12 mois ; indicateurs du reporting ; preuve de la résilience enrichie | SCM-24, SCM-30 à SCM-33 |
+| 5. Captures | Fiche d'un exercice, programme, pilotage, sur la pile de démonstration locale | — |
+
+#### Règles du chantier
+
+- Une PR par étape, sa documentation dans la même PR, une note du journal des versions.
+- Les calculs (écarts, couverture, relances, relevés) se testent dans les tests de l'API, dates
+  de l'organisation comprises ; le relevé hebdomadaire se teste sans attendre un lundi.
+- Aucune dépendance nouvelle n'est prévue : les courbes de l'évolution reprennent celles du
+  reporting.
+- La conduite d'une crise réelle et l'analyse d'impact métier restent hors du chantier.
 
 ### Sortie du MVP
 
