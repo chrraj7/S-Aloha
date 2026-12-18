@@ -314,8 +314,8 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
   fonctionnalité assistée est activée) et, au pied, **Réglages**. Un **panneau** de 216 px
   montre l'arbre de l'espace affiché. La liste ne dépasse donc plus l'écran, pour aucun rôle.
 - **Ordre du cycle de vie du service** pour les pratiques (incidents → demandes →
-  problèmes → changements → configuration → niveaux de service → connaissances →
-  amélioration continue).
+  problèmes → changements → configuration → niveaux de service → continuité (🔜) →
+  connaissances → amélioration continue).
 - Chaque pratique ouvre sur son **registre** ; les sous-entrées sont les autres **objets**
   de la pratique (§ 3 de son document) et ses **vues** (calendrier, impact). Dans le panneau,
   elles sont **toujours visibles**, en pastilles sous leur module.
@@ -391,6 +391,10 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 | | Accords (SLA) | Tous | SLM-02 | ✅ |
 | | Respect des SLA (tableau mensuel) : tableau de bord, onglet Conformité, « Respect des SLA, par service » ; disponibilité sur la fiche du SLA | Tous | SLM-20, SLM-21 | ✅ |
 | | SLA expirant : liste de la console (Relances, SLA en vigueur dont la fin de validité tombe dans les 30 jours) | Manager | SLM-24 | ✅ |
+| [Continuité](processus/gestion-de-la-continuite-des-services.md) | Registre des exercices de reprise et de crise | Tous | SCM-01 | 🔜 |
+| | Programme annuel : exercices prévus, réalisés, annulés, en retard ; services et périmètres à exercer ; export CSV | Manager | SCM-10 | 🔜 |
+| | Pilotage de la capacité de reconstruction : vue d'ensemble, par service, évolution sur 12 mois | Manager | SCM-30 à SCM-32 | 🔜 |
+| | Exercices à préparer, en retard, retour d'expérience attendu ; services à exercer : listes de la console (Mon travail, Relances) | Tous (organisateur, responsable du service), Manager | SCM-21, SCM-22 | 🔜 |
 | [Connaissances](processus/gestion-des-connaissances.md) | Base de connaissances, avec le bloc « Chercher d'abord » (recherche hybride) en tête du registre | Tous | KB-04, RAG-05 | ✅ |
 | | Brouillons à publier : bloc « Décisions » de la console (KB-21) ; fiche : onglet **Lecture** (Markdown, KB-10) ; « Cycle de l'article » (soumission, revue, archivage demandé, utilisation) et versions publiées dans la colonne de contexte | Manager, Admin (soumission : tous) | KB-21, KB-10, KB-17 | ✅ (console, fiche) / 🔜 (sous-entrée de menu) |
 | [Amélioration continue](processus/amelioration-continue.md) | Registre d'amélioration | Tous | CSI-01 | ✅ |
