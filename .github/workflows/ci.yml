@@ -68,7 +68,8 @@ jobs:
     # Q5 : la couverture se mesure et se montre, sans seuil qui bloque une PR. Les mêmes tests que le
     # job API, instrumentés par coverlet, dans un job à part et en parallèle : l'instrumentation
     # ajoutait au job API environ 50 s avant le premier test (2026-12-11). Les migrations, générées,
-    # sont exclues : elles portaient le taux de lignes à 99 %.
+    # sont exclues : elles portaient le taux de lignes à 99 %. Le code que .NET génère pour les expressions
+    # régulières l'est aussi : 7 968 lignes sur 26 766, qui le ramenaient de 93 à 88 % (2026-12-17).
     # Sur main seulement depuis le 2026-12-15 : sur une pull request, ce job rejouait tous les tests
     # du job API et finissait le dernier (207 s contre 160 s), pour un taux qui n'y bloque rien.
     name: Couverture (.NET)
@@ -96,7 +97,7 @@ jobs:
         run: |
           dotnet tool install --tool-path .outils dotnet-reportgenerator-globaltool --version 5.5.12
           .outils/reportgenerator "-reports:couverture/**/coverage.cobertura.xml" -targetdir:couverture/rapport \
-            "-reporttypes:Html;MarkdownSummaryGithub" "-filefilters:-*/Migrations/*"
+            "-reporttypes:Html;MarkdownSummaryGithub" "-filefilters:-*/Migrations/*" "-classfilters:-System.Text.RegularExpressions.Generated*"
           cat couverture/rapport/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
