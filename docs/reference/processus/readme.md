@@ -37,8 +37,8 @@
 | [Organisation](../organisation.md) | ORG | 16 | 0 | 0 | 0 |
 | [Rédaction assistée](../redaction-assistee.md) | RED | 13 | 0 | 0 | 1 |
 | [Cartographie et résilience](../cartographie-et-resilience.md) | CAR | 21 | 0 | 0 | 0 |
-| [Gestion de la continuité des services](gestion-de-la-continuite-des-services.md) | SCM | 0 | 0 | 0 | 39 |
-| **Total** | | **507** | **0** | **0** | **40** |
+| [Gestion de la continuité des services](gestion-de-la-continuite-des-services.md) | SCM | 0 | 0 | 0 | 40 |
+| **Total** | | **507** | **0** | **0** | **41** |
 
 <!-- site:hors -->
 *Comptes au 2026-12-14 (main `02f0d93`), sur les tableaux de règles (hors indicateurs du § 8
@@ -82,7 +82,7 @@ sont faites. Le 2026-12-11, PRJ-35 (le portefeuille des projets, `/projects/port
 pilotage de la capacité de reconstruction ; [ADR-0032](../../decisions/adr-0032-gestion-de-la-continuite-des-services.md), proposé, chantier F20) sont
 spécifiées, toutes en lot 3 ; révisée le même jour après une passe en profondeur (niveau de préparation par service et
 indice, conduite en direct d'un exercice ou d'une activation réelle, preuve à confirmer, préparation, assistance
-optionnelle), la pratique compte 39 règles.*
+optionnelle, seuils réglables), la pratique compte 40 règles.*
 <!-- /site:hors -->
 
 ## Interface et navigation

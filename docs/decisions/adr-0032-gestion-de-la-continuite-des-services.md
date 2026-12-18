@@ -5,7 +5,7 @@
 - **Date** : 2026-12-18
 - **Statut** : proposé
 - **Décideur** : Leipa
-- **Révision** : 2026-12-18, le jour même, après une passe en profondeur de la première version
+- **Révision** : 2026-12-18, le jour même, après une passe en profondeur de la première version ; choix arrêtés par le mainteneur le même jour
 
 ## Contexte
 
@@ -81,19 +81,33 @@ La passe a relevé, dans la première version :
 13. **Le pilotage est spécifié avec les exercices** (décision D6) : un poste de pilotage calculé à
     chaque affichage, et un relevé hebdomadaire par service, seul historique conservé, d'où se
     recalcule l'indice passé (SCM-30, SCM-32).
-14. **La préparation** : 27 points tirés du guide de l'ANSSI, prouvés par des articles de
-    connaissance revus chaque année (SCM-40, SCM-41).
+14. **La préparation** : 27 points dont S-Aloha n'embarque que la **structure** (référence, thème,
+    intitulé), tirée du guide de l'ANSSI et attribuée partout où elle s'affiche ; ils se prouvent
+    par des articles de connaissance revus chaque année (SCM-40, SCM-41).
 15. **L'assistance est optionnelle** : trois brouillons de la rédaction assistée (scénario
     d'exercice, point de situation, retour d'expérience) et un outil en lecture seule du serveur
     MCP. Niveaux, indice, projections et relances se calculent sans modèle de langage
     (SCM-50 à SCM-52).
 16. **« En direct » par relecture périodique**, sans dépendance nouvelle (SCM-26).
+17. **Trois seuils réglables par l'Admin**, aux valeurs proposées par défaut : l'écart de durée à
+    revoir (25 %), l'âge du dossier hors ligne (90 jours), le délai du retour d'expérience
+    (30 jours) (SCM-27).
+18. **Les sources sont citées, avec leurs droits**, dans le document public de la pratique (§ 11),
+    et non dans cette seule décision, que le site ne publie pas. S-Aloha reprend des principes,
+    reformulés, jamais le texte d'une source.
+
+Choix arrêtés par le mainteneur le 2026-12-18, sur les sept points que la révision lui soumettait :
+le nom « indice de capacité de reconstruction » ; les poids fixes 3, 2 et 1 ; les seuils réglables
+par l'Admin, aux valeurs proposées par défaut ; les 27 points de préparation ; une opération visible
+de tout son périmètre. Il a demandé que l'ANSSI et les sources soient citées. Deux points restent à
+analyser avec lui : ce que vaut un exercice sur table (SCM-21, SCM-34), et qui prononce la reprise
+d'un service (SCM-14).
 
 ## Conséquences
 
-- **39 règles**, toutes en lot 3. Onze tables : exercices, participants, services visés, étapes,
+- **40 règles**, toutes en lot 3. Douze tables : exercices, participants, services visés, étapes,
   journal, constats, relevés, objectifs, points de préparation, états de préparation, dossiers
-  produits (migration). Un test de restauration gagne un lien facultatif vers l'exercice.
+  produits, seuils (migration). Un test de restauration gagne un lien facultatif vers l'exercice.
 - **Le pilotage se livre d'abord** : les niveaux 0 à 4 ne dépendent que de la cartographie déjà en
   place (carte, cibles, fiches, tests). L'indice a donc une valeur dès la première étape, avant
   tout exercice ; le niveau 5 arrive avec les épreuves.
@@ -152,27 +166,34 @@ La passe a relevé, dans la première version :
   importés ont été abandonnés ([ADR-0025](adr-0025-referentiels-de-conformite-importes.md)), et les
   thématiques de continuité du référentiel NIS 2 s'évaluent déjà. Les points de préparation
   renvoient à des articles de connaissance, qui portent le contenu et sa revue.
+- **Embarquer le détail des actions du guide de l'ANSSI**, même reformulé : écarté par prudence. Le
+  guide est sous Licence Ouverte 2.0, qui permet l'adaptation avec mention de la source ; mais le
+  projet n'embarque que la structure des contenus de l'ANSSI depuis
+  l'[ADR-0012](adr-0012-referentiel-nis2-structure-versionnee-texte-importe.md), et l'organisation
+  rédige ses propres descriptions. À rouvrir si le mainteneur le souhaite.
 - **Une fréquence d'exercice selon la criticité** : non retenue. La décision D3 garde 12 mois pour
   tous ; l'indice distingue déjà le service exercé sur table du service éprouvé.
 - **Un relevé quotidien** : écarté, les mesures bougent à l'échelle de la semaine.
 
 ## Références
 
-Textes lus pour cette décision, et ce qui en est retenu.
+Textes lus pour cette décision, et ce qui en est retenu. Leurs droits sont rappelés au § 11 du
+[document de la pratique](../reference/processus/gestion-de-la-continuite-des-services.md#11-sources-et-attributions),
+seul publié sur le site.
 
 - **Règlement d'exécution (UE) 2024/2690** de la Commission, annexe, point 4 : un plan qui donne
   l'ordre de reprise et les objectifs de reprise (4.1.2) ; des plans testés, revus et mis à jour à
   intervalles planifiés, et après un incident ou un changement significatif, qui intègrent les
   leçons des tests (4.1.4) ; des tests réguliers de restauration, aux résultats
   documentés (4.2.6) ; un plan de gestion de crise testé de même (4.3.4).
-- **ENISA**, *NIS2 Technical Implementation Guidance*, version 1.0, juin 2025, § 4.1 à 4.3 : tester
+- **ENISA**, *NIS2 Technical Implementation Guidance*, version 1.0, juin 2025 (CC BY 4.0), § 4.1 à 4.3 : tester
   les plans au moins une fois par an ; tenir des journaux d'activation et d'exécution, avec les
   décisions prises, les étapes suivies et le temps de reprise final ; enregistrer les temps de
   reprise tenus et manqués ; garder les plans accessibles pendant une panne, y compris sur papier ;
   ordonner la reprise par dépendances, importance du service et objectifs de reprise.
   <https://www.enisa.europa.eu/publications/nis2-technical-implementation-guidance>
-- **ANSSI**, collection « Cyberattaques et remédiation » : *Piloter la remédiation* (décembre
-  2023) — la séquence endiguement, éviction, éradication et la reconstruction qui les accompagne ;
+- **ANSSI**, collection « Cyberattaques et remédiation » : *Piloter la remédiation* (version 1.0,
+  décembre 2023, Licence Ouverte 1.0) — la séquence endiguement, éviction, éradication et la reconstruction qui les accompagne ;
   le pilotage comme gestion de projet et suivi d'actions ; un format synthétique d'avancement pour
   les décideurs ; le rétablissement d'une activité validé avec le métier ; des conditions de
   sortie. *Préparer la remédiation* (version 1.0, janvier 2026, Licence Ouverte 2.0) — les points
@@ -197,8 +218,8 @@ Textes lus pour cette décision, et ce qui en est retenu.
   *Recovery Point Capability*, la capacité démontrée lors d'un exercice ou d'un événement réel.
   <https://drj.com/bc_glossary_index/r/>
 - **CISA**, *Cyber Resilience Review : Method Description and Self-Assessment User Guide*, avril
-  2020 : niveaux de maturité de MIL0 à MIL5, dont chacun suppose les précédents ; domaine *Service
-  Continuity Management* (plans développés, revus, testés, exécutés et revus).
+  2020 (© 2020 Carnegie Mellon University) : des niveaux de maturité, de MIL0 à MIL5, dont chacun
+  suppose les précédents. Seul ce principe est retenu ; aucun extrait n'est repris.
 - **Argonne National Laboratory**, *Resilience Measurement Index: An Indicator of Critical
   Infrastructure Resilience*, ANL/DIS-13-01, 2013 : un indice de 0 à 100, somme pondérée de
   composants (préparation, atténuation, réponse, rétablissement) ; une mesure relative, dont un
