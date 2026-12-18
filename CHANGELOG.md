@@ -17,6 +17,22 @@ ci-dessous, chaque lundi.
 
 ## Non publié
 
+## [1.2.0] — 2026-12-18
+
+Cartographie de la CMDB et résilience (F19), agent d'inventaire pour les postes Windows et Linux,
+référentiel NIS 2 configurable et preuves calculées, identité et heure de l'organisation (F16),
+rédaction assistée (F17), portefeuille des projets, interface revue sur téléphone et passage à
+.NET 11. Sept migrations de la base, toutes additives. Images
+`ghcr.io/chrraj7/s-aloha-{api,web,features,mcp,annuaire-demo}:v1.2.0` et `latest` ; archives de
+l'agent d'inventaire jointes à la release.
+
+**Réserves** : la rédaction assistée est mesurée sur un jeu fictif et un seul modèle (qwen2.5:7b),
+la note de relecture de dix brouillons reste à consigner (RED-12) ; l'agent d'inventaire n'a ni
+signature de code ni mise à jour automatique ; l'inventaire WinRM reste à valider sur un Windows
+réel (CFG-57) ; RAG-10 et TRI-12 sont mesurés sur des données fictives ; la gestion de la
+continuité des services (F20) est spécifiée mais pas implémentée ; pas de démonstration en ligne ;
+l'interface n'existe qu'en français.
+
 ### Ajouté
 
 - **Cartographie de la CMDB** (F19, étape 2 ; [ADR-0031](docs/decisions/adr-0031-cartographie-et-resilience.md)) : Configuration › Cartographie dessine la CMDB en trois tiers (Tier 2 Métier, Tier 1 Applications et données, Tier 0 Infrastructure et composants techniques), avec des filtres (périmètre, environnement, tier, type, criticité, service), la recherche d'un élément, le zoom, une vue d'ensemble et des flèches qui suivent la propagation d'une panne (CAR-07, CAR-10). Chaque carte a sa vue en tableau, exportable en CSV (CAR-11). La fiche d'un service gagne un onglet « Cartographie » (CAR-05) ; celle d'un CI, « Voir sur la carte » (CAR-06). La bibliothèque de dessin (React Flow) n'est chargée qu'à l'affichage d'une carte.
@@ -221,6 +237,10 @@ ci-dessous, chaque lundi.
 
 ### Corrigé
 
+- **Tri assisté** : un incident changé de périmètre quitte la panne probable de son ancien périmètre, qui se ferme s'il lui reste moins de deux incidents ouverts ; la console ne compte que les incidents restés dans le périmètre de la panne (PER-07, TRI-11).
+
+- **CMDB assistée** : les propositions d'un CI changé de périmètre le suivent ; elles passent dans la file du gestionnaire du nouveau périmètre (PER-07).
+
 - Le titre de la page du registre et le lien de retour de la fiche d'évaluation disent désormais
   « Évaluations », comme le menu, au lieu de « Conformité NIS 2 » (#478).
 
@@ -289,6 +309,10 @@ ci-dessous, chaque lundi.
 
 ### Sécurité
 
+- **Configuration** : le propriétaire d'un CI n'est changé que par le propriétaire en place (ou un membre du groupe propriétaire) ou par un gestionnaire ; un utilisateur tiers ne peut plus se désigner pour enregistrer ensuite la vérification ou le test de restauration réservés au propriétaire. Un CI sans propriétaire se voit toujours désigner le sien librement (CFG-11, CFG-15, CAR-17). Avant la 1.2.0, un utilisateur tiers le pouvait (#722).
+
+- **Connaissances** : le responsable d'un article n'est changé que par le responsable en place (ou un membre du groupe responsable) ou par un gestionnaire ; un utilisateur tiers ne peut plus se désigner pour confirmer ensuite la revue, ou effacer une demande d'archivage en attente, à la place du responsable. Un article sans responsable se voit toujours désigner le sien librement (KB-03, KB-17). Avant la 1.2.0, un utilisateur tiers le pouvait (#730).
+
 - **Composants critiques** : une application Vitale d'un périmètre que l'utilisateur ne voit pas figure dans « Touche » comme « CI d'un autre périmètre », sans référence ni titre ; elle compte toujours pour la criticité du composant (CAR-14, CAR-08).
 
 - **Logos** : seuls le PNG et le WebP sont acceptés, reconnus sur la signature du fichier, de 512 Ko et de 32 à 2 048 pixels de côté au plus ; le SVG est refusé ; les logos sont servis avec leur type et `nosniff`, sans changement de la CSP (ORG-05).
@@ -299,24 +323,21 @@ ci-dessous, chaque lundi.
 
 ### Mise à jour
 
-- **Nouvelle dépendance de l'interface** : `@xyflow/react` (React Flow, licence MIT), dans un morceau à part.
-
-- **Migration de la base** `CartographyResilience` (RTO et RPO cibles des services, fiche de reconstruction des CI, table `RestorationTests`), appliquée au démarrage de l'API ou par `--migrate`.
-
-- **Migration de la base** `InventoryAgents` (jetons d'enrôlement, agents, fréquence par
-  périmètre), appliquée au démarrage de l'API ou par `--migrate`. Les routes `/api/agent/…` ne
-  servent qu'au réseau de l'organisation : un reverse proxy exposé sur Internet ne doit pas les
-  publier.
-
-- **Images** : reconstruire ou tirer les images (`docker compose build --pull`) ; ni réglage
-  ni migration de base à prévoir. Construire depuis les sources demande le SDK .NET 11, et
-  `dotnet-ef` en version 11 pour créer une migration.
-
-- **Migration de la base** `NisConfigurableReferential` (niveau et retrait des exigences,
-  version en vigueur), appliquée au démarrage de l'API ou par `--migrate`. Rien ne change pour
-  une installation qui garde la structure embarquée.
-
-- **Migration de la base** `AssistedDraftingRequests` (demandes de brouillon ; `Proposals.After` en `text`, demandeur et demande d'une proposition), appliquée au démarrage de l'API ou par `--migrate`.
+- **Avant de commencer** : sauvegarder la base. La mise à jour se fait directement depuis la 1.1.0 ou la 1.1.1.
+- **Images** : `docker compose pull` puis `docker compose up -d` (défaut `latest`), ou `S_ALOHA_VERSION=v1.2.0` pour figer cette version. Aucun service nouveau dans le compose, aucun réglage nouveau à fournir. Le fichier compose passe le service `embeddings` à `ollama/ollama:0.40.21` : le reprendre si le vôtre est une copie.
+- **Sept migrations de la base**, appliquées au démarrage de l'API ou par `--migrate`. Elles n'ajoutent que des tables et des colonnes, et allongent une colonne (`Proposals.After` en `text`) ; aucune donnée n'est transformée ni supprimée :
+  - `NisConfigurableReferential` (niveau et retrait des exigences, version en vigueur) : rien ne change pour une installation qui garde la structure embarquée ;
+  - `InventoryAgents` (jetons d'enrôlement, agents, fréquence par périmètre) ;
+  - `AssessmentEvidenceContent` (contenu d'une preuve calculée, figé à sa date) ;
+  - `OrganisationSettings` (fuseau, calendrier ouvré proposé, heure du résumé quotidien) ;
+  - `OrganisationIdentity` (nom, message, support, logos) ;
+  - `AssistedDraftingRequests` (demandes de brouillon, demandeur et demande d'une proposition) ;
+  - `CartographyResilience` (RTO et RPO cibles des services, fiche de reconstruction des CI, table `RestorationTests`).
+- **Fuseau de l'organisation** : à la mise à jour, il prend la valeur de `Discovery:TimeZone`, sinon `Europe/Paris`. Le vérifier dans Administration › Organisation : les heures affichées, les retards, les SLA des services sans fuseau, les fenêtres de scan et le résumé quotidien (07:30 par défaut) le suivent désormais, et non plus UTC. Les échéances déjà calculées ne changent pas ; une relance déjà envoyée peut l'être une seconde fois si sa date affichée change.
+- **Export CSV du journal d'audit** : l'en-tête de la colonne de date nomme le fuseau (« Date (Europe/Paris) ») ; adapter un traitement qui lit cet en-tête.
+- **Agent d'inventaire** : ses archives Windows x64 et Linux x64, `SHA256SUMS` et l'attestation de provenance sont jointes à la release ; c'est sa première publication, rien n'est à redéployer. Il ne se met pas à jour seul : aux versions suivantes, l'organisation redéploie les archives, et la console signale un agent d'une version antérieure à l'API. Les routes `/api/agent/…` ne servent qu'au réseau de l'organisation : un reverse proxy exposé sur Internet ne doit pas les publier.
+- **Propriétaire d'un CI, responsable d'un article** : un utilisateur qui n'est ni l'un ni l'autre, ni gestionnaire, ne peut plus les changer (400). Voir « Sécurité ».
+- **Construire depuis les sources** : SDK .NET 11 (et `dotnet-ef` en version 11 pour créer une migration), Node.js 26 ; l'interface gagne la dépendance `@xyflow/react` (React Flow, licence MIT), dans un morceau à part.
 
 ## [1.1.1] — 2026-12-10
 

@@ -168,13 +168,10 @@ sans rien envoyer : l'organisation vérifie elle-même ce qui part.
 **Prérequis** : un jeton d'enrôlement (Configuration › Découverte › Agents d'inventaire,
 gestionnaire du périmètre) et l'adresse HTTPS de S-Aloha joignable depuis le poste.
 
-> **Disponibilité** : l'agent et son API (CFG-58 à CFG-64) sont arrivés après la v1.1.0, et aucune
-> nouvelle version tirée de `main` n'est prévue (décision du mainteneur du 2026-12-07) ; la v1.1.1, corrective
-> tirée de la v1.1.0, ne les contient pas. Ils sont sur `main` : l'API
-> dans les images `edge` ([exploitation § Versions et images](exploitation.md#versions-et-images)),
-> l'agent à construire depuis les sources ([§ 8](#8-construction-et-tests)). Une installation en v1.1.0 ou
-> v1.1.1 n'a pas les routes `/api/agent/…`. Les archives prêtes à télécharger viendront avec la prochaine
-> release.
+> **Disponibilité** : l'agent et son API (CFG-58 à CFG-64) sont publiés depuis la **v1.2.0** (2026-12-18) :
+> l'API dans les images `v1.2.0` et `latest` ([exploitation § Versions et images](exploitation.md#versions-et-images)),
+> les archives de l'agent jointes à la release, prêtes à télécharger ([§ 6](#6-installation-et-commandes)). Une
+> installation en v1.1.0 ou v1.1.1 n'a pas les routes `/api/agent/…` : la mettre à jour d'abord.
 
 **Télécharger et vérifier** ([CFG-64](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) :
 chaque [release](https://github.com/chrraj7/S-Aloha/releases) publiée depuis CFG-64 porte

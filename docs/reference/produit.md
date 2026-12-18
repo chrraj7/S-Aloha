@@ -138,7 +138,7 @@ supposeraient d'enregistrer l'appareil auprès du serveur, ne sont pas prévues 
 appareil sont à [sa feuille de route](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md).
 Son README nomme les versions de S-Aloha éprouvées avec elle : la v1.1.1 depuis le 2026-12-11. Elle reprend
 l'identité de l'organisation ([organisation](organisation.md)) sur son écran de connexion et dans son en-tête, depuis
-le 2026-12-11, avec une version de S-Aloha qui l'expose (`main` et images `edge` en attendant la prochaine version).
+le 2026-12-11, avec une version de S-Aloha qui l'expose (la v1.2.0 et les suivantes).
 
 ## Les processus
 
