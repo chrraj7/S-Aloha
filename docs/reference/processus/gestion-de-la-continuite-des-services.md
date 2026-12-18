@@ -8,7 +8,7 @@
 > [cartographie et résilience](../cartographie-et-resilience.md). Préfixe des règles : **SCM**.
 > Socle commun et conventions (✅ / 🔜, lots) : [règles métier](../regles-metier.md). Décision :
 > [ADR-0032](../../decisions/adr-0032-gestion-de-la-continuite-des-services.md).
-> <!-- site:hors -->Spécifiée le 2026-12-18 (chantier F20, #735) et révisée le même jour après une passe en profondeur : 40 règles en lot 3, aucune faite.<!-- /site:hors -->
+> <!-- site:hors -->Spécifiée le 2026-12-18 (chantier F20, #735) et révisée le même jour après une passe en profondeur : 40 règles en lot 3, aucune faite. Ordre d'implémentation : les étapes du [§ F20 du plan d'action](../../plan-action.md#gestion-de-la-continuité-des-services-f20), le pilotage d'abord (SCM-30 à SCM-32, SCM-34 à SCM-36), qui ne dépend que de la cartographie en place.<!-- /site:hors -->
 
 <sub>[← Règles métier](../regles-metier.md) · [Toutes les pratiques](readme.md) · [Cartographie et résilience](../cartographie-et-resilience.md)</sub>
 
