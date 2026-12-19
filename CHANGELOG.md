@@ -309,9 +309,9 @@ l'interface n'existe qu'en français.
 
 ### Sécurité
 
-- **Configuration** : le propriétaire d'un CI n'est changé que par le propriétaire en place (ou un membre du groupe propriétaire) ou par un gestionnaire ; un utilisateur tiers ne peut plus se désigner pour enregistrer ensuite la vérification ou le test de restauration réservés au propriétaire. Un CI sans propriétaire se voit toujours désigner le sien librement (CFG-11, CFG-15, CAR-17). Avant la 1.2.0, un utilisateur tiers le pouvait (#722).
+- **Configuration** : le propriétaire d'un CI n'est changé que par le propriétaire en place (ou un membre du groupe propriétaire) ou par un gestionnaire ; un utilisateur tiers ne peut plus se désigner pour enregistrer ensuite la vérification ou le test de restauration réservés au propriétaire. Un CI sans propriétaire se voit toujours désigner le sien librement (CFG-11, CFG-15, CAR-17). Avant la 1.2.0, un utilisateur tiers le pouvait (#722, avis [GHSA-7f3m-qw72-jc84](https://github.com/chrraj7/S-Aloha/security/advisories/GHSA-7f3m-qw72-jc84)).
 
-- **Connaissances** : le responsable d'un article n'est changé que par le responsable en place (ou un membre du groupe responsable) ou par un gestionnaire ; un utilisateur tiers ne peut plus se désigner pour confirmer ensuite la revue, ou effacer une demande d'archivage en attente, à la place du responsable. Un article sans responsable se voit toujours désigner le sien librement (KB-03, KB-17). Avant la 1.2.0, un utilisateur tiers le pouvait (#730).
+- **Connaissances** : le responsable d'un article n'est changé que par le responsable en place (ou un membre du groupe responsable) ou par un gestionnaire ; un utilisateur tiers ne peut plus se désigner pour confirmer ensuite la revue, ou effacer une demande d'archivage en attente, à la place du responsable. Un article sans responsable se voit toujours désigner le sien librement (KB-03, KB-17). Avant la 1.2.0, un utilisateur tiers le pouvait (#730, avis [GHSA-7f3m-qw72-jc84](https://github.com/chrraj7/S-Aloha/security/advisories/GHSA-7f3m-qw72-jc84)).
 
 - **Composants critiques** : une application Vitale d'un périmètre que l'utilisateur ne voit pas figure dans « Touche » comme « CI d'un autre périmètre », sans référence ni titre ; elle compte toujours pour la criticité du composant (CAR-14, CAR-08).
 
