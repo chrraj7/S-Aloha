@@ -103,6 +103,31 @@ public static class Resilience
     }
 
     /// <summary>
+    /// Ce que la carte d'un service dit de sa préparation (SCM-34) : nombre de CI, carte tronquée (CAR-05), plan (CAR-16,
+    /// CAR-18), CI sans procédure et CI sans test de restauration réussi depuis moins de 12 mois (CAR-17), nommés selon CAR-08 ;
+    /// périmètres des CI de la carte, qui rattachent le service à un périmètre comme pour CAR-19.
+    /// </summary>
+    public record Preparation(int Count, bool Truncated, ReconstructionPlan Plan, IReadOnlyList<string> MissingProcedures,
+        IReadOnlyList<string> Untested, IReadOnlySet<int> Perimeters);
+
+    /// <summary>SCM-34 pour plusieurs services sur une seule lecture de la CMDB et des tests de restauration (#565).</summary>
+    public static async Task<List<Preparation>> PreparationAsync(AppDbContext db, PerimeterScope scope,
+        IReadOnlyList<ServiceLevelManagement.ItService> services, DateTime today)
+    {
+        var cmdb = await LoadAsync(db, services.Select(s => s.Id).ToList());
+        var lastSuccess = await LastSuccessAsync(db, cmdb.Cis.Keys);
+        var limit = today.AddMonths(-12);
+        return services.Select(s =>
+        {
+            var cis = cmdb.Maps[s.Id].Where(n => cmdb.Cis.ContainsKey(n.Id)).Select(n => cmdb.Cis[n.Id]).ToList();
+            List<string> Names(Func<Ci, bool> where) => cis.Where(where).Select(c => Name(c, scope)).OrderBy(x => x).ToList();
+            return new Preparation(cis.Count, cis.Count > CmdbMap.MaxNodes, Plan(cmdb, scope, s.Id, s.RtoHours),
+                Names(c => c.ProcedureArticleId is null), Names(c => !(lastSuccess.TryGetValue(c.Id, out var d) && d > limit)),
+                cis.Select(c => c.PerimeterId).ToHashSet());
+        }).ToList();
+    }
+
+    /// <summary>
     /// CAR-16, CAR-18 : les CI de la carte du service, en vagues (un CI après tout ce dont il dépend, CFG-05) ; la durée
     /// estimée est la plus longue chaîne de durées, une vague se reconstruisant en parallèle. Un cycle : aucun ordre.
     /// </summary>
