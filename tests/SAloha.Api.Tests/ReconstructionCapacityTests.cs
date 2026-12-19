@@ -1,0 +1,150 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using SAloha.Api.Core.Perimeters;
+
+namespace SAloha.Api.Tests;
+
+/// <summary>
+/// Gestion de la continuité des services, étape 1a (F20) : niveau de préparation d'un service (SCM-34, niveaux 0 à 4) et indice
+/// de capacité de reconstruction (SCM-35), calculés sur la cartographie en place, sans rien saisir.
+/// </summary>
+[Collection("api-cmdb")]
+public class ReconstructionCapacityTests(ApiFixture api)
+{
+    private static async Task<JsonElement> Json(HttpResponseMessage res)
+    {
+        var body = await res.Content.ReadAsStringAsync();
+        Assert.True(res.IsSuccessStatusCode, $"HTTP {(int)res.StatusCode} : {body}");
+        return JsonDocument.Parse(body).RootElement;
+    }
+
+    private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
+    private static string Ref(JsonElement e) => e.GetProperty("reference").GetString()!;
+
+    /// <summary>Un site neuf, son gestionnaire, et l'Admin qui y crée CI et services : l'indice ne compte que ce site.</summary>
+    private async Task<(HttpClient Admin, int Site, string Manager)> SiteAsync(string tag)
+    {
+        var admin = api.Client("Admin", $"admin.{tag}");
+        var site = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = $"Site {tag}" })));
+        var manager = $"gest.{tag}";
+        await using var db = api.Database();
+        db.PerimeterAssignments.Add(new PerimeterAssignment
+        {
+            PerimeterId = site, PrincipalType = "User", PrincipalId = manager, PrincipalDisplayName = "Gestionnaire", Role = "Manager",
+        });
+        await db.SaveChangesAsync();
+        return (admin, site, manager);
+    }
+
+    private static async Task<JsonElement> Ci(HttpClient admin, string title, int site) =>
+        await Json(await admin.PostAsJsonAsync("/api/configuration-items", new
+        {
+            title, ciType = "Serveur", environment = "Production", status = "En service", perimeterId = site,
+            ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
+        }));
+
+    private static async Task<JsonElement> Service(HttpClient admin, string title, string criticality, int site, int? rto, int? rpo, JsonElement ci)
+    {
+        var svc = await Json(await admin.PostAsJsonAsync("/api/services", new
+        {
+            title, status = "En service", criticality, serviceHours = "24/7", perimeterId = site,
+            ownerType = "User", ownerId = "svc.owner", ownerDisplayName = "Responsable", rtoHours = rto, rpoHours = rpo,
+        }));
+        await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "ci", fromId = Id(ci), toReference = Ref(svc) }));
+        return svc;
+    }
+
+    private static JsonElement Row(JsonElement capacity, JsonElement svc) =>
+        capacity.GetProperty("services").EnumerateArray().Single(s => s.GetProperty("id").GetInt32() == Id(svc));
+
+    private static int Level(JsonElement capacity, JsonElement svc) => Row(capacity, svc).GetProperty("level").GetInt32();
+
+    [Fact]
+    public async Task SCM_34_SCM_35_niveaux_de_preparation_et_indice_du_perimetre()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var url = $"/api/continuity/capacity?perimeter={site}";
+        var article = await Json(await admin.PostAsJsonAsync("/api/knowledge", new
+        {
+            title = $"Reconstruire {tag}", description = "Procédure", articleType = "Solution", content = "1. Restaurer", keywords = "pra",
+            perimeterId = site,
+        }));
+
+        // A, Élevée : un serveur sur sa carte, RTO 4 h et RPO 1 h, mais sans durée de reconstruction → niveau 2, qui nomme le CI.
+        var srvA = await Ci(admin, $"srv-a-{tag}", site);
+        var a = await Service(admin, $"A {tag}", "Élevée", site, 4, 1, srvA);
+        // B, Moyenne : cartographié et cadré, durée et procédure, dans le RTO → niveau 3.
+        var srvB = await Ci(admin, $"srv-b-{tag}", site);
+        var b = await Service(admin, $"B {tag}", "Moyenne", site, 8, 2, srvB);
+        await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(srvB)}/reconstruction", new { rebuildHours = 2, procedureArticleId = Id(article) }));
+        // C, Faible : cartographié, sans RTO ni RPO cibles → niveau 1.
+        var srvC = await Ci(admin, $"srv-c-{tag}", site);
+        var c = await Service(admin, $"C {tag}", "Faible", site, null, null, srvC);
+
+        var first = await Json(await manager.GetAsync(url));
+        Assert.Equal(2, Level(first, a));
+        Assert.Contains(Row(first, a).GetProperty("missing").EnumerateArray(), m => m.GetString()!.Contains($"{Ref(srvA)} srv-a-{tag}"));
+        Assert.Equal(3, Level(first, b));
+        Assert.Equal(1, Level(first, c));
+
+        // La durée et la procédure saisies, dans le RTO : A passe au niveau 3 ; son serveur testé depuis moins de 12 mois, au niveau 4.
+        await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(srvA)}/reconstruction", new { rebuildHours = 3, procedureArticleId = Id(article) }));
+        Assert.Equal(3, Level(await Json(await manager.GetAsync(url)), a));
+        await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(srvA)}/restoration-tests",
+            new { testedOn = DateTime.UtcNow.Date.AddDays(-5), result = "Réussi" }));
+        var capacity = await Json(await manager.GetAsync(url));
+        Assert.Equal(4, Level(capacity, a));
+
+        // Indice : 100 × (3 × 4 + 2 × 3 + 1 × 1) / (5 × 6) = 63,3 → 63 ; niveau moyen pondéré 19 / 6 = 3,2 ; Élevée seule : 80.
+        Assert.Equal(3, capacity.GetProperty("services").GetArrayLength());
+        Assert.Equal(63, capacity.GetProperty("index").GetInt32());
+        Assert.Equal(3.2m, capacity.GetProperty("weightedLevel").GetDecimal());
+        Assert.Equal(80, capacity.GetProperty("highIndex").GetInt32());
+        var byLevel = capacity.GetProperty("byLevel").EnumerateArray().ToDictionary(l => l.GetProperty("level").GetInt32(), l => l.GetProperty("count").GetInt32());
+        Assert.Equal(new[] { 0, 1, 0, 1, 1, 0 }, Enumerable.Range(0, 6).Select(l => byLevel[l]));
+
+        // Un dépassement du RTO ramène au niveau 2 : la durée estimée de A (5 h) dépasse son RTO cible (4 h).
+        await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(srvA)}/reconstruction", new { rebuildHours = 5, procedureArticleId = Id(article) }));
+        Assert.Equal(2, Level(await Json(await manager.GetAsync(url)), a));
+    }
+
+    [Fact]
+    public async Task SCM_35_sans_service_l_indice_est_sans_objet_et_le_poste_est_reserve_aux_gestionnaires()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (_, site, managerName) = await SiteAsync(tag);
+        var empty = await Json(await api.Client("User", managerName).GetAsync($"/api/continuity/capacity?perimeter={site}"));
+        Assert.Equal(JsonValueKind.Null, empty.GetProperty("index").ValueKind);
+        Assert.Equal(0, empty.GetProperty("services").GetArrayLength());
+
+        // Un simple utilisateur n'a pas de poste de pilotage ; un gestionnaire ne lit pas un périmètre qu'il ne gère pas.
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", $"agent.{tag}").GetAsync("/api/continuity/capacity")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", managerName).GetAsync($"/api/continuity/capacity?perimeter={Perimeter.DefaultId}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task SCM_34_service_sans_CI_au_niveau_0_et_CI_d_un_autre_perimetre_compte_comme_les_autres()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName) = await SiteAsync(tag);
+        var other = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = $"Autre {tag}" })));
+        var bare = await Json(await admin.PostAsJsonAsync("/api/services", new
+        {
+            title = $"Nu {tag}", status = "En service", criticality = "Moyenne", serviceHours = "24/7", perimeterId = site,
+            ownerType = "User", ownerId = "svc.owner", ownerDisplayName = "Responsable", rtoHours = 4, rpoHours = 1,
+        }));
+        // Le service du site repose sur un serveur d'un autre périmètre, sans durée : niveau 2, et le CI reste anonyme.
+        var foreign = await Ci(admin, $"srv-autre-{tag}", other);
+        var leaning = await Service(admin, $"Appui {tag}", "Faible", site, 4, 1, foreign);
+
+        var capacity = await Json(await api.Client("User", managerName).GetAsync($"/api/continuity/capacity?perimeter={site}"));
+        Assert.Equal(0, Level(capacity, bare));
+        Assert.Equal(2, Level(capacity, leaning));
+        var missing = Row(capacity, leaning).GetProperty("missing").EnumerateArray().Select(m => m.GetString()!).ToList();
+        Assert.Contains(missing, m => m.Contains("CI d'un autre périmètre"));
+        Assert.DoesNotContain(missing, m => m.Contains($"srv-autre-{tag}"));
+    }
+}
