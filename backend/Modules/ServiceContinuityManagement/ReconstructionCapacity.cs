@@ -33,7 +33,7 @@ public static class ReconstructionCapacity
 
         if (p.Count == 0) return At(0, ["Aucun CI sur la carte du service (CAR-05)."]);
         if (s.RtoHours is null || s.RpoHours is null) return At(1, ["RTO et RPO cibles du service à fixer (CAR-04)."]);
-        if (p.Truncated) return At(2, [$"Carte tronquée au-delà de {CmdbMap.MaxNodes} CI : le niveau est plafonné à 2."]);
+        if (p.Truncated) return At(2, [$"Carte tronquée au-delà de {CmdbMap.MaxNodes} nœuds, le service compris (CAR-05) : le niveau est plafonné à 2."]);
 
         var missing = new List<string>();
         if (p.Plan.Cycle.Count > 0) missing.Add($"Cycle de dépendances, aucun ordre de reconstruction : {string.Join(", ", p.Plan.Cycle)}.");
