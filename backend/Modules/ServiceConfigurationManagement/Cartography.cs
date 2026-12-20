@@ -91,6 +91,12 @@ public static class CmdbMap
     public const int MaxNodes = 500;
     public const string Hidden = "CI d'un autre périmètre";
 
+    /// <summary>
+    /// CAR-05 : la carte d'un service qui repose sur <paramref name="ciCount"/> CI est-elle tronquée ? Le service compte parmi
+    /// ses nœuds : à <see cref="MaxNodes"/> CI, elle l'est déjà (#744).
+    /// </summary>
+    public static bool ServiceMapTruncated(int ciCount) => ciCount + 1 > MaxNodes;
+
     private record Ci(int Id, string Reference, string Title, string CiType, string Status, string? Criticality, int PerimeterId);
 
     /// <summary>CI non retirés reliés directement à ces services (CFG-21), par service.</summary>

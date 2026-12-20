@@ -121,7 +121,7 @@ public static class Resilience
         {
             var cis = cmdb.Maps[s.Id].Where(n => cmdb.Cis.ContainsKey(n.Id)).Select(n => cmdb.Cis[n.Id]).ToList();
             List<string> Names(Func<Ci, bool> where) => cis.Where(where).Select(c => Name(c, scope)).OrderBy(x => x).ToList();
-            return new Preparation(cis.Count, cis.Count > CmdbMap.MaxNodes, Plan(cmdb, scope, s.Id, s.RtoHours),
+            return new Preparation(cis.Count, CmdbMap.ServiceMapTruncated(cis.Count), Plan(cmdb, scope, s.Id, s.RtoHours),
                 Names(c => c.ProcedureArticleId is null), Names(c => !(lastSuccess.TryGetValue(c.Id, out var d) && d > limit)),
                 cis.Select(c => c.PerimeterId).ToHashSet());
         }).ToList();

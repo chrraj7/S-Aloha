@@ -19,6 +19,8 @@ public class ReconstructionCapacityTests(ApiFixture api)
         return JsonDocument.Parse(body).RootElement;
     }
 
+    private const int CmdbMapMaxNodes = SAloha.Api.Modules.ServiceConfigurationManagement.CmdbMap.MaxNodes;
+
     private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
     private static string Ref(JsonElement e) => e.GetProperty("reference").GetString()!;
 
@@ -146,5 +148,45 @@ public class ReconstructionCapacityTests(ApiFixture api)
         var missing = Row(capacity, leaning).GetProperty("missing").EnumerateArray().Select(m => m.GetString()!).ToList();
         Assert.Contains(missing, m => m.Contains("CI d'un autre périmètre"));
         Assert.DoesNotContain(missing, m => m.Contains($"srv-autre-{tag}"));
+    }
+
+    [Fact]
+    public async Task SCM_34_carte_tronquee_a_la_borne_exacte_plafonne_le_niveau_comme_la_carte_le_dit()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var url = $"/api/continuity/capacity?perimeter={site}";
+        var article = await Json(await admin.PostAsJsonAsync("/api/knowledge", new
+        {
+            title = $"Reconstruire {tag}", description = "Procédure", articleType = "Solution", content = "1. Restaurer", keywords = "pra",
+            perimeterId = site,
+        }));
+
+        // Un CI complet (durée, procédure) relié au service : sans troncature, rien ne manque au service pour le niveau 3.
+        async Task AddCi(int n, JsonElement svc)
+        {
+            var ci = await Ci(admin, $"srv-{n}-{tag}", site);
+            await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(ci)}/reconstruction", new { rebuildHours = 1, procedureArticleId = Id(article) }));
+            await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "ci", fromId = Id(ci), toReference = Ref(svc) }));
+        }
+
+        // Juste sous la borne : 499 CI et le service font 500 nœuds, la carte est entière et le niveau n'est pas plafonné.
+        var first = await Ci(admin, $"srv-0-{tag}", site);
+        await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(first)}/reconstruction", new { rebuildHours = 1, procedureArticleId = Id(article) }));
+        var svc = await Service(admin, $"Borne {tag}", "Élevée", site, 100, 1, first);
+        for (var n = 1; n < CmdbMapMaxNodes - 1; n++) await AddCi(n, svc);
+        var below = await Json(await admin.GetAsync($"/api/services/{Id(svc)}/map"));
+        Assert.False(below.GetProperty("truncated").GetBoolean());
+        Assert.Equal(3, Level(await Json(await manager.GetAsync(url)), svc));
+
+        // À la borne exacte : 500 CI et le service font 501 nœuds. La carte se dit tronquée, le niveau est plafonné à 2 et le dit.
+        await AddCi(CmdbMapMaxNodes - 1, svc);
+        var at = await Json(await admin.GetAsync($"/api/services/{Id(svc)}/map"));
+        Assert.True(at.GetProperty("truncated").GetBoolean());
+        Assert.Equal(1, at.GetProperty("omitted").GetInt32());
+        var capacity = await Json(await manager.GetAsync(url));
+        Assert.Equal(2, Level(capacity, svc));
+        Assert.Contains(Row(capacity, svc).GetProperty("missing").EnumerateArray(), m => m.GetString()!.Contains("Carte tronquée"));
     }
 }
