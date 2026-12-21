@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +12,7 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 namespace SAloha.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>
-/// Pilotage de la capacité de reconstruction (SCM-30, étapes 1a et 1b : SCM-34 et SCM-35) : gestionnaires, sur leurs
+/// Pilotage de la capacité de reconstruction (SCM-30, étapes 1a à 1c : SCM-31, SCM-34 et SCM-35) : gestionnaires, sur leurs
 /// périmètres ; Admin, sur tous ou sur l'un d'eux. Calculé à chaque lecture.
 /// </summary>
 [ApiController]
@@ -35,13 +38,23 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
             .Select(x => ReconstructionCapacity.Of(x.First, x.Second)).ToList();
     }
 
+    /// <summary>
+    /// Champ d'une lecture : gestionnaires seulement (PER-09), sur leurs périmètres ou sur celui qu'ils nomment ; l'Admin sans
+    /// périmètre choisi voit l'ensemble (null). Une liste vide : rien à lire, 403.
+    /// </summary>
+    private static List<int>? Field(PerimeterScope scope, int? perimeter) => scope.Global && perimeter is null ? null
+        : (perimeter is { } only ? (scope.ManagerOn(only) ? [only] : []) : scope.ManagedIds).ToList();
+
+    /// <summary>SCM-36 : par criticité, puis du niveau le plus bas au plus haut, puis par RTO cible le plus court.</summary>
+    private static IEnumerable<ServiceReadiness> Ordered(IEnumerable<ServiceReadiness> rows) =>
+        rows.OrderByDescending(r => ReconstructionCapacity.Weight(r.Criticality)).ThenBy(r => r.Level)
+            .ThenBy(r => r.RtoHours ?? int.MaxValue).ThenBy(r => r.Title);
+
     [HttpGet]
     public async Task<IActionResult> Get([FromQuery] int? perimeter)
     {
         var scope = await access.GetAsync();
-        // Gestionnaires seulement (PER-09) ; l'Admin sans périmètre choisi voit l'ensemble.
-        List<int>? managed = scope.Global && perimeter is null ? null
-            : (perimeter is { } only ? (scope.ManagerOn(only) ? [only] : []) : scope.ManagedIds).ToList();
+        var managed = Field(scope, perimeter);
         if (managed is { Count: 0 }) return Forbid();
 
         var rows = await RowsAsync(scope, managed);
@@ -62,9 +75,47 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
             {
                 Criticality = c, Counts = Enumerable.Range(0, 6).Select(l => rows.Count(r => r.Criticality == c && r.Level == l)),
             }),
-            Services = rows.OrderByDescending(r => ReconstructionCapacity.Weight(r.Criticality)).ThenBy(r => r.Level)
-                .ThenBy(r => r.RtoHours ?? int.MaxValue).ThenBy(r => r.Title),
+            Services = Ordered(rows),
         });
+    }
+
+    /// <summary>
+    /// SCM-31 : les services En service du champ, avec leur niveau et ce qui leur manque, filtrés par criticité et par
+    /// niveau ; <c>?format=csv</c> : le même tableau, ouvert tel quel par Excel. Le dernier temps de reprise mesuré et les
+    /// écarts attendent les exercices.
+    /// </summary>
+    [HttpGet("services")]
+    public async Task<IActionResult> Services([FromQuery] int? perimeter, [FromQuery] string? criticality, [FromQuery] int? level,
+        [FromQuery] string? format)
+    {
+        var scope = await access.GetAsync();
+        var managed = Field(scope, perimeter);
+        if (managed is { Count: 0 }) return Forbid();
+        if (criticality is not null && criticality is not ("Élevée" or "Moyenne" or "Faible"))
+            return BadRequest(new { message = "Criticité inconnue : Élevée, Moyenne ou Faible." });
+        if (level is < 0 or > 5) return BadRequest(new { message = "Niveau inconnu : de 0 à 5." });
+
+        var all = await RowsAsync(scope, managed);
+        var rows = Ordered(all.Where(r => (criticality is null || r.Criticality == criticality) && (level is null || r.Level == level))).ToList();
+        if (format != "csv") return Ok(new { Total = all.Count, Services = rows });
+
+        // OWASP « CSV Injection » : un texte qui commence par = + - @ reste du texte (comme l'export du plan, CAR-16).
+        static string Cell(string? v)
+        {
+            if (v is null) return "";
+            if (v.Length > 0 && "=+-@\t\r".Contains(v[0]) && !Regex.IsMatch(v, @"^[+-]?\d+([.,]\d+)?$")) v = "'" + v;
+            return v.IndexOfAny([';', '"', '\n', '\r']) >= 0 ? $"\"{v.Replace("\"", "\"\"")}\"" : v;
+        }
+        static string Number(int? v) => v?.ToString(CultureInfo.InvariantCulture) ?? "";
+        var csv = new StringBuilder("Référence;Service;Criticité;Niveau;Nom du niveau;RTO cible (heures);RPO cible (heures);Durée estimée (heures);Ce qui manque pour le niveau suivant\r\n");
+        foreach (var r in rows)
+            csv.Append(string.Join(';', new[]
+            {
+                Cell(r.Reference), Cell(r.Title), Cell(r.Criticality), Number(r.Level), Cell(r.LevelName), Number(r.RtoHours), Number(r.RpoHours),
+                r.EstimatedHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "", Cell(string.Join(" ", r.Missing)),
+            })).Append("\r\n");
+        return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(),
+            "text/csv; charset=utf-8", "s-aloha-capacite-de-reconstruction.csv");
     }
 
     /// <summary>
