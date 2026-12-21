@@ -689,6 +689,12 @@ Choix de la révision arrêtés par le mainteneur (2026-12-18) :
   sien ; quatre points sensibles ne se prouvent que par une mention réservée aux gestionnaires
   (SCM-40, SCM-41).
 
+Décision du mainteneur du 2026-12-21, sur l'étape 1b ([#759](https://github.com/chrraj7/S-Aloha/pull/759),
+option A) : l'énoncé de SCM-35 gagne les précisions de l'objectif. L'indice visé va de 1 à 100 ; l'échéance
+tombe au plus tôt le jour même, à l'heure de l'organisation ; un nouvel objectif remplace le précédent, et un
+objectif peut se retirer. Il est « atteint » quand l'indice vaut au moins l'objectif, « en retard » quand
+l'échéance passe sans qu'il le soit. L'ensemble des périmètres n'a pas d'objectif.
+
 #### Étapes
 
 Le pilotage vient d'abord : les niveaux 0 à 4 ne dépendent que de la cartographie déjà en place.
