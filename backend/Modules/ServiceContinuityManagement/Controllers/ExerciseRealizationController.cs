@@ -90,6 +90,8 @@ public class ExerciseRealizationController(AppDbContext db, PerimeterAccess acce
             (s.RecoveryHours, s.DataLossHours) = (Math.Round(m.RecoveryHours!.Value, 1), Math.Round(m.DataLossHours!.Value, 1));
         }
         foreach (var o in outcomes) steps.First(s => s.Id == o.StepId).Status = o.Outcome!;
+        // SCM-34 : sans conduite, la reprise d'un service est complète si aucune étape de sa carte n'est En échec.
+        foreach (var s in e.Services) s.Partial = e.Measured && steps.Any(x => x.ServiceIds.Contains(s.ServiceId) && x.Status == "En échec");
         if (e.Measured) await ExerciseMeasures.SnapshotEstimatesAsync(db, e);
         // SCM-06 : le droit d'enregistrer un test est celui de qui enregistre la réalisation.
         await ExerciseRestorationTests.RecordAsync(db, e, steps, _ => day, (ci, _) => Task.FromResult(scope.ManagerOn(ci.PerimeterId) || User.Designates(ci.OwnerType, ci.OwnerId)), Me, MyDisplay);
