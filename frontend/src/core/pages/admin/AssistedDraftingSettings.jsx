@@ -22,8 +22,11 @@ const seconds = s => (s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padS
  * Administration › Fonctionnalités optionnelles › Rédaction assistée : réglages (RED-13), tracés au journal d'audit, et
  * mesure (RED-11). Visible la rédaction assistée activée seulement (OPT-04). Une tâche retirée ne se demande plus ; une
  * tâche dont les brouillons sont surtout rejetés est signalée.
+ * `panels` (page des fonctionnalités) : réglages et mesure deviennent deux panneaux d'onglets — `panels.settings` et
+ * `panels.measure` donnent leurs attributs, `show` dit lequel est à l'écran. Les deux restent montés : passer d'un
+ * onglet à l'autre ne perd pas une saisie en cours.
  */
-export default function AssistedDraftingSettings() {
+export default function AssistedDraftingSettings({ panels, show } = {}) {
   const [settings, setSettings] = useState(null)
   const [msg, setMsg] = useState(null)
   const [metrics, setMetrics] = useState(null)
@@ -38,9 +41,11 @@ export default function AssistedDraftingSettings() {
   const save = () => api.admin.saveFeatureSettings(KEY, settings)
     .then(saved => { setSettings(saved); setMsg({ ok: true, text: 'Réglages enregistrés.' }) })
     .catch(e => setMsg({ ok: false, text: e.message }))
-  return (
-    <section className="feature-tuning" aria-label="Rédaction assistée : réglages et mesure">
-      <h3 className="card-title">Réglages</h3>
+  // Dans la page : chaque partie est un panneau d'onglet, masqué quand l'autre est à l'écran.
+  const part = id => (panels ? { ...panels[id], hidden: show !== id } : {})
+  const body = <>
+    <div {...part('settings')}>
+      {!panels && <h3 className="card-title">Réglages</h3>}
       <Notice msg={msg} />
       <fieldset className="field"><legend>Tâches proposées</legend>
         {TASKS.map(t => (
@@ -58,11 +63,13 @@ export default function AssistedDraftingSettings() {
       <button className="btn" onClick={save}>Enregistrer les réglages</button>
       <p className="muted small">Un brouillon n’est préparé qu’à la demande d’un utilisateur, et n’est visible que de lui jusqu’à sa décision.
         Les commentaires envoyés sont les plus récents, publics et notes de travail.</p>
-
-      <h3 className="card-title measure-title">Mesure</h3>
+    </div>
+    <div {...part('measure')}>
+      {!panels && <h3 className="card-title measure-title">Mesure</h3>}
       <Measure metrics={metrics} days={days} setDays={setDays} tasks={settings.tasks} />
-    </section>
-  )
+    </div>
+  </>
+  return panels ? body : <section className="feature-tuning" aria-label="Rédaction assistée : réglages et mesure">{body}</section>
 }
 
 /** RED-11 : par tâche, les décisions des brouillons, la part modifiée, les brouillons écartés, la durée des demandes, les articles publiés. */
@@ -74,7 +81,7 @@ function Measure({ metrics, days, setDays, tasks }) {
       {[30, 90].map(d => <button key={d} type="button" aria-pressed={days === d} className={days === d ? 'btn small' : 'btn ghost small'}
         onClick={() => setDays(d)}>{d} jours</button>)}
     </div>
-    <DataTable compact rows={shown.tasks} rowKey={t => t.task} columns={[
+    <DataTable compact caption={`Mesure de la rédaction assistée sur ${days} jours`} rows={shown.tasks} rowKey={t => t.task} columns={[
       { h: 'Tâche', v: t => <>{t.label}{t.decided > 0 && t.rejectedShare >= 50 && tasks.includes(t.task) &&
         <div className="small" role="note">Surtout rejetée : envisager de retirer cette tâche.</div>}</> },
       { h: 'Décidés', v: t => t.decided },

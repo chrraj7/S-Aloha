@@ -7,7 +7,7 @@ import DataTable from '../../components/DataTable'
 
 const IN_SI = 'Dans le SI'
 const HOSTED = 'Hébergé hors du SI'
-const FEATURE = { 'language-model': 'Essai', 'assisted-cmdb': 'CMDB assistée' }
+const FEATURE = { 'language-model': 'Essai', 'assisted-cmdb': 'CMDB assistée', 'assisted-drafting': 'Rédaction assistée' }
 
 /** OPT-27 : compteurs des appels des 30 derniers jours, tirés des traces. */
 function Usage({ version }) {
@@ -35,8 +35,9 @@ function Usage({ version }) {
 /**
  * Administration → Fonctionnalités optionnelles → Modèle de langage (OPT-20, OPT-22, OPT-23, OPT-26, OPT-27) : réglages,
  * avertissement permanent d'un modèle hébergé, essai avec les réglages enregistrés et compteurs des appels.
+ * `onSaved` prévient la page des fonctionnalités, qui relit leur état.
  */
-export default function LanguageModelSettings() {
+export default function LanguageModelSettings({ onSaved }) {
   const [f, setF] = useState(null)
   const [saved, setSaved] = useState(null)
   const [key, setKey] = useState(null)
@@ -59,7 +60,7 @@ export default function LanguageModelSettings() {
       enabled: f.enabled, location: f.location, url: f.url, model: f.model, key: key === null ? undefined : key,
       timeoutSeconds: Number(f.timeoutSeconds), maxResponseKb: Number(f.maxResponseKb), confirmHosted: needsConfirm && confirm,
     })
-      .then(s => { setF(s); setSaved(s); setKey(null); setConfirm(false); setError(''); setResult({ ok: true, message: 'Réglages enregistrés.' }) })
+      .then(s => { setF(s); setSaved(s); setKey(null); setConfirm(false); setError(''); setResult({ ok: true, message: 'Réglages enregistrés.' }); onSaved?.() })
       .catch(e => setError(e.message))
   }
   const test = () => {
@@ -67,12 +68,13 @@ export default function LanguageModelSettings() {
     api.admin.testLanguageModel().then(setResult).catch(e => setError(e.message))
       .finally(() => { setTesting(false); setVersion(v => v + 1) })
   }
+  const state = !saved.url || !saved.model ? ['t-closed', 'Non réglé'] : saved.enabled ? ['t-done', 'Activé'] : ['t-closed', 'Désactivé']
   return (
-    <div className="card gap-below">
-      <h2 className="card-title">Modèle de langage</h2>
-      <p className="muted small">Le modèle dont se sert la CMDB assistée, au format de complétion de conversation (Ollama, vLLM, LocalAI,
-        llama.cpp ou une offre hébergée). Avant chaque envoi, les adresses, noms d’hôte, numéros de série, comptes et courriels sont
-        remplacés par des jetons ; aucun secret du coffre n’est envoyé.</p>
+    <div className={'card gap-below feature-card ' + state[0]}>
+      <h2 className="card-title" tabIndex={-1}>Modèle de langage <span className={'badge ' + state[0]}>{state[1]}</span></h2>
+      <p className="feature-what">Le modèle dont se servent la CMDB assistée et la rédaction assistée, au format de complétion de conversation
+        (Ollama, vLLM, LocalAI, llama.cpp ou une offre hébergée). Avant chaque envoi, les adresses, noms d’hôte, numéros de série, comptes et
+        courriels sont remplacés par des jetons ; aucun secret du coffre n’est envoyé.</p>
       {saved.dataLeavesSi && (
         <div className="notice warn" role="status"><b>Les données envoyées au modèle quittent le SI.</b> Inscrire ce traitement au registre des
           traitements.{saved.hostedConfirmedAt && <> Confirmé le {dateTimeFr(saved.hostedConfirmedAt)} par {saved.hostedConfirmedBy}.</>}</div>
@@ -106,6 +108,7 @@ export default function LanguageModelSettings() {
       <button className="btn ghost" onClick={test} disabled={testing || !saved.url || !saved.model}>
         {testing ? 'Essai en cours…' : 'Essayer le modèle'}</button>
       {saved.updatedAt && <p className="muted small">Modifié le {dateTimeFr(saved.updatedAt)} par {saved.updatedBy}. L’essai utilise les réglages enregistrés, même désactivés.</p>}
+      {(!saved.url || !saved.model) && <p className="muted small">L’essai utilise les réglages enregistrés : enregistrez d’abord une adresse et un modèle.</p>}
       <Result r={result} />
       <Usage version={version} />
     </div>
