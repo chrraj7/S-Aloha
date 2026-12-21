@@ -14,6 +14,7 @@ import { confirmLeave } from '../unsavedGuard'
 import { SOURCE_URL, LICENSE_LABEL } from '../about'
 import { setPageTitle, useOrganisation } from '../organisation'
 import useFocusTrap from '../useFocusTrap'
+import useDismiss from '../useDismiss'
 import { OrganisationLogo, PanelBrand } from './OrganisationBrand'
 import { ROLE_LABEL } from '../roles'
 import {
@@ -49,18 +50,6 @@ const beside = (el) => {
   return r.top > window.innerHeight * 0.6
     ? { left, bottom: window.innerHeight - r.bottom }
     : { left, top: r.top }
-}
-
-/** Ferme un menu ouvert par Échap ou par un clic ailleurs. */
-function useDismiss(open, ref, close) {
-  useEffect(() => {
-    if (!open) return undefined
-    const outside = (e) => { if (!ref.current?.contains(e.target)) close() }
-    const escape = (e) => { if (e.key === 'Escape') close() }
-    document.addEventListener('mousedown', outside)
-    document.addEventListener('keydown', escape)
-    return () => { document.removeEventListener('mousedown', outside); document.removeEventListener('keydown', escape) }
-  }, [open])
 }
 
 const iconOf = (key) => NAV_ICONS[key] ?? IconConsole

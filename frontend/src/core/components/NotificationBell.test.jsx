@@ -28,4 +28,26 @@ describe('Cloche des notifications (SOC-21)', () => {
     await waitFor(() => expect(read).toHaveBeenCalledWith(5))
     expect(await screen.findByText('Fiche INC')).toBeTruthy()
   })
+
+  // Constat du mainteneur (2026-12-21) : le panneau ne se fermait que par un second clic sur la cloche.
+  it('le panneau se ferme par Échap, le focus revenant à la cloche, et par un clic ailleurs', async () => {
+    render(<MemoryRouter><p>Ailleurs</p><NotificationBell /></MemoryRouter>)
+    const bell = await screen.findByRole('button', { name: 'Notifications : 1 non lue(s)' })
+    fireEvent.click(bell)
+    expect(screen.getByRole('dialog', { name: 'Notifications' })).toBeTruthy()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(bell)
+    expect(bell.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(bell)
+    // Un clic dans le panneau ne le ferme pas ; un clic ailleurs, si.
+    fireEvent.mouseDown(screen.getByText('Confié à vous'))
+    expect(screen.getByRole('dialog', { name: 'Notifications' })).toBeTruthy()
+    fireEvent.mouseDown(screen.getByText('Ailleurs'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    // La cloche le ferme toujours.
+    fireEvent.click(bell)
+    fireEvent.click(bell)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
 })
