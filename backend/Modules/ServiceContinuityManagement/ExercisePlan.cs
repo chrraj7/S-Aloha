@@ -54,6 +54,6 @@ public static class ExercisePlan
         var hidden = s.CiPerimeterId is { } p && !scope.Sees(p);
         return new ExerciseStepView(s.Id, hidden ? null : s.ConfigurationItemId, hidden ? CmdbMap.Hidden : s.Title, hidden,
             s.CiPerimeterId is null, s.Wave, s.InCycle, s.PlannedHours, hidden ? null : s.ProcedureArticleId, hidden ? null : s.ProcedureTitle,
-            hidden ? null : s.RecoverySite, s.AssigneeId, s.AssigneeDisplayName, s.Status, s.ExclusionReason, s.ServiceIds);
+            hidden ? null : s.RecoverySite, s.AssigneeId, s.AssigneeDisplayName, s.Status, s.ExclusionReason, s.ServiceIds, s.TestRecorded);
     }
 }

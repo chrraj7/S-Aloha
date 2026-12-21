@@ -208,6 +208,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<Modules.ServiceContinuityManagement.ExerciseStep>().HasOne<ConfigurationItem>().WithMany().HasForeignKey(s => s.ConfigurationItemId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<Modules.ServiceContinuityManagement.ExerciseStep>().HasIndex(s => new { s.ExerciseId, s.Wave, s.Position });
         b.Entity<Modules.ServiceContinuityManagement.ExerciseStep>().Property(s => s.PlannedHours).HasPrecision(7, 1);
+        // SCM-05 : durées en heures, une décimale.
+        b.Entity<Modules.ServiceContinuityManagement.ContinuityExercise>().Property(x => x.DurationHours).HasPrecision(7, 1);
+        b.Entity<Modules.ServiceContinuityManagement.ExerciseService>().Property(s => s.RecoveryHours).HasPrecision(7, 1);
+        b.Entity<Modules.ServiceContinuityManagement.ExerciseService>().Property(s => s.DataLossHours).HasPrecision(7, 1);
         // SCM-32 : un relevé par service et par semaine ; la durée estimée comme celle d'un CI (CAR-15).
         b.Entity<Modules.ServiceContinuityManagement.ReconstructionCapacitySnapshot>().HasIndex(s => new { s.WeekOf, s.ServiceId }).IsUnique();
         b.Entity<Modules.ServiceContinuityManagement.ReconstructionCapacitySnapshot>().Property(s => s.EstimatedHours).HasPrecision(9, 1);

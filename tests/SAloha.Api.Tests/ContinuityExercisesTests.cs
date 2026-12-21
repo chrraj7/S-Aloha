@@ -6,8 +6,9 @@ using SAloha.Api.Core.Perimeters;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Gestion de la continuité des services, étapes 2a et 2b (F20) : registre et fiche des exercices de reprise et de crise,
-/// services visés, participants, préparation et annulation (SCM-01 à SCM-04, SCM-09) ; plan d'exécution (SCM-12).
+/// Gestion de la continuité des services, étapes 2a à 2c (F20) : registre et fiche des exercices de reprise et de crise,
+/// services visés, participants, préparation et annulation (SCM-01 à SCM-04, SCM-09) ; plan d'exécution (SCM-12) ; réalisation sans conduite et tests de
+/// restauration (SCM-05, SCM-06).
 /// </summary>
 [Collection("api-pratiques")]
 public class ContinuityExercisesTests(ApiFixture api)
@@ -195,6 +196,13 @@ public class ContinuityExercisesTests(ApiFixture api)
 
     private static string Ref(JsonElement e) => e.GetProperty("reference").GetString()!;
 
+    /// <summary>Le jour de l'organisation (ORG-12) : la réalisation se date sur lui.</summary>
+    private async Task<DateTime> TodayAsync()
+    {
+        await using var db = api.Database();
+        return SAloha.Api.Core.Organisation.OrganisationClock.TodayIn(await SAloha.Api.Core.Organisation.OrganisationClock.ZoneAsync(db), DateTime.UtcNow);
+    }
+
     private static async Task<JsonElement> Ci(HttpClient admin, string title, int site) =>
         await Json(await admin.PostAsJsonAsync("/api/configuration-items", new
         {
@@ -304,5 +312,105 @@ public class ContinuityExercisesTests(ApiFixture api)
         // Un exercice Sur table n'a pas de plan d'exécution.
         var table = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Sur table {tag}", site, new[] { Id(a) }))));
         Assert.Contains("format mesuré", await Refusal(await manager.PostAsync($"{Url}/{table}/plan", null)));
+    }
+
+    [Fact]
+    public async Task SCM_05_realisation_sans_conduite_d_un_exercice_sur_table_sans_aucune_mesure()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var srv = await Ci(admin, $"srv-{tag}", site);
+        var svc = await Service(admin, $"Paie {tag}", site);
+        await Supports(admin, srv, svc);
+        var people = new[] { new { principalType = "User", principalId = memberName }, new { principalType = "User", principalId = $"absent.{tag}" } };
+        var id = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Sur table {tag}", site, new[] { Id(svc) }))));
+        var url = $"{Url}/{id}/realization";
+        var today = await TodayAsync();
+        object Done(object? services = null, DateTime? on = null, decimal? hours = 2.5m, string? result = "Partiellement atteint", object? presences = null) =>
+            new { performedOn = on ?? today, durationHours = hours, result, services, presences };
+
+        // Planifié, il ne se réalise pas : il se prépare d'abord.
+        Assert.Contains("exercice Préparé", await Refusal(await manager.PostAsJsonAsync(url, Done())));
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}",
+            Exercise($"Sur table {tag}", site, status: "Préparé", scenario: "Le site est perdu.", objectives: "Dérouler le plan.", participants: people)));
+
+        // Rien n'est exécuté Sur table : une mesure est refusée ; la date, la durée et le résultat sont exigés.
+        Assert.Contains("rien n'y est exécuté",
+            await Refusal(await manager.PostAsJsonAsync(url, Done(new[] { new { serviceId = Id(svc), recoveryHours = 3.5, dataLossHours = 0.0 } }))));
+        Assert.Contains("futur", await Refusal(await manager.PostAsJsonAsync(url, Done(on: today.AddDays(3)))));
+        Assert.Contains("précéder la création", await Refusal(await manager.PostAsJsonAsync(url, Done(on: today.AddDays(-30)))));
+        Assert.Contains("durée", await Refusal(await manager.PostAsJsonAsync(url, Done(hours: 0))));
+        Assert.Contains("Résultat invalide", await Refusal(await manager.PostAsJsonAsync(url, Done(result: "Bien"))));
+        Assert.Contains("pas participant",
+            await Refusal(await manager.PostAsJsonAsync(url, Done(presences: new[] { new { principalType = "User", principalId = "inconnu", present = true } }))));
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", memberName).PostAsJsonAsync(url, Done())).StatusCode);
+
+        // Sans mesure, la réalisation passe : Réalisé, présences notées, aucun test de restauration.
+        var done = (await Json(await manager.PostAsJsonAsync(url, Done(presences: new[]
+        {
+            new { principalType = "User", principalId = memberName, present = true }, new { principalType = "User", principalId = $"absent.{tag}", present = false },
+        })))).GetProperty("exercise");
+        Assert.Equal(("Réalisé", "Partiellement atteint", 2.5m), (Status(done), done.GetProperty("result").GetString(), done.GetProperty("durationHours").GetDecimal()));
+        Assert.Equal(today, done.GetProperty("performedOn").GetDateTime().Date);
+        Assert.Equal(new bool?[] { false, true },
+            done.GetProperty("participants").EnumerateArray().OrderBy(p => p.GetProperty("principalId").GetString()).Select(p => (bool?)p.GetProperty("present").GetBoolean()));
+        await using (var db = api.Database())
+            Assert.False(db.RestorationTests.Any(t => t.ConfigurationItemId == Id(srv)));
+        // Réalisé, il ne se réalise pas deux fois, et sa fiche relue le dit.
+        Assert.Contains("celui-ci est « Réalisé »", await Refusal(await manager.PostAsJsonAsync(url, Done())));
+        Assert.Equal("Réalisé", Status(await Json(await manager.GetAsync($"{Url}/{id}"))));
+    }
+
+    [Fact]
+    public async Task SCM_06_la_realisation_d_une_reprise_mesuree_enregistre_les_tests_de_restauration()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var other = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = $"Hébergeur {tag}" })));
+        // Portail ← VM ← hôte ; l'hôte est d'un périmètre que l'organisateur ne gère pas.
+        var host = await Ci(admin, $"hote-{tag}", other);
+        var vm = await Ci(admin, $"vm-{tag}", site);
+        var portal = await Ci(admin, $"portail-{tag}", site);
+        await Hosts(admin, host, vm); await Hosts(admin, vm, portal);
+        var svc = await Service(admin, $"Sinistres {tag}", site);
+        await Supports(admin, portal, svc);
+
+        var id = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Simulation {tag}", site, new[] { Id(svc) }, format: "Simulation"))));
+        var steps = (await Json(await manager.PostAsync($"{Url}/{id}/plan", null))).GetProperty("steps").EnumerateArray().Select(Id).ToList();   // hôte, VM, portail
+        var prepared = await Json(await manager.PutAsJsonAsync($"{Url}/{id}", Exercise($"Simulation {tag}", site, format: "Simulation", status: "Préparé",
+            scenario: "Le site est perdu.", objectives: "Tenir le RTO.", participants: new[] { new { principalType = "User", principalId = memberName } })));
+        var url = $"{Url}/{id}/realization";
+        var day = await TodayAsync();
+        object Done(object? services, object? outcomes) => new { performedOn = day, durationHours = 6, result = "Atteint", services, steps = outcomes };
+        var measure = new[] { new { serviceId = Id(svc), recoveryHours = 3.5, dataLossHours = 0.5 } };
+        object[] Outcomes(params string[] o) => o.Select((outcome, n) => (object)new { stepId = steps[n], outcome }).ToArray();
+
+        // À un format mesuré : la mesure de chaque service visé et l'issue de chaque étape sont exigées.
+        Assert.Contains($"service {prepared.GetProperty("services")[0].GetProperty("reference").GetString()}",
+            await Refusal(await manager.PostAsJsonAsync(url, Done(null, Outcomes("Faite", "En échec", "Faite")))));
+        Assert.Contains("Donner l'issue de l'étape", await Refusal(await manager.PostAsJsonAsync(url, Done(measure, Outcomes("Faite", "En échec")))));
+        Assert.Contains("Donner l'issue de l'étape", await Refusal(await manager.PostAsJsonAsync(url, Done(measure, Outcomes("Faite", "En cours", "Faite")))));
+
+        // Hôte Faite, VM En échec, portail Faite : la réalisation passe et les mesures s'inscrivent.
+        var done = await Json(await manager.PostAsJsonAsync(url, Done(measure, Outcomes("Faite", "En échec", "Faite"))));
+        var aimed = done.GetProperty("exercise").GetProperty("services")[0];
+        Assert.Equal((3.5m, 0.5m), (aimed.GetProperty("recoveryHours").GetDecimal(), aimed.GetProperty("dataLossHours").GetDecimal()));
+        var after = done.GetProperty("steps").EnumerateArray().ToList();
+        Assert.Equal(new[] { "Faite", "En échec", "Faite" }, after.Select(s => s.GetProperty("status").GetString()));
+        // L'hôte est d'un périmètre que l'organisateur ne gère pas : son test n'est pas enregistré, et l'étape le dit.
+        Assert.Equal(new bool?[] { false, true, true }, after.Select(s => (bool?)s.GetProperty("testRecorded").GetBoolean()));
+
+        await using var db = api.Database();
+        var reference = done.GetProperty("exercise").GetProperty("reference").GetString()!;
+        Assert.False(db.RestorationTests.Any(t => t.ConfigurationItemId == Id(host)));
+        var portalTest = db.RestorationTests.Single(t => t.ConfigurationItemId == Id(portal));
+        Assert.Equal(("Réussi", day, managerName), (portalTest.Result, portalTest.TestedOn, portalTest.RecordedBy));
+        Assert.Contains(reference, portalTest.Comment);
+        Assert.Equal("Échoué", db.RestorationTests.Single(t => t.ConfigurationItemId == Id(vm)).Result);
+        // L'exercice est relié aux CI testés.
+        Assert.Equal(new[] { Id(vm), Id(portal) }.Order(),
+            db.ItemLinks.Where(l => l.FromType == "exercise" && l.FromId == id && l.ToType == "ci").Select(l => l.ToId).ToList().Order());
     }
 }

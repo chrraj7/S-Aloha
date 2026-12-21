@@ -40,6 +40,11 @@ public class ContinuityExercise : Record
     public string Objectives { get; set; } = "";
     /// <summary>SCM-09 : motif de l'annulation.</summary>
     [MaxLength(1000)] public string? CancellationReason { get; set; }
+    public static readonly string[] Results = ["Atteint", "Partiellement atteint", "Non atteint"];
+    /// <summary>SCM-05 : jour de la réalisation (minuit UTC), sa durée en heures et son résultat au regard des objectifs.</summary>
+    public DateTime? PerformedOn { get; set; }
+    public decimal? DurationHours { get; set; }
+    [MaxLength(30)] public string? Result { get; set; }
 
     public List<ExerciseParticipant> Participants { get; set; } = [];
     public List<ExerciseService> Services { get; set; } = [];
@@ -56,6 +61,8 @@ public class ExerciseParticipant
     [MaxLength(10)] public string PrincipalType { get; set; } = "User";
     [MaxLength(200)] public string PrincipalId { get; set; } = "";
     [MaxLength(250)] public string PrincipalDisplayName { get; set; } = "";
+    /// <summary>Présence, notée à la réalisation ; null tant qu'elle ne l'est pas.</summary>
+    public bool? Present { get; set; }
 }
 
 /// <summary>SCM-03 : service visé par un exercice.</summary>
@@ -65,6 +72,9 @@ public class ExerciseService
     public int ExerciseId { get; set; }
     public int ServiceId { get; set; }
     public ItService? Service { get; set; }
+    /// <summary>SCM-05 : temps de reprise mesuré et perte de données constatée, en heures, à un format mesuré.</summary>
+    public decimal? RecoveryHours { get; set; }
+    public decimal? DataLossHours { get; set; }
 }
 
 public record ExerciseParticipantDto(string? PrincipalType, string? PrincipalId, string? PrincipalDisplayName);
@@ -81,22 +91,24 @@ public record ContinuityExerciseDto(
     string? IRecordDto.Description => Scenario;
 }
 
-public record ExerciseServiceView(int Id, string Reference, string Title, string Criticality, int? RtoHours);
-public record ExerciseParticipantView(string PrincipalType, string PrincipalId, string PrincipalDisplayName);
+public record ExerciseServiceView(int Id, string Reference, string Title, string Criticality, int? RtoHours, decimal? RecoveryHours, decimal? DataLossHours);
+public record ExerciseParticipantView(string PrincipalType, string PrincipalId, string PrincipalDisplayName, bool? Present);
 
 // Réponse de l'API (A2, ADR-0016) : un champ ajouté à l'entité n'est exposé qu'en l'ajoutant ici.
 public record ContinuityExerciseView(
     string Type, string Format, string ScenarioKind, DateTime? PlannedOn, string Scenario, string Objectives, string? CancellationReason,
+    DateTime? PerformedOn, decimal? DurationHours, string? Result,
     IReadOnlyList<ExerciseServiceView> Services, IReadOnlyList<ExerciseParticipantView> Participants,
     int Id, int PerimeterId, string Reference, string Title, string Status, string? OwnerType, string? OwnerId, string? OwnerDisplayName,
     string CreatedBy, string CreatedByDisplayName, DateTime CreatedAt, DateTime UpdatedAt)
 {
     public static ContinuityExerciseView From(ContinuityExercise e) => new(
         e.Type, e.Format, e.ScenarioKind, e.PlannedOn, e.Description, e.Objectives, e.CancellationReason,
+        e.PerformedOn, e.DurationHours, e.Result,
         e.Services.Where(s => s.Service is not null).OrderBy(s => s.Service!.Title)
-            .Select(s => new ExerciseServiceView(s.ServiceId, s.Service!.Reference, s.Service.Title, s.Service.Criticality, s.Service.RtoHours)).ToList(),
+            .Select(s => new ExerciseServiceView(s.ServiceId, s.Service!.Reference, s.Service.Title, s.Service.Criticality, s.Service.RtoHours, s.RecoveryHours, s.DataLossHours)).ToList(),
         e.Participants.OrderBy(p => p.PrincipalDisplayName)
-            .Select(p => new ExerciseParticipantView(p.PrincipalType, p.PrincipalId, p.PrincipalDisplayName)).ToList(),
+            .Select(p => new ExerciseParticipantView(p.PrincipalType, p.PrincipalId, p.PrincipalDisplayName, p.Present)).ToList(),
         e.Id, e.PerimeterId, e.Reference, e.Title, e.Status, e.OwnerType, e.OwnerId, e.OwnerDisplayName,
         e.CreatedBy, e.CreatedByDisplayName, e.CreatedAt, e.UpdatedAt);
 }
@@ -138,7 +150,19 @@ public class ExerciseStep
     public int[] ServiceIds { get; set; } = [];
     /// <summary>CI à reconstruire avant celui-ci, parmi ceux du plan.</summary>
     public int[] Prerequisites { get; set; } = [];
+    /// <summary>
+    /// SCM-06 : le test de restauration du CI a-t-il été enregistré à la réalisation ? Faux quand qui l'a enregistrée
+    /// n'en avait pas le droit sur ce CI (« test non enregistré ») ; null tant qu'il n'y a rien à enregistrer.
+    /// </summary>
+    public bool? TestRecorded { get; set; }
 }
+
+/// <summary>SCM-05 : réalisation sans conduite. Mesures par service et issue par étape : à un format mesuré seulement.</summary>
+public record ExerciseRealizationDto(DateTime? PerformedOn, decimal? DurationHours, string? Result,
+    List<RealizedPresenceDto>? Presences, List<RealizedServiceDto>? Services, List<RealizedStepDto>? Steps);
+public record RealizedPresenceDto(string? PrincipalType, string? PrincipalId, bool Present);
+public record RealizedServiceDto(int ServiceId, decimal? RecoveryHours, decimal? DataLossHours);
+public record RealizedStepDto(int StepId, string? Outcome);
 
 /// <summary>SCM-12 : action libre ajoutée au plan.</summary>
 public record ExerciseStepDto(string? Title, int? Wave, decimal? PlannedHours, string? AssigneeId, string? AssigneeDisplayName);
@@ -152,4 +176,4 @@ public record ExerciseStepUpdateDto(string? AssigneeId, string? AssigneeDisplayN
 
 public record ExerciseStepView(int Id, int? ConfigurationItemId, string Title, bool Hidden, bool Free, int Wave, bool InCycle, decimal? PlannedHours,
     int? ProcedureArticleId, string? ProcedureTitle, string? RecoverySite, string? AssigneeId, string? AssigneeDisplayName, string Status,
-    string? ExclusionReason, IReadOnlyList<int> ServiceIds);
+    string? ExclusionReason, IReadOnlyList<int> ServiceIds, bool? TestRecorded);
