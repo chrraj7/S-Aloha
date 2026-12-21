@@ -142,12 +142,12 @@ export default function Console() {
   const cmdbRows = cmdb ? [{ id: 'cmdb', reference: 'CMDB assistée', title: cmdb.tasks.map(t => `${t.label} ${t.count}`).join(' · ') }] : []
 
   // Les quatre temps de la console, dans l'ordre où l'on doit les traiter.
-  const urgent = overdueN + L('probableOutages') + L('hostKeyChanges') + L('majorIncidents') + P('mySlaIncidents') + L('slaIncidents') + L('regulatory')
+  const urgent = overdueN + L('probableOutages') + L('hostKeyChanges') + L('majorIncidents') + P('mySlaIncidents') + L('slaIncidents') + L('regulatory') + L('continuityUrgent')
   const decide = L('decisions') + L('toQualify') + stagingN + (cmdb?.total ?? 0)
   // NIS-23 : exigences du référentiel NIS 2 sans texte (Admin).
   const referential = m?.referentialWithoutText > 0
     ? [{ id: 'nis2', reference: 'Référentiel NIS 2', title: `${m.referentialWithoutText} exigence(s) encore sans texte : importer le texte de l’ANSSI`, href: '/settings/nis2' }] : []
-  const work = todoN + P('myAssignments') + P('myProjectAlerts') + P('myChangeFollowUps') + P('myIncidentFollowUps') + P('myUnhelpfulArticles') + P('myFollowUpChecks') + P('myCisToVerify') + P('myRestorationTestsDue')
+  const work = todoN + P('myAssignments') + P('myProjectAlerts') + P('myChangeFollowUps') + P('myIncidentFollowUps') + P('myUnhelpfulArticles') + P('myFollowUpChecks') + P('myCisToVerify') + P('myRestorationTestsDue') + P('myContinuity')
   const follow = P('myProblems') + L('inAnalysisNoRootCause')
 
   const itemRow = r => <Row reference={r.reference}
@@ -188,6 +188,9 @@ export default function Console() {
     { k: 'cisToVerify', title: 'CI à vérifier', hint: 'CI en service dont la fiche n’a pas été vérifiée depuis 12 mois : relancer le propriétaire, ou la vérifier.' },
     // CAR-17
     { k: 'restorationTestsDue', title: 'Tests de restauration à refaire', hint: 'CI dont un service dépend, sans test de restauration réussi depuis 12 mois : relancer le propriétaire.' },
+    // SCM-21, SCM-22, SCM-37
+    { k: 'continuityFollowUps', title: 'Continuité à relancer', hint: 'Services sans Reprise depuis 12 mois, périmètres sans exercice de crise, exercices et retours d’expérience en retard, preuves à confirmer.',
+      render: r => <Row reference={r.reference} title={r.title} meta={<span className="row-status">{r.status}</span>} /> },
   ].map(x => ({ onRow: goItem, render: itemRow, ref: r => r.reference, ...x, rows: x.rows ?? m[x.k] ?? [] }))
     .map(x => ({ ...x, n: x.k === 'referential' ? x.rows.length : L(x.k) }))
     .filter(x => x.n > 0)
@@ -288,6 +291,10 @@ export default function Console() {
         {m && <List title="Clés d’hôte et certificats changés" tone="red" rows={m.hostKeyChanges ?? []} total={L('hostKeyChanges')} onMore={more} onRow={goItem}
           hint="La découverte refuse la connexion : interception possible. Vérifier l’empreinte sur l’équipement avant de l’accepter."
           render={r => <Row reference={r.reference} title={r.title} meta={<span className="row-status">{r.status}</span>} />} />}
+        {/* SCM-25, SCM-34 : activations réelles en cours, opérations dont un service est en risque ou a dépassé son RTO cible. */}
+        {m && <List title="Continuité : opérations en cours" tone="red" rows={m.continuityUrgent ?? []} total={L('continuityUrgent')} onMore={more} onRow={goItem}
+          hint="Activation réelle, ou service en risque ou au-delà de son RTO cible : ouvrir la conduite."
+          render={r => <Row reference={r.reference} title={r.title} meta={<span className="row-status">{r.status}</span>} />} />}
         {/* INC-41, DRG-11 : incidents de sécurité à qualifier, échéances légales proches ou dépassées. */}
         {m && <List title="Déclarations réglementaires" tone="red" rows={m.regulatory ?? []} total={L('regulatory')} onMore={more} onRow={goItem}
           hint="Qualifier les incidents de sécurité ; envoyer l’alerte ou la notification avant l’échéance légale." render={itemRow} />}
@@ -330,6 +337,10 @@ export default function Console() {
             meta={<><Roles roles={r.myRoles} /><span className="row-status">{r.status}</span>{r.dueDate && <span className="row-date">{calendarShortFr(r.dueDate)}</span>}</>} />} />
         <List title="Mes dossiers ouverts" tone="emerald" rows={c.myAssignments} total={P('myAssignments')} onMore={more} onRow={goItem}
           hint="Incidents, demandes, changements, améliorations et projets dont vous êtes responsable." render={itemRow} />
+        {/* SCM-17, SCM-21, SCM-22, SCM-37 : mes étapes d'une opération en cours, mes exercices, mes services, mes durées à revoir. */}
+        <List title="Continuité : ce qui me revient" tone="emerald" rows={c.myContinuity ?? []} total={P('myContinuity')} onMore={more} onRow={goItem}
+          hint="Étapes d’une opération en cours, exercices à préparer ou en retard, services à exercer, preuves à confirmer, durées à revoir."
+          render={r => <Row reference={r.reference} title={r.title} meta={<span className="row-status">{r.status}</span>} />} />
         {/* Constat 3 : les relances personnelles, sous un intertitre, au ton du groupe. */}
         {P('myProjectAlerts') + P('myChangeFollowUps') + P('myIncidentFollowUps') + P('myUnhelpfulArticles') + P('myFollowUpChecks') + P('myCisToVerify') + P('myRestorationTestsDue') > 0 &&
           <h3 className="c-subhead">À relancer moi-même</h3>}

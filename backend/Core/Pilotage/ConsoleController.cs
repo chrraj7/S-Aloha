@@ -76,6 +76,14 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 Overdue = a.DueDate != null && a.DueDate < today
             }).ToListAsync();
 
+        // Continuité (SCM-21, SCM-22, SCM-37) : mes étapes d'une opération en cours, mes exercices à préparer ou en retard, mes
+        // services à exercer ou à la preuve à confirmer, mes durées à revoir — à qui elles reviennent, où qu'il soit affecté.
+        var continuity = await Modules.ServiceContinuityManagement.ContinuityFollowUps.ComputeAsync(db, today, DateTime.UtcNow);
+        static List<Item> ContinuityItems(IEnumerable<Modules.ServiceContinuityManagement.ContinuityFollowUp> rows) =>
+            Modules.ServiceContinuityManagement.ContinuityFollowUps.Merged(rows).Select(x => new Item(x.Type, x.Id, x.Reference, x.Title, x.Status)).ToList();
+        var myContinuity = ContinuityItems(continuity.Steps.Concat(continuity.Preparing).Concat(continuity.LateExercises).Concat(continuity.Services).Concat(continuity.Durations)
+            .Where(x => Principals.Designates(meKey, groups, x.OwnerType, x.OwnerId)));
+
         // Enregistrements des autres processus dont je suis responsable (assigné, propriétaire).
         var myAssignments = new List<Item>();
         // PRB-21 : les problèmes dont je suis le gestionnaire.
@@ -412,6 +420,11 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 CisToVerify = toVerify.Where(x => all || managed.Contains(x.c.PerimeterId)).Select(x => x.Item).ToList(),
                 // CAR-17 : tests de restauration à refaire des périmètres gérés.
                 RestorationTestsDue = restorationDue.Where(x => all || managed.Contains(x.c.PerimeterId)).Select(x => x.Item).ToList(),
+                // Continuité : activations réelles et opérations à risque (« Urgent ») ; services à exercer, périmètres sans exercice de
+                // crise, exercices et retours d'expérience en retard, preuves à confirmer (« Relances »), des périmètres gérés.
+                ContinuityUrgent = ContinuityItems(continuity.Urgent.Where(x => all || managed.Contains(x.PerimeterId))),
+                ContinuityFollowUps = ContinuityItems(continuity.Services.Concat(continuity.Perimeters).Concat(continuity.LateExercises)
+                                   .Where(x => all || managed.Contains(x.PerimeterId))),
                 // INC-24 : incidents en risque ou hors délai des périmètres gérés.
                 SlaIncidents = slaOpen.Where(x => (all || managed.Contains(x.i.PerimeterId)) && !mySlaIds.Contains(x.i.Id))
                                    .Select(x => new Item("incident", x.i.Id, x.i.Reference, x.i.Title, x.State)).ToList()
@@ -420,7 +433,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
 
         var body = new
         {
-            Role = role, Username = me, MyProblems = myProblems, MyActions = myActions,
+            Role = role, Username = me, MyProblems = myProblems, MyActions = myActions, MyContinuity = myContinuity,
             MyAssignments = myAssignments, MySlaIncidents = mySla, MyProjectAlerts = myProjectAlerts,
             MyChangeFollowUps = myFollowUps, MyIncidentFollowUps = myHeldLong, MyUnhelpfulArticles = myUnhelpful, MyFollowUpChecks = myFollowUpChecks,
             MyCisToVerify = myToVerify, MyRestorationTestsDue = myRestorationDue, Management = management

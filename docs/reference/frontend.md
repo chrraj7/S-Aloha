@@ -587,7 +587,8 @@ obligatoire) s'affichent dans une boîte de dialogue avant l'envoi.
 Les blocs à venir de chaque pratique sont listés au § 8 de son document, avec leur groupe
 (Urgent, Décisions, Relances, Mon travail). La console garde ses groupes et son ordre
 ([socle § 2](regles-metier.md#2-consoles-par-rôle)) ; un nouveau bloc rejoint son groupe
-sans en créer de nouveau.
+sans en créer de nouveau. Une ligne sans fiche mène à une page : `PAGES` de `core/itemTypes.js`
+(`continuity-programme`, un périmètre sans exercice de crise, ouvre le programme annuel).
 
 ## Design
 
