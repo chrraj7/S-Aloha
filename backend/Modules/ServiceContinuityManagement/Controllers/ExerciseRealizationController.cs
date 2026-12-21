@@ -3,11 +3,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SAloha.Api.Core.Auth;
 using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Links;
 using SAloha.Api.Core.Organisation;
 using SAloha.Api.Core.Perimeters;
 using SAloha.Api.Core.Records;
-using SAloha.Api.Modules.ServiceConfigurationManagement;
 
 namespace SAloha.Api.Modules.ServiceContinuityManagement;
 
@@ -92,36 +90,11 @@ public class ExerciseRealizationController(AppDbContext db, PerimeterAccess acce
             (s.RecoveryHours, s.DataLossHours) = (Math.Round(m.RecoveryHours!.Value, 1), Math.Round(m.DataLossHours!.Value, 1));
         }
         foreach (var o in outcomes) steps.First(s => s.Id == o.StepId).Status = o.Outcome!;
-        await RecordTestsAsync(e, steps, day, scope);
+        // SCM-06 : le droit d'enregistrer un test est celui de qui enregistre la réalisation.
+        await ExerciseRestorationTests.RecordAsync(db, e, steps, _ => day, (ci, _) => Task.FromResult(scope.ManagerOn(ci.PerimeterId) || User.Designates(ci.OwnerType, ci.OwnerId)), Me, MyDisplay);
         (e.Status, e.UpdatedAt) = ("Réalisé", DateTime.UtcNow);
         await db.SaveChangesAsync();
 
         return Ok(new { Exercise = ContinuityExerciseView.From(e), Steps = ExercisePlan.InOrder(steps).Select(s => ExercisePlan.View(s, scope)) });
-    }
-
-    /// <summary>
-    /// SCM-06 : un test de restauration par étape Faite (Réussi) ou En échec (Échoué) qui porte un CI, daté de la
-    /// réalisation, qui cite l'exercice ; l'exercice est relié au CI. Le droit est celui de CAR-17 : propriétaire du CI ou
-    /// gestionnaire de son périmètre ; sans lui, l'étape le dit (« test non enregistré »).
-    /// </summary>
-    private async Task RecordTestsAsync(ContinuityExercise e, List<ExerciseStep> steps, DateTime day, PerimeterScope scope)
-    {
-        var tested = steps.Where(s => s.ConfigurationItemId is not null && s.Status is "Faite" or "En échec").ToList();
-        var ids = tested.Select(s => s.ConfigurationItemId!.Value).ToList();
-        var cis = await db.ConfigurationItems.AsNoTracking().Where(c => ids.Contains(c.Id))
-            .Select(c => new { c.Id, c.PerimeterId, c.OwnerType, c.OwnerId }).ToDictionaryAsync(c => c.Id);
-        var linked = (await db.ItemLinks.Where(l => l.FromType == "exercise" && l.FromId == e.Id && l.ToType == "ci").Select(l => l.ToId).ToListAsync()).ToHashSet();
-        foreach (var step in tested)
-        {
-            var ci = cis[step.ConfigurationItemId!.Value];
-            step.TestRecorded = scope.ManagerOn(ci.PerimeterId) || User.Designates(ci.OwnerType, ci.OwnerId);
-            if (step.TestRecorded != true) continue;
-            db.RestorationTests.Add(new RestorationTest
-            {
-                ConfigurationItemId = ci.Id, TestedOn = day, Result = step.Status == "Faite" ? "Réussi" : "Échoué",
-                Comment = $"Exercice {e.Reference} : {e.Title}", RecordedBy = Me, RecordedByDisplayName = MyDisplay,
-            });
-            if (linked.Add(ci.Id)) db.ItemLinks.Add(new ItemLink { FromType = "exercise", FromId = e.Id, ToType = "ci", ToId = ci.Id, CreatedBy = Me });
-        }
     }
 }
