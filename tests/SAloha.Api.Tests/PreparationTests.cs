@@ -189,6 +189,15 @@ public class PreparationPointsTests(ApiFixture api)
             Assert.Equal(("À revoir", "Tous ses articles sont archivés ou en revue échue."), (Effective(Of(later, "IX.a")), Of(later, "IX.a").GetProperty("toReviewWhy").GetString()));
             Assert.Equal(("À revoir", "Revue annuelle passée."), (Effective(Of(later, "VIII.c")), Of(later, "VIII.c").GetProperty("toReviewWhy").GetString()));
             Assert.Equal(0, later.GetProperty("rate").GetProperty("ready").GetInt32());
+            // Relances du gestionnaire : une ligne pour son périmètre, qui nomme les points ; le poste de pilotage donne le taux.
+            var relances = (await Json(await manager.GetAsync("/api/console"))).GetProperty("management").GetProperty("continuityFollowUps").EnumerateArray()
+                .Single(x => x.GetProperty("type").GetString() == "continuity-preparation");
+            Assert.Equal((own, $"Usine {tag}"), (relances.GetProperty("id").GetInt32(), relances.GetProperty("reference").GetString()));
+            Assert.StartsWith("2 à revoir : ", relances.GetProperty("status").GetString());
+            Assert.Contains("IX.a Médias d'installation", relances.GetProperty("status").GetString());
+            var cockpit = (await Json(await manager.GetAsync($"/api/continuity/capacity?perimeter={own}"))).GetProperty("preparation");
+            Assert.Equal((0, total - 1, 2, false), (cockpit.GetProperty("rate").GetProperty("ready").GetInt32(), cockpit.GetProperty("rate").GetProperty("total").GetInt32(),
+                cockpit.GetProperty("toReview").GetInt32(), cockpit.GetProperty("follows").GetBoolean()));
             Assert.Equal("Prêt", Effective(await Json(await manager.PutAsJsonAsync(Put(21), new { reviewed = true }))));
 
             // Un point désactivé ne se tient plus et quitte l'état.

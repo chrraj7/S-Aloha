@@ -40,6 +40,19 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
         rows.OrderByDescending(r => ReconstructionCapacity.Weight(r.Criticality)).ThenBy(r => r.Level)
             .ThenBy(r => r.RtoHours ?? int.MaxValue).ThenBy(r => r.Title);
 
+    /// <summary>
+    /// SCM-30, SCM-41 : le taux de préparation du périmètre lu, sur l'état qu'il tient ou qu'il suit ; pour l'ensemble, celui
+    /// de l'organisation ; null sur plusieurs périmètres.
+    /// </summary>
+    private async Task<object?> PreparationAsync(List<int>? managed)
+    {
+        if (managed is { Count: not 1 }) return null;
+        var perimeter = managed is [var one] ? one : Perimeter.DefaultId;
+        var holder = PreparationStates.Holder(perimeter, await ContinuitySettings.ReadAsync(db));
+        var points = await PreparationStates.ReadAsync(db, holder, clock.Today, false);
+        return new { Rate = PreparationStates.Rate(points), ToReview = points.Count(p => p.Effective == PreparationState.ToReview), Follows = holder != perimeter };
+    }
+
     [HttpGet]
     public async Task<IActionResult> Get([FromQuery] int? perimeter)
     {
@@ -60,6 +73,7 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
             HighIndex = ReconstructionCapacity.Index(rows.Where(r => r.Criticality == "Élevée")),
             Formula,
             Target = target is null ? null : CapacityTargetView.From(target, index, clock.Today),
+            Preparation = await PreparationAsync(managed),
             ByLevel = Enumerable.Range(0, 6).Select(l => new { Level = l, Name = ReconstructionCapacity.LevelNames[l], Count = rows.Count(r => r.Level == l) }),
             ByCriticality = new[] { "Élevée", "Moyenne", "Faible" }.Select(c => new
             {
