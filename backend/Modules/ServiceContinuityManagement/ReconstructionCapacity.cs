@@ -1,4 +1,6 @@
+using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using SAloha.Api.Core.Perimeters;
 using SAloha.Api.Modules.ServiceConfigurationManagement;
 using SAloha.Api.Modules.ServiceLevelManagement;
 
@@ -9,7 +11,39 @@ public record ServiceReadiness(int Id, string Reference, string Title, string Cr
     decimal? EstimatedHours, int Level, string LevelName, IReadOnlyList<string> Missing);
 
 /// <summary>
-/// Pilotage de la capacité de reconstruction (F20, étape 1a) : niveau de préparation de chaque service (SCM-34) et indice de
+/// SCM-35 : objectif d'un périmètre, fixé par l'un de ses gestionnaires : un indice visé et une échéance. Une ligne par
+/// périmètre ; elle garde qui l'a fixée et quand.
+/// </summary>
+public class ReconstructionCapacityTarget
+{
+    public int Id { get; set; }
+    public int PerimeterId { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore] public Perimeter? Perimeter { get; set; }
+    /// <summary>Indice visé, de 1 à 100.</summary>
+    public int Index { get; set; }
+    /// <summary>Jour de l'échéance (minuit UTC, comme les autres dates sans heure).</summary>
+    public DateTime DueOn { get; set; }
+    [MaxLength(200)] public string UpdatedBy { get; set; } = "";
+    [MaxLength(250)] public string UpdatedByDisplayName { get; set; } = "";
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>SCM-35 : objectif saisi.</summary>
+public record CapacityTargetDto(int? Index, DateTime? DueOn);
+
+/// <summary>
+/// SCM-35 : objectif lu, avec son écart : l'indice du moment moins l'indice visé (null sans service). Atteint quand l'indice
+/// vaut au moins l'objectif ; en retard quand l'échéance est passée sans qu'il le soit.
+/// </summary>
+public record CapacityTargetView(int Index, DateTime DueOn, int? Gap, bool Reached, bool Overdue, string UpdatedBy, DateTime UpdatedAt)
+{
+    public static CapacityTargetView From(ReconstructionCapacityTarget t, int? index, DateTime today) => new(t.Index, t.DueOn,
+        index - t.Index, index >= t.Index, t.DueOn < today && !(index >= t.Index),
+        t.UpdatedByDisplayName.Length > 0 ? t.UpdatedByDisplayName : t.UpdatedBy, t.UpdatedAt);
+}
+
+/// <summary>
+/// Pilotage de la capacité de reconstruction (F20, étapes 1a et 1b) : niveau de préparation de chaque service (SCM-34) et indice de
 /// capacité de reconstruction (SCM-35). Tout se calcule sur la cartographie, sans rien saisir. Le niveau 5 (Éprouvé) attend
 /// les exercices : aucun service ne l'atteint encore.
 /// </summary>
