@@ -76,7 +76,7 @@ Renommer, Normaliser et Reclasser, par la modification du CI. **Relier** ne soum
 dont la description cite le nom (normalisé, quatre caractères au moins) ou la référence d'un
 autre CI de l'analyse, par requêtes de 20 sources, chacune avec ces seules cibles : les
 dépendances écrites dans les descriptions, sans montrer au modèle toute la CMDB. La relation
-proposée vise le CI source, sa valeur est « <identifiant de la cible>|<type> » ; elle
+proposée vise le CI source, sa valeur est `<identifiant de la cible>|<type>` ; elle
 s'accepte par sa route, au besoin avec un autre type, et ses refus suivent CFG-03 et CFG-14.
 
 **Fusionner** ne procède pas par lots de CI : le conteneur présélectionne les **paires
