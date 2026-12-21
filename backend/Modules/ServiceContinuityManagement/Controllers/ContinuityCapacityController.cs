@@ -25,22 +25,8 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
     private string Me => User.Identity?.Name ?? "";
     private string MyDisplay => User.FindFirst("displayName")?.Value ?? Me;
 
-    /// <summary>
-    /// Niveau de chaque service En service du champ, avec le gain d'indice de son prochain niveau (SCM-36) : ceux qui sont rattachés à l'un des périmètres ou que supporte l'un de
-    /// leurs CI (comme CAR-19) ; tous quand <paramref name="perimeters"/> est null.
-    /// </summary>
-    private async Task<List<ServiceReadiness>> RowsAsync(PerimeterScope scope, List<int>? perimeters)
-    {
-        var services = await db.Services.AsNoTracking().Where(s => s.Status == "En service").OrderBy(s => s.Title).ToListAsync();
-        var preparations = await Resilience.PreparationAsync(db, scope, services, clock.Today);
-        var inField = services.Zip(preparations)
-            .Where(x => perimeters is null || perimeters.Contains(x.First.PerimeterId) || x.Second.Perimeters.Overlaps(perimeters)).ToList();
-        // SCM-34, SCM-37 : la dernière épreuve de chaque service, et ce qui est survenu depuis.
-        var proofs = await ExerciseProofs.LastAsync(db, inField.Select(x => x.First.Id).ToList());
-        var causes = await ExerciseProofs.CausesAsync(db, proofs);
-        return ReconstructionCapacity.WithGains(inField.Select(x => ReconstructionCapacity.Of(x.First, x.Second, proofs.GetValueOrDefault(x.First.Id),
-            clock.Today, causes.GetValueOrDefault(x.First.Id) is { Count: > 0 })).ToList());
-    }
+    /// <summary>Les services du champ et leur niveau, à la date du jour de l'organisation.</summary>
+    private Task<List<ServiceReadiness>> RowsAsync(PerimeterScope scope, List<int>? perimeters) => ReconstructionCapacity.RowsAsync(db, scope, perimeters, clock.Today);
 
     /// <summary>
     /// Champ d'une lecture : gestionnaires seulement (PER-09), sur leurs périmètres ou sur celui qu'ils nomment ; l'Admin sans

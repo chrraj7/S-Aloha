@@ -662,6 +662,65 @@ public class ContinuityExercisesTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SCM_33_indicateurs_de_la_continuite_au_reporting_des_gestionnaires()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var mail = await Service(admin, $"Messagerie {tag}", site);
+        var pay = await Service(admin, $"Paie {tag}", site);
+        string Report(int days = 30) => $"/api/reports/dashboard/continuity?perimeter={site}&from={DateTime.UtcNow.Date.AddDays(-days):yyyy-MM-dd}";
+        // Gestionnaires seulement ; sans exercice, les taux n'ont pas de valeur et rien n'est couvert.
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", memberName).GetAsync(Report())).StatusCode);
+        var before = await Json(await manager.GetAsync(Report()));
+        Assert.Equal((0, 2, 0, JsonValueKind.Null), (before.GetProperty("planned").GetInt32(), before.GetProperty("withTarget").GetInt32(),
+            before.GetProperty("covered").GetInt32(), before.GetProperty("programmeRate").ValueKind));
+        Assert.Equal(6, before.GetProperty("byLevel").GetArrayLength());
+
+        // Une Simulation réalisée il y a 10 jours sur « Messagerie », reprise en 3 heures pour un RTO cible de 4, validée en
+        // 30 minutes, close 4 jours après ; un constat sans suite, un participant présent sur deux ; un autre exercice Planifié.
+        var done = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Simulation {tag}", site, new[] { Id(mail) }, format: "Simulation"))));
+        await Json(await manager.PostAsJsonAsync(Url, Exercise($"Crise {tag}", site, type: "Crise")));
+        var performed = DateTime.UtcNow.Date.AddDays(-10);
+        var discovered = Id(await Ci(admin, $"decouvert-{tag}", site));
+        await using (var db = api.Database())
+        {
+            var e = await db.ContinuityExercises.Include(x => x.Services).FirstAsync(x => x.Id == done);
+            (e.Status, e.PerformedOn, e.StartedAt) = ("Clos", performed, performed.AddHours(8));
+            var aimed = e.Services.Single();
+            (aimed.RecoveryHours, aimed.DataLossHours, aimed.RestoredAt, aimed.RecoveredAt) = (3, 0, performed.AddHours(10.5), performed.AddHours(11));
+            db.ExerciseParticipants.AddRange(
+                new ExerciseParticipant { ExerciseId = done, PrincipalId = memberName, PrincipalDisplayName = memberName, Present = true },
+                new ExerciseParticipant { ExerciseId = done, PrincipalId = $"absent.{tag}", PrincipalDisplayName = "Absent", Present = false });
+            db.ExerciseFindings.Add(new ExerciseFinding { ExerciseId = done, Text = "Procédure périmée.", Severity = "Majeur", CreatedBy = managerName });
+            db.ExerciseSteps.Add(new ExerciseStep
+            {
+                ExerciseId = done, Title = "CI découvert", ConfigurationItemId = discovered, CiPerimeterId = site, AddedDuringOperation = true, Status = "Faite", DurationReview = "Retenue",
+            });
+            await db.SaveChangesAsync();
+            // Les deux exercices sont au programme de l'année en cours ; la clôture date de la dernière modification.
+            await db.ContinuityExercises.Where(x => x.PerimeterId == site).ExecuteUpdateAsync(u => u.SetProperty(x => x.PlannedOn, DateTime.UtcNow.Date));
+            await db.ContinuityExercises.Where(x => x.Id == done).ExecuteUpdateAsync(u => u.SetProperty(x => x.UpdatedAt, performed.AddDays(4)));
+        }
+        var r = await Json(await manager.GetAsync(Report()));
+        Assert.Equal((2, 1, 50.0), (r.GetProperty("planned").GetInt32(), r.GetProperty("realized").GetInt32(), r.GetProperty("programmeRate").GetDouble()));
+        // « Messagerie » est couverte et éprouvée ; « Paie », jamais exercée, ne l'est pas.
+        Assert.Equal((2, 1, 1, 50.0), (r.GetProperty("withTarget").GetInt32(), r.GetProperty("covered").GetInt32(), r.GetProperty("proven").GetInt32(), r.GetProperty("coverageRate").GetDouble()));
+        Assert.Equal((1, 1, 1, 100.0, 75.0), (r.GetProperty("proofs").GetInt32(), r.GetProperty("recoveriesMeasured").GetInt32(), r.GetProperty("rtoHeld").GetInt32(),
+            r.GetProperty("rtoHeldRate").GetDouble(), r.GetProperty("marginMedianPercent").GetDouble()));
+        Assert.Equal((1, 30.0, 30.0), (r.GetProperty("validations").GetInt32(), r.GetProperty("validationMedianMinutes").GetDouble(), r.GetProperty("validationMaxMinutes").GetDouble()));
+        Assert.Equal((1, $"Simulation {tag}"), (r.GetProperty("discoveredDependencies").GetInt32(), r.GetProperty("discoveredByProof")[0].GetProperty("title").GetString()));
+        Assert.Equal((1, 1, 100.0), (r.GetProperty("durationsFlagged").GetInt32(), r.GetProperty("durationsRetained").GetInt32(), r.GetProperty("durationsReviewedRate").GetDouble()));
+        Assert.Equal((1, 4.0, 4.0), (r.GetProperty("closed").GetInt32(), r.GetProperty("feedbackAverageDays").GetDouble(), r.GetProperty("feedbackMaxDays").GetDouble()));
+        Assert.Equal((1, 0, 0.0, 1), (r.GetProperty("findings").GetInt32(), r.GetProperty("findingsFollowed").GetInt32(), r.GetProperty("findingsFollowedRate").GetDouble(), r.GetProperty("openFindings").GetInt32()));
+        Assert.Equal("Sans suite", r.GetProperty("findingsByFollowUp")[0].GetProperty("label").GetString());
+        Assert.Equal((2, 1, 50.0), (r.GetProperty("participantsDesignated").GetInt32(), r.GetProperty("participantsPresent").GetInt32(), r.GetProperty("participationRate").GetDouble()));
+        // Hors de la période, l'épreuve ne compte plus ; l'état à date, lui, demeure.
+        var week = await Json(await manager.GetAsync(Report(7)));
+        Assert.Equal((0, 0, 1, 1), (week.GetProperty("proofs").GetInt32(), week.GetProperty("closed").GetInt32(), week.GetProperty("covered").GetInt32(), week.GetProperty("durationsFlagged").GetInt32()));
+    }
+
+    [Fact]
     public async Task SCM_23_notifications_de_l_exercice_de_l_operation_et_des_echeances()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
