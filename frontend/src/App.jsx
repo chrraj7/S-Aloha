@@ -38,6 +38,7 @@ import ReconstructionCapacity from './modules/service-continuity-management/page
 import Exercises from './modules/service-continuity-management/pages/Exercises'
 import ExerciseDetail from './modules/service-continuity-management/pages/ExerciseDetail'
 import Programme from './modules/service-continuity-management/pages/Programme'
+import ExerciseReport from './modules/service-continuity-management/pages/ExerciseReport'
 import Staging from './modules/service-configuration-management/pages/Staging'
 import StagingAsset from './modules/service-configuration-management/pages/StagingAsset'
 import DiscoverySettings from './modules/service-configuration-management/pages/DiscoverySettings'
@@ -88,6 +89,7 @@ export default function App() {
         <Route path="continuity/capacity" element={<ReconstructionCapacity />} />
         <Route path="continuity/exercises" element={<Exercises />} />
         <Route path="continuity/exercises/:id" element={<ExerciseDetail />} />
+        <Route path="continuity/exercises/:id/report" element={<ExerciseReport />} />
         <Route path="continuity/programme" element={<Programme />} />
         {/* Administration */}
         <Route path="admin/search" element={<SearchIndexAdmin />} />

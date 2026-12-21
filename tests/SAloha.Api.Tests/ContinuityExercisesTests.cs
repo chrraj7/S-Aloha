@@ -117,6 +117,17 @@ public class ContinuityExercisesTests(ApiFixture api)
         Assert.Equal(2, (await Ids("&scenario=Perte d'un site&format=Sur table")).Count);
         Assert.Empty(await Ids("&format=Simulation"));
 
+        // SCM-11 : le registre s'exporte en CSV, avec les mêmes filtres ; chacun n'y lit que ce qu'il voit.
+        var export = await member.GetAsync($"{Url}/export?perimeter={site}&type=Reprise");
+        Assert.Equal("text/csv", export.Content.Headers.ContentType!.MediaType);
+        var exported = System.Text.Encoding.UTF8.GetString(await export.Content.ReadAsByteArrayAsync()).TrimStart('\uFEFF').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(2, exported.Length);
+        Assert.StartsWith("Référence;Titre;Type;Format;Nature du scénario;Statut;Date prévue;Réalisé le;", exported[0]);
+        Assert.Contains($";Reprise {tag};Reprise;Sur table;Perte d'un site;Planifié;10/03/2031;;;;", exported[1]);
+        Assert.EndsWith($";Messagerie {tag};", exported[1]);
+        var foreign = System.Text.Encoding.UTF8.GetString(await (await api.Client("User", $"ailleurs.{tag}").GetAsync($"{Url}/export")).Content.ReadAsByteArrayAsync());
+        Assert.DoesNotContain($"Reprise {tag}", foreign);
+
         // Hors du périmètre, l'exercice n'existe pas.
         var stranger = api.Client("User", $"ailleurs.{tag}");
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync($"{Url}/{Id(reprise)}")).StatusCode);

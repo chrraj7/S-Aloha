@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SAloha.Api.Core.Auth;
@@ -39,6 +41,29 @@ public class ContinuityExercisesController(AppDbContext db) : RecordController<C
         if (int.TryParse(Request.Query["year"], out var year)) q = q.Where(e => e.PlannedOn != null && e.PlannedOn.Value.Year == year);
         if (int.TryParse(Request.Query["service"], out var service)) q = q.Where(e => e.Services.Any(s => s.ServiceId == service));
         return q;
+    }
+
+    /// <summary>
+    /// SCM-11 : le registre en CSV, avec les mêmes filtres que la liste (statut, périmètre, type, format, nature du scénario,
+    /// année, service visé), sur les exercices que l'on voit, par date prévue.
+    /// </summary>
+    [HttpGet("export")]
+    public async Task<IActionResult> Export([FromQuery] string? status, [FromQuery] int? perimeter)
+    {
+        var query = Filter(await InScopeAsync(Db.ContinuityExercises.AsNoTracking()));
+        if (perimeter is not null) query = query.Where(e => e.PerimeterId == perimeter);
+        if (!string.IsNullOrEmpty(status)) query = query.Where(e => e.Status == status);
+        var rows = await WithDetails(query).AsSplitQuery().OrderBy(e => e.PlannedOn).ThenBy(e => e.Reference).ToListAsync();
+        static string Day(DateTime? d) => d is { } day ? day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) : "";
+        var csv = new StringBuilder().Line("Référence", "Titre", "Type", "Format", "Nature du scénario", "Statut", "Date prévue", "Réalisé le",
+            "Durée (heures)", "Résultat", "Organisateur", "Services visés", "Participants");
+        foreach (var e in rows)
+            csv.Line(CsvExport.Cell(e.Reference), CsvExport.Cell(e.Title), CsvExport.Cell(e.Type), CsvExport.Cell(e.Format), CsvExport.Cell(e.ScenarioKind),
+                CsvExport.Cell(e.Status), Day(e.PlannedOn), Day(e.PerformedOn), e.DurationHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "",
+                CsvExport.Cell(e.Result), CsvExport.Cell(e.OwnerDisplayName ?? e.OwnerId),
+                CsvExport.Cell(string.Join(", ", e.Services.Where(s => s.Service is not null).Select(s => s.Service!.Title).Order())),
+                CsvExport.Cell(string.Join(", ", e.Participants.Select(p => p.PrincipalDisplayName).Order())));
+        return File(CsvExport.Bytes(csv), CsvExport.ContentType, "s-aloha-exercices.csv");
     }
 
     private List<int>? _services;

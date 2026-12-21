@@ -441,6 +441,8 @@ export const api = {
   // Continuité des services : exercices de reprise et de crise (SCM-01 à SCM-09).
   exercises: {
     ...records('/continuity-exercises'),
+    // SCM-11 : le registre en CSV, avec ses filtres.
+    exportCsv: filters => download('/continuity-exercises/export' + query(filters)),
     // SCM-10 : programme annuel, et son export.
     programme: (year, perimeter) => request('/continuity-exercises/programme' + query({ year, perimeter })),
     programmeCsv: (year, perimeter) => download('/continuity-exercises/programme' + query({ year, perimeter, format: 'csv' })),
