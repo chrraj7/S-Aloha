@@ -7,9 +7,9 @@ using SAloha.Api.Core.Perimeters;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Gestion de la continuité des services, étapes 1a et 1b (F20) : niveau de préparation d'un service (SCM-34, niveaux 0 à 4) et
+/// Gestion de la continuité des services, étapes 1a à 1c (F20) : niveau de préparation d'un service (SCM-34, niveaux 0 à 4) et
 /// indice de capacité de reconstruction (SCM-35), calculés sur la cartographie en place, sans rien saisir ; objectif d'un
-/// périmètre, fixé par son gestionnaire (SCM-35).
+/// périmètre, fixé par son gestionnaire (SCM-35) ; tableau par service, filtré et exporté (SCM-31).
 /// </summary>
 [Collection("api-cmdb")]
 public class ReconstructionCapacityTests(ApiFixture api)
@@ -291,5 +291,49 @@ public class ReconstructionCapacityTests(ApiFixture api)
         Assert.False(late.GetProperty("reached").GetBoolean());
         Assert.Equal(JsonValueKind.Null, late.GetProperty("gap").ValueKind);
         Assert.Equal(managerName, late.GetProperty("updatedBy").GetString());
+    }
+
+    [Fact]
+    public async Task SCM_31_tableau_par_service_filtre_par_criticite_et_niveau_et_export_CSV()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var url = $"/api/continuity/capacity/services?perimeter={site}";
+        // A, Élevée, cartographié sans RTO ni RPO : niveau 1 ; B, Faible, au titre piégé, RTO et RPO fixés, serveur sans durée : niveau 2.
+        var srvA = await Ci(admin, $"srv-a-{tag}", site);
+        var a = await Service(admin, $"Paie {tag}", "Élevée", site, null, null, srvA);
+        var srvB = await Ci(admin, $"srv-b-{tag}", site);
+        var b = await Service(admin, $"=1+41;archives {tag}", "Faible", site, 8, 2, srvB);
+
+        // Sans filtre : les deux, l'Élevée d'abord, chacune avec ce qui lui manque.
+        var table = await Json(await manager.GetAsync(url));
+        Assert.Equal(2, table.GetProperty("total").GetInt32());
+        Assert.Equal(new[] { Id(a), Id(b) }, table.GetProperty("services").EnumerateArray().Select(Id));
+        Assert.Contains(Row(table, b).GetProperty("missing").EnumerateArray(), m => m.GetString()!.Contains($"srv-b-{tag}"));
+
+        // Filtres par criticité et par niveau, cumulables ; le total reste celui du champ.
+        var high = await Json(await manager.GetAsync(url + "&criticality=Élevée"));
+        Assert.Equal(new[] { Id(a) }, high.GetProperty("services").EnumerateArray().Select(Id));
+        Assert.Equal(2, high.GetProperty("total").GetInt32());
+        Assert.Equal(new[] { Id(b) }, (await Json(await manager.GetAsync(url + "&level=2"))).GetProperty("services").EnumerateArray().Select(Id));
+        Assert.Equal(0, (await Json(await manager.GetAsync(url + "&criticality=Élevée&level=2"))).GetProperty("services").GetArrayLength());
+        Assert.Equal(HttpStatusCode.BadRequest, (await manager.GetAsync(url + "&criticality=Vitale")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await manager.GetAsync(url + "&level=6")).StatusCode);
+
+        // Réservé aux gestionnaires, sur leurs périmètres.
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", $"agent.{tag}").GetAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await manager.GetAsync($"/api/continuity/capacity/services?perimeter={Perimeter.DefaultId}")).StatusCode);
+
+        // Export CSV du tableau filtré, ouvert par Excel : en-tête, une ligne par service, un titre piégé reste du texte dans sa cellule.
+        var csv = await manager.GetAsync(url + "&level=2&format=csv");
+        Assert.Equal("text/csv", csv.Content.Headers.ContentType!.MediaType);
+        var text = System.Text.Encoding.UTF8.GetString(await csv.Content.ReadAsByteArrayAsync()).TrimStart('\uFEFF');
+        var lines = text.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(2, lines.Length);
+        Assert.StartsWith("Référence;Service;Criticité;Niveau;Nom du niveau;RTO cible (heures);RPO cible (heures);Durée estimée (heures);", lines[0]);
+        Assert.StartsWith($"{Ref(b)};\"'=1+41;archives {tag}\";Faible;2;Cadré;8;2;;", lines[1]);
+        Assert.Contains($"srv-b-{tag}", lines[1]);
     }
 }
