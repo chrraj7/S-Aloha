@@ -40,20 +40,7 @@ public class NetworkScanner(ILogger<NetworkScanner> logger) : IDiscoveryCollecto
 
     private async Task<Observation?> ProbeAsync(IPAddress ip, int[] ports, CancellationToken ct)
     {
-        int? ttl = null;
-        var alive = false;
-        try
-        {
-            using var ping = new Ping();
-            var reply = await ping.SendPingAsync(ip, TimeSpan.FromMilliseconds(PingTimeoutMs), cancellationToken: ct);
-            alive = reply.Status == IPStatus.Success;
-            ttl = reply.Options?.Ttl;
-        }
-        catch (Exception ex) when (ex is PingException or PlatformNotSupportedException or UnauthorizedAccessException)
-        {
-            logger.LogDebug(ex, "Ping indisponible pour {Ip} : sondage TCP seul", ip);
-        }
-
+        var (alive, ttl) = await PingAsync(ip, ct);
         var open = new List<int>();
         foreach (var port in ports)
         {
@@ -70,6 +57,26 @@ public class NetworkScanner(ILogger<NetworkScanner> logger) : IDiscoveryCollecto
         return new Observation("IpSweep", IpAddress: ip.ToString(), Hostname: await ReverseDnsAsync(ip, ct),
             Vendor: hint.Vendor, Os: hint.Os ?? os, Type: hint.Type ?? type, OpenPorts: open.Count > 0 ? string.Join(",", open) : null,
             Banners: banners.Count > 0 ? string.Join("\n", banners.Select(b => $"{b.Port} {b.Text}")) : null);
+    }
+
+    /// <summary>
+    /// Réponse au ping et TTL de la réponse. Remplaçable par les tests : qu'une adresse réponde
+    /// ou non dépend du réseau où ils tournent (une adresse de documentation peut y être une
+    /// passerelle joignable, #742).
+    /// </summary>
+    protected virtual async Task<(bool Alive, int? Ttl)> PingAsync(IPAddress ip, CancellationToken ct)
+    {
+        try
+        {
+            using var ping = new Ping();
+            var reply = await ping.SendPingAsync(ip, TimeSpan.FromMilliseconds(PingTimeoutMs), cancellationToken: ct);
+            return (reply.Status == IPStatus.Success, reply.Options?.Ttl);
+        }
+        catch (Exception ex) when (ex is PingException or PlatformNotSupportedException or UnauthorizedAccessException)
+        {
+            logger.LogDebug(ex, "Ping indisponible pour {Ip} : sondage TCP seul", ip);
+            return (false, null);
+        }
     }
 
     /// <summary>

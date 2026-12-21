@@ -202,12 +202,41 @@ public class DiscoveryUnitTests
         finally { listener.Stop(); }
     }
 
+    /// <summary>
+    /// Balayage dont le ping répond comme on le lui dit : une adresse réelle répond ou non
+    /// selon le réseau où tournent les tests (192.0.2.1 est une passerelle dans certains bacs
+    /// à sable, #742).
+    /// </summary>
+    private sealed class PingScanner(bool alive) : NetworkScanner(Microsoft.Extensions.Logging.Abstractions.NullLogger<NetworkScanner>.Instance)
+    {
+        protected override Task<(bool Alive, int? Ttl)> PingAsync(System.Net.IPAddress ip, CancellationToken ct) =>
+            Task.FromResult<(bool, int?)>((alive, alive ? 64 : null));
+    }
+
+    private static int ClosedPort()
+    {
+        var released = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        released.Start();
+        var port = ((System.Net.IPEndPoint)released.LocalEndpoint).Port;
+        released.Stop();
+        return port;
+    }
+
     [Fact]
     public async Task CFG_46_un_hote_muet_n_est_pas_retenu()
     {
-        // 192.0.2.1 (TEST-NET-1, RFC 5737) : réservée à la documentation, jamais routée.
-        var job = new DiscoveryJob { TargetRange = "192.0.2.1", PortList = "22,3389" };
-        Assert.Empty(await Scanner().CollectAsync(new CollectContext(job, null, null, 1), CancellationToken.None));
+        // Ni ping ni port ouvert : la boucle locale, port fermé, ping simulé sans réponse.
+        var job = new DiscoveryJob { TargetRange = "127.0.0.1", PortList = ClosedPort().ToString() };
+        Assert.Empty(await new PingScanner(alive: false).CollectAsync(new CollectContext(job, null, null, 1), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task CFG_46_un_hote_qui_repond_au_ping_est_retenu_sans_port_ouvert()
+    {
+        var job = new DiscoveryJob { TargetRange = "127.0.0.1", PortList = ClosedPort().ToString() };
+        var o = Assert.Single(await new PingScanner(alive: true).CollectAsync(new CollectContext(job, null, null, 1), CancellationToken.None));
+        Assert.Equal(("IpSweep", "127.0.0.1"), (o.Source, o.IpAddress));
+        Assert.Null(o.OpenPorts);
     }
 
     [Theory]
