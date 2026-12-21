@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221181027_ReconstructionCapacitySnapshots";
+    public override string LastMigrationId => "20261221182303_ContinuityExercises";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -4356,6 +4356,158 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("SshHostKeys");
             });
 
+        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ContinuityExercise", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("CancellationReason")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("CreatedByDisplayName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("Description")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Format")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("Objectives")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("OwnerDisplayName")
+                    .HasMaxLength(250)
+                    .HasColumnType("character varying(250)");
+
+                b.Property<string>("OwnerId")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("OwnerType")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)");
+
+                b.Property<int>("PerimeterId")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime?>("PlannedOn")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Reference")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("ScenarioKind")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("PerimeterId");
+
+                b.HasIndex("Reference")
+                    .IsUnique();
+
+                b.ToTable("ContinuityExercises");
+            });
+
+        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseParticipant", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("ExerciseId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("PrincipalDisplayName")
+                    .IsRequired()
+                    .HasMaxLength(250)
+                    .HasColumnType("character varying(250)");
+
+                b.Property<string>("PrincipalId")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("PrincipalType")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ExerciseId", "PrincipalType", "PrincipalId")
+                    .IsUnique();
+
+                b.ToTable("ExerciseParticipants");
+            });
+
+        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseService", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("ExerciseId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("ServiceId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ServiceId");
+
+                b.HasIndex("ExerciseId", "ServiceId")
+                    .IsUnique();
+
+                b.ToTable("ExerciseServices");
+            });
+
         modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ReconstructionCapacitySnapshot", b =>
             {
                 var id = b.Property<long>("Id")
@@ -5478,6 +5630,41 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ContinuityExercise", b =>
+            {
+                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    .WithMany()
+                    .HasForeignKey("PerimeterId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseParticipant", b =>
+            {
+                b.HasOne("SAloha.Api.Modules.ServiceContinuityManagement.ContinuityExercise", null)
+                    .WithMany("Participants")
+                    .HasForeignKey("ExerciseId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseService", b =>
+            {
+                b.HasOne("SAloha.Api.Modules.ServiceContinuityManagement.ContinuityExercise", null)
+                    .WithMany("Services")
+                    .HasForeignKey("ExerciseId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("SAloha.Api.Modules.ServiceLevelManagement.ItService", "Service")
+                    .WithMany()
+                    .HasForeignKey("ServiceId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Service");
+            });
+
         modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ReconstructionCapacityTarget", b =>
             {
                 b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", "Perimeter")
@@ -5608,6 +5795,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", b =>
             {
                 b.Navigation("Software");
+            });
+
+        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ContinuityExercise", b =>
+            {
+                b.Navigation("Participants");
+
+                b.Navigation("Services");
             });
 
         modelBuilder.Entity("SAloha.Api.Modules.ServiceLevelManagement.ItService", b =>

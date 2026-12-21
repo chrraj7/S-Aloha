@@ -135,6 +135,29 @@
     "vendor": "string",
     "warrantyExpiry": "string:date-time"
   },
+  "ContinuityExerciseView": {
+    "cancellationReason": "string",
+    "createdAt": "string:date-time",
+    "createdBy": "string",
+    "createdByDisplayName": "string",
+    "format": "string",
+    "id": "integer:int32",
+    "objectives": "string",
+    "ownerDisplayName": "string",
+    "ownerId": "string",
+    "ownerType": "string",
+    "participants": "array[ExerciseParticipantView]",
+    "perimeterId": "integer:int32",
+    "plannedOn": "string:date-time",
+    "reference": "string",
+    "scenario": "string",
+    "scenarioKind": "string",
+    "services": "array[ExerciseServiceView]",
+    "status": "string",
+    "title": "string",
+    "type": "string",
+    "updatedAt": "string:date-time"
+  },
   "CorrectiveActionView": {
     "approvalRequestedAt": "string:date-time",
     "approvalRequestedBy": "string",
@@ -149,6 +172,18 @@
     "problemId": "integer:int32",
     "raci": "array[RaciAssignmentView]",
     "status": "string",
+    "title": "string"
+  },
+  "ExerciseParticipantView": {
+    "principalDisplayName": "string",
+    "principalId": "string",
+    "principalType": "string"
+  },
+  "ExerciseServiceView": {
+    "criticality": "string",
+    "id": "integer:int32",
+    "reference": "string",
+    "rtoHours": "integer:int32",
     "title": "string"
   },
   "FeatureView": {

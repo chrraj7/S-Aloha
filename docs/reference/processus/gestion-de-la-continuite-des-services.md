@@ -8,7 +8,7 @@
 > [cartographie et résilience](../cartographie-et-resilience.md). Préfixe des règles : **SCM**.
 > Socle commun et conventions (✅ / 🔜, lots) : [règles métier](../regles-metier.md). Décision :
 > [ADR-0032](../../decisions/adr-0032-gestion-de-la-continuite-des-services.md).
-> <!-- site:hors -->Spécifiée le 2026-12-18 (chantier F20, #735) et révisée le même jour après une passe en profondeur : 40 règles en lot 3. Faites le 2026-12-19 (étape 1a) : SCM-34 pour les niveaux 0 à 4 et SCM-35 sans l'objectif, par `GET /api/continuity/capacity` ; le 2026-12-21 (étape 1b) : l'objectif de SCM-35, par `PUT` et `DELETE /api/continuity/capacity/target` ; le même jour (étape 1c), l'API du tableau par service et son export CSV (SCM-31, en partie), par `GET /api/continuity/capacity/services`, puis (étape 1d) l'API des priorités et de la simulation (SCM-36, en partie), par `POST /api/continuity/capacity/simulation`, puis (étape 1f-1) le relevé hebdomadaire et l'API de l'évolution (SCM-32, en partie), par `GET /api/continuity/capacity/history`, enfin (étape 1e) le poste de pilotage dans l'interface, Pilotage › Capacité de reconstruction (`/continuity/capacity`), relu toutes les 60 secondes, et (étape 1f-2) la vue de l'évolution : SCM-32, SCM-35 et SCM-36 sont faites, SCM-26, SCM-30 et SCM-31 en partie. L'étape 1, le pilotage sur l'existant, est finie. Ordre d'implémentation : les étapes du [§ F20 du plan d'action](../../plan-action.md#gestion-de-la-continuité-des-services-f20), le pilotage d'abord (SCM-30 à SCM-32, SCM-34 à SCM-36), qui ne dépend que de la cartographie en place.<!-- /site:hors -->
+> <!-- site:hors -->Spécifiée le 2026-12-18 (chantier F20, #735) et révisée le même jour après une passe en profondeur : 40 règles en lot 3. Faites le 2026-12-19 (étape 1a) : SCM-34 pour les niveaux 0 à 4 et SCM-35 sans l'objectif, par `GET /api/continuity/capacity` ; le 2026-12-21 (étape 1b) : l'objectif de SCM-35, par `PUT` et `DELETE /api/continuity/capacity/target` ; le même jour (étape 1c), l'API du tableau par service et son export CSV (SCM-31, en partie), par `GET /api/continuity/capacity/services`, puis (étape 1d) l'API des priorités et de la simulation (SCM-36, en partie), par `POST /api/continuity/capacity/simulation`, puis (étape 1f-1) le relevé hebdomadaire et l'API de l'évolution (SCM-32, en partie), par `GET /api/continuity/capacity/history`, enfin (étape 1e) le poste de pilotage dans l'interface, Pilotage › Capacité de reconstruction (`/continuity/capacity`), relu toutes les 60 secondes, et (étape 1f-2) la vue de l'évolution : SCM-32, SCM-35 et SCM-36 sont faites, SCM-26, SCM-30 et SCM-31 en partie. L'étape 1, le pilotage sur l'existant, est finie. Étape 2a, le même jour : le registre et la fiche des exercices par `/api/continuity-exercises`, leurs services visés et leurs participants, la préparation et l'annulation (SCM-01 et SCM-09 faites ; SCM-02, SCM-03 et SCM-04 en partie). Ordre d'implémentation : les étapes du [§ F20 du plan d'action](../../plan-action.md#gestion-de-la-continuité-des-services-f20), le pilotage d'abord (SCM-30 à SCM-32, SCM-34 à SCM-36), qui ne dépend que de la cartographie en place.<!-- /site:hors -->
 
 <sub>[← Règles métier](../regles-metier.md) · [Toutes les pratiques](readme.md) · [Cartographie et résilience](../cartographie-et-resilience.md)</sub>
 
@@ -102,12 +102,12 @@ gestion des incidents, plans de reprise).
 
 | Action | User | Manager | Admin | Statut |
 |---|---|---|---|---|
-| Consulter le registre, le programme, un exercice ou une activation réelle, et sa conduite | ✔ | ✔ | ✔ | 🔜 SCM-01 |
+| Consulter le registre, le programme, un exercice ou une activation réelle, et sa conduite | ✔ | ✔ | ✔ | ✅ SCM-01 (2026-12-21) : registre et fiche ; 🔜 programme, conduite |
 | Ajouter un constat ou une entrée au journal d'un exercice dont on est participant | ✔ | ✔ | ✔ | 🔜 SCM-04, SCM-15 |
 | Traiter une étape dont on est l'intervenant | ✔ | ✔ | ✔ | 🔜 SCM-13 |
 | Prononcer la reprise d'un service dont on est le responsable, ou dont on gère le périmètre | ✔ | ✔ | ✔ | 🔜 SCM-14 |
-| Créer, préparer, démarrer, terminer, saisir les mesures, clore, annuler ; ouvrir une activation réelle | ✘ | ✔ | ✔ | 🔜 SCM-02, SCM-16 |
-| Supprimer un exercice | ✘ | ✘ | ✔ | 🔜 SCM-02 |
+| Créer, préparer, démarrer, terminer, saisir les mesures, clore, annuler ; ouvrir une activation réelle | ✘ | ✔ | ✔ | ✅ SCM-02 (2026-12-21) : créer, préparer, annuler ; 🔜 le reste, SCM-16 |
+| Supprimer un exercice | ✘ | ✘ | ✔ | ✅ SCM-02 (2026-12-21) |
 | Poste de pilotage, priorités, simulation, objectif | ✘ | ✔ (périmètres gérés) | ✔ | ✅ SCM-30 (2026-12-21), pour ce qu'il montre déjà |
 | Tenir l'état de préparation (celui de l'organisation, ou celui d'un périmètre qui tient le sien), produire le dossier hors ligne | ✘ | ✔ (périmètres gérés) | ✔ | 🔜 SCM-41, SCM-42 |
 | Régler les points de préparation, les seuils et les autres réglages de la pratique | ✘ | ✘ | ✔ | 🔜 SCM-27, SCM-40 |
@@ -125,25 +125,25 @@ exercice au format du même nom : même registre, même fiche.
 
 | Champ | Type | Oblig. | Valeurs / règle | Statut |
 |---|---|---|---|---|
-| `Type` | texte 20 | ✔ | **Reprise** (un ou plusieurs services remis en marche) ou **Crise** (l'organisation mise en situation : décision, communication, coordination) | 🔜 |
-| `Format` | texte 20 | ✔ | Voir ci-dessous ; Activation réelle réservée à SCM-16 | 🔜 |
-| `ScenarioKind` | texte 40 | ✔ | Rançongiciel ou destruction logique ; Perte d'un site ; Panne matérielle majeure ; Défaillance d'un fournisseur ou d'un opérateur ; Perte de l'annuaire ou des moyens d'administration ; Erreur humaine ou corruption de données ; Autre | 🔜 SCM-10 |
-| `Title` | texte 200 | ✔ | | 🔜 |
-| `PerimeterId` | lien | ✔ | Périmètre de l'exercice ([PER](../perimetres.md)) | 🔜 |
-| `PlannedOn` | date du calendrier | ✔ (exercice) | Date prévue ([ORG-11](../organisation.md#2-règles)) ; absente d'une activation réelle | 🔜 |
-| `OrganizerId` | utilisateur | ✔ | Un Manager ; par défaut, le créateur | 🔜 |
-| `Scenario`, `Objectives` | texte | à la préparation | Situation simulée ; ce que l'exercice doit montrer | 🔜 |
+| `Type` | texte 20 | ✔ | **Reprise** (un ou plusieurs services remis en marche) ou **Crise** (l'organisation mise en situation : décision, communication, coordination) | ✅ |
+| `Format` | texte 20 | ✔ | Voir ci-dessous ; Activation réelle réservée à SCM-16 | ✅ |
+| `ScenarioKind` | texte 60 | ✔ | Rançongiciel ou destruction logique ; Perte d'un site ; Panne matérielle majeure ; Défaillance d'un fournisseur ou d'un opérateur ; Perte de l'annuaire ou des moyens d'administration ; Erreur humaine ou corruption de données ; Autre | ✅ ; 🔜 SCM-10 |
+| `Title` | texte 200 | ✔ | | ✅ |
+| `PerimeterId` | lien | ✔ | Périmètre de l'exercice ([PER](../perimetres.md)) | ✅ |
+| `PlannedOn` | date du calendrier | ✔ (exercice) | Date prévue ([ORG-11](../organisation.md#2-règles)) ; absente d'une activation réelle | ✅ |
+| `OrganizerId` | utilisateur | ✔ | Un gestionnaire du périmètre de l'exercice ; par défaut, le créateur. C'est le responsable du socle (`OwnerId`), toujours un utilisateur | ✅ |
+| `Scenario`, `Objectives` | texte | à la préparation | Situation simulée (la description du socle) ; ce que l'exercice doit montrer | ✅ |
 | `IncidentId` | lien | activation réelle | Incident majeur d'origine | 🔜 SCM-16 |
 | `StartedAt`, `EndedAt` | date UTC | à la conduite | Instant de départ (T0) et de fin de l'opération | 🔜 SCM-13, SCM-17 |
-| Participants (`ExerciseParticipants`) | liens | à la préparation | Utilisateurs ou groupes, au moins un pour un exercice ; présence notée à la réalisation | 🔜 SCM-04 |
-| Services visés (`ExerciseServices`) | liens | Reprise | Services En service ; par service : instant de **remise en état** (calculé), instant et auteur de la **reprise**, complète ou partielle, ou « non repris » et son motif ; **temps de reprise mesuré** et **perte de données constatée** (heures, une décimale) | 🔜 SCM-03, SCM-14 |
+| Participants (`ExerciseParticipants`) | liens | à la préparation | Utilisateurs ou groupes, au moins un pour un exercice ; présence notée à la réalisation | ✅ SCM-04 (2026-12-21) ; 🔜 présence |
+| Services visés (`ExerciseServices`) | liens | Reprise | Services En service ; par service : instant de **remise en état** (calculé), instant et auteur de la **reprise**, complète ou partielle, ou « non repris » et son motif ; **temps de reprise mesuré** et **perte de données constatée** (heures, une décimale) | ✅ SCM-03 (2026-12-21) : les services visés ; 🔜 reprise et mesures, SCM-14 |
 | Étapes (`ExerciseSteps`) | liste | Reprise mesurée | Une par CI du plan, ou action libre : vague, durée prévue, procédure et site de secours recopiés de la fiche, intervenant, statut (À faire, En cours, Faite, En échec, Sans objet, Non réalisée), instants de début et de fin, tentatives, « ajoutée en cours d'opération » | 🔜 SCM-12, SCM-13 |
 | Journal (`ExerciseLogEntries`) | liste | | Instant, auteur, nature (Décision, Fait marquant, Difficulté, Point de situation), texte (2 000) | 🔜 SCM-15 |
 | `PerformedOn`, `DurationHours` | date du calendrier, heures | à la réalisation | Date de réalisation, jamais dans le futur ([ORG-12](../organisation.md#2-règles)) ; durée, une décimale | 🔜 SCM-05, SCM-17 |
 | `Result` | texte 20 | à la réalisation | Atteint, Partiellement atteint, Non atteint (au regard des objectifs) | 🔜 |
 | Constats (`ExerciseFindings`) | liste | | Texte (500), gravité (Mineur, Majeur), suite : une amélioration, un problème ou un changement relié, ou **accepté** avec un motif | 🔜 SCM-07 |
 | `Feedback` | texte | à la clôture | Retour d'expérience : ce qui a marché, ce qui a manqué, ce qui change | 🔜 SCM-08 |
-| `CancellationReason` | texte | si annulé | | 🔜 SCM-09 |
+| `CancellationReason` | texte | si annulé | | ✅ |
 
 | Format | Ce qui se passe | Mesuré |
 |---|---|---|
@@ -200,6 +200,8 @@ stateDiagram-v2
 | Planifié, Préparé → Annulé | Organisateur ou gestionnaire du périmètre | Motif | Reste au registre, compté comme annulé au programme (SCM-09) |
 | — → En cours | Gestionnaire du périmètre de l'incident | Activation réelle depuis un incident majeur (SCM-16) | Reliée à l'incident |
 
+Faites le 2026-12-21 : la création (Planifié), Planifié → Préparé (hors plan d'exécution et notification des participants) et l'annulation. « En cours », « Réalisé » et « Clos » ne se posent pas en modifiant la fiche : chacun a sa propre action, à venir.
+
 Une opération En cours ne s'annule pas : elle se termine, au besoin avec le résultat « Non
 atteint ». Clos et Annulé sont des statuts finaux : un exercice à refaire est un nouvel exercice.
 
@@ -209,15 +211,15 @@ atteint ». Clos et Annulé sont des statuts finaux : un exercice à refaire est
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
-| SCM-01 | **Registre** des exercices et des activations réelles (filtres : type, format, nature du scénario, statut, année, service visé, périmètre) et **fiche** ; un exercice appartient à un périmètre, visible de qui le voit ([PER-05](../perimetres.md)) | 🔜 | 3 |
-| SCM-02 | Créer, préparer, démarrer, terminer, clore et annuler : un **Manager**, organisateur de l'exercice ou gestionnaire de son périmètre ; supprimer : Admin ; transitions selon le § 4 ([SOC-05](../regles-metier.md#5-règles-communes-aux-processus)) | 🔜 | 3 |
-| SCM-03 | **Services visés et champ** : une Reprise vise au moins un service du catalogue En service ; une Crise peut n'en viser aucun. Le champ d'une Reprise mesurée est son plan d'exécution (SCM-12) : les CI des cartes des services visés. Un CI étranger à ces cartes ne s'y ajoute qu'en cours d'opération, comme dépendance découverte (SCM-13). Un CI d'un périmètre que l'on ne voit pas y figure sans être décrit ([CAR-08](../cartographie-et-resilience.md#31-modèle-et-carte)) ; son étape se traite par qui le voit | 🔜 | 3 |
-| SCM-04 | **Participants** : des utilisateurs ou des groupes ; leur présence se note à la réalisation. Tant que l'exercice n'est pas Clos, un participant ajoute des constats et des entrées au journal. Les **mesures** (instants, temps de reprise, perte de données, issue des étapes) ne s'écrivent que par l'organisateur ou un gestionnaire du périmètre, par l'intervenant d'une étape pour la sienne, et par qui a autorité sur un service pour sa reprise (SCM-14). Tout se fige à la clôture | 🔜 | 3 |
+| SCM-01 | **Registre** des exercices et des activations réelles (filtres : type, format, nature du scénario, statut, année, service visé, périmètre) et **fiche** ; un exercice appartient à un périmètre, visible de qui le voit ([PER-05](../perimetres.md)) | ✅ (2026-12-21) : `GET /api/continuity-exercises`, ses filtres, et la fiche ; l'interface suit à l'étape 3 | 3 |
+| SCM-02 | Créer, préparer, démarrer, terminer, clore et annuler : un **Manager**, organisateur de l'exercice ou gestionnaire de son périmètre ; supprimer : Admin ; transitions selon le § 4 ([SOC-05](../regles-metier.md#5-règles-communes-aux-processus)) | 🔜 en partie : créer (gestionnaire du périmètre), préparer et annuler (gestionnaire, ou organisateur de l'exercice), supprimer (Admin) faits le 2026-12-21 ; l'organisateur désigné doit être gestionnaire du périmètre ; restent démarrer, terminer et clore | 3 |
+| SCM-03 | **Services visés et champ** : une Reprise vise au moins un service du catalogue En service ; une Crise peut n'en viser aucun. Le champ d'une Reprise mesurée est son plan d'exécution (SCM-12) : les CI des cartes des services visés. Un CI étranger à ces cartes ne s'y ajoute qu'en cours d'opération, comme dépendance découverte (SCM-13). Un CI d'un périmètre que l'on ne voit pas y figure sans être décrit ([CAR-08](../cartographie-et-resilience.md#31-modèle-et-carte)) ; son étape se traite par qui le voit | 🔜 en partie : les services visés faits le 2026-12-21 (une Reprise en vise au moins un, En service ; une Crise peut n'en viser aucun) ; reste le champ, avec le plan d'exécution (étape 2b) | 3 |
+| SCM-04 | **Participants** : des utilisateurs ou des groupes ; leur présence se note à la réalisation. Tant que l'exercice n'est pas Clos, un participant ajoute des constats et des entrées au journal. Les **mesures** (instants, temps de reprise, perte de données, issue des étapes) ne s'écrivent que par l'organisateur ou un gestionnaire du périmètre, par l'intervenant d'une étape pour la sienne, et par qui a autorité sur un service pour sa reprise (SCM-14). Tout se fige à la clôture | 🔜 en partie : les participants, utilisateurs ou groupes, faits le 2026-12-21 ; restent la présence, les constats, les mesures et le gel à la clôture | 3 |
 | SCM-05 | **Réalisation sans conduite** (Préparé → Réalisé) : date de réalisation, ni dans le futur ([ORG-12](../organisation.md#2-règles)) ni avant la création de l'exercice, durée positive, résultat. À un format mesuré s'ajoutent, pour chaque service visé, le temps de reprise mesuré et la perte de données constatée, et pour chaque étape du plan son issue (Faite, En échec, Sans objet). Un exercice **Sur table** ne porte aucune mesure : elles sont refusées (400), puisque rien n'y est exécuté | 🔜 | 3 |
 | SCM-06 | **Tests de restauration** : la réalisation d'une Reprise mesurée, conduite ou non, enregistre pour chaque étape Faite ou En échec un test de restauration du CI ([CAR-17](../cartographie-et-resilience.md#33-reconstruction)), Réussi ou Échoué, daté de la fin de l'étape ou, à défaut, de la réalisation, avec la référence de l'exercice en commentaire et un lien vers lui. Le test n'est enregistré que si l'organisateur, ou celui qui a terminé l'étape, a le droit d'en enregistrer un sur ce CI (CAR-17) ; sinon l'exercice le signale « test non enregistré ». Ces tests comptent comme les autres : un test réussi complète la fiche de reconstruction (CAR-15) et lève la relance à 12 mois. Supprimer l'exercice ne les supprime pas. Un exercice Sur table n'en enregistre aucun | 🔜 | 3 |
 | SCM-07 | **Constats et suites** : chaque constat reçoit une suite. « Proposer une amélioration » crée une amélioration Proposée au registre d'amélioration continue, source « **Exercice** », l'exercice relié comme origine ([CSI-10](amelioration-continue.md#5-règles-de-gestion)), à valider par un gestionnaire. Un problème ou un changement existant peut aussi être relié. Un constat Mineur peut être **accepté**, avec un motif | 🔜 | 3 |
 | SCM-08 | **Clôture** : le retour d'expérience est exigé, et chaque constat a sa suite ; un constat **Majeur** ne s'accepte pas, il exige une amélioration, un problème ou un changement. Une activation réelle se clôt de même | 🔜 | 3 |
-| SCM-09 | **Annulation** : un exercice Planifié ou Préparé s'annule avec un motif ; il reste au registre et compte au programme comme annulé | 🔜 | 3 |
+| SCM-09 | **Annulation** : un exercice Planifié ou Préparé s'annule avec un motif ; il reste au registre et compte au programme comme annulé | ✅ (2026-12-21) : un exercice annulé ne se modifie plus | 3 |
 | SCM-10 | **Programme annuel**, par périmètre, visible de qui voit le périmètre : exercices de l'année (par date prévue) prévus, réalisés, annulés et en retard (date prévue passée, ni réalisé ni annulé), taux de réalisation ; services En service avec un RTO cible, avec la date et le format de leur dernière Reprise ; périmètres, avec la date de leur dernière Crise ; natures de scénario jouées depuis 36 mois, et celles qui ne l'ont jamais été ; taux de participation. Les activations réelles y figurent à part, sans compter au taux de réalisation. Export CSV | 🔜 | 3 |
 | SCM-11 | **Rapport d'exercice**, imprimable : scénario, objectifs, participants et présences, plan d'exécution et issue de chaque étape, temps de reprise mesuré par service et écarts (SCM-20), qui a prononcé chaque reprise et à quel titre, temps de validation (SCM-14), courbe de rétablissement (SCM-25), journal (SCM-15), constats et suites, retour d'expérience. C'est le journal d'activation et d'exécution qu'attend un auditeur : décisions prises, étapes suivies, temps de reprise final. Le registre s'exporte en CSV ([SOC-19](../regles-metier.md#7-reporting)) | 🔜 | 3 |
 
@@ -391,8 +393,8 @@ Console 🔜 :
 
 | Route | Policy | Rôle |
 |---|---|---|
-| `GET /api/continuity-exercises` (filtres `type`, `format`, `scenario`, `status`, `year`, `service`, `perimeter`), `GET /api/continuity-exercises/{id}` | User | Registre, fiche (SCM-01) ; `?format=csv` (SCM-11) 🔜 |
-| `POST /api/continuity-exercises`, `PUT /api/continuity-exercises/{id}` | Manager (constats : participant) | Création, contenu, transitions (SCM-02 à SCM-09) 🔜 |
+| `GET /api/continuity-exercises` (filtres `type`, `format`, `scenario`, `status`, `year`, `service`, `perimeter`), `GET /api/continuity-exercises/{id}` | User | Registre, fiche (SCM-01) ✅ (2026-12-21) : visibles de qui voit le périmètre de l'exercice, 404 sinon ; `?format=csv` (SCM-11) 🔜 |
+| `POST /api/continuity-exercises`, `PUT /api/continuity-exercises/{id}` | Manager (constats : participant) | Création, contenu, transitions (SCM-02 à SCM-09) ; ✅ en partie (2026-12-21) : création par un gestionnaire du périmètre (403 sinon), contenu, `serviceIds` et `participants` (les listes envoyées remplacent les précédentes ; absentes, rien ne change), `status` Préparé ou Annulé (avec `cancellationReason`) ; 400 pour une activation réelle, une Reprise sans service, un service qui n'est pas En service, un organisateur qui n'est pas gestionnaire du périmètre, un exercice clos ou annulé ; 🔜 le reste |
 | `POST /api/continuity-exercises/{id}/plan` | Manager | Dresse ou redresse le plan d'exécution d'un exercice Planifié ou Préparé (SCM-12) ; `GET …/plan?format=csv` : feuille de conduite 🔜 |
 | `POST /api/continuity-exercises/{id}/start`, `POST …/finish` | Manager | Départ, fin de l'opération (SCM-13, SCM-17) 🔜 |
 | `GET /api/continuity-exercises/{id}/conduct` | User | Tableau de conduite : étapes, avancement, reprise projetée par service, courbe, dernières entrées du journal (SCM-25) 🔜 |
@@ -401,7 +403,7 @@ Console 🔜 :
 | `GET`, `POST /api/continuity-exercises/{id}/log` | User ; écriture : participant, organisateur, gestionnaire | Journal de l'opération (SCM-15) 🔜 |
 | `POST /api/incidents/{id}/activation` | Manager du périmètre de l'incident | Ouvre une activation réelle depuis un incident majeur (SCM-16) ; 409 s'il en a déjà une En cours 🔜 |
 | `POST /api/continuity-exercises/{id}/findings/{findingId}/improvement` | Manager | Amélioration proposée depuis un constat (SCM-07) 🔜 |
-| `DELETE /api/continuity-exercises/{id}` | Admin | Suppression 🔜 |
+| `DELETE /api/continuity-exercises/{id}` | Admin | Suppression ✅ (2026-12-21) : participants et services visés partent avec l'exercice |
 | `GET /api/continuity-exercises/programme?year=&perimeter=` | User | Programme annuel (SCM-10) ; `?format=csv` 🔜 |
 | `GET /api/continuity/capacity?perimeter=` | Manager (Admin : tous) | Poste de pilotage : indice, objectif, niveaux, priorités, opérations en cours, preuves, organisation (SCM-30, SCM-34 à SCM-37) ; ✅ en partie (2026-12-19) : indice, formule, niveau moyen pondéré, indice des services Élevée, répartition par niveau et par criticité, niveau de chaque service et ce qui lui manque (SCM-34, SCM-35), dans l'ordre des priorités et avec le gain d'indice de son prochain niveau, `nextLevelGain` (SCM-36, 2026-12-21) ; `target` (2026-12-21), l'objectif du périmètre lu, avec son écart (`gap`), `reached` et `overdue`, `null` sans objectif ou sur plusieurs périmètres ; gestionnaires, sur leurs périmètres ou l'un d'eux (403 sinon) ; 🔜 le reste |
 | `GET /api/continuity/capacity/services?perimeter=&criticality=&level=` | Manager (Admin : tous) | Par service, avec ce qui manque (SCM-31), dans l'ordre des priorités : `total`, le nombre de services du champ avant filtre, et `services` ; filtres cumulables, criticité (Élevée, Moyenne, Faible) et niveau (0 à 5), 400 sinon ; 403 hors de ses périmètres gérés ; `?format=csv` : le tableau filtré (référence, service, criticité, niveau, RTO et RPO cibles, durée estimée, ce qui manque), avec le gain d'indice du niveau suivant (SCM-36), ouvert tel quel par Excel ✅ (2026-12-21) ; 🔜 dernier temps de reprise mesuré et écarts, avec les exercices |

@@ -109,6 +109,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ProjectIssue> ProjectIssues => Set<ProjectIssue>();
     // SCM-35 : objectif d'indice de capacité de reconstruction, un par périmètre.
     public DbSet<Modules.ServiceContinuityManagement.ReconstructionCapacityTarget> ReconstructionCapacityTargets => Set<Modules.ServiceContinuityManagement.ReconstructionCapacityTarget>();
+    // SCM-01 à SCM-04 : exercices de reprise et de crise, leurs participants et leurs services visés.
+    public DbSet<Modules.ServiceContinuityManagement.ContinuityExercise> ContinuityExercises => Set<Modules.ServiceContinuityManagement.ContinuityExercise>();
+    public DbSet<Modules.ServiceContinuityManagement.ExerciseParticipant> ExerciseParticipants => Set<Modules.ServiceContinuityManagement.ExerciseParticipant>();
+    public DbSet<Modules.ServiceContinuityManagement.ExerciseService> ExerciseServices => Set<Modules.ServiceContinuityManagement.ExerciseService>();
     // SCM-32 : relevés hebdomadaires de la capacité de reconstruction, une ligne par service et par semaine.
     public DbSet<Modules.ServiceContinuityManagement.ReconstructionCapacitySnapshot> ReconstructionCapacitySnapshots => Set<Modules.ServiceContinuityManagement.ReconstructionCapacitySnapshot>();
 
@@ -190,6 +194,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<Modules.ServiceContinuityManagement.ReconstructionCapacityTarget>().HasOne(t => t.Perimeter).WithMany()
             .HasForeignKey(t => t.PerimeterId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<Modules.ServiceContinuityManagement.ReconstructionCapacityTarget>().HasIndex(t => t.PerimeterId).IsUnique();
+        // SCM-01 à SCM-04 : participants et services visés partent avec l'exercice ; un service supprimé quitte les exercices.
+        b.Entity<Modules.ServiceContinuityManagement.ContinuityExercise>().HasIndex(x => x.Reference).IsUnique();
+        b.Entity<Modules.ServiceContinuityManagement.ContinuityExercise>().HasMany(x => x.Participants).WithOne().HasForeignKey(p => p.ExerciseId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<Modules.ServiceContinuityManagement.ContinuityExercise>().HasMany(x => x.Services).WithOne().HasForeignKey(s => s.ExerciseId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<Modules.ServiceContinuityManagement.ExerciseParticipant>().HasIndex(p => new { p.ExerciseId, p.PrincipalType, p.PrincipalId }).IsUnique();
+        b.Entity<Modules.ServiceContinuityManagement.ExerciseService>().HasOne(s => s.Service).WithMany().HasForeignKey(s => s.ServiceId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<Modules.ServiceContinuityManagement.ExerciseService>().HasIndex(s => new { s.ExerciseId, s.ServiceId }).IsUnique();
         // SCM-32 : un relevé par service et par semaine ; la durée estimée comme celle d'un CI (CAR-15).
         b.Entity<Modules.ServiceContinuityManagement.ReconstructionCapacitySnapshot>().HasIndex(s => new { s.WeekOf, s.ServiceId }).IsUnique();
         b.Entity<Modules.ServiceContinuityManagement.ReconstructionCapacitySnapshot>().Property(s => s.EstimatedHours).HasPrecision(9, 1);

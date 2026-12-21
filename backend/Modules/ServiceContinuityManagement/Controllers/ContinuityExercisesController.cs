@@ -1,0 +1,169 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using SAloha.Api.Core.Auth;
+using SAloha.Api.Core.Data;
+using SAloha.Api.Core.Perimeters;
+using SAloha.Api.Core.Records;
+
+namespace SAloha.Api.Modules.ServiceContinuityManagement;
+
+/// <summary>
+/// Registre et fiche des exercices de reprise et de crise (F20, étape 2a : SCM-01 à SCM-04, SCM-09). Un exercice se crée,
+/// se prépare et s'annule par un gestionnaire de son périmètre ou par son organisateur ; il se lit de qui voit son périmètre.
+/// Le plan d'exécution, la réalisation et la clôture viennent avec leurs étapes.
+/// </summary>
+[Route("api/continuity-exercises")]
+public class ContinuityExercisesController(AppDbContext db) : RecordController<ContinuityExercise, ContinuityExerciseDto, ContinuityExerciseView>(db)
+{
+    protected override ContinuityExerciseView View(ContinuityExercise e) => ContinuityExerciseView.From(e);
+    protected override string Code => "EXE";
+    protected override string LinkType => "exercise";
+    protected override string[] Statuses => ContinuityExercise.Statuses;
+    protected override IReadOnlyDictionary<string, string[]> Transitions => ContinuityExercise.Transitions;
+    protected override IQueryable<ContinuityExercise> WithDetails(IQueryable<ContinuityExercise> q) =>
+        q.Include(e => e.Participants).Include(e => e.Services).ThenInclude(s => s.Service);
+    protected override async Task<IEnumerable<object>> ListItems(IQueryable<ContinuityExercise> q) =>
+        (await WithDetails(q).AsSplitQuery().ToListAsync()).Select(e => (object)View(e));
+
+    // SCM-02 : créer, c'est être gestionnaire du périmètre ; modifier, l'être ou organiser l'exercice.
+    protected override bool ManagerOnly => true;
+    protected override bool CanEdit(ContinuityExercise e) => IsManager || User.Designates(e.OwnerType, e.OwnerId);
+
+    /// <summary>SCM-01 : filtres du registre — type, format, nature du scénario, année de la date prévue, service visé.</summary>
+    protected override IQueryable<ContinuityExercise> Filter(IQueryable<ContinuityExercise> q)
+    {
+        if (Request.Query["type"].ToString() is { Length: > 0 } type) q = q.Where(e => e.Type == type);
+        // « format=csv » est l'export du registre, pas un format d'exercice.
+        if (Request.Query["format"].ToString() is { Length: > 0 } format && format != "csv") q = q.Where(e => e.Format == format);
+        if (Request.Query["scenario"].ToString() is { Length: > 0 } scenario) q = q.Where(e => e.ScenarioKind == scenario);
+        if (int.TryParse(Request.Query["year"], out var year)) q = q.Where(e => e.PlannedOn != null && e.PlannedOn.Value.Year == year);
+        if (int.TryParse(Request.Query["service"], out var service)) q = q.Where(e => e.Services.Any(s => s.ServiceId == service));
+        return q;
+    }
+
+    private List<int>? _services;
+    private List<ExerciseParticipant>? _participants;
+
+    protected override string? Apply(ContinuityExercise e, ContinuityExerciseDto dto, bool creating)
+    {
+        // Tout se fige à la clôture, et un exercice annulé ne se reprend pas : un exercice à refaire est un nouvel exercice.
+        if (!creating && Db.Entry(e).Property(x => x.Status).OriginalValue is "Clos" or "Annulé")
+            return "Un exercice clos ou annulé ne se modifie plus.";
+        var error = Allowed.Check("Type", dto.Type, ContinuityExercise.Types)
+                    ?? Allowed.Check("Format", dto.Format, ContinuityExercise.Formats)
+                    ?? Allowed.Check("Nature du scénario", dto.ScenarioKind, ContinuityExercise.ScenarioKinds);
+        if (error is not null) return error;
+        if (dto.Format == ContinuityExercise.RealActivation)
+            return "Une activation réelle ne se planifie pas : elle s'ouvre depuis un incident majeur.";
+        if (dto.PlannedOn is not { } planned) return "Donner la date prévue de l'exercice.";
+        // SCM-02 : l'organisateur est une personne ; par défaut, qui crée l'exercice. Sans organisateur envoyé, il ne change pas.
+        if (e.OwnerId is null)
+        {
+            var before = creating ? null : Db.Entry(e);
+            (e.OwnerType, e.OwnerId, e.OwnerDisplayName) = before is null ? ("User", Me, MyDisplay)
+                : (before.Property(x => x.OwnerType).OriginalValue, before.Property(x => x.OwnerId).OriginalValue,
+                    before.Property(x => x.OwnerDisplayName).OriginalValue);
+        }
+        if (e.OwnerType != "User") return "L'organisateur d'un exercice est un utilisateur, pas un groupe.";
+
+        (e.Type, e.Format, e.ScenarioKind) = (dto.Type!, dto.Format!, dto.ScenarioKind!);
+        e.PlannedOn = DateTime.SpecifyKind(planned.Date, DateTimeKind.Utc);
+        e.Objectives = dto.Objectives?.Trim() ?? "";
+        e.CancellationReason = string.IsNullOrWhiteSpace(dto.CancellationReason) ? null : dto.CancellationReason.Trim();
+
+        _services = dto.ServiceIds?.Distinct().ToList();
+        if (dto.Participants is { } participants)
+        {
+            foreach (var p in participants)
+            {
+                if (Allowed.Check("Type de participant", p.PrincipalType, ["User", "Group"]) is { } bad) return bad;
+                if (string.IsNullOrWhiteSpace(p.PrincipalId)) return "Chaque participant est un utilisateur ou un groupe de l'annuaire.";
+            }
+            _participants = participants.DistinctBy(p => (p.PrincipalType, p.PrincipalId!.Trim().ToLowerInvariant())).Select(p => new ExerciseParticipant
+            {
+                PrincipalType = p.PrincipalType!, PrincipalId = p.PrincipalId!.Trim(),
+                PrincipalDisplayName = string.IsNullOrWhiteSpace(p.PrincipalDisplayName) ? p.PrincipalId!.Trim() : p.PrincipalDisplayName.Trim(),
+            }).ToList();
+            if (_participants.Select(Lengths.Check).FirstOrDefault(m => m is not null) is { } tooLong) return tooLong;
+        }
+        return null;
+    }
+
+    private async Task<int> ServiceCountAsync(ContinuityExercise e) =>
+        _services?.Count ?? (e.Id == 0 ? 0 : await Db.Set<ExerciseService>().CountAsync(s => s.ExerciseId == e.Id));
+    private async Task<int> ParticipantCountAsync(ContinuityExercise e) =>
+        _participants?.Count ?? (e.Id == 0 ? 0 : await Db.Set<ExerciseParticipant>().CountAsync(p => p.ExerciseId == e.Id));
+
+    protected override async Task<string?> ValidateAsync(ContinuityExercise e)
+    {
+        // SCM-03 : une Reprise vise au moins un service du catalogue En service ; une Crise peut n'en viser aucun.
+        if (_services is { Count: > 0 } ids)
+        {
+            var known = await Db.Services.AsNoTracking().Where(s => ids.Contains(s.Id)).Select(s => new { s.Id, s.Reference, s.Status }).ToListAsync();
+            if (known.Count != ids.Count) return "Un service visé n'existe pas au catalogue.";
+            if (known.FirstOrDefault(s => s.Status != "En service") is { } off) return $"Le service {off.Reference} n'est pas En service : il ne se vise pas.";
+        }
+        if (e.Type == "Reprise" && await ServiceCountAsync(e) == 0) return "Une Reprise vise au moins un service du catalogue.";
+
+        // SCM-02 : l'organisateur est gestionnaire du périmètre de l'exercice. Qui crée ou modifie l'est déjà s'il se désigne.
+        if (!string.Equals(e.OwnerId, Me, StringComparison.OrdinalIgnoreCase)
+            && (e.Id == 0 || !string.Equals(e.OwnerId, Db.Entry(e).Property(x => x.OwnerId).OriginalValue, StringComparison.OrdinalIgnoreCase)))
+        {
+            var directory = HttpContext.RequestServices.GetRequiredService<IUserDirectory>();
+            bool? manager;
+            try { manager = await PerimeterAccess.IsManagerAsync(Db, directory, e.OwnerId!, e.PerimeterId); }
+            catch (Exception ex)
+            {
+                HttpContext.RequestServices.GetRequiredService<ILogger<ContinuityExercisesController>>()
+                    .LogWarning(ex, "Annuaire injoignable : rôle de l'organisateur {Owner} non vérifié", e.OwnerId!.Replace("\n", ""));
+                return null;
+            }
+            if (manager != true) return $"L'organisateur doit être gestionnaire du périmètre de l'exercice : {e.OwnerDisplayName ?? e.OwnerId} ne l'est pas.";
+        }
+        return null;
+    }
+
+    protected override async Task<string?> CheckStatusAsync(ContinuityExercise e, string status)
+    {
+        // Chacune de ces étapes a sa propre action, avec ses données : elle ne se pose pas en modifiant la fiche.
+        if (e.Status != status && status is "En cours" or "Réalisé" or "Clos")
+            return $"« {status} » ne se pose pas en modifiant la fiche : l'opération se démarre, sa réalisation s'enregistre et l'exercice se clôt par leurs actions.";
+        if (status == "Préparé")
+        {
+            if (string.IsNullOrWhiteSpace(e.Description) || string.IsNullOrWhiteSpace(e.Objectives))
+                return "Renseigner le scénario et les objectifs pour préparer l'exercice.";
+            if (await ParticipantCountAsync(e) == 0) return "Désigner au moins un participant pour préparer l'exercice.";
+        }
+        // SCM-09 : un exercice s'annule avec un motif.
+        if (status == "Annulé" && e.CancellationReason is null) return "Donner le motif de l'annulation.";
+        return null;
+    }
+
+    /// <summary>
+    /// Services visés et participants : les listes envoyées remplacent celles de l'exercice. Les deux listes sont chargées,
+    /// services compris : la réponse de l'écriture les porte.
+    /// </summary>
+    protected override async Task BeforeSaveAsync(ContinuityExercise e, bool creating)
+    {
+        if (!creating)
+        {
+            await Db.Entry(e).Collection(x => x.Services).Query().Include(s => s.Service).LoadAsync();
+            await Db.Entry(e).Collection(x => x.Participants).LoadAsync();
+        }
+        if (_services is not null)
+        {
+            e.Services.RemoveAll(s => !_services.Contains(s.ServiceId));
+            var added = _services.Where(id => e.Services.All(s => s.ServiceId != id)).ToList();
+            var catalogue = await Db.Services.Where(s => added.Contains(s.Id)).ToDictionaryAsync(s => s.Id);
+            e.Services.AddRange(added.Select(id => new ExerciseService { ServiceId = id, Service = catalogue[id] }));
+        }
+        if (_participants is not null)
+        {
+            static string Key(ExerciseParticipant p) => $"{p.PrincipalType}:{p.PrincipalId.ToLowerInvariant()}";
+            var wanted = _participants.ToDictionary(Key);
+            e.Participants.RemoveAll(p => !wanted.ContainsKey(Key(p)));
+            e.Participants.AddRange(wanted.Where(w => e.Participants.All(p => Key(p) != w.Key)).Select(w => w.Value));
+        }
+        if (e.Status != "Annulé") e.CancellationReason = null;
+    }
+}

@@ -76,6 +76,7 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
         Improvement => "improvement",
         Assessment => "assessment",
         Modules.RegulatoryNotifications.RegulatoryNotification => "notification",
+        Modules.ServiceContinuityManagement.ContinuityExercise => "exercise",
         _ => null
     };
 
