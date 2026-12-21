@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221223219_PreparationPoints";
+    public override string LastMigrationId => "20261221223734_PreparationStates";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -4498,6 +4498,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("OfflineKitDays")
                     .HasColumnType("integer");
 
+                b.PrimitiveCollection<int[]>("OwnPreparationPerimeters")
+                    .IsRequired()
+                    .HasColumnType("integer[]");
+
                 b.Property<string>("ProofCriticality")
                     .IsRequired()
                     .HasMaxLength(30)
@@ -5221,6 +5225,70 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Theme = "La dimension humaine",
                         Title = "Logistique des personnes"
                     });
+            });
+
+        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.PreparationState", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.PrimitiveCollection<int[]>("ArticleIds")
+                    .IsRequired()
+                    .HasColumnType("integer[]");
+
+                b.Property<string>("Note")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<string>("OwnerDisplayName")
+                    .HasMaxLength(250)
+                    .HasColumnType("character varying(250)");
+
+                b.Property<string>("OwnerId")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("OwnerType")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)");
+
+                b.Property<int>("PerimeterId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("PointId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTime?>("ReviewedOn")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("UpdatedBy")
+                    .IsRequired()
+                    .HasMaxLength(250)
+                    .HasColumnType("character varying(250)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("PointId");
+
+                b.HasIndex("PerimeterId", "PointId")
+                    .IsUnique();
+
+                b.ToTable("PreparationStates");
             });
 
         modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ProofConfirmation", b =>
@@ -6449,6 +6517,21 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("SAloha.Api.Modules.ServiceContinuityManagement.ContinuityExercise", null)
                     .WithMany()
                     .HasForeignKey("ExerciseId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.PreparationState", b =>
+            {
+                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    .WithMany()
+                    .HasForeignKey("PerimeterId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("SAloha.Api.Modules.ServiceContinuityManagement.PreparationPoint", null)
+                    .WithMany()
+                    .HasForeignKey("PointId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

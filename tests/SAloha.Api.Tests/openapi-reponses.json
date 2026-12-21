@@ -171,6 +171,7 @@
     "feedbackDays": "integer:int32",
     "fourEyes": "boolean",
     "offlineKitDays": "integer:int32",
+    "ownPreparationPerimeters": "array[integer:int32]",
     "proofCriticality": "string",
     "updatedAt": "string:date-time",
     "updatedBy": "string"

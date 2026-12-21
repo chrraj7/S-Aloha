@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using SAloha.Api.Core.Perimeters;
 using SAloha.Api.Modules.ServiceContinuityManagement;
 
 namespace SAloha.Api.Tests;
@@ -21,6 +23,35 @@ public class PreparationCatalogTests
         Assert.Equal(PreparationPoint.FromGuide, PreparationPoints.OriginOf("IX.a", "Les indispensables techniques", "Médias d'installation"));
         Assert.Equal(PreparationPoint.FromOrganisation, PreparationPoints.OriginOf("IX.a", "Les indispensables techniques", "Supports d'installation"));
         Assert.Equal(PreparationPoint.FromOrganisation, PreparationPoints.OriginOf("", "Chez nous", "Groupe électrogène"));
+    }
+
+    [Fact]
+    public void SCM_41_revue_annuelle_articles_en_revue_echue_et_taux_de_preparation()
+    {
+        var today = new DateTime(2027, 6, 15);
+        static PreparationArticle Article(bool usable) => new(1, "KB-1", "Où sont les médias", usable ? "Publié" : "Archivé", null, usable);
+        PreparationState Ready(DateTime? reviewed) => new() { Status = PreparationState.Ready, ReviewedOn = reviewed, Note = "Armoire forte." };
+        // À jour jusqu'au jour anniversaire inclus, à revoir le lendemain ; un point jamais daté est à revoir.
+        Assert.Null(PreparationStates.ToReviewWhy(Ready(new DateTime(2026, 6, 15)), [], today));
+        Assert.Equal("Revue annuelle passée.", PreparationStates.ToReviewWhy(Ready(new DateTime(2026, 6, 14)), [], today));
+        Assert.NotNull(PreparationStates.ToReviewWhy(Ready(null), [], today));
+        // Tous ses articles hors d'usage : à revoir ; un seul encore bon suffit ; À faire et Sans objet ne se revoient pas.
+        Assert.Contains("articles", PreparationStates.ToReviewWhy(Ready(today), [Article(false), Article(false)], today));
+        Assert.Null(PreparationStates.ToReviewWhy(Ready(today), [Article(false), Article(true)], today));
+        Assert.Null(PreparationStates.ToReviewWhy(new PreparationState { Status = PreparationState.NotApplicable }, [], today));
+        // Un article prouve tant qu'il est Publié et que sa revue n'est pas échue (le jour même compte encore).
+        Assert.True(PreparationStates.Usable("Publié", today, today));
+        Assert.False(PreparationStates.Usable("Publié", today.AddDays(-1), today));
+        Assert.False(PreparationStates.Usable("Archivé", null, today));
+
+        // Taux : Prêts et à jour / actifs hors Sans objet.
+        static PreparationPointState Point(string effective) => new(1, "", "", "", "", "", false, effective, effective, null, null, null, null, null, false, null, [], null, null);
+        var rate = PreparationStates.Rate([Point("Prêt"), Point("À revoir"), Point("À faire"), Point("Sans objet")]);
+        Assert.Equal((1, 3, 33.3), (rate.Ready, rate.Total, rate.Percent));
+        Assert.Null(PreparationStates.Rate([Point("Sans objet")]).Percent);
+        // Qui tient l'état : l'organisation toujours, un périmètre désigné, sinon l'organisation.
+        var settings = new ContinuitySettings { OwnPreparationPerimeters = [7] };
+        Assert.Equal((1, 7, 1), (PreparationStates.Holder(1, settings), PreparationStates.Holder(7, settings), PreparationStates.Holder(8, settings)));
     }
 }
 
@@ -82,5 +113,93 @@ public class PreparationPointsTests(ApiFixture api)
         Assert.Contains("un thème et un intitulé", await Refusal(await admin.PutAsJsonAsync(Url, new { points = new object[] { new { id, active = true }, new { theme = "Chez nous", title = " " } } })));
         Assert.False(Point(await Json(await admin.GetAsync(Url)), p => p.GetProperty("id").GetInt32() == id).GetProperty("active").GetBoolean());
         await Refusal(await admin.PutAsJsonAsync(Url, new { points = new[] { new { id, title = new string('x', 201) } } }));
+    }
+
+    private const string State = "/api/continuity/preparation";
+    private static JsonElement Of(JsonElement list, string reference) => list.GetProperty("points").EnumerateArray().Single(p => p.GetProperty("reference").GetString() == reference);
+    private static string Effective(JsonElement p) => p.GetProperty("effective").GetString()!;
+
+    [Fact]
+    public async Task SCM_41_etat_de_preparation_tenu_ou_suivi_preuve_revue_et_taux()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var admin = api.Client("Admin", $"admin.{tag}");
+        async Task<int> Site(string name) => (await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name }))).GetProperty("id").GetInt32();
+        var (own, follower) = (await Site($"Usine {tag}"), await Site($"Agence {tag}"));
+        await using (var db = api.Database())
+        {
+            foreach (var (site, who, role) in new[] { (own, $"gest.{tag}", "Manager"), (own, $"membre.{tag}", "User"), (follower, $"chef.{tag}", "Manager") })
+                db.PerimeterAssignments.Add(new PerimeterAssignment { PerimeterId = site, PrincipalType = "User", PrincipalId = who, PrincipalDisplayName = who, Role = role });
+            await db.SaveChangesAsync();
+        }
+        var (manager, chief) = (api.Client("User", $"gest.{tag}"), api.Client("User", $"chef.{tag}"));
+        // L'Admin désigne les périmètres qui tiennent leur préparation ; un périmètre inconnu est refusé.
+        Assert.Contains("n'existe pas", await Refusal(await admin.PutAsJsonAsync("/api/settings/continuity", new { ownPreparationPerimeters = new[] { 999999 } })));
+        var settings = await Json(await admin.PutAsJsonAsync("/api/settings/continuity", new { ownPreparationPerimeters = new[] { own, 1 } }));
+        Assert.Equal([own], settings.GetProperty("ownPreparationPerimeters").EnumerateArray().Select(x => x.GetInt32()));
+        try
+        {
+            // L'usine tient son état : tout est À faire. L'agence suit celui de l'organisation, sans pouvoir le tenir.
+            Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", $"membre.{tag}").GetAsync($"{State}?perimeter={own}")).StatusCode);
+            var mine = await Json(await manager.GetAsync($"{State}?perimeter={own}"));
+            Assert.Equal((false, true, own, 0), (mine.GetProperty("follows").GetBoolean(), mine.GetProperty("canEdit").GetBoolean(),
+                mine.GetProperty("holder").GetProperty("id").GetInt32(), mine.GetProperty("rate").GetProperty("ready").GetInt32()));
+            Assert.Equal("ANSSI", mine.GetProperty("source").GetProperty("publisher").GetString());
+            var total = mine.GetProperty("rate").GetProperty("total").GetInt32();
+            Assert.True(total >= 27);
+            Assert.Equal("À faire", Effective(Of(mine, "IX.a")));
+            var followed = await Json(await chief.GetAsync($"{State}?perimeter={follower}"));
+            Assert.Equal((true, false, 1), (followed.GetProperty("follows").GetBoolean(), followed.GetProperty("canEdit").GetBoolean(), followed.GetProperty("holder").GetProperty("id").GetInt32()));
+            Assert.Contains("suit l'état de préparation de l'organisation", await Refusal(await chief.PutAsJsonAsync($"{State}/22?perimeter={follower}", new { status = "Sans objet", reason = "Rien ici." })));
+
+            // Sans objet demande un motif ; Prêt demande une preuve.
+            string Put(int point) => $"{State}/{point}?perimeter={own}";
+            Assert.Contains("motif", await Refusal(await manager.PutAsJsonAsync(Put(16), new { status = "Sans objet" })));
+            Assert.Equal("Sans objet", Effective(await Json(await manager.PutAsJsonAsync(Put(16), new { status = "Sans objet", reason = "Pas d'assurance cyber." }))));
+            Assert.Contains("se prouve", await Refusal(await manager.PutAsJsonAsync(Put(22), new { status = "Prêt" })));
+            Assert.Contains("État invalide", await Refusal(await manager.PutAsJsonAsync(Put(22), new { status = "À revoir" })));
+            // Un article Brouillon ne prouve rien ; Publié, il prouve le point, avec son responsable.
+            var article = await Json(await admin.PostAsJsonAsync("/api/knowledge", new
+            {
+                title = $"Médias {tag}", description = "Où sont les médias", articleType = "Procédure", content = "Armoire forte, salle 2.", keywords = "pra", perimeterId = own,
+            }));
+            var articleId = article.GetProperty("id").GetInt32();
+            Assert.Contains("n'est pas Publié", await Refusal(await manager.PutAsJsonAsync(Put(22), new { status = "Prêt", articleIds = new[] { articleId } })));
+            await Json(await admin.PutAsJsonAsync($"/api/knowledge/{articleId}", new
+            {
+                title = $"Médias {tag}", description = "Où sont les médias", articleType = "Procédure", content = "Armoire forte, salle 2.", keywords = "pra", status = "Publié",
+            }));
+            var ready = await Json(await manager.PutAsJsonAsync(Put(22), new { status = "Prêt", articleIds = new[] { articleId }, ownerId = $"gest.{tag}", ownerDisplayName = "Gestionnaire" }));
+            Assert.Equal(("Prêt", "Gestionnaire", true), (Effective(ready), ready.GetProperty("ownerDisplayName").GetString(), ready.GetProperty("articles")[0].GetProperty("usable").GetBoolean()));
+            Assert.Equal(JsonValueKind.String, ready.GetProperty("reviewDueOn").ValueKind);
+            // Un point sensible ne se prouve que par la mention.
+            Assert.Contains("sensible", await Refusal(await manager.PutAsJsonAsync(Put(21), new { status = "Prêt", articleIds = new[] { articleId } })));
+            var sensitive = await Json(await manager.PutAsJsonAsync(Put(21), new { status = "Prêt", note = "Enveloppe scellée, coffre de la direction." }));
+            Assert.Equal(("Prêt", true, "Enveloppe scellée, coffre de la direction."), (Effective(sensitive), sensitive.GetProperty("hasNote").GetBoolean(), sensitive.GetProperty("note").GetString()));
+            var rate = (await Json(await manager.GetAsync($"{State}?perimeter={own}"))).GetProperty("rate");
+            Assert.Equal((2, total - 1), (rate.GetProperty("ready").GetInt32(), rate.GetProperty("total").GetInt32()));
+
+            // La revue de l'article est passée : le point est À revoir et sort du taux. La revue annuelle passée aussi ; revu, il redevient Prêt.
+            await using (var db = api.Database())
+            {
+                await db.KnowledgeArticles.Where(a => a.Id == articleId).ExecuteUpdateAsync(u => u.SetProperty(a => a.ReviewDate, DateTime.UtcNow.Date.AddDays(-2)));
+                await db.PreparationStates.Where(s => s.PerimeterId == own && s.PointId == 21).ExecuteUpdateAsync(u => u.SetProperty(s => s.ReviewedOn, DateTime.UtcNow.Date.AddMonths(-13)));
+            }
+            var later = await Json(await manager.GetAsync($"{State}?perimeter={own}"));
+            Assert.Equal(("À revoir", "Tous ses articles sont archivés ou en revue échue."), (Effective(Of(later, "IX.a")), Of(later, "IX.a").GetProperty("toReviewWhy").GetString()));
+            Assert.Equal(("À revoir", "Revue annuelle passée."), (Effective(Of(later, "VIII.c")), Of(later, "VIII.c").GetProperty("toReviewWhy").GetString()));
+            Assert.Equal(0, later.GetProperty("rate").GetProperty("ready").GetInt32());
+            Assert.Equal("Prêt", Effective(await Json(await manager.PutAsJsonAsync(Put(21), new { reviewed = true }))));
+
+            // Un point désactivé ne se tient plus et quitte l'état.
+            var added = Point(await Json(await admin.PutAsJsonAsync(Url, new { points = new[] { new { theme = "Chez nous", title = $"Onduleur {tag}", active = false } } })),
+                p => p.GetProperty("title").GetString() == $"Onduleur {tag}").GetProperty("id").GetInt32();
+            Assert.Contains("désactivé", await Refusal(await manager.PutAsJsonAsync(Put(added), new { status = "Sans objet", reason = "x" })));
+            Assert.DoesNotContain(later.GetProperty("points").EnumerateArray(), p => p.GetProperty("pointId").GetInt32() == added);
+        }
+        finally
+        {
+            await admin.PutAsJsonAsync("/api/settings/continuity", new { ownPreparationPerimeters = Array.Empty<int>() });
+        }
     }
 }
