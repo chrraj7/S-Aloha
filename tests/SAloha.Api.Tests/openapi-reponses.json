@@ -145,6 +145,7 @@
     "feedback": "string",
     "format": "string",
     "id": "integer:int32",
+    "incidentId": "integer:int32",
     "objectives": "string",
     "ownerDisplayName": "string",
     "ownerId": "string",

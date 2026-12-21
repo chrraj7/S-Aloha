@@ -78,9 +78,11 @@ public class ContinuityExercisesController(AppDbContext db) : RecordController<C
                     ?? Allowed.Check("Format", dto.Format, ContinuityExercise.Formats)
                     ?? Allowed.Check("Nature du scénario", dto.ScenarioKind, ContinuityExercise.ScenarioKinds);
         if (error is not null) return error;
-        if (dto.Format == ContinuityExercise.RealActivation)
-            return "Une activation réelle ne se planifie pas : elle s'ouvre depuis un incident majeur.";
-        if (dto.PlannedOn is not { } planned) return "Donner la date prévue de l'exercice.";
+        // SCM-16 : une activation réelle s'ouvre depuis un incident majeur ; ouverte, elle garde son format et n'a pas de date prévue.
+        var activation = !creating && Db.Entry(e).Property(x => x.Format).OriginalValue == ContinuityExercise.RealActivation;
+        if ((dto.Format == ContinuityExercise.RealActivation) != activation)
+            return activation ? "Une activation réelle garde son format." : "Une activation réelle ne se planifie pas : elle s'ouvre depuis un incident majeur.";
+        if (!activation && dto.PlannedOn is null) return "Donner la date prévue de l'exercice.";
         // SCM-02 : l'organisateur est une personne ; par défaut, qui crée l'exercice. Sans organisateur envoyé, il ne change pas.
         if (e.OwnerId is null)
         {
@@ -92,7 +94,7 @@ public class ContinuityExercisesController(AppDbContext db) : RecordController<C
         if (e.OwnerType != "User") return "L'organisateur d'un exercice est un utilisateur, pas un groupe.";
 
         (e.Type, e.Format, e.ScenarioKind) = (dto.Type!, dto.Format!, dto.ScenarioKind!);
-        e.PlannedOn = DateTime.SpecifyKind(planned.Date, DateTimeKind.Utc);
+        e.PlannedOn = dto.PlannedOn is { } planned ? DateTime.SpecifyKind(planned.Date, DateTimeKind.Utc) : null;
         e.Objectives = dto.Objectives?.Trim() ?? "";
         e.CancellationReason = string.IsNullOrWhiteSpace(dto.CancellationReason) ? null : dto.CancellationReason.Trim();
 

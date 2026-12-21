@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221201506_ExerciseOperation";
+    public override string LastMigrationId => "20261221202438_ExerciseActivation";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -4400,6 +4400,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)");
 
+                b.Property<int?>("IncidentId")
+                    .HasColumnType("integer");
+
                 b.Property<string>("Objectives")
                     .IsRequired()
                     .HasColumnType("text");
@@ -4464,6 +4467,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone");
 
                 b.HasKey("Id");
+
+                b.HasIndex("IncidentId");
 
                 b.HasIndex("PerimeterId");
 
@@ -5913,6 +5918,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ContinuityExercise", b =>
             {
+                b.HasOne("SAloha.Api.Modules.IncidentManagement.Incident", null)
+                    .WithMany()
+                    .HasForeignKey("IncidentId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")

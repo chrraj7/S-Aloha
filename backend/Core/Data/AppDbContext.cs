@@ -212,6 +212,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<Modules.ServiceContinuityManagement.ExerciseStep>().HasOne<ConfigurationItem>().WithMany().HasForeignKey(s => s.ConfigurationItemId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<Modules.ServiceContinuityManagement.ExerciseStep>().HasIndex(s => new { s.ExerciseId, s.Wave, s.Position });
         b.Entity<Modules.ServiceContinuityManagement.ExerciseStep>().Property(s => s.PlannedHours).HasPrecision(7, 1);
+        // SCM-16 : une activation réelle garde son incident d'origine ; l'incident supprimé, elle reste, sans lui.
+        b.Entity<Modules.ServiceContinuityManagement.ContinuityExercise>().HasOne<Incident>().WithMany().HasForeignKey(x => x.IncidentId).OnDelete(DeleteBehavior.SetNull);
         // SCM-15 : le journal part avec l'exercice.
         b.Entity<Modules.ServiceContinuityManagement.ExerciseLogEntry>().HasOne<Modules.ServiceContinuityManagement.ContinuityExercise>().WithMany().HasForeignKey(l => l.ExerciseId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<Modules.ServiceContinuityManagement.ExerciseLogEntry>().HasIndex(l => new { l.ExerciseId, l.At });
