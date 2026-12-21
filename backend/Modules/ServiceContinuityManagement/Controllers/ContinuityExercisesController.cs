@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SAloha.Api.Core.Auth;
 using SAloha.Api.Core.Data;
+using SAloha.Api.Core.Notifications;
 using SAloha.Api.Core.Perimeters;
 using SAloha.Api.Core.Records;
 
@@ -148,6 +149,14 @@ public class ContinuityExercisesController(AppDbContext db) : RecordController<C
             if (manager != true) return $"L'organisateur doit être gestionnaire du périmètre de l'exercice : {e.OwnerDisplayName ?? e.OwnerId} ne l'est pas.";
         }
         return null;
+    }
+
+    /// <summary>SCM-23 : exercice Préparé → participants.</summary>
+    protected override void OnNotify(ContinuityExercise e, string? from, Notifier n)
+    {
+        if (from is null or "" || e.Status != "Préparé") return;
+        if (!Db.Entry(e).Collection(x => x.Participants).IsLoaded) Db.Entry(e).Collection(x => x.Participants).Load();
+        ExerciseNotifications.Participants(n, e, "Exercice préparé : vous y participez");
     }
 
     protected override async Task<string?> CheckStatusAsync(ContinuityExercise e, string status)

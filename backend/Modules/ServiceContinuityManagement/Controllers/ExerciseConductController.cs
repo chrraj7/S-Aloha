@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SAloha.Api.Core.Auth;
 using SAloha.Api.Core.Data;
+using SAloha.Api.Core.Notifications;
 using SAloha.Api.Core.Organisation;
 using SAloha.Api.Core.Perimeters;
 using SAloha.Api.Core.Records;
@@ -16,7 +17,7 @@ namespace SAloha.Api.Modules.ServiceContinuityManagement;
 [ApiController]
 [Route("api/continuity-exercises/{id:int}")]
 [Authorize(Policy = "User")]
-public class ExerciseConductController(AppDbContext db, PerimeterAccess access, OrganisationClock clock) : ControllerBase
+public class ExerciseConductController(AppDbContext db, PerimeterAccess access, OrganisationClock clock, Notifier notify) : ControllerBase
 {
     private string Me => User.Identity?.Name ?? "";
     private string MyDisplay => User.FindFirst("displayName")?.Value ?? Me;
@@ -51,6 +52,9 @@ public class ExerciseConductController(AppDbContext db, PerimeterAccess access, 
         (e.Status, e.StartedAt, e.UpdatedAt) = ("En cours", now, now);
         Log(id, now, "Fait marquant", "Départ de l'opération.");
         await db.SaveChangesAsync();
+        // SCM-23 : départ d'une opération → participants.
+        ExerciseNotifications.Participants(notify, e, "Opération démarrée");
+        await notify.SaveAsync();
         return Ok(new { e.Id, e.Status, e.StartedAt });
     }
 
@@ -112,6 +116,18 @@ public class ExerciseConductController(AppDbContext db, PerimeterAccess access, 
         if (status == "En échec") Log(id, now, "Difficulté", $"Étape en échec : {step.Title}.");
         e!.UpdatedAt = now;
         await db.SaveChangesAsync();
+        // SCM-23 : étape En échec → organisateur et gestionnaires du périmètre ; dernière étape de la carte d'un service
+        // Faite, reprise à prononcer → responsable du service et gestionnaires de son périmètre.
+        if (status == "En échec") ExerciseNotifications.Leads(notify, e, $"Étape en échec : {ExerciseNotifications.StepName(e, step)}");
+        else if (e.Measured && step.ServiceIds.Length > 0)
+        {
+            var all = await db.ExerciseSteps.AsNoTracking().Where(s => s.ExerciseId == id).ToListAsync();
+            var aimed = await db.ExerciseServices.AsNoTracking().Include(s => s.Service)
+                .Where(s => s.ExerciseId == id && step.ServiceIds.Contains(s.ServiceId) && s.RecoveredAt == null && !s.NotRecovered).ToListAsync();
+            foreach (var s in aimed.Where(s => all.Where(x => x.ServiceIds.Contains(s.ServiceId)).All(x => x.Status is "Faite" or ExerciseStep.Excluded)))
+                ExerciseNotifications.Service(notify, s.Service!, $"Service remis en état, reprise à prononcer ({e.Reference})");
+        }
+        await notify.SaveAsync();
         return await StepViewAsync(step, scope);
     }
 

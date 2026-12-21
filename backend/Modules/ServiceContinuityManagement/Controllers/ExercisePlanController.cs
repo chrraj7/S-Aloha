@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SAloha.Api.Core.Auth;
 using SAloha.Api.Core.Data;
+using SAloha.Api.Core.Notifications;
 using SAloha.Api.Core.Perimeters;
 using SAloha.Api.Core.Records;
 
@@ -17,7 +18,7 @@ namespace SAloha.Api.Modules.ServiceContinuityManagement;
 [ApiController]
 [Route("api/continuity-exercises/{id:int}")]
 [Authorize(Policy = "User")]
-public class ExercisePlanController(AppDbContext db, PerimeterAccess access) : ControllerBase
+public class ExercisePlanController(AppDbContext db, PerimeterAccess access, Notifier notify) : ControllerBase
 {
     private async Task<(ContinuityExercise? Exercise, PerimeterScope Scope)> FindAsync(int id)
     {
@@ -125,6 +126,7 @@ public class ExercisePlanController(AppDbContext db, PerimeterAccess access) : C
         db.ExerciseSteps.Add(step);
         e.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
+        await EntrustedAsync(e, step, null);
         return Ok(ExercisePlan.View(step, scope));
     }
 
@@ -150,6 +152,7 @@ public class ExercisePlanController(AppDbContext db, PerimeterAccess access) : C
         if (e.Status == "En cours" && (dto.Excluded is not null || dto.Title is not null || dto.Wave is not null || dto.PlannedHours is not null))
             return BadRequest(new { message = "Le plan d'exécution est figé au démarrage : seul l'intervenant d'une étape se désigne encore." });
 
+        var before = step.AssigneeId;
         if (dto.AssigneeId is not null) Assign(step, dto.AssigneeId, dto.AssigneeDisplayName);
         if (dto.Excluded == true)
         {
@@ -169,7 +172,16 @@ public class ExercisePlanController(AppDbContext db, PerimeterAccess access) : C
         if (Lengths.Check(step) is { } tooLong) return BadRequest(new { message = tooLong });
         e.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
+        await EntrustedAsync(e, step, before);
         return Ok(ExercisePlan.View(step, scope));
+    }
+
+    /// <summary>SCM-23 : étape confiée → son intervenant, quand il change ; qui se désigne lui-même n'est pas notifié.</summary>
+    private async Task EntrustedAsync(ContinuityExercise e, ExerciseStep step, string? before)
+    {
+        if (step.AssigneeId is null || string.Equals(step.AssigneeId, before, StringComparison.OrdinalIgnoreCase)) return;
+        notify.ToUser(e, "exercise", step.AssigneeId, $"Étape confiée : {(step.Title.Length > 180 ? step.Title[..180] : step.Title)}");
+        await notify.SaveAsync();
     }
 
     /// <summary>SCM-12 : retire une action libre ; une étape de CI s'écarte du champ, elle ne se retire pas.</summary>
