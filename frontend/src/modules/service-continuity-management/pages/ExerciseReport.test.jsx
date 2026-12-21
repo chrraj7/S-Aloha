@@ -18,10 +18,14 @@ const plan = { steps: [
 const findings = [
   { id: 1, text: 'Numéros d\'astreinte périmés.', severity: 'Mineur', followUp: 'Accepté', acceptanceReason: 'Liste refaite.', createdBy: 'fara.rasoa', createdByDisplayName: 'Fara Rasoa' },
   { id: 2, text: 'La VM ne redémarre pas.', severity: 'Majeur', followUp: 'Amélioration', linkedReference: 'AMI-2026-0041', createdBy: 'lova.rabe', createdByDisplayName: '' }]
-const ex = { get: vi.fn(() => Promise.resolve(exercise())), plan: vi.fn(() => Promise.resolve(plan)), findings: vi.fn(() => Promise.resolve(findings)) }
+const ex = {
+  get: vi.fn(() => Promise.resolve(exercise())), plan: vi.fn(() => Promise.resolve(plan)), findings: vi.fn(() => Promise.resolve(findings)),
+  log: vi.fn(() => Promise.resolve([{ id: 1, at: '2026-12-12T09:00:00Z', kind: 'Fait marquant', text: 'Départ de l\'opération.', author: 'lova.rabe', authorDisplayName: 'Lova Rabe', automatic: true, enteredAfterwards: false },
+    { id: 2, at: '2026-12-12T09:40:00Z', kind: 'Décision', text: 'On bascule.', author: 'fara.rasoa', authorDisplayName: 'Fara Rasoa', automatic: false, enteredAfterwards: true }])),
+}
 vi.mock('../../../api', () => ({ api: { exercises: new Proxy({}, { get: (_, k) => (...a) => ex[k](...a) }) }, getUser: () => ({ role: 'User' }) }))
 
-import ExerciseReport, { gapToRto } from './ExerciseReport'
+import ExerciseReport, { gapToRto, recoveryOf } from './ExerciseReport'
 
 afterEach(() => { cleanup(); Object.values(ex).forEach(f => f.mockClear()) })
 const renderAt = () => render(<MemoryRouter initialEntries={['/continuity/exercises/12/report']}><Routes><Route path="/continuity/exercises/:id/report" element={<ExerciseReport />} /></Routes></MemoryRouter>)
@@ -67,6 +71,27 @@ it('SCM-11 : un exercice sans mesure n\'a pas de plan ; pas encore réalisé, le
   expect(screen.queryByRole('table', { name: 'Plan d’exécution' })).toBeNull()
   expect(screen.queryByRole('table', { name: 'Services visés' })).toBeNull()
   expect(screen.getByText('Aucun constat.')).toBeTruthy()
+})
+
+it('SCM-11 : après une conduite, le rapport dit qui a prononcé chaque reprise, le temps de validation, et porte le journal', async () => {
+  ex.get.mockImplementationOnce(() => Promise.resolve(exercise({
+    startedAt: '2026-12-12T09:00:00Z', endedAt: '2026-12-12T15:00:00Z', startEnteredAfterwards: true,
+    services: [
+      { id: 3, reference: 'SVC-2026-0003', title: 'Messagerie', criticality: 'Élevée', rtoHours: 4, recoveryHours: 3.5, dataLossHours: 0.5, recoveredAt: '2026-12-12T12:30:00Z',
+        recoveredByDisplayName: 'Lova Rabe', recoveredAs: 'Gestionnaire du périmètre du service', partial: false, validationMinutes: 20, notRecovered: false, enteredAfterwards: false },
+      { id: 4, reference: 'SVC-2026-0004', title: 'Paie', criticality: 'Moyenne', rtoHours: 8, recoveryHours: null, dataLossHours: null, recoveredAt: null, notRecovered: true,
+        notRecoveredReason: 'Hors de portée.', validationMinutes: null }] })))
+  renderAt()
+  const report = await screen.findByRole('article', { name: 'Rapport d’exercice' })
+  expect(ex.log).toHaveBeenCalledWith('12')
+  expect(report.textContent).toContain('(saisi après coup)')
+  const services = rows('Services visés')
+  expect(services[0].slice(5)).toEqual(['Dans le RTO cible', expect.stringMatching(/^Lova Rabe \(Gestionnaire du périmètre du service\), le 12\/12\/2026/), '20 min'])
+  expect(services[1].slice(6)).toEqual(['Non repris : Hors de portée.', '—'])
+  const journal = rows('Journal de l’opération')
+  expect(journal.map(r => [r[1], r[2], r[3]])).toEqual([['Fait marquant', 'Départ de l\'opération.', 'S-Aloha'], ['Décision', 'On bascule.', 'Fara Rasoa']])
+  expect(journal[1][0]).toContain('(après coup)')
+  expect(recoveryOf({ recoveredAt: null, notRecovered: false })).toBeNull()
 })
 
 it('dit l\'erreur quand l\'exercice ne se lit pas', async () => {

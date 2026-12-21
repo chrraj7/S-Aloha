@@ -1,6 +1,6 @@
 // Rapport d'exercice, imprimable (SCM-11) : ce qu'un auditeur attend d'un exercice — scénario et objectifs, participants
 // et présences, plan d'exécution et issue de chaque étape, mesures par service, constats et suites, retour d'expérience.
-// Le journal et les reprises prononcées s'y ajouteront avec la conduite.
+// Après une conduite : qui a prononcé chaque reprise et à quel titre, le temps de validation, le journal de l'opération.
 import React, { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../../../api'
@@ -15,6 +15,11 @@ import { hours } from './ExercisePlan'
 export const gapToRto = s => (s.recoveryHours == null || s.rtoHours == null ? null
   : s.recoveryHours > s.rtoHours ? `RTO cible dépassé de ${numberFr(Math.round((s.recoveryHours - s.rtoHours) * 10) / 10)} h` : 'Dans le RTO cible')
 
+/** Qui a prononcé la reprise d'un service, à quel titre, complète ou non ; ou pourquoi il n'a pas été repris. */
+export const recoveryOf = s => (s.notRecovered ? `Non repris : ${s.notRecoveredReason}`
+  : !s.recoveredAt ? null
+    : `${s.recoveredByDisplayName} (${s.recoveredAs}), le ${dateTimeFr(s.recoveredAt)}${s.partial ? `, partielle : ${s.recoveryComment}` : ''}${s.enteredAfterwards ? ', saisie après coup' : ''}`)
+
 export default function ExerciseReport() {
   const { id } = useParams()
   const [data, setData] = useState(null)
@@ -22,12 +27,16 @@ export default function ExerciseReport() {
   useEffect(() => {
     let live = true
     api.exercises.get(id)
-      .then(async e => ({ e, findings: await api.exercises.findings(id), plan: measured(e) ? await api.exercises.plan(id) : null }))
+      .then(async e => ({
+        e, findings: await api.exercises.findings(id), plan: measured(e) ? await api.exercises.plan(id) : null,
+        log: e.startedAt ? await api.exercises.log(id) : [],
+      }))
       .then(d => live && setData(d), x => live && setError(x.message))
     return () => { live = false }
   }, [id])
   if (!data) return error ? <Notice tone="error">{error}</Notice> : <Loading lines={6} />
-  const { e, findings, plan } = data
+  const { e, findings, plan, log } = data
+  const conducted = !!e.startedAt
   const done = ['Réalisé', 'Clos'].includes(e.status)
 
   return (
@@ -45,6 +54,8 @@ export default function ExerciseReport() {
         <div><dt>Réalisé le</dt><dd>{e.performedOn ? calendarFr(e.performedOn) : '—'}</dd></div>
         <div><dt>Durée</dt><dd>{hours(e.durationHours) ?? '—'}</dd></div>
         <div><dt>Résultat</dt><dd>{e.result ?? '—'}</dd></div>
+        {conducted && <div><dt>Départ (T0)</dt><dd>{dateTimeFr(e.startedAt)}{e.startEnteredAfterwards && ' (saisi après coup)'}</dd></div>}
+        {e.endedAt && <div><dt>Fin de l’opération</dt><dd>{dateTimeFr(e.endedAt)}</dd></div>}
       </dl>
 
       <h2 className="card-title">Scénario</h2>
@@ -67,6 +78,8 @@ export default function ExerciseReport() {
           { h: 'Temps de reprise mesuré', v: s => hours(s.recoveryHours) },
           { h: 'Perte de données constatée', v: s => hours(s.dataLossHours) },
           { h: 'Écart', v: s => gapToRto(s) },
+          conducted && { h: 'Reprise prononcée', v: s => recoveryOf(s) },
+          conducted && { h: 'Validation', v: s => s.validationMinutes != null && `${s.validationMinutes} min` },
         ]} />
       </>}
 
@@ -78,6 +91,16 @@ export default function ExerciseReport() {
           { h: 'Durée prévue', v: s => hours(s.plannedHours) },
           { h: 'Intervenant', v: s => s.assigneeDisplayName },
           { h: 'Issue', v: s => <>{s.status}{s.exclusionReason && ` (${s.exclusionReason})`}{s.testRecorded === false && ' — test de restauration non enregistré'}</> },
+        ]} />
+      </>}
+
+      {conducted && <>
+        <h2 className="card-title">Journal de l’opération</h2>
+        <DataTable compact cards={false} label="Journal de l’opération" rows={log} empty="Aucune entrée." columns={[
+          { h: 'Instant', v: l => <>{dateTimeFr(l.at)}{l.enteredAfterwards && ' (après coup)'}</> },
+          { h: 'Nature', v: l => l.kind },
+          { h: 'Entrée', rowHeader: true, v: l => l.text },
+          { h: 'Auteur', v: l => (l.automatic ? 'S-Aloha' : l.authorDisplayName || l.author) },
         ]} />
       </>}
 

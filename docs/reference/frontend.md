@@ -26,6 +26,7 @@ frontend/
     │   ├── navigation.js         # arbre de la navigation : espaces visibles, entrée active, palette (NAV-01 à NAV-05)
     │   ├── navMemory.js          # épinglés et récents, dans le navigateur (NAV-06)
     │   ├── useNavCounters.js     # compteurs des files (GET /api/console/counters, NAV-04)
+    │   ├── useLive.js            # lecture « en direct » : relecture périodique tant que la page est à l'écran, données périmées dites telles (SCM-26)
     │   ├── useManagerOn.js       # gestionnaire du périmètre d'un enregistrement, comme IsManager de l'API (PER-06)
     │   ├── useManagesPerimeter.js # gestionnaire d'au moins un périmètre, pour les référentiels sans périmètre (PER-13)
     │   ├── components/
@@ -78,7 +79,7 @@ frontend/
         ├── change-enablement/            # config.jsx + pages Changes, ChangeDetail, ChangeSchedule, StandardChanges
         ├── service-configuration-management/ # config.jsx + pages ConfigurationItems, ConfigurationItemDetail, Inventory, Cartography, Staging, StagingAsset, DiscoverySettings ; map/ (cartographie F19 : layout.js en trois tiers, CmdbMapPanel, CmdbFlow chargé à part avec React Flow) ; components/Reconstruction
         ├── service-level-management/     # config.jsx + pages Services, ServiceDetail, Agreements, AgreementDetail
-        ├── service-continuity-management/ # config.jsx (exercices) + pages Exercises, ExerciseDetail (participants), ses onglets ExercisePlan, ExerciseRealization et ExerciseFindings, Programme (programme annuel, SCM-10), ExerciseReport (rapport imprimable, SCM-11) ; ReconstructionCapacity (poste de pilotage de la capacité de reconstruction, SCM-30) et CapacityHistory (son évolution, SCM-32)
+        ├── service-continuity-management/ # config.jsx (exercices) + pages Exercises, ExerciseDetail (participants), ses onglets ExercisePlan, ExerciseConduct (conduite en direct, SCM-13 à SCM-18, SCM-25), ExerciseRealization et ExerciseFindings, Programme (programme annuel, SCM-10), ExerciseReport (rapport imprimable, SCM-11) ; ReconstructionCapacity (poste de pilotage de la capacité de reconstruction, SCM-30) et CapacityHistory (son évolution, SCM-32)
         ├── knowledge-management/         # config.jsx + pages Articles, ArticleDetail (onglet Lecture, cycle de l'article)
         ├── continual-improvement/        # config.jsx + pages Improvements, ImprovementDetail
         ├── compliance-assessment/        # config.jsx + pages Assessments, AssessmentDetail, ReferentialSettings
@@ -407,7 +408,7 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 | | Accords (SLA) | Tous | SLM-02 | ✅ |
 | | Respect des SLA (tableau mensuel) : tableau de bord, onglet Conformité, « Respect des SLA, par service » ; disponibilité sur la fiche du SLA | Tous | SLM-20, SLM-21 | ✅ |
 | | SLA expirant : liste de la console (Relances, SLA en vigueur dont la fin de validité tombe dans les 30 jours) | Manager | SLM-24 | ✅ |
-| [Continuité](processus/gestion-de-la-continuite-des-services.md) | Registre des exercices de reprise et de crise, et des activations réelles ; fiche : services visés, participants, préparation, annulation (création et modification : gestionnaires) | Tous | SCM-01 à SCM-04, SCM-09 | ✅ (2026-12-21), avec les onglets de la fiche : Plan d'exécution (Reprise mesurée, SCM-12), Réalisation (SCM-05), Constats et clôture (SCM-07, SCM-08) ; 🔜 activations réelles, conduite |
+| [Continuité](processus/gestion-de-la-continuite-des-services.md) | Registre des exercices de reprise et de crise, et des activations réelles ; fiche : services visés, participants, préparation, annulation (création et modification : gestionnaires) | Tous | SCM-01 à SCM-04, SCM-09 | ✅ (2026-12-21), avec les onglets de la fiche : Plan d'exécution (Reprise mesurée, SCM-12), Réalisation (SCM-05), Conduite (SCM-13 à SCM-18, SCM-25, relue toutes les 15 secondes), Constats et clôture (SCM-07, SCM-08) ; activation réelle ouverte depuis la fiche d'un incident majeur (SCM-16) |
 | | Programme annuel : exercices prévus, réalisés, annulés, en retard ; services et périmètres à exercer ; natures de scénario jouées ; export CSV | Tous | SCM-10 | ✅ (2026-12-21) |
 | | Conduite en direct d'une opération En cours, ouverte depuis sa fiche : étapes par vague, étapes prêtes, en retard, en échec ; reprise projetée de chaque service face à son RTO ; journal ; relue toutes les 15 secondes | Tous (gestes : intervenant, organisateur, responsable du service, Manager) | SCM-13 à SCM-15, SCM-25, SCM-26 | 🔜 |
 | | Préparation : points de préparation du périmètre, leurs preuves et leur revue ; dossier de reconstruction hors ligne | Manager | SCM-41, SCM-42 | 🔜 |

@@ -453,6 +453,18 @@ export const api = {
     addStep: (id, dto) => request(`/continuity-exercises/${id}/steps`, { method: 'POST', body: JSON.stringify(dto) }),
     updateStep: (id, stepId, dto) => request(`/continuity-exercises/${id}/steps/${stepId}`, { method: 'PUT', body: JSON.stringify(dto) }),
     removeStep: (id, stepId) => request(`/continuity-exercises/${id}/steps/${stepId}`, { method: 'DELETE' }),
+    // SCM-13 à SCM-18, SCM-25 : conduite en direct d'une opération.
+    conduct: id => request(`/continuity-exercises/${id}/conduct`),
+    start: id => request(`/continuity-exercises/${id}/start`, { method: 'POST' }),
+    correctStart: (id, dto) => request(`/continuity-exercises/${id}/start`, { method: 'PUT', body: JSON.stringify(dto) }),
+    stepGesture: (id, stepId, gesture) => request(`/continuity-exercises/${id}/steps/${stepId}/${gesture}`, { method: 'POST' }),
+    stepTimes: (id, stepId, dto) => request(`/continuity-exercises/${id}/steps/${stepId}/times`, { method: 'PUT', body: JSON.stringify(dto) }),
+    recover: (id, serviceId, dto) => request(`/continuity-exercises/${id}/services/${serviceId}/recovery`, { method: 'POST', body: JSON.stringify(dto) }),
+    finish: (id, result) => request(`/continuity-exercises/${id}/finish`, { method: 'POST', body: JSON.stringify({ result }) }),
+    log: id => request(`/continuity-exercises/${id}/log`),
+    addLog: (id, dto) => request(`/continuity-exercises/${id}/log`, { method: 'POST', body: JSON.stringify(dto) }),
+    // SCM-16 : activation réelle ouverte depuis un incident majeur.
+    activate: (incidentId, dto = {}) => request(`/incidents/${incidentId}/activation`, { method: 'POST', body: JSON.stringify(dto) }),
     // SCM-05 : réalisation sans conduite.
     realize: (id, dto) => request(`/continuity-exercises/${id}/realization`, { method: 'POST', body: JSON.stringify(dto) }),
     // SCM-07, SCM-08 : constats, suites, clôture.

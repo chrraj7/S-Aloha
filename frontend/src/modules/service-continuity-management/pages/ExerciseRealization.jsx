@@ -54,6 +54,7 @@ export default function ExerciseRealization({ exercise, onChanged }) {
     <p className="muted">
       {exercise.status === 'Planifié' ? 'La réalisation s’enregistre sur un exercice préparé : déclarez-le préparé d’abord.'
         : exercise.status === 'Préparé' ? 'L’organisateur ou un gestionnaire du périmètre enregistre la réalisation.'
+          : exercise.status === 'En cours' ? 'L’opération est conduite en direct : elle se termine dans l’onglet Conduite.'
           : `L’exercice est ${exercise.status.toLowerCase()} : il n’a pas de réalisation à enregistrer ici.`}
     </p>)
 

@@ -2,7 +2,7 @@
 // des services par niveau (SCM-34), priorités, gain d'indice et simulation (SCM-31, SCM-36), relu toutes les 60 secondes
 // tant que la page est à l'écran (SCM-26), puis l'évolution relevée chaque lundi (SCM-32). Les opérations en cours et les
 // preuves viennent avec leurs étapes.
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, getUser } from '../../../api'
 import { calendarFr, dateTimeFr, numberFr, timeFr, todayIso } from '../../../core/fields'
@@ -13,6 +13,7 @@ import Notice from '../../../core/components/Notice'
 import { confirmAction } from '../../../core/components/ConfirmDialog'
 import { HBars, Kpi } from '../../../core/pages/reporting/charts'
 import CapacityHistory from './CapacityHistory'
+import useLive from '../../../core/useLive'
 
 export const PERIOD_MS = 60_000
 const CRITICALITIES = ['Élevée', 'Moyenne', 'Faible']
@@ -22,33 +23,6 @@ const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`
 const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + numberFr(Math.abs(n))
 const hours = h => h == null ? null : `${numberFr(h)} h`
 const Level = ({ level, name }) => <span className={'badge ' + LEVEL_TONE[level]}>{level} · {name}</span>
-
-/**
- * Lecture « en direct » (SCM-26) : à l'ouverture, puis toutes les 60 secondes tant que la page est à l'écran, et au
- * retour sur l'onglet si la dernière lecture est plus ancienne. Un échec garde les dernières données, dites périmées.
- */
-function useLive(load) {
-  const [state, setState] = useState({ data: null, readAt: null, error: '', busy: true })
-  const last = useRef(0)
-  const run = useRef(0)
-  const read = useCallback(() => {
-    const mine = ++run.current
-    last.current = Date.now()
-    setState(s => ({ ...s, busy: true }))
-    return load().then(
-      data => { if (mine === run.current) setState({ data, readAt: new Date(), error: '', busy: false }) },
-      e => { if (mine === run.current) setState(s => ({ ...s, error: e.message, busy: false })) })
-  }, [load])
-  useEffect(() => {
-    setState({ data: null, readAt: null, error: '', busy: true })
-    read()
-    const timer = setInterval(() => { if (!document.hidden) read() }, PERIOD_MS)
-    const onVisible = () => { if (!document.hidden && Date.now() - last.current >= PERIOD_MS) read() }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => { run.current++; clearInterval(timer); document.removeEventListener('visibilitychange', onVisible) }
-  }, [read])
-  return { ...state, read }
-}
 
 /** L'objectif d'un périmètre (SCM-35) : où l'on en est face à lui, et le formulaire qui le fixe ou le retire. */
 function Target({ perimeter, name, target, onChanged }) {
@@ -124,7 +98,7 @@ export default function ReconstructionCapacity() {
   const targetPerimeter = perimeter ? Number(perimeter) : (!admin && managed.length === 1 ? managed[0].id : null)
 
   const load = useCallback(() => api.continuity.capacity(perimeter), [perimeter])
-  const { data, readAt, error, busy, read } = useLive(load)
+  const { data, readAt, error, busy, read } = useLive(load, PERIOD_MS)
 
   // Simulation : les niveaux choisis, par service ; recalculée à chaque lecture.
   const [choices, setChoices] = useState({})
