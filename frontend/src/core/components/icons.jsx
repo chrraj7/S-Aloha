@@ -35,6 +35,7 @@ export const BrandMark = ({ size = 32 }) => {
 }
 
 export const IconConsole = (p) => <Svg {...p}><rect x="3.5" y="3.5" width="7" height="7" /><rect x="13.5" y="3.5" width="7" height="7" /><rect x="3.5" y="13.5" width="7" height="7" /><rect x="13.5" y="13.5" width="7" height="7" /></Svg>
+export const IconCapacity = (p) => <Svg {...p}><path d="M4 17a8 8 0 1 1 16 0" /><path d="m12 17 4-6" /><path d="M3 20.5h18" /></Svg>
 export const IconReport = (p) => <Svg {...p}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></Svg>
 export const IconIncident = (p) => <Svg {...p}><path d="M12 3 2.5 20h19L12 3Z" /><path d="M12 10v4M12 17v.01" /></Svg>
 export const IconRequest = (p) => <Svg {...p}><path d="M4 5h16v11H8l-4 4V5Z" /><path d="M8 10h8" /></Svg>
@@ -151,7 +152,7 @@ export const SPACE_ICONS = {
 }
 
 /** Toutes les icônes d'entrée, par clé : modules, sections, Pilotage. */
-export const NAV_ICONS = { console: IconConsole, report: IconReport, ...SECTION_ICONS, ...MODULE_ICONS }
+export const NAV_ICONS = { console: IconConsole, report: IconReport, capacity: IconCapacity, ...SECTION_ICONS, ...MODULE_ICONS }
 
 // Icônes en ligne dans un texte (audit de design, A19) : à la place d'émojis dont le dessin dépend du système.
 // `.inline-icon` les cale sur la ligne de base.

@@ -64,6 +64,12 @@ async function download(path) {
 
 /** Client CRUD d'un processus servi par le RecordController commun de l'API. */
 /** Transition forcée par un Admin (SOC-05) : motif transmis à l'API, tracé au journal. */
+/** Paramètres d'adresse : les valeurs vides ne sont pas envoyées. */
+const query = (values) => {
+  const p = new URLSearchParams(Object.entries(values).filter(([, v]) => v !== '' && v != null))
+  return p.size ? '?' + p : ''
+}
+
 const forced = (opts) => (opts?.force ? `?force=true&reason=${encodeURIComponent(opts.reason ?? '')}` : '')
 
 const records = (path) => ({
@@ -431,6 +437,15 @@ export const api = {
     restoreEmbedded: () => request('/compliance/referential/structure/embedded', { method: 'POST' }),
     // NIS-27 : niveau d'une exigence (2 à 5, ou null).
     setLevel: (id, level) => request(`/compliance/referential/requirements/${id}/level`, { method: 'PUT', body: JSON.stringify({ level }) })
+  },
+  // Continuité des services : poste de pilotage de la capacité de reconstruction (SCM-30 à SCM-36).
+  continuity: {
+    capacity: perimeter => request('/continuity/capacity' + query({ perimeter })),
+    capacityCsv: filters => download('/continuity/capacity/services' + query({ ...filters, format: 'csv' })),
+    simulate: (perimeter, levels) =>
+      request('/continuity/capacity/simulation' + query({ perimeter }), { method: 'POST', body: JSON.stringify({ levels }) }),
+    setTarget: (perimeter, dto) => request('/continuity/capacity/target' + query({ perimeter }), { method: 'PUT', body: JSON.stringify(dto) }),
+    removeTarget: perimeter => request('/continuity/capacity/target' + query({ perimeter }), { method: 'DELETE' }),
   },
   perimeters: {
     mine: () => request('/perimeters'),

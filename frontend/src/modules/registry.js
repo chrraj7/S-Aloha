@@ -30,6 +30,8 @@ export const SPACES = [
 export const PILOTAGE = [
   { href: '/', label: 'Ma console', description: 'Ce qui requiert votre intervention', icon: 'console', end: true },
   { href: '/reports', label: 'Reporting', description: 'Indicateurs des processus', icon: 'report' },
+  // SCM-30 : poste de pilotage de la continuité, réservé aux gestionnaires d'un périmètre.
+  { href: '/continuity/capacity', label: 'Capacité de reconstruction', description: 'Indice, niveaux et priorités', icon: 'capacity', roles: ['Admin', 'Manager'] },
 ]
 
 /** Groupes de modules (espaces Pratiques, Projets, Conformité). */
