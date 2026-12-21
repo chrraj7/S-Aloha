@@ -8,7 +8,17 @@ namespace SAloha.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>Niveau de préparation d'un service (SCM-34) et ce qui lui manque pour le niveau suivant.</summary>
 public record ServiceReadiness(int Id, string Reference, string Title, string Criticality, int PerimeterId, int? RtoHours, int? RpoHours,
-    decimal? EstimatedHours, int Level, string LevelName, IReadOnlyList<string> Missing);
+    decimal? EstimatedHours, int Level, string LevelName, IReadOnlyList<string> Missing)
+{
+    /// <summary>SCM-36 : gain d'indice du prochain niveau, à une décimale ; null au niveau 5, qui n'a pas de suivant.</summary>
+    public decimal? NextLevelGain { get; init; }
+}
+
+/// <summary>SCM-36 : niveau simulé d'un service.</summary>
+public record SimulatedLevelDto(int? ServiceId, int? Level);
+
+/// <summary>SCM-36 : simulation demandée, un ou plusieurs services portés à un niveau choisi.</summary>
+public record CapacitySimulationDto(List<SimulatedLevelDto>? Levels);
 
 /// <summary>
 /// SCM-35 : objectif d'un périmètre, fixé par l'un de ses gestionnaires : un indice visé et une échéance. Une ligne par
@@ -43,7 +53,7 @@ public record CapacityTargetView(int Index, DateTime DueOn, int? Gap, bool Reach
 }
 
 /// <summary>
-/// Pilotage de la capacité de reconstruction (F20, étapes 1a et 1b) : niveau de préparation de chaque service (SCM-34) et indice de
+/// Pilotage de la capacité de reconstruction (F20, étapes 1a à 1d) : niveau de préparation de chaque service (SCM-34) et indice de
 /// capacité de reconstruction (SCM-35). Tout se calcule sur la cartographie, sans rien saisir. Le niveau 5 (Éprouvé) attend
 /// les exercices : aucun service ne l'atteint encore.
 /// </summary>
@@ -95,6 +105,23 @@ public static class ReconstructionCapacity
         var weights = list.Sum(s => Weight(s.Criticality));
         return (int)Math.Round(100m * list.Sum(s => Weight(s.Criticality) * s.Level) / (5m * weights), MidpointRounding.AwayFromZero);
     }
+
+    /// <summary>
+    /// SCM-36 : chaque service avec le gain d'indice de son prochain niveau, 100 × poids / (5 × Σ poids), les poids étant ceux
+    /// de tous les services du champ.
+    /// </summary>
+    public static List<ServiceReadiness> WithGains(IReadOnlyCollection<ServiceReadiness> services)
+    {
+        var weights = services.Sum(s => Weight(s.Criticality));
+        return services.Select(s => s with
+        {
+            NextLevelGain = s.Level >= 5 ? null : Math.Round(100m * Weight(s.Criticality) / (5m * weights), 1, MidpointRounding.AwayFromZero),
+        }).ToList();
+    }
+
+    /// <summary>SCM-36 : les mêmes services, ceux de <paramref name="levels"/> portés au niveau choisi ; rien n'est enregistré.</summary>
+    public static List<ServiceReadiness> Simulate(IEnumerable<ServiceReadiness> services, IReadOnlyDictionary<int, int> levels) =>
+        services.Select(s => levels.TryGetValue(s.Id, out var level) ? s with { Level = level, LevelName = LevelNames[level] } : s).ToList();
 
     /// <summary>SCM-35 : niveau moyen pondéré, Σ (poids × niveau) / Σ poids, à une décimale ; null sans service.</summary>
     public static decimal? WeightedLevel(IEnumerable<ServiceReadiness> services)
