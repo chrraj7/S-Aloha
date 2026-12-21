@@ -43,6 +43,9 @@ public class ContinuityExercise : Record
 
     public List<ExerciseParticipant> Participants { get; set; } = [];
     public List<ExerciseService> Services { get; set; } = [];
+
+    /// <summary>Reprise à un format mesuré : elle a un plan d'exécution (SCM-12) et porte des mesures.</summary>
+    public bool Measured => Type == "Reprise" && Format != "Sur table";
 }
 
 /// <summary>SCM-04 : participant d'un exercice, utilisateur ou groupe de l'annuaire.</summary>
@@ -97,3 +100,56 @@ public record ContinuityExerciseView(
         e.Id, e.PerimeterId, e.Reference, e.Title, e.Status, e.OwnerType, e.OwnerId, e.OwnerDisplayName,
         e.CreatedBy, e.CreatedByDisplayName, e.CreatedAt, e.UpdatedAt);
 }
+
+/// <summary>
+/// SCM-12 : étape du plan d'exécution d'une Reprise mesurée — un CI des cartes des services visés, ou une action libre
+/// (sans CI). La durée prévue, la procédure et le site de secours sont recopiés de la fiche de reconstruction du CI (CAR-15)
+/// quand le plan est dressé.
+/// </summary>
+public class ExerciseStep
+{
+    public const string Todo = "À faire";
+    public const string Excluded = "Sans objet";
+    public static readonly string[] Statuses = [Todo, "En cours", "Faite", "En échec", Excluded, "Non réalisée"];
+    /// <summary>Rang d'une action libre dans sa vague : après les étapes des CI.</summary>
+    public const int FreePosition = 10_000;
+
+    public int Id { get; set; }
+    public int ExerciseId { get; set; }
+    /// <summary>Le CI de l'étape ; null pour une action libre, ou si le CI a été supprimé depuis.</summary>
+    public int? ConfigurationItemId { get; set; }
+    /// <summary>Périmètre du CI : qui ne le voit pas lit « CI d'un autre périmètre » (CAR-08).</summary>
+    public int? CiPerimeterId { get; set; }
+    [MaxLength(250)] public string Title { get; set; } = "";
+    public int Wave { get; set; } = 1;
+    public int Position { get; set; }
+    /// <summary>La vague réunit les CI d'un cycle de dépendances : aucun ordre entre eux.</summary>
+    public bool InCycle { get; set; }
+    public decimal? PlannedHours { get; set; }
+    public int? ProcedureArticleId { get; set; }
+    [MaxLength(250)] public string? ProcedureTitle { get; set; }
+    [MaxLength(200)] public string? RecoverySite { get; set; }
+    [MaxLength(200)] public string? AssigneeId { get; set; }
+    [MaxLength(250)] public string? AssigneeDisplayName { get; set; }
+    [MaxLength(20)] public string Status { get; set; } = Todo;
+    /// <summary>Motif d'une étape écartée du champ (Sans objet).</summary>
+    [MaxLength(500)] public string? ExclusionReason { get; set; }
+    /// <summary>Services visés dont la carte porte ce CI.</summary>
+    public int[] ServiceIds { get; set; } = [];
+    /// <summary>CI à reconstruire avant celui-ci, parmi ceux du plan.</summary>
+    public int[] Prerequisites { get; set; } = [];
+}
+
+/// <summary>SCM-12 : action libre ajoutée au plan.</summary>
+public record ExerciseStepDto(string? Title, int? Wave, decimal? PlannedHours, string? AssigneeId, string? AssigneeDisplayName);
+
+/// <summary>
+/// SCM-12 : étape modifiée — intervenant, mise hors champ (<c>Excluded</c>, avec son motif) ; titre, vague et durée prévue
+/// d'une action libre seulement. Un champ absent ne change pas ; un intervenant vide le retire.
+/// </summary>
+public record ExerciseStepUpdateDto(string? AssigneeId, string? AssigneeDisplayName, bool? Excluded, string? ExclusionReason,
+    string? Title, int? Wave, decimal? PlannedHours);
+
+public record ExerciseStepView(int Id, int? ConfigurationItemId, string Title, bool Hidden, bool Free, int Wave, bool InCycle, decimal? PlannedHours,
+    int? ProcedureArticleId, string? ProcedureTitle, string? RecoverySite, string? AssigneeId, string? AssigneeDisplayName, string Status,
+    string? ExclusionReason, IReadOnlyList<int> ServiceIds);

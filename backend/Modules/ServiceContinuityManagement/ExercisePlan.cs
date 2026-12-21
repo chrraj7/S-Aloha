@@ -1,0 +1,59 @@
+using Microsoft.EntityFrameworkCore;
+using SAloha.Api.Core.Data;
+using SAloha.Api.Core.Perimeters;
+using SAloha.Api.Modules.ServiceConfigurationManagement;
+
+namespace SAloha.Api.Modules.ServiceContinuityManagement;
+
+/// <summary>SCM-12 : plan d'exécution d'une Reprise mesurée, dressé depuis les cartes de ses services visés.</summary>
+public static class ExercisePlan
+{
+    /// <summary>
+    /// Dresse ou redresse le plan : une étape par CI des cartes des services visés, chaque CI une fois. Dans une vague, les
+    /// étapes se classent par criticité du service le plus critique qu'elles servent, puis par RTO cible le plus court, puis
+    /// par référence. Une étape qui existait garde son intervenant et sa mise hors champ ; l'étape d'un CI sorti des cartes
+    /// disparaît ; les actions libres restent. Les changements sont suivis par le contexte, à enregistrer par l'appelant.
+    /// </summary>
+    public static async Task DressAsync(AppDbContext db, int exerciseId, IReadOnlyCollection<int> serviceIds)
+    {
+        var items = await Resilience.ExecutionPlanAsync(db, serviceIds);
+        var services = await db.Services.AsNoTracking().Where(s => serviceIds.Contains(s.Id))
+            .Select(s => new { s.Id, s.Criticality, s.RtoHours }).ToDictionaryAsync(s => s.Id);
+        var existing = await db.ExerciseSteps.Where(s => s.ExerciseId == exerciseId).ToListAsync();
+        var byCi = existing.Where(s => s.ConfigurationItemId is not null).ToDictionary(s => s.ConfigurationItemId!.Value);
+
+        foreach (var wave in items.GroupBy(i => i.Wave))
+        {
+            var ordered = wave
+                .OrderByDescending(i => i.ServiceIds.Max(id => ReconstructionCapacity.Weight(services[id].Criticality)))
+                .ThenBy(i => i.ServiceIds.Min(id => services[id].RtoHours ?? int.MaxValue))
+                .ThenBy(i => i.Reference, StringComparer.Ordinal).ToList();
+            for (var n = 0; n < ordered.Count; n++)
+            {
+                var item = ordered[n];
+                if (!byCi.Remove(item.CiId, out var step))
+                    db.ExerciseSteps.Add(step = new ExerciseStep { ExerciseId = exerciseId, ConfigurationItemId = item.CiId });
+                var title = $"{item.Reference} {item.Title}";
+                (step.CiPerimeterId, step.Title, step.Wave, step.Position, step.InCycle) =
+                    (item.PerimeterId, title.Length > 250 ? title[..250] : title, item.Wave, n + 1, item.InCycle);
+                (step.PlannedHours, step.ProcedureArticleId, step.ProcedureTitle, step.RecoverySite) =
+                    (item.RebuildHours, item.ProcedureArticleId, item.ProcedureTitle is { Length: > 250 } t ? t[..250] : item.ProcedureTitle, item.RecoverySite);
+                (step.ServiceIds, step.Prerequisites) = (item.ServiceIds.ToArray(), item.Prerequisites.ToArray());
+            }
+        }
+        // Ce qui reste : les étapes de CI qui ne sont plus sur les cartes.
+        db.ExerciseSteps.RemoveRange(byCi.Values);
+    }
+
+    public static IOrderedEnumerable<ExerciseStep> InOrder(IEnumerable<ExerciseStep> steps) =>
+        steps.OrderBy(s => s.Wave).ThenBy(s => s.Position).ThenBy(s => s.Id);
+
+    /// <summary>Une étape pour qui la lit : le CI d'un périmètre qu'il ne voit pas n'est pas décrit (CAR-08, SCM-03).</summary>
+    public static ExerciseStepView View(ExerciseStep s, PerimeterScope scope)
+    {
+        var hidden = s.CiPerimeterId is { } p && !scope.Sees(p);
+        return new ExerciseStepView(s.Id, hidden ? null : s.ConfigurationItemId, hidden ? CmdbMap.Hidden : s.Title, hidden,
+            s.CiPerimeterId is null, s.Wave, s.InCycle, s.PlannedHours, hidden ? null : s.ProcedureArticleId, hidden ? null : s.ProcedureTitle,
+            hidden ? null : s.RecoverySite, s.AssigneeId, s.AssigneeDisplayName, s.Status, s.ExclusionReason, s.ServiceIds);
+    }
+}

@@ -6,8 +6,8 @@ using SAloha.Api.Core.Perimeters;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Gestion de la continuité des services, étape 2a (F20) : registre et fiche des exercices de reprise et de crise, services
-/// visés, participants, préparation et annulation (SCM-01 à SCM-04, SCM-09).
+/// Gestion de la continuité des services, étapes 2a et 2b (F20) : registre et fiche des exercices de reprise et de crise,
+/// services visés, participants, préparation et annulation (SCM-01 à SCM-04, SCM-09) ; plan d'exécution (SCM-12).
 /// </summary>
 [Collection("api-pratiques")]
 public class ContinuityExercisesTests(ApiFixture api)
@@ -191,5 +191,118 @@ public class ContinuityExercisesTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Forbidden, (await manager.DeleteAsync($"{Url}/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"{Url}/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await manager.GetAsync($"{Url}/{id}")).StatusCode);
+    }
+
+    private static string Ref(JsonElement e) => e.GetProperty("reference").GetString()!;
+
+    private static async Task<JsonElement> Ci(HttpClient admin, string title, int site) =>
+        await Json(await admin.PostAsJsonAsync("/api/configuration-items", new
+        {
+            title, ciType = "Serveur", environment = "Production", status = "En service", perimeterId = site,
+            ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Propriétaire",
+        }));
+
+    private static async Task Hosts(HttpClient admin, JsonElement below, JsonElement above) =>
+        await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(below)}/relations", new { type = "Héberge", targetReference = Ref(above) }));
+
+    private static async Task Supports(HttpClient admin, JsonElement ci, JsonElement service) =>
+        await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "ci", fromId = Id(ci), toReference = Ref(service) }));
+
+    [Fact]
+    public async Task SCM_12_plan_d_execution_dresse_depuis_les_cartes_des_services_vises()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var other = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = $"Hébergeur {tag}" })));
+        // Deux services partagent un serveur physique, tenu par un autre périmètre : A (Élevée) ← appli A ← VM ← hôte ; B (Faible) ← appli B ← hôte.
+        var host = await Ci(admin, $"hote-{tag}", other);
+        var vm = await Ci(admin, $"vm-{tag}", site);
+        var appA = await Ci(admin, $"appli-a-{tag}", site);
+        var appB = await Ci(admin, $"appli-b-{tag}", site);
+        await Hosts(admin, host, vm); await Hosts(admin, vm, appA); await Hosts(admin, host, appB);
+        await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(vm)}/reconstruction", new { rebuildHours = 2, recoverySite = "Salle B" }));
+        var a = await Service(admin, $"A {tag}", site);
+        var b = await Json(await admin.PostAsJsonAsync("/api/services", new
+        {
+            title = $"B {tag}", status = "En service", criticality = "Faible", serviceHours = "24/7", perimeterId = site,
+            ownerType = "User", ownerId = "svc.owner", ownerDisplayName = "Responsable", rtoHours = 8, rpoHours = 2,
+        }));
+        await Supports(admin, appA, a); await Supports(admin, appB, b);
+
+        var id = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Simulation {tag}", site, new[] { Id(a), Id(b) }, format: "Simulation"))));
+        var planUrl = $"{Url}/{id}/plan";
+        object Ready(object? serviceIds = null, string? status = null) => Exercise($"Simulation {tag}", site, serviceIds, format: "Simulation", status: status,
+            scenario: "Le site est perdu.", objectives: "Tenir le RTO.", participants: new[] { new { principalType = "User", principalId = memberName } });
+        // Une Reprise mesurée ne se prépare qu'avec son plan ; seul l'organisateur ou un gestionnaire le dresse.
+        Assert.Contains("Dresser le plan", await Refusal(await manager.PutAsJsonAsync($"{Url}/{id}", Ready(status: "Préparé"))));
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", memberName).PostAsync(planUrl, null)).StatusCode);
+
+        // Le serveur partagé n'a qu'une étape, en vague 1 ; en vague 2, la VM du service Élevée passe avant l'application du service Faible.
+        var plan = await Json(await manager.PostAsync(planUrl, null));
+        var steps = plan.GetProperty("steps").EnumerateArray().ToList();
+        static string Title(JsonElement s) => s.GetProperty("title").GetString()!;
+        static int Wave(JsonElement s) => s.GetProperty("wave").GetInt32();
+        Assert.Equal(3, plan.GetProperty("waves").GetInt32());
+        Assert.Equal(new[] { 1, 2, 2, 3 }, steps.Select(Wave));
+        // Le gestionnaire du site ne voit pas le périmètre de l'hôte : son étape figure sans être décrite (CAR-08).
+        Assert.Equal(("CI d'un autre périmètre", true), (Title(steps[0]), steps[0].GetProperty("hidden").GetBoolean()));
+        Assert.Equal(new[] { Id(a), Id(b) }.Order(), steps[0].GetProperty("serviceIds").EnumerateArray().Select(x => x.GetInt32()).Order());
+        Assert.EndsWith($"vm-{tag}", Title(steps[1]));
+        Assert.EndsWith($"appli-b-{tag}", Title(steps[2]));
+        Assert.EndsWith($"appli-a-{tag}", Title(steps[3]));
+        // La durée prévue et le site de secours viennent de la fiche de reconstruction.
+        Assert.Equal((2m, "Salle B", "À faire"), (steps[1].GetProperty("plannedHours").GetDecimal(), steps[1].GetProperty("recoverySite").GetString(),
+            steps[1].GetProperty("status").GetString()));
+        // L'Admin, lui, lit le nom de l'hôte.
+        var seen = (await Json(await admin.GetAsync(planUrl))).GetProperty("steps").EnumerateArray().First();
+        Assert.EndsWith($"hote-{tag}", Title(seen));
+
+        // Un intervenant par étape ; une étape s'écarte du champ avec un motif ; une action libre s'ajoute après les CI de sa vague.
+        var (vmStep, appBStep) = (Id(steps[1]), Id(steps[2]));
+        var assigned = await Json(await manager.PutAsJsonAsync($"{Url}/{id}/steps/{vmStep}", new { assigneeId = memberName, assigneeDisplayName = "Membre" }));
+        Assert.Equal(memberName, assigned.GetProperty("assigneeId").GetString());
+        Assert.Contains("motif", await Refusal(await manager.PutAsJsonAsync($"{Url}/{id}/steps/{appBStep}", new { excluded = true })));
+        var excluded = await Json(await manager.PutAsJsonAsync($"{Url}/{id}/steps/{appBStep}", new { excluded = true, exclusionReason = "Hors du scénario." }));
+        Assert.Equal("Sans objet", excluded.GetProperty("status").GetString());
+        var free = await Json(await manager.PostAsJsonAsync($"{Url}/{id}/steps", new { title = "Prévenir les métiers", wave = 1, plannedHours = 0.5 }));
+        Assert.True(free.GetProperty("free").GetBoolean());
+        Assert.Contains("Nommer l'action", await Refusal(await manager.PostAsJsonAsync($"{Url}/{id}/steps", new { title = " " })));
+        // Une étape de CI vient de la cartographie : ni renommée, ni retirée.
+        Assert.Contains("cartographie", await Refusal(await manager.PutAsJsonAsync($"{Url}/{id}/steps/{vmStep}", new { title = "Autre" })));
+        Assert.Contains("s'écarte du champ", await Refusal(await manager.DeleteAsync($"{Url}/{id}/steps/{vmStep}")));
+
+        // Redressé, le plan garde l'intervenant, l'étape écartée et l'action libre.
+        var again = (await Json(await manager.PostAsync(planUrl, null))).GetProperty("steps").EnumerateArray().ToList();
+        Assert.Equal(new[] { 1, 1, 2, 2, 3 }, again.Select(Wave));
+        Assert.Equal("Prévenir les métiers", Title(again[1]));
+        Assert.Equal(memberName, again.Single(s => Id(s) == vmStep).GetProperty("assigneeId").GetString());
+        Assert.Equal("Hors du scénario.", again.Single(s => Id(s) == appBStep).GetProperty("exclusionReason").GetString());
+
+        // Le service B quitte l'exercice : le plan se redresse de lui-même, sans son application ; l'exercice se prépare.
+        var prepared = await Json(await manager.PutAsJsonAsync($"{Url}/{id}", Ready(new[] { Id(a) }, "Préparé")));
+        Assert.Equal("Préparé", Status(prepared));
+        var after = (await Json(await manager.GetAsync(planUrl))).GetProperty("steps").EnumerateArray().ToList();
+        Assert.Equal(4, after.Count);
+        Assert.DoesNotContain(after, s => Id(s) == appBStep);
+        // Sorti du plan, l'hôte ne sert plus que A.
+        Assert.Equal(new[] { Id(a) }, after[0].GetProperty("serviceIds").EnumerateArray().Select(x => x.GetInt32()));
+
+        // La feuille de conduite s'exporte ; un simple membre du périmètre la lit, comme le plan.
+        var member = api.Client("User", memberName);
+        var csv = await member.GetAsync(planUrl + "?format=csv");
+        Assert.Equal("text/csv", csv.Content.Headers.ContentType!.MediaType);
+        var lines = System.Text.Encoding.UTF8.GetString(await csv.Content.ReadAsByteArrayAsync()).TrimStart('\uFEFF').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.StartsWith("Feuille de conduite;EXE-", lines[0]);
+        Assert.Equal("Vague;Étape;Durée prévue (heures);Procédure;Site de secours;Intervenant;Statut;Motif", lines[1]);
+        Assert.Equal("1;Prévenir les métiers;0,5;;;;À faire;", lines[3]);
+        Assert.Contains(";2;;Salle B;Membre;À faire;", lines[4]);
+        Assert.Equal(6, lines.Length);
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"{Url}/{id}/steps/{Id(free)}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await api.Client("User", $"ailleurs.{tag}").GetAsync(planUrl)).StatusCode);
+
+        // Un exercice Sur table n'a pas de plan d'exécution.
+        var table = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Sur table {tag}", site, new[] { Id(a) }))));
+        Assert.Contains("format mesuré", await Refusal(await manager.PostAsync($"{Url}/{table}/plan", null)));
     }
 }

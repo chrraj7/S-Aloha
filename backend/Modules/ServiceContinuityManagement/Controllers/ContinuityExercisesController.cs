@@ -8,7 +8,7 @@ using SAloha.Api.Core.Records;
 namespace SAloha.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>
-/// Registre et fiche des exercices de reprise et de crise (F20, étape 2a : SCM-01 à SCM-04, SCM-09). Un exercice se crée,
+/// Registre et fiche des exercices de reprise et de crise (F20, étapes 2a et 2b : SCM-01 à SCM-04, SCM-09, SCM-12). Un exercice se crée,
 /// se prépare et s'annule par un gestionnaire de son périmètre ou par son organisateur ; il se lit de qui voit son périmètre.
 /// Le plan d'exécution, la réalisation et la clôture viennent avec leurs étapes.
 /// </summary>
@@ -133,6 +133,9 @@ public class ContinuityExercisesController(AppDbContext db) : RecordController<C
             if (string.IsNullOrWhiteSpace(e.Description) || string.IsNullOrWhiteSpace(e.Objectives))
                 return "Renseigner le scénario et les objectifs pour préparer l'exercice.";
             if (await ParticipantCountAsync(e) == 0) return "Désigner au moins un participant pour préparer l'exercice.";
+            // SCM-12 : une Reprise mesurée se prépare avec son plan d'exécution.
+            if (e.Measured && (e.Id == 0 || !await Db.ExerciseSteps.AnyAsync(s => s.ExerciseId == e.Id)))
+                return "Dresser le plan d'exécution pour préparer une Reprise à un format mesuré.";
         }
         // SCM-09 : un exercice s'annule avec un motif.
         if (status == "Annulé" && e.CancellationReason is null) return "Donner le motif de l'annulation.";
@@ -152,11 +155,17 @@ public class ContinuityExercisesController(AppDbContext db) : RecordController<C
         }
         if (_services is not null)
         {
+            var before = e.Services.Select(s => s.ServiceId).ToHashSet();
             e.Services.RemoveAll(s => !_services.Contains(s.ServiceId));
             var added = _services.Where(id => e.Services.All(s => s.ServiceId != id)).ToList();
             var catalogue = await Db.Services.Where(s => added.Contains(s.Id)).ToDictionaryAsync(s => s.Id);
             e.Services.AddRange(added.Select(id => new ExerciseService { ServiceId = id, Service = catalogue[id] }));
+            // SCM-12 : les services visés changent, le plan déjà dressé se redresse sur les nouvelles cartes.
+            if (!creating && !before.SetEquals(_services) && await Db.ExerciseSteps.AnyAsync(s => s.ExerciseId == e.Id))
+                await ExercisePlan.DressAsync(Db, e.Id, _services);
         }
+        // Un format qui n'est plus mesuré n'a plus de plan.
+        if (!creating && !e.Measured) Db.ExerciseSteps.RemoveRange(Db.ExerciseSteps.Where(s => s.ExerciseId == e.Id));
         if (_participants is not null)
         {
             static string Key(ExerciseParticipant p) => $"{p.PrincipalType}:{p.PrincipalId.ToLowerInvariant()}";

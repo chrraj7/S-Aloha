@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221182303_ContinuityExercises";
+    public override string LastMigrationId => "20261221183931_ExerciseSteps";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -4508,6 +4508,86 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ExerciseServices");
             });
 
+        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseStep", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("AssigneeDisplayName")
+                    .HasMaxLength(250)
+                    .HasColumnType("character varying(250)");
+
+                b.Property<string>("AssigneeId")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<int?>("CiPerimeterId")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("ConfigurationItemId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ExclusionReason")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<int>("ExerciseId")
+                    .HasColumnType("integer");
+
+                b.Property<bool>("InCycle")
+                    .HasColumnType("boolean");
+
+                b.Property<decimal?>("PlannedHours")
+                    .HasPrecision(7, 1)
+                    .HasColumnType("numeric(7,1)");
+
+                b.Property<int>("Position")
+                    .HasColumnType("integer");
+
+                b.PrimitiveCollection<int[]>("Prerequisites")
+                    .IsRequired()
+                    .HasColumnType("integer[]");
+
+                b.Property<int?>("ProcedureArticleId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ProcedureTitle")
+                    .HasMaxLength(250)
+                    .HasColumnType("character varying(250)");
+
+                b.Property<string>("RecoverySite")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.PrimitiveCollection<int[]>("ServiceIds")
+                    .IsRequired()
+                    .HasColumnType("integer[]");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(250)
+                    .HasColumnType("character varying(250)");
+
+                b.Property<int>("Wave")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ConfigurationItemId");
+
+                b.HasIndex("ExerciseId", "Wave", "Position");
+
+                b.ToTable("ExerciseSteps");
+            });
+
         modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ReconstructionCapacitySnapshot", b =>
             {
                 var id = b.Property<long>("Id")
@@ -5663,6 +5743,20 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Service");
+            });
+
+        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseStep", b =>
+            {
+                b.HasOne("SAloha.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", null)
+                    .WithMany()
+                    .HasForeignKey("ConfigurationItemId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("SAloha.Api.Modules.ServiceContinuityManagement.ContinuityExercise", null)
+                    .WithMany()
+                    .HasForeignKey("ExerciseId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ReconstructionCapacityTarget", b =>
