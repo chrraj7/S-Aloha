@@ -12,7 +12,7 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 namespace SAloha.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>
-/// Pilotage de la capacité de reconstruction (SCM-30, étapes 1a à 1d : SCM-31, SCM-34 à SCM-36) : gestionnaires, sur leurs
+/// Pilotage de la capacité de reconstruction (SCM-30, étapes 1a à 1f : SCM-31, SCM-32, SCM-34 à SCM-36) : gestionnaires, sur leurs
 /// périmètres ; Admin, sur tous ou sur l'un d'eux. Calculé à chaque lecture.
 /// </summary>
 [ApiController]
@@ -117,6 +117,51 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
             })).Append("\r\n");
         return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(),
             "text/csv; charset=utf-8", "s-aloha-capacite-de-reconstruction.csv");
+    }
+
+    /// <summary>
+    /// SCM-32 : l'évolution du champ, relevé par relevé, sur <paramref name="months"/> mois : l'indice de chaque semaine,
+    /// recalculé depuis ses lignes, sa répartition par niveau, le niveau de chaque service semaine après semaine, et l'écart
+    /// entre le dernier relevé et celui d'au moins trois mois plus tôt. Le passé d'avant le premier relevé ne se reconstitue pas.
+    /// </summary>
+    [HttpGet("history")]
+    public async Task<IActionResult> History([FromQuery] int? perimeter, [FromQuery] int months = 12)
+    {
+        var scope = await access.GetAsync();
+        var managed = Field(scope, perimeter);
+        if (managed is { Count: 0 }) return Forbid();
+        if (months is < 1 or > 60) return BadRequest(new { message = "Période : de 1 à 60 mois." });
+
+        var from = CapacitySnapshots.WeekOf(clock.Today).AddMonths(-months);
+        var rows = (await db.ReconstructionCapacitySnapshots.AsNoTracking().Where(s => s.WeekOf >= from).OrderBy(s => s.WeekOf).ToListAsync())
+            .Where(s => managed is null || s.Perimeters.Any(managed.Contains)).ToList();
+        var weeks = rows.GroupBy(s => s.WeekOf).OrderBy(g => g.Key).Select(g =>
+        {
+            var services = g.Select(s => s.AsReadiness()).ToList();
+            return new
+            {
+                WeekOf = g.Key, Index = ReconstructionCapacity.Index(services), WeightedLevel = ReconstructionCapacity.WeightedLevel(services),
+                Services = services.Count, ByLevel = Enumerable.Range(0, 6).Select(l => services.Count(s => s.Level == l)).ToList(),
+                FormulaVersion = g.Max(s => s.FormulaVersion),
+            };
+        }).ToList();
+        var latest = weeks.LastOrDefault();
+        var earlier = latest is null ? null : weeks.LastOrDefault(w => w.WeekOf <= latest.WeekOf.AddMonths(-3));
+        var target = managed is [var one]
+            ? await db.ReconstructionCapacityTargets.AsNoTracking().FirstOrDefaultAsync(t => t.PerimeterId == one) : null;
+
+        return Ok(new
+        {
+            Weeks = weeks,
+            Comparison = earlier is null ? null : new { earlier.WeekOf, earlier.Index, Gap = latest!.Index - earlier.Index },
+            Target = target is null ? null : new { target.Index, target.DueOn },
+            // Chaque service sous son dernier nom relevé, un niveau par semaine de « weeks », null quand il n'y figurait pas.
+            Services = rows.GroupBy(s => s.ServiceId).Select(g => new
+            {
+                Id = g.Key, Reference = g.Last().ServiceReference, Title = g.Last().ServiceTitle, g.Last().Criticality,
+                Levels = weeks.Select(w => g.FirstOrDefault(s => s.WeekOf == w.WeekOf)?.Level).ToList(),
+            }).OrderByDescending(s => ReconstructionCapacity.Weight(s.Criticality)).ThenBy(s => s.Title).ToList(),
+        });
     }
 
     /// <summary>

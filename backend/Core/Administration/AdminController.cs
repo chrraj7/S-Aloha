@@ -96,6 +96,9 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
                 config.GetValue("Notifications:IntervalMinutes", 15) <= 0),
             Background("Planificateur de la découverte", "discovery", TimeSpan.FromMinutes(3 * config.GetValue("Discovery:IntervalMinutes", 5)),
                 config.GetValue("Discovery:IntervalMinutes", 5) <= 0),
+            // SCM-32 : la tâche passe chaque heure et fige la semaine en cours si elle ne l'est pas.
+            Background("Relevé de la capacité de reconstruction", Modules.ServiceContinuityManagement.CapacitySnapshotWorker.Task,
+                TimeSpan.FromMinutes(3 * config.GetValue(Modules.ServiceContinuityManagement.CapacitySnapshotWorker.IntervalKey, 60)), config.GetValue(Modules.ServiceContinuityManagement.CapacitySnapshotWorker.IntervalKey, 60) <= 0),
             await CheckAsync("Tâches de découverte", async () =>
             {
                 var failed = await db.DiscoveryJobs.AsNoTracking().Where(j => j.IsActive && j.LastStatus == DiscoveryJob.Failed)

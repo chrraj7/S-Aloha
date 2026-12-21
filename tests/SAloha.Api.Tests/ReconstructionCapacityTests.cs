@@ -8,7 +8,7 @@ using SAloha.Api.Modules.ServiceContinuityManagement;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Gestion de la continuité des services, étapes 1a à 1d (F20) : niveau de préparation d'un service (SCM-34, niveaux 0 à 4) et
+/// Gestion de la continuité des services, étapes 1a à 1f (F20) : niveau de préparation d'un service (SCM-34, niveaux 0 à 4) et
 /// indice de capacité de reconstruction (SCM-35), calculés sur la cartographie en place, sans rien saisir ; objectif d'un
 /// périmètre, fixé par son gestionnaire (SCM-35) ; tableau par service, filtré et exporté (SCM-31) ; gain d'indice et
 /// simulation (SCM-36).
@@ -340,6 +340,67 @@ public class ReconstructionCapacityTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SCM_32_releve_hebdomadaire_fige_et_evolution_recalculee_depuis_les_releves()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var historyUrl = $"/api/continuity/capacity/history?perimeter={site}";
+        // Un service Élevée, cartographié, sans RTO ni RPO cibles : niveau 1, indice 20.
+        var svc = await Service(admin, $"Paie {tag}", "Élevée", site, null, null, await Ci(admin, $"srv-{tag}", site));
+        Assert.Equal(0, (await Json(await manager.GetAsync(historyUrl))).GetProperty("weeks").GetArrayLength());
+
+        // Relevé d'il y a vingt semaines, sans attendre un lundi : la semaine porte la date de son lundi.
+        var today = DateTime.UtcNow.Date;
+        var old = today.AddDays(-140);
+        await using (var db = api.Database())
+        {
+            Assert.True(await CapacitySnapshots.TakeAsync(db, old, DateTime.UtcNow) >= 1);
+            var line = db.ReconstructionCapacitySnapshots.Single(s => s.ServiceId == Id(svc));
+            Assert.Equal(CapacitySnapshots.WeekOf(old), line.WeekOf);
+            Assert.Equal(DayOfWeek.Monday, line.WeekOf.DayOfWeek);
+            Assert.Equal((1, "Élevée", CapacitySnapshots.FormulaVersion), (line.Level, line.Criticality, line.FormulaVersion));
+            Assert.Contains(site, line.Perimeters);
+        }
+
+        // RTO et RPO cibles fixés : le service passe au niveau 2. La semaine déjà relevée ne se relève pas et ne change pas.
+        await Json(await admin.PutAsJsonAsync($"/api/services/{Id(svc)}", new
+        {
+            title = $"Paie {tag}", status = "En service", criticality = "Élevée", serviceHours = "24/7", perimeterId = site,
+            ownerType = "User", ownerId = "svc.owner", ownerDisplayName = "Responsable", rtoHours = 8, rpoHours = 2,
+        }));
+        await using (var db = api.Database())
+        {
+            Assert.Equal(0, await CapacitySnapshots.TakeAsync(db, CapacitySnapshots.WeekOf(old).AddDays(3), DateTime.UtcNow));
+            Assert.Equal(1, db.ReconstructionCapacitySnapshots.Single(s => s.ServiceId == Id(svc)).Level);
+            Assert.True(await CapacitySnapshots.TakeAsync(db, today.AddDays(-7), DateTime.UtcNow) >= 1);
+        }
+        await Json(await manager.PutAsJsonAsync($"/api/continuity/capacity/target?perimeter={site}", new { index = 60, dueOn = today.AddDays(90) }));
+
+        // L'évolution : deux semaines, indice 20 puis 40, recalculé depuis les relevés ; +20 face au relevé d'il y a plus de trois mois.
+        var history = await Json(await manager.GetAsync(historyUrl));
+        var weeks = history.GetProperty("weeks").EnumerateArray().ToList();
+        Assert.Equal(new int?[] { 20, 40 }, weeks.Select(w => (int?)w.GetProperty("index").GetInt32()));
+        Assert.Equal(new[] { 0, 0, 1, 0, 0, 0 }, weeks[1].GetProperty("byLevel").EnumerateArray().Select(n => n.GetInt32()));
+        Assert.Equal(CapacitySnapshots.WeekOf(old), weeks[0].GetProperty("weekOf").GetDateTime().Date);
+        Assert.Equal(20, history.GetProperty("comparison").GetProperty("gap").GetInt32());
+        Assert.Equal(20, history.GetProperty("comparison").GetProperty("index").GetInt32());
+        Assert.Equal(60, history.GetProperty("target").GetProperty("index").GetInt32());
+        var story = history.GetProperty("services").EnumerateArray().Single();
+        Assert.Equal(Id(svc), Id(story));
+        Assert.Equal(new[] { 1, 2 }, story.GetProperty("levels").EnumerateArray().Select(n => n.GetInt32()));
+
+        // Sur un mois, seul le dernier relevé : rien à comparer. Période hors bornes : 400 ; hors de ses périmètres : 403.
+        var month = await Json(await manager.GetAsync(historyUrl + "&months=1"));
+        Assert.Equal(1, month.GetProperty("weeks").GetArrayLength());
+        Assert.Equal(JsonValueKind.Null, month.GetProperty("comparison").ValueKind);
+        Assert.Equal(HttpStatusCode.BadRequest, (await manager.GetAsync(historyUrl + "&months=0")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", $"agent.{tag}").GetAsync(historyUrl)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await manager.GetAsync($"/api/continuity/capacity/history?perimeter={Perimeter.DefaultId}")).StatusCode);
+    }
+
+    [Fact]
     public async Task SCM_36_priorites_avec_leur_gain_et_simulation_sans_rien_enregistrer()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
@@ -414,5 +475,15 @@ public class ReconstructionCapacityCalculationTests
         Assert.Equal(80, ReconstructionCapacity.Index(simulated));
         Assert.Equal("Testé", simulated[1].LevelName);
         Assert.Equal(3, rows[1].Level);
+    }
+
+    [Fact]
+    public void SCM_32_la_semaine_d_un_jour_porte_la_date_de_son_lundi()
+    {
+        static DateTime Day(int d) => new(2026, 12, d, 0, 0, 0, DateTimeKind.Utc);
+        Assert.Equal(Day(21), CapacitySnapshots.WeekOf(Day(21)));   // un lundi
+        Assert.Equal(Day(21), CapacitySnapshots.WeekOf(Day(23)));   // le mercredi de la même semaine
+        Assert.Equal(Day(21), CapacitySnapshots.WeekOf(Day(27)));   // son dimanche
+        Assert.Equal(Day(28), CapacitySnapshots.WeekOf(Day(28)));   // le lundi suivant
     }
 }

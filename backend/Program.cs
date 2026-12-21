@@ -66,6 +66,8 @@ builder.Services.AddSingleton<AuditInterceptor>();
 builder.Services.AddHostedService<AuditRetention>();
 // O1 : rattrapage des échéances SLA en tâche de fond, sans retarder le démarrage (INC-21).
 builder.Services.AddHostedService<SAloha.Api.Modules.IncidentManagement.SlaBackfill>();
+// SCM-32 : relevé hebdomadaire de la capacité de reconstruction.
+builder.Services.AddHostedService<SAloha.Api.Modules.ServiceContinuityManagement.CapacitySnapshotWorker>();
 
 // Npgsql 10 tente GSSAPI (absent de l'image) et écrit hors du journal JSON : désactivé
 // sauf choix explicite dans la chaîne de connexion.
