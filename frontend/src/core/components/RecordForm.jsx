@@ -8,7 +8,9 @@ import { fromZonedInput, toZonedInput, zoneLabel } from '../fields'
  * Formulaire décrit par une liste de champs (configuration des modules) :
  *   { key, label, type, options, required, default, full, create, readOnly, managerOnly, placeholder, rows }
  * type : text (défaut), textarea, select, date, datetime, number, checkbox,
- *        person (utilisateur/groupe AD : clés `key` et `nameKey`, `typeKey` facultatif).
+ *        person (utilisateur/groupe AD : clés `key` et `nameKey`, `typeKey` facultatif),
+ *        checklist (plusieurs choix parmi `options` [{ value, label }], envoyés en tableau ; `read(record)` : les
+ *        valeurs cochées quand l'enregistrement ne les porte pas sous `key` ; `emptyOptions` : phrase sans choix).
  * `create: false` masque le champ dans le formulaire de création, `onlyCreate` hors de
  * la création (donnée de proposition, comme l'enregistrement d'origine) ; `boolean` : liste
  * Oui / Non / non renseigné, envoyée en vrai, faux ou null ; `numeric`
@@ -43,7 +45,8 @@ export function toForm(fields, record = {}) {
   const f = {}
   for (const fd of valued(fields)) {
     const v = record[fd.key] ?? fd.default
-    if (fd.type === 'date') f[fd.key] = v ? String(v).slice(0, 10) : ''
+    if (fd.type === 'checklist') f[fd.key] = (fd.read ? fd.read(record) : record[fd.key]) ?? []
+    else if (fd.type === 'date') f[fd.key] = v ? String(v).slice(0, 10) : ''
     // ORG-14 : un champ « date et heure » se lit et se saisit à l'heure de l'organisation, quel que soit le poste.
     else if (fd.type === 'datetime') f[fd.key] = v ? toZonedInput(v) : ''
     else if (fd.type === 'checkbox') f[fd.key] = !!v
@@ -63,7 +66,8 @@ export function toPayload(fields, form) {
   for (const fd of valued(fields)) {
     const v = form[fd.key]
     // ORG-11 : une date du calendrier part à minuit UTC de sa date (« 2026-12-07 » → 2026-12-07T00:00:00Z).
-    if (fd.type === 'date') p[fd.key] = v ? new Date(v).toISOString() : null
+    if (fd.type === 'checklist') p[fd.key] = (v ?? []).map(x => (fd.numeric ? Number(x) : x))
+    else if (fd.type === 'date') p[fd.key] = v ? new Date(v).toISOString() : null
     else if (fd.type === 'datetime') p[fd.key] = v ? fromZonedInput(v) : null
     else if (fd.type === 'number') p[fd.key] = v === '' || v === null ? null : Number(v)
     else if (fd.type === 'select') p[fd.key] = v === '' ? null : fd.numeric ? Number(v) : fd.boolean ? v === 'true' : v
@@ -136,6 +140,21 @@ function Field({ fd, form, onChange, disabled, record }) {
         </label>)
       break
     case 'person': input = <PersonInput fd={fd} form={form} onChange={onChange} disabled={disabled} id={id} />; break
+    case 'checklist': {
+      // Plusieurs choix : un groupe nommé par sa légende, une case par choix.
+      const chosen = (v ?? []).map(String)
+      const toggle = value => onChange({ [fd.key]: chosen.includes(String(value)) ? (v ?? []).filter(x => String(x) !== String(value)) : [...(v ?? []), value] })
+      return (
+        <fieldset className="field full checklist" data-field={fd.key} aria-describedby={describedBy}>
+          <legend>{fd.label}{required && ' *'}</legend>
+          {options.length === 0 && <p className="muted small">{fd.emptyOptions ?? 'Aucun choix possible.'}</p>}
+          {options.map(o => (
+            <label key={o.value} className="check">
+              <input type="checkbox" checked={chosen.includes(String(o.value))} onChange={() => toggle(o.value)} disabled={disabled} /> {o.label}
+            </label>))}
+          {hint && <small className="field-hint" id={id + '-aide'}>{hint}</small>}
+        </fieldset>)
+    }
     default: input = <input {...a11y} value={v} onChange={set} disabled={disabled} placeholder={fd.placeholder} />
   }
   return (

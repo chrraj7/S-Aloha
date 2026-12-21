@@ -122,6 +122,11 @@ export const MODULES = [
     ],
   },
   {
+    // SCM-01 : exercices de reprise et de crise ; le pilotage de la capacité de reconstruction est dans l'espace Pilotage.
+    id: 'continuity', label: 'Continuité', description: 'Exercices de reprise et de crise', status: 'active',
+    href: '/continuity/exercises', routes: ['/continuity/exercises'],
+  },
+  {
     id: 'knowledge', label: 'Connaissances', description: 'Capitalisation et formation', status: 'active',
     href: '/knowledge', routes: ['/knowledge'],
   },
@@ -260,6 +265,7 @@ export const CREATIONS = [
   { href: '/configuration?nouveau=1', label: 'Élément de configuration', icon: 'configuration' },
   { href: '/knowledge?nouveau=1', label: 'Article de connaissance', icon: 'knowledge' },
   { href: '/improvements?nouveau=1', label: 'Amélioration', icon: 'csi' },
+  { href: '/continuity/exercises?nouveau=1', label: 'Exercice de continuité', icon: 'continuity', roles: MANAGERS },
   { href: '/projects?nouveau=1', label: 'Projet', icon: 'project' },
   { href: '/assessments?nouveau=1', label: 'Évaluation NIS 2', icon: 'compliance', roles: MANAGERS },
 ]

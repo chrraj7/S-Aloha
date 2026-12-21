@@ -39,6 +39,12 @@ export function display(fd, record) {
   if (fd.type === 'person') return record[fd.nameKey] || v || null
   // Une case décochée répète sa question : « Incident majeur : non », pas un « Non » sous « Gravité ».
   if (fd.type === 'checkbox') return v ? (fd.checkboxLabel ?? 'Oui') : fd.checkboxLabel ? `${fd.checkboxLabel} : non` : 'Non'
+  if (fd.type === 'checklist') {
+    // Les choix cochés, par leur libellé ; une valeur sortie de la liste reste lisible.
+    const chosen = (fd.read ? fd.read(record) : v) ?? []
+    const options = typeof fd.options === 'function' ? [] : fd.options
+    return chosen.length ? chosen.map(x => options.find(o => String(o.value) === String(x))?.label ?? String(x)).join(', ') : null
+  }
   if (v === null || v === undefined || v === '') return null
   if (fd.boolean) return v === true || v === 'true' ? 'Oui' : 'Non'
   if (fd.format) return fd.format(v)

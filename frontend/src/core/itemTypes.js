@@ -13,6 +13,7 @@ export const ITEM_TYPES = {
   assessment: { label: 'Évaluation NIS 2', path: '/assessments' },
   notification: { label: 'Déclaration réglementaire', path: '/regulatory-notifications' },
   project: { label: 'Projet', path: '/projects' },
+  exercise: { label: 'Exercice', path: '/continuity/exercises' },
 }
 
 // Objets sans fiche propre : une notification ou une ligne de la console mène à leur page.
