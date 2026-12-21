@@ -24,8 +24,11 @@ const SWITCH_OF = { category: 'suggestCategory', serviceId: 'suggestService', ow
 /**
  * Administration › Fonctionnalités optionnelles › Tri assisté : réglages (TRI-13) et mesure (TRI-10). Visible le tri
  * activé seulement (OPT-04). Un champ dont les suggestions sont surtout corrigées est signalé : le couper se décide ici.
+ * `panels` (page des fonctionnalités) : réglages et mesure deviennent deux panneaux d'onglets — `panels.settings` et
+ * `panels.measure` donnent leurs attributs, `show` dit lequel est à l'écran. Les deux restent montés : passer d'un
+ * onglet à l'autre ne perd pas une saisie en cours.
  */
-export default function TriageSettings() {
+export default function TriageSettings({ panels, show } = {}) {
   const [settings, setSettings] = useState(null)
   const [metrics, setMetrics] = useState(null)
   const [days, setDays] = useState(30)
@@ -41,9 +44,11 @@ export default function TriageSettings() {
     .then(saved => { setSettings(saved); setMsg({ ok: true, text: 'Réglages enregistrés.' }) })
     .catch(e => setMsg({ ok: false, text: e.message }))
   const shown = metrics?.windows?.find(w => w.days === days)
-  return (
-    <section className="feature-tuning" aria-label="Tri assisté : réglages et mesure">
-      <h3 className="card-title">Réglages</h3>
+  // Dans la page : chaque partie est un panneau d'onglet, masqué quand l'autre est à l'écran.
+  const part = id => (panels ? { ...panels[id], hidden: show !== id } : {})
+  const body = <>
+    <div {...part('settings')}>
+      {!panels && <h3 className="card-title">Réglages</h3>}
       <Notice msg={msg} />
       <div className="form-grid">
         {NUMBERS.map(n => (
@@ -59,15 +64,16 @@ export default function TriageSettings() {
           </label>))}
       </fieldset>
       <button className="btn" onClick={save}>Enregistrer les réglages</button>
-
-      <h3 className="card-title measure-title">Mesure</h3>
-      {!metrics ? <p className="muted small">Mesure indisponible.</p> : <>
+    </div>
+    <div {...part('measure')}>
+      {!panels && <h3 className="card-title measure-title">Mesure</h3>}
+      {!shown ? <p className="muted small">Mesure indisponible.</p> : <>
         {/* Constat 90 : un choix de période, pas des onglets. */}
         <div className="toolbar" role="group" aria-label="Période de la mesure">
           {[30, 90].map(d => <button key={d} type="button" aria-pressed={days === d} className={days === d ? 'btn small' : 'btn ghost small'}
             onClick={() => setDays(d)}>{d} jours</button>)}
         </div>
-        <DataTable compact rows={shown.fields} rowKey={f => f.field} columns={[
+        <DataTable compact caption={`Mesure du tri assisté sur ${days} jours`} rows={shown.fields} rowKey={f => f.field} columns={[
           { h: 'Champ', v: f => <>{f.label}{f.decided > 0 && f.correctedShare >= 50 && settings[SWITCH_OF[f.field]] &&
             <div className="small" role="note">Surtout corrigée : envisager de couper cette suggestion.</div>}</> },
           { h: 'Décidées', v: f => f.decided },
@@ -79,6 +85,7 @@ export default function TriageSettings() {
         ]} />
         <p className="muted small">Laissée : sans décision quand l’incident a quitté « Nouveau », ou expirée. En attente : incident encore Nouveau.</p>
       </>}
-    </section>
-  )
+    </div>
+  </>
+  return panels ? body : <section className="feature-tuning" aria-label="Tri assisté : réglages et mesure">{body}</section>
 }

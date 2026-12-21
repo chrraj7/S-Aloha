@@ -74,11 +74,11 @@ export default function AccessTokens({ admin = false }) {
     ]} />))
 
   if (admin) return (
-    <div className="card gap-above">
-      <h2 className="card-title">Jetons d’accès actifs</h2>
+    <section className="feature-tuning" aria-label="Jetons d’accès actifs de tous les comptes">
+      <h3 className="card-title">Jetons d’accès actifs</h3>
       {message}
       {table}
-    </div>
+    </section>
   )
 
   const config = mcpConfig(server, secret ?? PLACEHOLDER)

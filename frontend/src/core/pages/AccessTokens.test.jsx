@@ -41,6 +41,8 @@ it('MCP-03 : l’Admin voit les jetons de tous les comptes et les révoque, sans
   render(<AccessTokens admin />)
   expect(await screen.findByText('Tech MCP')).toBeTruthy()
   expect(screen.queryByText('Créer un jeton')).toBeNull()
+  // Rendu dans la carte de la fonctionnalité : un intertitre, pas une carte dans la carte.
+  expect(screen.getByRole('heading', { name: 'Jetons d’accès actifs', level: 3 }).closest('.card')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Révoquer le jeton « Éditeur »' }))
   const dialog = await screen.findByRole('alertdialog', { name: 'Révoquer le jeton « Éditeur » ?' })
   fireEvent.click(within(dialog).getByRole('button', { name: 'Révoquer' }))
