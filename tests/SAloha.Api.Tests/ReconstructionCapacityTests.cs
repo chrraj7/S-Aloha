@@ -1,13 +1,15 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using SAloha.Api.Core.Organisation;
 using SAloha.Api.Core.Perimeters;
 
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Gestion de la continuité des services, étape 1a (F20) : niveau de préparation d'un service (SCM-34, niveaux 0 à 4) et indice
-/// de capacité de reconstruction (SCM-35), calculés sur la cartographie en place, sans rien saisir.
+/// Gestion de la continuité des services, étapes 1a et 1b (F20) : niveau de préparation d'un service (SCM-34, niveaux 0 à 4) et
+/// indice de capacité de reconstruction (SCM-35), calculés sur la cartographie en place, sans rien saisir ; objectif d'un
+/// périmètre, fixé par son gestionnaire (SCM-35).
 /// </summary>
 [Collection("api-cmdb")]
 public class ReconstructionCapacityTests(ApiFixture api)
@@ -188,5 +190,106 @@ public class ReconstructionCapacityTests(ApiFixture api)
         var capacity = await Json(await manager.GetAsync(url));
         Assert.Equal(2, Level(capacity, svc));
         Assert.Contains(Row(capacity, svc).GetProperty("missing").EnumerateArray(), m => m.GetString()!.Contains("Carte tronquée"));
+    }
+
+    [Fact]
+    public async Task SCM_35_objectif_du_perimetre_fixe_par_son_gestionnaire_avec_son_ecart()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var url = $"/api/continuity/capacity?perimeter={site}";
+        var targetUrl = $"/api/continuity/capacity/target?perimeter={site}";
+        // Un service Élevée, cartographié, sans RTO ni RPO cibles : niveau 1, indice 100 × 3 / 15 = 20.
+        var srv = await Ci(admin, $"srv-{tag}", site);
+        await Service(admin, $"Paie {tag}", "Élevée", site, null, null, srv);
+        var before = await Json(await manager.GetAsync(url));
+        Assert.Equal(20, before.GetProperty("index").GetInt32());
+        Assert.Equal(JsonValueKind.Null, before.GetProperty("target").ValueKind);
+
+        // Le gestionnaire vise 60 dans 90 jours : l'écart est de −40, l'objectif n'est ni atteint ni en retard.
+        var due = DateTime.UtcNow.Date.AddDays(90);
+        var set = await Json(await manager.PutAsJsonAsync(targetUrl, new { index = 60, dueOn = due }));
+        Assert.Equal(60, set.GetProperty("index").GetInt32());
+        Assert.Equal(-40, set.GetProperty("gap").GetInt32());
+        var read = (await Json(await manager.GetAsync(url))).GetProperty("target");
+        Assert.Equal(60, read.GetProperty("index").GetInt32());
+        Assert.Equal(due, read.GetProperty("dueOn").GetDateTime().Date);
+        Assert.Equal(-40, read.GetProperty("gap").GetInt32());
+        Assert.False(read.GetProperty("reached").GetBoolean());
+        Assert.False(read.GetProperty("overdue").GetBoolean());
+        Assert.False(string.IsNullOrEmpty(read.GetProperty("updatedBy").GetString()));
+
+        // Un nouvel objectif remplace le précédent : visé à 15, il est atteint, avec 5 points d'avance ; une seule ligne en base.
+        var lower = await Json(await admin.PutAsJsonAsync(targetUrl, new { index = 15, dueOn = due }));
+        Assert.Equal(5, lower.GetProperty("gap").GetInt32());
+        Assert.True(lower.GetProperty("reached").GetBoolean());
+        await using (var db = api.Database())
+            Assert.Equal(1, db.ReconstructionCapacityTargets.Count(t => t.PerimeterId == site));
+
+        // L'objectif est celui d'un périmètre : la vue d'ensemble de l'Admin n'en porte pas.
+        Assert.Equal(JsonValueKind.Null, (await Json(await admin.GetAsync("/api/continuity/capacity"))).GetProperty("target").ValueKind);
+
+        // Retiré, il ne s'affiche plus ; le retirer deux fois ne casse rien.
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync(targetUrl)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync(targetUrl)).StatusCode);
+        Assert.Equal(JsonValueKind.Null, (await Json(await manager.GetAsync(url))).GetProperty("target").ValueKind);
+    }
+
+    [Fact]
+    public async Task SCM_35_objectif_refuse_hors_bornes_ou_hors_de_ses_perimetres_et_dit_en_retard_l_echeance_passee()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var targetUrl = $"/api/continuity/capacity/target?perimeter={site}";
+        var due = DateTime.UtcNow.Date.AddDays(30);
+
+        // Un indice de 1 à 100, une échéance, aujourd'hui au plus tôt, et un périmètre nommé.
+        foreach (var body in new object[]
+                 {
+                     new { index = 0, dueOn = due }, new { index = 101, dueOn = due }, new { dueOn = due }, new { index = 50 },
+                     new { index = 50, dueOn = DateTime.UtcNow.Date.AddDays(-2) },
+                 })
+            Assert.Equal(HttpStatusCode.BadRequest, (await manager.PutAsJsonAsync(targetUrl, body)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await admin.PutAsJsonAsync("/api/continuity/capacity/target", new { index = 50, dueOn = due })).StatusCode);
+
+        // Réservé aux gestionnaires du périmètre : ni un simple utilisateur, ni le gestionnaire d'un autre ; périmètre inconnu : 404.
+        var valid = new { index = 50, dueOn = due };
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", $"agent.{tag}").PutAsJsonAsync(targetUrl, valid)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await manager.PutAsJsonAsync($"/api/continuity/capacity/target?perimeter={Perimeter.DefaultId}", valid)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await manager.DeleteAsync($"/api/continuity/capacity/target?perimeter={Perimeter.DefaultId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsJsonAsync("/api/continuity/capacity/target?perimeter=2147483000", valid)).StatusCode);
+        await using (var db = api.Database())
+            Assert.False(db.ReconstructionCapacityTargets.Any(t => t.PerimeterId == site));
+
+        // Aux bornes exactes : 1 et 100 sont admis, comme une échéance au jour même de l'organisation ; la veille est refusée.
+        DateTime today;
+        await using (var db = api.Database())
+            today = OrganisationClock.TodayIn(await OrganisationClock.ZoneAsync(db), DateTime.UtcNow);
+        Assert.Equal(HttpStatusCode.BadRequest, (await manager.PutAsJsonAsync(targetUrl, new { index = 50, dueOn = today.AddDays(-1) })).StatusCode);
+        Assert.Equal(1, (await Json(await manager.PutAsJsonAsync(targetUrl, new { index = 1, dueOn = today }))).GetProperty("index").GetInt32());
+        var top = await Json(await manager.PutAsJsonAsync(targetUrl, new { index = 100, dueOn = today }));
+        Assert.Equal(100, top.GetProperty("index").GetInt32());
+        Assert.False(top.GetProperty("overdue").GetBoolean());
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync(targetUrl)).StatusCode);
+
+        // Une échéance passée sans que l'indice y soit : l'objectif est dit en retard. Sans service, l'écart est sans objet.
+        await using (var db = api.Database())
+        {
+            db.ReconstructionCapacityTargets.Add(new SAloha.Api.Modules.ServiceContinuityManagement.ReconstructionCapacityTarget
+            {
+                PerimeterId = site, Index = 50, DueOn = DateTime.UtcNow.Date.AddDays(-10), UpdatedBy = managerName,
+            });
+            await db.SaveChangesAsync();
+        }
+        var late = (await Json(await manager.GetAsync($"/api/continuity/capacity?perimeter={site}"))).GetProperty("target");
+        Assert.True(late.GetProperty("overdue").GetBoolean());
+        Assert.False(late.GetProperty("reached").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, late.GetProperty("gap").ValueKind);
+        Assert.Equal(managerName, late.GetProperty("updatedBy").GetString());
     }
 }

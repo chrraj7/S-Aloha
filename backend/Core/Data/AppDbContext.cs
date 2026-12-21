@@ -107,6 +107,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<WorkItem> WorkItems => Set<WorkItem>();
     public DbSet<ProjectRisk> ProjectRisks => Set<ProjectRisk>();
     public DbSet<ProjectIssue> ProjectIssues => Set<ProjectIssue>();
+    // SCM-35 : objectif d'indice de capacité de reconstruction, un par périmètre.
+    public DbSet<Modules.ServiceContinuityManagement.ReconstructionCapacityTarget> ReconstructionCapacityTargets => Set<Modules.ServiceContinuityManagement.ReconstructionCapacityTarget>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -182,6 +184,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<ConfigurationItem>().Property(c => c.RebuildHours).HasPrecision(7, 1);
         b.Entity<RestorationTest>().HasOne(t => t.ConfigurationItem).WithMany().HasForeignKey(t => t.ConfigurationItemId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<RestorationTest>().HasIndex(t => new { t.ConfigurationItemId, t.TestedOn });
+        // SCM-35 : un objectif par périmètre, qui part avec lui.
+        b.Entity<Modules.ServiceContinuityManagement.ReconstructionCapacityTarget>().HasOne(t => t.Perimeter).WithMany()
+            .HasForeignKey(t => t.PerimeterId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<Modules.ServiceContinuityManagement.ReconstructionCapacityTarget>().HasIndex(t => t.PerimeterId).IsUnique();
         // Sas de staging : un CI supprimé rend ses actifs au rapprochement ; un identifiant
         // utilisé par une tâche ne se supprime pas (l'API le refuse avant, 409).
         b.Entity<DiscoveredAsset>().HasOne(a => a.MatchedCi).WithMany().HasForeignKey(a => a.MatchedCiId).OnDelete(DeleteBehavior.SetNull);
