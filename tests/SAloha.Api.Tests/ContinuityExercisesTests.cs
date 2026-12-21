@@ -6,9 +6,9 @@ using SAloha.Api.Core.Perimeters;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Gestion de la continuité des services, étapes 2a à 2c (F20) : registre et fiche des exercices de reprise et de crise,
+/// Gestion de la continuité des services, étapes 2a à 2d (F20) : registre et fiche des exercices de reprise et de crise,
 /// services visés, participants, préparation et annulation (SCM-01 à SCM-04, SCM-09) ; plan d'exécution (SCM-12) ; réalisation sans conduite et tests de
-/// restauration (SCM-05, SCM-06).
+/// restauration (SCM-05, SCM-06) ; constats, suites et clôture (SCM-07, SCM-08).
 /// </summary>
 [Collection("api-pratiques")]
 public class ContinuityExercisesTests(ApiFixture api)
@@ -412,5 +412,80 @@ public class ContinuityExercisesTests(ApiFixture api)
         // L'exercice est relié aux CI testés.
         Assert.Equal(new[] { Id(vm), Id(portal) }.Order(),
             db.ItemLinks.Where(l => l.FromType == "exercise" && l.FromId == id && l.ToType == "ci").Select(l => l.ToId).ToList().Order());
+    }
+
+    [Fact]
+    public async Task SCM_07_SCM_08_constats_suites_et_cloture()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var member = api.Client("User", memberName);
+        var outsider = $"autre.{tag}";   // membre du périmètre, sans être participant
+        await using (var db = api.Database())
+        {
+            db.PerimeterAssignments.Add(new PerimeterAssignment { PerimeterId = site, PrincipalType = "User", PrincipalId = outsider, PrincipalDisplayName = outsider, Role = "User" });
+            await db.SaveChangesAsync();
+        }
+        // Une Crise Sur table, préparée puis réalisée sans conduite.
+        var id = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Crise {tag}", site, type: "Crise"))));
+        var reference = (await Json(await manager.PutAsJsonAsync($"{Url}/{id}", Exercise($"Crise {tag}", site, type: "Crise", status: "Préparé",
+            scenario: "L'annuaire est perdu.", objectives: "Réunir la cellule de crise.",
+            participants: new[] { new { principalType = "User", principalId = memberName } })))).GetProperty("reference").GetString()!;
+        var findings = $"{Url}/{id}/findings";
+        var closure = $"{Url}/{id}/closure";
+        Assert.Contains("exercice Réalisé", await Refusal(await manager.PostAsJsonAsync(closure, new { feedback = "Trop tôt." })));
+        await Json(await manager.PostAsJsonAsync($"{Url}/{id}/realization", new { performedOn = await TodayAsync(), durationHours = 2, result = "Partiellement atteint" }));
+
+        // Un participant ajoute un constat ; un membre du périmètre qui ne participe pas, non ; la gravité est Mineur ou Majeur.
+        var minor = await Json(await member.PostAsJsonAsync(findings, new { text = "Les numéros d'astreinte étaient périmés." }));
+        Assert.Equal(("Mineur", memberName), (minor.GetProperty("severity").GetString(), minor.GetProperty("createdBy").GetString()));
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", outsider).PostAsJsonAsync(findings, new { text = "Vu de loin." })).StatusCode);
+        Assert.Contains("Décrire le constat", await Refusal(await manager.PostAsJsonAsync(findings, new { text = " " })));
+        Assert.Contains("Gravité invalide", await Refusal(await manager.PostAsJsonAsync(findings, new { text = "x", severity = "Grave" })));
+        var major = await Json(await manager.PostAsJsonAsync(findings, new { text = "Aucune cellule de crise désignée.", severity = "Majeur" }));
+
+        // Clore exige le retour d'expérience, puis une suite à chaque constat.
+        Assert.Contains("retour d'expérience", await Refusal(await manager.PostAsJsonAsync(closure, new { feedback = " " })));
+        Assert.Contains("numéros d'astreinte étaient périmés. » n'a pas de suite", await Refusal(await manager.PostAsJsonAsync(closure, new { feedback = "À refaire." })));
+
+        // Un constat Mineur s'accepte, avec un motif ; un Majeur ne s'accepte pas ; la suite revient à l'organisateur ou à un gestionnaire.
+        Assert.Equal(HttpStatusCode.Forbidden, (await member.PutAsJsonAsync($"{findings}/{Id(minor)}", new { accepted = true, acceptanceReason = "Vu." })).StatusCode);
+        Assert.Contains("motif", await Refusal(await manager.PutAsJsonAsync($"{findings}/{Id(minor)}", new { accepted = true })));
+        var accepted = await Json(await manager.PutAsJsonAsync($"{findings}/{Id(minor)}", new { accepted = true, acceptanceReason = "Liste refaite depuis." }));
+        Assert.Equal(("Accepté", "Liste refaite depuis."), (accepted.GetProperty("followUp").GetString(), accepted.GetProperty("acceptanceReason").GetString()));
+        Assert.Contains("ne s'accepte pas", await Refusal(await manager.PutAsJsonAsync($"{findings}/{Id(major)}", new { accepted = true, acceptanceReason = "Tant pis." })));
+
+        // « Proposer une amélioration » : Proposée, source « Exercice », l'exercice relié comme origine ; une seule suite par constat.
+        var proposed = await Json(await manager.PostAsync($"{findings}/{Id(major)}/improvement", null));
+        Assert.Equal("Amélioration", proposed.GetProperty("followUp").GetString());
+        var improvementId = proposed.GetProperty("linkedId").GetInt32();
+        var improvement = await Json(await manager.GetAsync($"/api/improvements/{improvementId}"));
+        Assert.Equal(("Proposée", "Exercice", "Élevée", site), (Status(improvement), improvement.GetProperty("source").GetString(),
+            improvement.GetProperty("priority").GetString(), improvement.GetProperty("perimeterId").GetInt32()));
+        Assert.Contains(reference, improvement.GetProperty("title").GetString());
+        await using (var db = api.Database())
+            Assert.True(db.ItemLinks.Any(l => l.FromType == "improvement" && l.FromId == improvementId && l.ToType == "exercise" && l.ToId == id));
+        Assert.Equal(HttpStatusCode.Conflict, (await manager.PostAsync($"{findings}/{Id(major)}/improvement", null)).StatusCode);
+
+        // Le constat accepté est requalifié Majeur : la clôture le refuse et le cite ; relié à l'amélioration, elle passe.
+        await Json(await manager.PutAsJsonAsync($"{findings}/{Id(minor)}", new { severity = "Majeur" }));
+        Assert.Contains("constat Majeur « Les numéros d'astreinte", await Refusal(await manager.PostAsJsonAsync(closure, new { feedback = "À refaire." })));
+        Assert.Contains("Aucun problème, changement ou amélioration", await Refusal(await manager.PutAsJsonAsync($"{findings}/{Id(minor)}", new { linkedReference = "PRB-1999-0001" })));
+        Assert.Contains("Aucun problème, changement ou amélioration", await Refusal(await manager.PutAsJsonAsync($"{findings}/{Id(minor)}", new { linkedReference = reference })));
+        var linked = await Json(await manager.PutAsJsonAsync($"{findings}/{Id(minor)}", new { linkedReference = proposed.GetProperty("linkedReference").GetString() }));
+        Assert.Equal(("Amélioration", improvementId), (linked.GetProperty("followUp").GetString(), linked.GetProperty("linkedId").GetInt32()));
+        Assert.Equal(JsonValueKind.Null, linked.GetProperty("acceptanceReason").ValueKind);
+
+        var closed = await Json(await manager.PostAsJsonAsync(closure, new { feedback = "La cellule de crise est désormais désignée." }));
+        Assert.Equal(("Clos", "La cellule de crise est désormais désignée."), (Status(closed), closed.GetProperty("feedback").GetString()));
+
+        // Clos, tout est figé : ni constat, ni suite, ni modification, ni seconde clôture.
+        Assert.Contains("clos", await Refusal(await member.PostAsJsonAsync(findings, new { text = "Trop tard." })));
+        Assert.Contains("clos", await Refusal(await manager.PutAsJsonAsync($"{findings}/{Id(minor)}", new { text = "Réécrit." })));
+        Assert.Contains("clos", await Refusal(await manager.DeleteAsync($"{findings}/{Id(minor)}")));
+        Assert.Contains("ne se modifie plus", await Refusal(await manager.PutAsJsonAsync($"{Url}/{id}", Exercise($"Crise {tag} bis", site, type: "Crise"))));
+        Assert.Contains("celui-ci est « Clos »", await Refusal(await manager.PostAsJsonAsync(closure, new { feedback = "Encore." })));
+        Assert.Equal(2, (await Json(await member.GetAsync(findings))).GetArrayLength());
     }
 }

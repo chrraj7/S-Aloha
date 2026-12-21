@@ -23,7 +23,7 @@ public class Improvement : Record
     public static readonly string[] Done = ["Réalisée", "Abandonnée"];
     public static readonly string[] Priorities = ["Faible", "Moyenne", "Élevée"];
     /// <summary>CSI-10 : origine de l'amélioration.</summary>
-    public static readonly string[] Sources = ["Suggestion", "Incident", "Problème", "SLA", "Audit", "Retour client"];
+    public static readonly string[] Sources = ["Suggestion", "Incident", "Problème", "SLA", "Audit", "Retour client", "Exercice"];
 
     /// <summary>CSI-12 : priorité tirée de la valeur et de l'effort (1 à 3).</summary>
     public static string PriorityOf(int value, int effort) =>

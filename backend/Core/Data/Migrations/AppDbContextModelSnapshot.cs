@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221184850_ExerciseRealization";
+    public override string LastMigrationId => "20261221185919_ExerciseFindings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -4389,6 +4389,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(7, 1)
                     .HasColumnType("numeric(7,1)");
 
+                b.Property<string>("Feedback")
+                    .HasColumnType("text");
+
                 b.Property<string>("Format")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -4459,6 +4462,66 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("ContinuityExercises");
+            });
+
+        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseFinding", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("AcceptanceReason")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("CreatedByDisplayName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<int>("ExerciseId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("FollowUp")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<int?>("LinkedId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("LinkedReference")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("LinkedType")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("Severity")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)");
+
+                b.Property<string>("Text")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ExerciseId");
+
+                b.ToTable("ExerciseFindings");
             });
 
         modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseParticipant", b =>
@@ -5741,6 +5804,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseFinding", b =>
+            {
+                b.HasOne("SAloha.Api.Modules.ServiceContinuityManagement.ContinuityExercise", null)
+                    .WithMany()
+                    .HasForeignKey("ExerciseId")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
