@@ -1828,6 +1828,11 @@ label.choice-option > input { width: auto; margin-top: 3px; }
 .badge.missing-item { margin-right: 4px; }
 /* Écarts de continuité d'un service, dans sa cellule. */
 .issue-list { margin: 0; padding-left: 16px; }
+/* Exercices de continuité : actions d'une étape ou d'un constat, liste des constats, texte long gardé tel que saisi. */
+.step-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.finding-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.finding-list > li p { margin: 0 0 6px; }
+.pre-line { white-space: pre-line; }
 .registry-create.with-actions { display: flex; gap: 8px; }
 .reconstruction-actions { margin-top: 12px; display: flex; gap: 8px; }
 /* Analyses de cause racine : consigne de la méthode, ajout d'une cause, saisie d'un nœud de l'arbre. */

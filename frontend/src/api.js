@@ -439,7 +439,25 @@ export const api = {
     setLevel: (id, level) => request(`/compliance/referential/requirements/${id}/level`, { method: 'PUT', body: JSON.stringify({ level }) })
   },
   // Continuité des services : exercices de reprise et de crise (SCM-01 à SCM-09).
-  exercises: { ...records('/continuity-exercises') },
+  exercises: {
+    ...records('/continuity-exercises'),
+    // SCM-12 : plan d'exécution d'une Reprise mesurée, ses étapes, sa feuille de conduite.
+    plan: id => request(`/continuity-exercises/${id}/plan`),
+    dressPlan: id => request(`/continuity-exercises/${id}/plan`, { method: 'POST' }),
+    planCsv: id => download(`/continuity-exercises/${id}/plan?format=csv`),
+    addStep: (id, dto) => request(`/continuity-exercises/${id}/steps`, { method: 'POST', body: JSON.stringify(dto) }),
+    updateStep: (id, stepId, dto) => request(`/continuity-exercises/${id}/steps/${stepId}`, { method: 'PUT', body: JSON.stringify(dto) }),
+    removeStep: (id, stepId) => request(`/continuity-exercises/${id}/steps/${stepId}`, { method: 'DELETE' }),
+    // SCM-05 : réalisation sans conduite.
+    realize: (id, dto) => request(`/continuity-exercises/${id}/realization`, { method: 'POST', body: JSON.stringify(dto) }),
+    // SCM-07, SCM-08 : constats, suites, clôture.
+    findings: id => request(`/continuity-exercises/${id}/findings`),
+    addFinding: (id, dto) => request(`/continuity-exercises/${id}/findings`, { method: 'POST', body: JSON.stringify(dto) }),
+    updateFinding: (id, findingId, dto) => request(`/continuity-exercises/${id}/findings/${findingId}`, { method: 'PUT', body: JSON.stringify(dto) }),
+    removeFinding: (id, findingId) => request(`/continuity-exercises/${id}/findings/${findingId}`, { method: 'DELETE' }),
+    proposeImprovement: (id, findingId) => request(`/continuity-exercises/${id}/findings/${findingId}/improvement`, { method: 'POST' }),
+    close: (id, feedback) => request(`/continuity-exercises/${id}/closure`, { method: 'POST', body: JSON.stringify({ feedback }) }),
+  },
   // Continuité des services : poste de pilotage de la capacité de reconstruction (SCM-30 à SCM-36).
   continuity: {
     capacity: perimeter => request('/continuity/capacity' + query({ perimeter })),

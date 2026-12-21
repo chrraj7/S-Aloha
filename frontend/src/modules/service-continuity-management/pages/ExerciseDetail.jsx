@@ -4,17 +4,13 @@ import DirectoryPicker from '../../../core/components/DirectoryPicker'
 import Loading from '../../../core/components/Loading'
 import Notice from '../../../core/components/Notice'
 import { AssigneeIcon } from '../../../core/components/icons'
-import useManagerOn from '../../../core/useManagerOn'
-import { getUser } from '../../../api'
+import useLeads from './useLeads'
 import { exercisePayload, frozen } from '../config'
 import useExerciseConfig from './useExerciseConfig'
-
-/** Qui mène l'exercice : son organisateur, ou un gestionnaire de son périmètre. */
-export function useLeads(exercise) {
-  const manager = useManagerOn(exercise.perimeterId)
-  const me = (getUser()?.username ?? '').toLowerCase()
-  return manager || (exercise.ownerType === 'User' && (exercise.ownerId ?? '').toLowerCase() === me && me !== '')
-}
+import { measured } from '../config'
+import ExercisePlan from './ExercisePlan'
+import ExerciseRealization from './ExerciseRealization'
+import ExerciseFindings from './ExerciseFindings'
 
 /**
  * Participants d'un exercice (SCM-04) : des utilisateurs ou des groupes de l'annuaire. L'organisateur ou un gestionnaire
@@ -56,9 +52,17 @@ export function Participants({ config, exercise, onChanged }) {
   )
 }
 
-/** Pratiques › Continuité : fiche d'un exercice (SCM-01 à SCM-04, SCM-09). */
+/**
+ * Pratiques › Continuité : fiche d'un exercice (SCM-01 à SCM-09, SCM-12). Ses onglets propres : le plan d'exécution d'une
+ * Reprise mesurée, la réalisation, les constats et la clôture.
+ */
 export default function ExerciseDetail() {
   const config = useExerciseConfig()
   if (!config) return <Loading />
-  return <RecordDetail config={config}>{(r, reload) => <Participants config={config} exercise={r} onChanged={reload} />}</RecordDetail>
+  const tabs = r => [
+    ...(measured(r) ? [{ label: 'Plan d’exécution', render: (e, reload) => <ExercisePlan exercise={e} onChanged={reload} /> }] : []),
+    { label: 'Réalisation', render: (e, reload) => <ExerciseRealization exercise={e} onChanged={reload} /> },
+    { label: 'Constats et clôture', render: (e, reload) => <ExerciseFindings exercise={e} onChanged={reload} /> },
+  ]
+  return <RecordDetail config={config} tab={tabs}>{(r, reload) => <Participants config={config} exercise={r} onChanged={reload} />}</RecordDetail>
 }
