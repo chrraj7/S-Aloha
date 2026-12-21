@@ -5,6 +5,7 @@ import { api } from '../../../api'
 import { dateTimeFr } from '../../../core/fields'
 import Loading from '../../../core/components/Loading'
 import Notice from '../../../core/components/Notice'
+import PreparationPointsSettings from '../components/PreparationPointsSettings'
 
 const CRITICALITIES = [
   ['Aucune', 'Aucune : un exercice sur table suffit à tout service'], ['Élevée', 'Élevée (proposé)'],
@@ -63,6 +64,7 @@ export default function ContinuitySettings() {
         <div className="actions"><button className="btn" disabled={busy}>Enregistrer les réglages</button></div>
         {s.updatedAt && <p className="muted small">Réglés par {s.updatedBy} le {dateTimeFr(s.updatedAt)}. Chaque changement est au journal d’audit.</p>}
       </form>
+      <PreparationPointsSettings />
     </>
   )
 }
