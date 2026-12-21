@@ -1130,6 +1130,22 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
 .health details { margin-top: 6px; }
 .health summary { cursor: pointer; color: var(--accent-blue); }
 .health details ul { margin: 6px 0 0; }
+/* Page Santé (ADM-20) : l'état général en tête, le bouton à droite ; puis un tableau par groupe de composants. */
+.health-summary { justify-content: space-between; flex-wrap: wrap; margin-bottom: 24px; }
+.health-summary .health-body p { margin-bottom: 2px; }
+.health-group { margin-bottom: 24px; }
+.health-group .card-head { align-items: flex-end; margin-bottom: 10px; }
+.health-group th.health-name, .health-group td.health-name { width: 30%; }
+tbody th.health-name { text-transform: none; padding: 9px 12px; letter-spacing: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--text-primary); background: none; border-bottom: 1px solid var(--border-subtle); }
+.health-group tr:last-child th.health-name { border-bottom: 0; }
+.health-duration { width: 90px; white-space: nowrap; }
+.health-group td[data-cell="status"] { width: 130px; }
+/* Téléphone : une carte par composant, sans répéter « Détail » et « Durée » — le nom, l'état, le message, la durée. */
+@media (max-width: 640px) {
+  .health-group table.cards td[data-label]::before { display: none; }
+  .health-group table.cards td.health-duration { color: var(--text-tertiary); }
+}
+.health-version .record-fields { margin-bottom: 12px; }
 
 .priority-matrix { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
 .pm-cell { border: 1px solid var(--border-default); padding: 10px 12px; font-size: var(--fs-sm); color: var(--text-secondary); display: grid; gap: 4px; }
