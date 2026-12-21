@@ -28,6 +28,7 @@ function Report({ exercise }) {
         { h: 'RTO cible', v: s => hours(s.rtoHours) },
         { h: 'Temps de reprise mesuré', v: s => hours(s.recoveryHours) },
         { h: 'Perte de données constatée', v: s => hours(s.dataLossHours) },
+        { h: 'Écarts', cell: 'wide', v: s => s.gaps?.length > 0 && <ul className="issue-list">{s.gaps.map(g => <li key={g}>{g}</li>)}</ul> },
       ]} />}
     </>
   )

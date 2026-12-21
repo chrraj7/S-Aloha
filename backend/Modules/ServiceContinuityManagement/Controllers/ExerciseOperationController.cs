@@ -62,6 +62,9 @@ public class ExerciseOperationController(AppDbContext db, PerimeterAccess access
         var leads = Leads(e, scope, User);
         var renounce = dto.NotRecovered == true;
         if (!authority && !(renounce && leads)) return Forbid();
+        // SCM-14, SCM-27 : à quatre yeux, l'organisateur de l'exercice ne prononce jamais lui-même la reprise.
+        if (!renounce && User.Designates(e.OwnerType, e.OwnerId) && (await Modules.ServiceContinuityManagement.ContinuitySettings.ReadAsync(db)).FourEyes)
+            return StatusCode(403, new { message = "La reprise se prononce à quatre yeux : pas par l'organisateur de l'exercice." });
         if (!e.Measured) return Refuse("Seule une Reprise à un format mesuré porte des reprises de service.");
         if (e.Status is not ("En cours" or "Réalisé") || e.StartedAt is not { } t0)
             return Refuse($"La reprise d'un service se prononce pendant l'opération, ou se corrige jusqu'à la clôture : l'exercice est « {e.Status} ».");
@@ -131,6 +134,16 @@ public class ExerciseOperationController(AppDbContext db, PerimeterAccess access
         (e.PerformedOn, e.DurationHours) = (OrganisationClock.TodayIn(clock.Zone, now), Math.Max(0.1m, HoursBetween(t0, now)));
         if (e.Measured)
         {
+            // SCM-17 : durée réelle de chaque étape Faite ; au-delà du seuil réglé, elle est à revoir sur la fiche du CI.
+            var threshold = (await Modules.ServiceContinuityManagement.ContinuitySettings.ReadAsync(db)).DurationGapPercent;
+            foreach (var s in steps.Where(s => s.Status == "Faite" && s.StartedAt is not null && s.EndedAt is not null))
+            {
+                s.MeasuredHours = HoursBetween(s.StartedAt!.Value, s.EndedAt!.Value);
+                if (s.ConfigurationItemId is not null && s.PlannedHours is > 0 and var planned && Math.Abs(s.MeasuredHours.Value - planned) > planned * threshold / 100m)
+                    s.DurationReview = ExerciseStep.ToReview;
+            }
+            // SCM-20 : l'estimation du moment, pour s'y comparer.
+            await ExerciseMeasures.SnapshotEstimatesAsync(db, e);
             // SCM-06 : le test s'enregistre si l'organisateur, ou celui qui a terminé l'étape, en a le droit sur le CI.
             var rights = new Dictionary<(string Who, int Perimeter), bool>();
             async Task<bool> ManagesAsync(string who, int perimeter)

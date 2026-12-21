@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221202438_ExerciseActivation";
+    public override string LastMigrationId => "20261221210205_ContinuitySettings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -4478,6 +4478,43 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ContinuityExercises");
             });
 
+        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ContinuitySettings", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("DurationGapPercent")
+                    .HasColumnType("integer");
+
+                b.Property<int>("FeedbackDays")
+                    .HasColumnType("integer");
+
+                b.Property<bool>("FourEyes")
+                    .HasColumnType("boolean");
+
+                b.Property<int>("OfflineKitDays")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ProofCriticality")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("UpdatedBy")
+                    .HasMaxLength(250)
+                    .HasColumnType("character varying(250)");
+
+                b.HasKey("Id");
+
+                b.ToTable("ContinuitySettings");
+            });
+
         modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseFinding", b =>
             {
                 var id = b.Property<int>("Id")
@@ -4637,6 +4674,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("EnteredAfterwards")
                     .HasColumnType("boolean");
 
+                b.Property<bool>("EstimateIncomplete")
+                    .HasColumnType("boolean");
+
+                b.Property<decimal?>("EstimatedHours")
+                    .HasPrecision(9, 1)
+                    .HasColumnType("numeric(9,1)");
+
                 b.Property<int>("ExerciseId")
                     .HasColumnType("integer");
 
@@ -4720,6 +4764,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("ConfigurationItemId")
                     .HasColumnType("integer");
 
+                b.Property<string>("DurationReview")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("DurationReviewedBy")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
                 b.Property<DateTime?>("EndedAt")
                     .HasColumnType("timestamp with time zone");
 
@@ -4739,6 +4791,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("InCycle")
                     .HasColumnType("boolean");
+
+                b.Property<decimal?>("MeasuredHours")
+                    .HasPrecision(7, 1)
+                    .HasColumnType("numeric(7,1)");
 
                 b.Property<decimal?>("PlannedHours")
                     .HasPrecision(7, 1)

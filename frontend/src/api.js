@@ -463,6 +463,11 @@ export const api = {
     finish: (id, result) => request(`/continuity-exercises/${id}/finish`, { method: 'POST', body: JSON.stringify({ result }) }),
     log: id => request(`/continuity-exercises/${id}/log`),
     addLog: (id, dto) => request(`/continuity-exercises/${id}/log`, { method: 'POST', body: JSON.stringify(dto) }),
+    // SCM-17 : durée mesurée d'une étape, retenue comme durée de reconstruction du CI ou écartée.
+    reviewDuration: (id, stepId, retain) => request(`/continuity-exercises/${id}/steps/${stepId}/duration-review`, { method: 'POST', body: JSON.stringify({ retain }) }),
+    // SCM-27 : réglages de la pratique.
+    settings: () => request('/settings/continuity'),
+    saveSettings: dto => request('/settings/continuity', { method: 'PUT', body: JSON.stringify(dto) }),
     // SCM-16 : activation réelle ouverte depuis un incident majeur.
     activate: (incidentId, dto = {}) => request(`/incidents/${incidentId}/activation`, { method: 'POST', body: JSON.stringify(dto) }),
     // SCM-05 : réalisation sans conduite.

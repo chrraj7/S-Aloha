@@ -199,6 +199,8 @@ export const SECTIONS = [
         icon: 'discovery' },
       { href: '/settings/nis2', label: 'Référentiel NIS 2', description: 'Structure et texte des exigences',
         icon: 'nis2-framework', roles: ['Admin'] },
+      // SCM-27 : seuils et règles de la continuité des services.
+      { href: '/settings/continuity', label: 'Continuité', description: 'Seuils, épreuves exigées, quatre yeux', icon: 'continuity-settings', roles: ['Admin'] },
     ]
   },
   {

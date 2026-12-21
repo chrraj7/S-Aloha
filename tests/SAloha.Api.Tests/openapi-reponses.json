@@ -166,6 +166,15 @@
     "type": "string",
     "updatedAt": "string:date-time"
   },
+  "ContinuitySettingsView": {
+    "durationGapPercent": "integer:int32",
+    "feedbackDays": "integer:int32",
+    "fourEyes": "boolean",
+    "offlineKitDays": "integer:int32",
+    "proofCriticality": "string",
+    "updatedAt": "string:date-time",
+    "updatedBy": "string"
+  },
   "CorrectiveActionView": {
     "approvalRequestedAt": "string:date-time",
     "approvalRequestedBy": "string",
@@ -192,6 +201,8 @@
     "criticality": "string",
     "dataLossHours": "number:double",
     "enteredAfterwards": "boolean",
+    "estimatedHours": "number:double",
+    "gaps": "array[string]",
     "id": "integer:int32",
     "notRecovered": "boolean",
     "notRecoveredReason": "string",
@@ -203,6 +214,7 @@
     "recoveryHours": "number:double",
     "reference": "string",
     "restoredAt": "string:date-time",
+    "rpoHours": "integer:int32",
     "rtoHours": "integer:int32",
     "title": "string",
     "validationMinutes": "integer:int32"

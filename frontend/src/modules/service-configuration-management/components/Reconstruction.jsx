@@ -45,6 +45,10 @@ export default function Reconstruction({ ci }) {
       .then(s => { setSheet(s); setTest({ testedOn: todayIso(), result: 'Réussi', comment: '' }); setMsg({ ok: true, text: 'Test de restauration enregistré.' }) })
       .catch(err => setMsg({ ok: false, text: err.message }))
   }
+  // SCM-17 : une durée mesurée en exercice, loin de la durée prévue, se retient comme durée de reconstruction ou s'écarte.
+  const review = (d, retain) => api.exercises.reviewDuration(d.exerciseId, d.stepId, retain)
+    .then(() => api.configurationItems.reconstruction(ci.id)).then(s => { setSheet(s); setMsg({ ok: true, text: retain ? 'Durée mesurée retenue.' : 'Durée mesurée écartée.' }) })
+    .catch(e => setMsg({ ok: false, text: e.message }))
   const field = (key, label, input) => <div className="field"><label htmlFor={'rec-' + key}>{label}</label>{input}</div>
   const choice = (key, options) => (
     <select id={'rec-' + key} value={f[key]} onChange={e => setF({ ...f, [key]: e.target.value })}>
@@ -56,6 +60,16 @@ export default function Reconstruction({ ci }) {
       <div className="card">
         <h3 className="card-title">Fiche de reconstruction</h3>
         <Notice msg={msg} />
+        {(sheet.durationsToReview ?? []).map(d => (
+          <div key={d.stepId} className="notice warn" role="status">
+            {String(d.measuredHours).replace('.', ',')} h mesurées, à revoir : l’exercice{' '}
+            <Link to={'/continuity/exercises/' + d.exerciseId}>{d.exerciseReference}</Link> a reconstruit ce CI en {String(d.measuredHours).replace('.', ',')} h,
+            pour {String(d.plannedHours).replace('.', ',')} h prévues.{' '}
+            {sheet.canEdit && <>
+              <button type="button" className="btn small" onClick={() => review(d, true)}>Retenir cette durée</button>{' '}
+              <button type="button" className="btn ghost small" onClick={() => review(d, false)}>Écarter</button>
+            </>}
+          </div>))}
         {sheet.complete
           ? <Notice tone="ok">Fiche complète : durée, procédure et test de restauration réussi depuis moins de 12 mois.</Notice>
           : <Notice tone="warn">Fiche incomplète : il manque {sheet.missing.join(', ')}.</Notice>}

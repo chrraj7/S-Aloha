@@ -494,8 +494,17 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         if (article is null) missing.Add("procédure");
         if (!recentSuccess) missing.Add("test de restauration réussi depuis moins de 12 mois");
         ActOn(e.PerimeterId);
+        // SCM-17 : durées mesurées en exercice qui s'écartent de la durée prévue, à retenir ou à écarter.
+        var toReview = await Db.ExerciseSteps.AsNoTracking()
+            .Where(step => step.ConfigurationItemId == e.Id && step.DurationReview == Modules.ServiceContinuityManagement.ExerciseStep.ToReview)
+            .Join(Db.ContinuityExercises.AsNoTracking(), step => step.ExerciseId, exercise => exercise.Id, (step, exercise) => new
+            {
+                StepId = step.Id, ExerciseId = exercise.Id, ExerciseReference = exercise.Reference, step.MeasuredHours, step.PlannedHours, step.EndedAt,
+            })
+            .OrderByDescending(d => d.EndedAt).ToListAsync();
         return new
         {
+            DurationsToReview = toReview,
             e.Id, e.Reference, Tier = Tiers.Of(e.CiType), e.RebuildHours, e.RecoverySite, e.ProcedureArticleId,
             Procedure = article is null ? null : articleVisible
                 ? new { article.Id, article.Reference, article.Title, article.Status, Hidden = false }
