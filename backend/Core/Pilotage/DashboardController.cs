@@ -647,7 +647,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         var last = (to?.Date ?? clock.Today).AddDays(1);
         var first = from?.Date ?? last.AddDays(-30);
         return Ok(await Modules.ServiceContinuityManagement.ContinuityIndicators.ComputeAsync(db, await access.GetAsync(), managed,
-            DateTime.SpecifyKind(first, DateTimeKind.Utc), DateTime.SpecifyKind(last, DateTimeKind.Utc), clock.Today));
+            DateTime.SpecifyKind(first, DateTimeKind.Utc), DateTime.SpecifyKind(last, DateTimeKind.Utc), clock.Today, clock.Zone));
     }
 
     private async Task<List<int>?> ManagedAsync(int? perimeter)

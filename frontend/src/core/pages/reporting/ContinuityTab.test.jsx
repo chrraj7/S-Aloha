@@ -17,6 +17,7 @@ const data = {
   findingsBySeverity: [{ label: 'Mineur', count: 2, followed: 2 }, { label: 'Majeur', count: 1, followed: 0 }],
   findingsByFollowUp: [{ label: 'Amélioration', count: 1 }, { label: 'Accepté', count: 1 }, { label: 'Sans suite', count: 1 }],
   participantsDesignated: 8, participantsPresent: 6, participationRate: 75, openFindings: 1, lateFollowUps: 0,
+  preparationPercent: 46.2, preparationReady: 12, preparationTotal: 26, offlineKitAgeDays: 40,
 }
 const empty = {
   ...data, byLevel: data.byLevel.map(l => ({ ...l, count: 0 })), index: null, highIndex: null, planned: 0, realized: 0, programmeRate: null, withTarget: 0, covered: 0, proven: 0, coverageRate: null,
@@ -24,6 +25,7 @@ const empty = {
   marginMedianPercent: null, marginMaxPercent: null, discoveredDependencies: 0, discoveredByProof: [], durationsFlagged: 0, durationsRetained: 0,
   durationsDismissed: 0, durationsReviewedRate: null, closed: 0, feedbackAverageDays: null, feedbackMaxDays: null, findings: 0, findingsFollowed: 0,
   findingsFollowedRate: null, findingsBySeverity: [], findingsByFollowUp: [], participantsDesignated: 0, participantsPresent: 0, participationRate: null, openFindings: 0,
+  preparationPercent: null, preparationReady: null, preparationTotal: null, offlineKitAgeDays: null,
 }
 
 afterEach(cleanup)
@@ -40,6 +42,8 @@ describe('Reporting : onglet Continuité (SCM-33)', () => {
     expect(screen.getByText('20 min en médiane, 2 h au pire')).toBeTruthy()
     expect(screen.getByText('3 sur 4 (75 %)')).toBeTruthy()
     expect(screen.getByText('6 sur 8 (75 %)')).toBeTruthy()
+    expect(screen.getByText('46,2 % (12 sur 26)')).toBeTruthy()
+    expect(screen.getByText('40 j')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'EXE-2027-0004' }).getAttribute('href')).toBe('/continuity/exercises/4')
   })
 
@@ -48,6 +52,7 @@ describe('Reporting : onglet Continuité (SCM-33)', () => {
     expect(screen.getByText('Aucun service En service dans le champ.')).toBeTruthy()
     expect(screen.getByText('Aucun constat sur les exercices réalisés de la période.')).toBeTruthy()
     expect(screen.queryByText('Dépendances découvertes, par épreuve')).toBeNull()
+    expect(screen.getByText('Se lit par périmètre : en choisir un.')).toBeTruthy()
   })
 
   it('exporte chaque indicateur', () => {

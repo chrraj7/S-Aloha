@@ -99,8 +99,10 @@ public static class ResilienceEvidence
         var proven = rows.Where(r => r.LastProofOn > limit).ToList();
         sb.AppendLine($"Services éprouvés depuis 12 mois : {proven.Count}, dont {proven.Count(r => r.LastRecoveryHours is { } h && r.RtoHours is { } rto && h <= rto)} "
             + $"dont le temps de reprise mesuré tient le RTO cible ; preuves à confirmer : {rows.Count(r => r.ProofToConfirm)}");
-        var indicators = await ContinuityIndicators.ComputeAsync(db, scope, [perimeterId], today, today.AddDays(1), today);
-        sb.Append($"Constats d'exercice sans suite : {indicators.OpenFindings} ; suites en retard : {indicators.LateFollowUps}");
+        var indicators = await ContinuityIndicators.ComputeAsync(db, scope, [perimeterId], today, today.AddDays(1), today, zone);
+        sb.AppendLine($"Constats d'exercice sans suite : {indicators.OpenFindings} ; suites en retard : {indicators.LateFollowUps}");
+        sb.Append($"Taux de préparation : {(indicators.PreparationPercent is { } rate ? $"{rate.ToString("0.#", Fr)} % ({indicators.PreparationReady} point(s) prêt(s) et à jour sur {indicators.PreparationTotal})" : "sans objet")} ; "
+            + $"dossier de reconstruction hors ligne : {(indicators.OfflineKitAgeDays is { } age ? $"produit il y a {age} jour(s)" : "jamais produit")}");
 
         var title = $"État de la résilience du {Date(now)} : {mapped}/{considered.Count} service(s) cartographié(s), "
             + $"{critical.Count(c => !c.Complete)} composant(s) critique(s) à fiche incomplète";

@@ -163,6 +163,12 @@ export default function ReconstructionCapacity() {
             {data.preparation.toReview > 0 && `, ${data.preparation.toReview} à revoir`}){data.preparation.follows && ', sur l’état de l’organisation'}.{' '}
             <Link to={'/continuity/preparation' + (perimeter ? `?perimeter=${perimeter}` : '')}>Ouvrir la préparation</Link>
           </p>}
+          {/* SCM-30, SCM-42 : l'âge du dernier dossier hors ligne du périmètre lu. */}
+          {data.offlineKit && <p className="card-help">
+            <b>Dossier hors ligne</b> : {data.offlineKit.producedAt ? `produit il y a ${data.offlineKit.ageDays} jour(s)` : 'jamais produit'}
+            {data.offlineKit.overdue && <b> — au-delà de {data.offlineKit.maxDays} jours, à produire de nouveau</b>}.{' '}
+            <Link to={`/continuity/offline-kit?perimeter=${perimeter}`}>Ouvrir le dossier</Link>
+          </p>}
           <p className="muted small card-help">
             Indice = {data.formula}. Les niveaux vont de 0 à 5 et se cumulent. L’indice se lit dans le temps : il ne compare pas deux
             organisations et ne garantit rien.

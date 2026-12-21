@@ -537,6 +537,8 @@ tr.is-removed td a { color: inherit; }
 .inline-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0; }
 .inline-form input { flex: 1 1 180px; min-width: 0; }
 .banners { margin: 0; white-space: pre-wrap; word-break: break-all; font-size: var(--fs-sm); }
+/* SCM-42 : texte d'une procédure dans le dossier hors ligne, tel qu'il s'imprime. */
+.kit-text { margin: 0 0 var(--sp-3); white-space: pre-wrap; font: inherit; }
 .btn.block { width: 100%; }
 
 .error {

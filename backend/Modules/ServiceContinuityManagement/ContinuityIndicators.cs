@@ -24,7 +24,8 @@ public record ContinuityIndicatorsView(
     int Closed, double? FeedbackAverageDays, double? FeedbackMaxDays,
     int Findings, int FindingsFollowed, double? FindingsFollowedRate, IReadOnlyList<LabelCount> FindingsBySeverity, IReadOnlyList<LabelCount> FindingsByFollowUp,
     int ParticipantsDesignated, int ParticipantsPresent, double? ParticipationRate,
-    int OpenFindings, int LateFollowUps);
+    int OpenFindings, int LateFollowUps,
+    double? PreparationPercent, int? PreparationReady, int? PreparationTotal, int? OfflineKitAgeDays);
 
 public static class ContinuityIndicators
 {
@@ -42,7 +43,8 @@ public static class ContinuityIndicators
     /// Les indicateurs du champ : <paramref name="perimeters"/>, ou tout quand il est null. La période va de
     /// <paramref name="from"/> à <paramref name="to"/> exclu, en jours du calendrier.
     /// </summary>
-    public static async Task<ContinuityIndicatorsView> ComputeAsync(AppDbContext db, PerimeterScope scope, List<int>? perimeters, DateTime from, DateTime to, DateTime today)
+    public static async Task<ContinuityIndicatorsView> ComputeAsync(AppDbContext db, PerimeterScope scope, List<int>? perimeters, DateTime from, DateTime to, DateTime today,
+        TimeZoneInfo? zone = null)
     {
         bool InField(int perimeterId) => perimeters is null || perimeters.Contains(perimeterId);
         var rows = await ReconstructionCapacity.RowsAsync(db, scope, perimeters, today);
@@ -96,6 +98,15 @@ public static class ContinuityIndicators
             .CountAsync(i => linked.Contains(i.Id) && i.DueDate < today && i.Status != "Réalisée" && i.Status != "Abandonnée");
 
         var participants = period.SelectMany(e => e.Participants).ToList();
+        // Préparation (SCM-41, SCM-42) : d'un périmètre, ou de l'organisation pour l'ensemble ; sans objet sur plusieurs périmètres.
+        PreparationRate? preparation = null;
+        int? kitAge = null;
+        if (perimeters is null or { Count: 1 })
+        {
+            var one = perimeters is [var only] ? only : Core.Perimeters.Perimeter.DefaultId;
+            preparation = PreparationStates.Rate(await PreparationStates.ReadAsync(db, PreparationStates.Holder(one, settings), today, false));
+            kitAge = (await OfflineKit.AgeAsync(db, one, today, zone ?? TimeZoneInfo.Utc)).AgeDays;
+        }
         return new ContinuityIndicatorsView(
             ReconstructionCapacity.Index(rows), ReconstructionCapacity.Index(rows.Where(r => r.Criticality == "Élevée")),
             Enumerable.Range(0, 6).Select(l => new LevelCount(l, ReconstructionCapacity.LevelNames[l], rows.Count(r => r.Level == l))).ToList(),
@@ -111,6 +122,7 @@ public static class ContinuityIndicators
             ExerciseFinding.Severities.Select(s => new LabelCount(s, findings.Count(f => f.Severity == s), findings.Count(f => f.Severity == s && f.FollowUp != null))).ToList(),
             findings.GroupBy(f => f.FollowUp ?? "Sans suite").OrderByDescending(g => g.Count()).ThenBy(g => g.Key).Select(g => new LabelCount(g.Key, g.Count())).ToList(),
             participants.Count, participants.Count(p => p.Present == true), Pct(participants.Count(p => p.Present == true), participants.Count),
-            allFindings.Count(f => f.FollowUp == null), late);
+            allFindings.Count(f => f.FollowUp == null), late,
+            preparation?.Percent, preparation?.Ready, preparation?.Total, kitAge);
     }
 }

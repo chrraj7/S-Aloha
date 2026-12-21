@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221223734_PreparationStates";
+    public override string LastMigrationId => "20261221224703_OfflineKitExports";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -4854,6 +4854,37 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ExerciseSteps");
             });
 
+        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.OfflineKitExport", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("PerimeterId")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("ProducedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("ProducedBy")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("ProducedByDisplayName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("PerimeterId", "ProducedAt");
+
+                b.ToTable("OfflineKitExports");
+            });
+
         modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.PreparationPoint", b =>
             {
                 var id = b.Property<int>("Id")
@@ -6517,6 +6548,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("SAloha.Api.Modules.ServiceContinuityManagement.ContinuityExercise", null)
                     .WithMany()
                     .HasForeignKey("ExerciseId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.OfflineKitExport", b =>
+            {
+                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    .WithMany()
+                    .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
