@@ -372,7 +372,7 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 | Reporting : tableau de bord à onglets (synthèse, incidents, demandes, problèmes, changements et projets, conformité, configuration et inventaire ; fonctionnalités assistées pour les gestionnaires, une fonctionnalité activée), période, service, export CSV et PDF | Tous | [REP-01 à REP-70](reporting.md), [SOC-18, SOC-19](regles-metier.md#7-reporting) | ✅ |
 | Capacité de reconstruction : indice et objectif, niveau de chaque service et ce qui lui manque, priorités et simulation, opérations en cours, évolution sur 12 mois ; relu toutes les 60 secondes | Manager, Admin | [SCM-30 à SCM-37](processus/gestion-de-la-continuite-des-services.md#53-pilotage-de-la-capacité-de-reconstruction) | 🔜 |
 | Épinglés et récents | Tous | NAV-06 | ✅ |
-| Notifications : **cloche** au pied du rail (barre supérieure en mobile) avec compteur, pas une entrée de menu ; `core/components/NotificationBell.jsx` | Tous | [SOC-21](regles-metier.md#8-notifications) | ✅ |
+| Notifications : **cloche** au pied du rail (barre supérieure en mobile) avec compteur, pas une entrée de menu ; son panneau se ferme par la cloche, par Échap (le focus revient à la cloche) ou par un clic ailleurs, comme les menus du rail (`core/useDismiss.js`) ; `core/components/NotificationBell.jsx` | Tous | [SOC-21](regles-metier.md#8-notifications) | ✅ |
 
 ### Pratiques
 
