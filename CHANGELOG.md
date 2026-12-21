@@ -17,6 +17,16 @@ ci-dessous, chaque lundi.
 
 ## Non publié
 
+### Ajouté
+
+- **Continuité des services** : niveau de préparation de chaque service En service, de 0 à 4, avec ce qui lui manque pour le suivant, et indice de capacité de reconstruction (0 à 100, à la formule donnée), niveau moyen pondéré, indice des services de criticité Élevée et répartition par niveau et par criticité, calculés sur la cartographie, par `GET /api/continuity/capacity` (gestionnaires, sur leurs périmètres) (SCM-34, SCM-35).
+
+### Corrigé
+
+- **Continuité des services** : un service qui repose sur exactement 500 CI, dont la carte est tronquée d'un nœud, est plafonné au niveau 2 comme la règle le veut ; il était classé comme si sa carte était entière (SCM-34, #744).
+
+- **Fonctionnalités assistées** : le serveur d'un chemin réseau (`\\srv-fic-01\paie`) est envoyé au modèle sous un jeton d'hôte, puis rétabli ; le chemin n'est plus pris pour un compte `DOMAINE\nom`, qu'un brouillon d'article rendait par « l'utilisateur » (« le partage \l'utilisateur est plein ») (OPT-24, RED-08).
+
 ## [1.2.0] — 2026-12-18
 
 Cartographie de la CMDB et résilience (F19), agent d'inventaire pour les postes Windows et Linux,
