@@ -76,7 +76,7 @@ Rename, Normalise and Reclassify, it is accepted by modifying the CI. **Relate**
 whose description cites the name (normalised, four characters at least) or the reference of
 another CI of the analysis, in requests of 20 sources, each with only these targets: the
 dependencies written in the descriptions, without showing the model the whole CMDB. The
-proposed relation targets the source CI, its value is “<target identifier>|<type>”; it
+proposed relation targets the source CI, its value is `<target identifier>|<type>`; it
 is accepted through its route, with another type if needed, and its refusals follow CFG-03 and CFG-14.
 
 **Merge** does not work in batches of CIs: the container preselects the **candidate
