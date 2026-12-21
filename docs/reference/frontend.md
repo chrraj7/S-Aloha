@@ -26,6 +26,8 @@ frontend/
     │   ├── navigation.js         # arbre de la navigation : espaces visibles, entrée active, palette (NAV-01 à NAV-05)
     │   ├── navMemory.js          # épinglés et récents, dans le navigateur (NAV-06)
     │   ├── useNavCounters.js     # compteurs des files (GET /api/console/counters, NAV-04)
+    │   ├── useManagerOn.js       # gestionnaire du périmètre d'un enregistrement, comme IsManager de l'API (PER-06)
+    │   ├── useManagesPerimeter.js # gestionnaire d'au moins un périmètre, pour les référentiels sans périmètre (PER-13)
     │   ├── components/
     │   │   ├── Layout.jsx        # rail d'espaces et panneau (bureau) / tiroir (mobile), depuis le registre (ADR-0027)
     │   │   ├── CommandPalette.jsx # palette « Aller à » (Ctrl K) : pages, récents, créations, fiche par référence
@@ -50,6 +52,12 @@ frontend/
     │   │   ├── PerimeterSelect.jsx # choix du périmètre (création, déplacement), masqué avec un seul périmètre ; core/usePerimeters.js
     │   │   ├── ServiceSelect.jsx # choix du service dans le catalogue (SLM-10) ; core/useServices.js (withServices pour les configurations)
     │   │   ├── Markdown.jsx      # rendu Markdown sûr (éléments React, jamais de HTML brut), KB-10
+    │   │   ├── CategoryInput.jsx # catégorie choisie dans la liste de la pratique, saisie libre sans liste (ADM-51) ; core/useCategories.js (ADM-50)
+    │   │   ├── FeatureGate.jsx   # page d'une fonctionnalité optionnelle coupée : dit pourquoi et où l'activer (OPT-04)
+    │   │   ├── KnowledgeSearch.jsx # « Chercher d'abord » : une question sur articles, problèmes et incidents résolus (KB-04, RAG-05)
+    │   │   ├── SearchHits.jsx    # résultats d'une recherche : comment trouvé (mots, sens), lien en un clic vers l'enregistrement (RAG-09)
+    │   │   ├── SimilarCases.jsx  # cas similaires d'une fiche (RAG-06)
+    │   │   ├── TypingSuggestions.jsx # cas similaires dès la saisie du titre d'un incident ou d'une demande (RAG-11)
     │   │   └── LinkedItems.jsx   # éléments liés (tous processus), ajout par référence
     │   └── pages/
     │       ├── Login.jsx         # panneau de marque (fonctionnalités : FEATURES), formulaire AD
