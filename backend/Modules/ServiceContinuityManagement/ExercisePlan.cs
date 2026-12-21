@@ -48,12 +48,25 @@ public static class ExercisePlan
     public static IOrderedEnumerable<ExerciseStep> InOrder(IEnumerable<ExerciseStep> steps) =>
         steps.OrderBy(s => s.Wave).ThenBy(s => s.Position).ThenBy(s => s.Id);
 
-    /// <summary>Une étape pour qui la lit : le CI d'un périmètre qu'il ne voit pas n'est pas décrit (CAR-08, SCM-03).</summary>
-    public static ExerciseStepView View(ExerciseStep s, PerimeterScope scope)
+    private static bool Hidden(ExerciseStep s, PerimeterScope scope) => s.CiPerimeterId is { } p && !scope.Sees(p);
+    /// <summary>Le nom d'une étape pour qui la lit (CAR-08).</summary>
+    public static string Name(ExerciseStep s, PerimeterScope scope) => Hidden(s, scope) ? CmdbMap.Hidden : s.Title;
+
+    /// <summary>SCM-13 : les étapes du plan dont dépend celle-ci, par le CI qu'elles portent.</summary>
+    public static IEnumerable<ExerciseStep> Prerequisites(ExerciseStep s, IEnumerable<ExerciseStep> all) =>
+        all.Where(x => x.ConfigurationItemId is { } ci && s.Prerequisites.Contains(ci));
+
+    /// <summary>
+    /// Une étape pour qui la lit : le CI d'un périmètre qu'il ne voit pas n'est pas décrit (CAR-08, SCM-03). Avec les
+    /// autres étapes du plan (<paramref name="all"/>), elle nomme ses prérequis En échec (SCM-13).
+    /// </summary>
+    public static ExerciseStepView View(ExerciseStep s, PerimeterScope scope, IEnumerable<ExerciseStep>? all = null)
     {
-        var hidden = s.CiPerimeterId is { } p && !scope.Sees(p);
+        var hidden = Hidden(s, scope);
+        var failed = all is null ? [] : Prerequisites(s, all).Where(x => x.Status == "En échec").Select(x => Name(x, scope)).ToList();
         return new ExerciseStepView(s.Id, hidden ? null : s.ConfigurationItemId, hidden ? CmdbMap.Hidden : s.Title, hidden,
             s.CiPerimeterId is null, s.Wave, s.InCycle, s.PlannedHours, hidden ? null : s.ProcedureArticleId, hidden ? null : s.ProcedureTitle,
-            hidden ? null : s.RecoverySite, s.AssigneeId, s.AssigneeDisplayName, s.Status, s.ExclusionReason, s.ServiceIds, s.TestRecorded);
+            hidden ? null : s.RecoverySite, s.AssigneeId, s.AssigneeDisplayName, s.Status, s.ExclusionReason, s.ServiceIds, s.TestRecorded,
+            s.StartedAt, s.EndedAt, s.Attempts, s.AddedDuringOperation, s.BeforePrerequisites, failed);
     }
 }

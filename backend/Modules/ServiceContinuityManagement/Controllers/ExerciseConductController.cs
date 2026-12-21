@@ -1,0 +1,148 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using SAloha.Api.Core.Auth;
+using SAloha.Api.Core.Data;
+using SAloha.Api.Core.Organisation;
+using SAloha.Api.Core.Perimeters;
+using SAloha.Api.Core.Records;
+
+namespace SAloha.Api.Modules.ServiceContinuityManagement;
+
+/// <summary>
+/// Conduite en direct d'une opération (F20, étape 4a : SCM-13, SCM-15) : le départ, chaque geste sur une étape, le journal.
+/// Chaque geste est une requête à part, qui n'écrit que son étape : deux intervenants ne s'écrasent pas.
+/// </summary>
+[ApiController]
+[Route("api/continuity-exercises/{id:int}")]
+[Authorize(Policy = "User")]
+public class ExerciseConductController(AppDbContext db, PerimeterAccess access, OrganisationClock clock) : ControllerBase
+{
+    private string Me => User.Identity?.Name ?? "";
+    private string MyDisplay => User.FindFirst("displayName")?.Value ?? Me;
+    private IActionResult Refuse(string message) => BadRequest(new { message });
+
+    private async Task<(ContinuityExercise? Exercise, PerimeterScope Scope, bool Leads)> FindAsync(int id)
+    {
+        var scope = await access.GetAsync();
+        var e = await db.ContinuityExercises.Include(x => x.Participants).FirstOrDefaultAsync(x => x.Id == id);
+        if (e is null || !scope.Sees(e.PerimeterId)) return (null, scope, false);
+        return (e, scope, scope.ManagerOn(e.PerimeterId) || User.Designates(e.OwnerType, e.OwnerId));
+    }
+
+    /// <summary>Entrée que S-Aloha inscrit de lui-même au journal (SCM-15), signée de qui a fait le geste.</summary>
+    private void Log(int exerciseId, DateTime at, string kind, string text) => db.ExerciseLogEntries.Add(new ExerciseLogEntry
+    {
+        ExerciseId = exerciseId, At = at, Kind = kind, Text = text.Length > 2000 ? text[..2000] : text, Author = Me, AuthorDisplayName = MyDisplay, Automatic = true,
+    });
+
+    /// <summary>
+    /// SCM-13 : « Démarrer » — Préparé → En cours, par l'organisateur ou un gestionnaire du périmètre. L'instant de départ,
+    /// T0, est fixé ; le plan est figé. Une Crise ou un exercice Sur table se conduit sans plan : un départ, un journal, une fin.
+    /// </summary>
+    [HttpPost("start")]
+    public async Task<IActionResult> Start(int id)
+    {
+        var (e, _, leads) = await FindAsync(id);
+        if (e is null) return NotFound();
+        if (!leads) return Forbid();
+        if (e.Status != "Préparé") return Refuse($"Une opération se démarre sur un exercice Préparé : celui-ci est « {e.Status} ».");
+        var now = clock.UtcNow;
+        (e.Status, e.StartedAt, e.UpdatedAt) = ("En cours", now, now);
+        Log(id, now, "Fait marquant", "Départ de l'opération.");
+        await db.SaveChangesAsync();
+        return Ok(new { e.Id, e.Status, e.StartedAt });
+    }
+
+    /// <summary>
+    /// L'étape d'une opération En cours, pour qui peut agir sur elle : son intervenant, l'organisateur, un gestionnaire du
+    /// périmètre de l'exercice (403 sinon).
+    /// </summary>
+    private async Task<(ContinuityExercise? Exercise, ExerciseStep? Step, PerimeterScope Scope, IActionResult? Refusal)> StepAsync(int id, int stepId)
+    {
+        var (e, scope, leads) = await FindAsync(id);
+        if (e is null) return (null, null, scope, NotFound());
+        var step = await db.ExerciseSteps.FirstOrDefaultAsync(s => s.Id == stepId && s.ExerciseId == id);
+        if (step is null) return (e, null, scope, NotFound());
+        if (!leads && !(step.AssigneeId is { } who && User.Designates("User", who))) return (e, step, scope, Forbid());
+        if (e.Status != "En cours") return (e, step, scope, Refuse($"Les étapes se traitent pendant l'opération : l'exercice est « {e.Status} »."));
+        return (e, step, scope, null);
+    }
+
+    private async Task<IActionResult> StepViewAsync(ExerciseStep step, PerimeterScope scope) =>
+        Ok(ExercisePlan.View(step, scope, await db.ExerciseSteps.AsNoTracking().Where(s => s.ExerciseId == step.ExerciseId).ToListAsync()));
+
+    /// <summary>
+    /// SCM-13 : une étape À faire passe En cours ; En échec, elle se reprend, et la tentative est comptée. Lancée avant que ses
+    /// prérequis soient Faits, elle est acceptée, signalée, et le journal le note.
+    /// </summary>
+    [HttpPost("steps/{stepId:int}/start")]
+    public async Task<IActionResult> StartStep(int id, int stepId)
+    {
+        var (e, step, scope, refusal) = await StepAsync(id, stepId);
+        if (refusal is not null) return refusal;
+        if (step!.Status is not (ExerciseStep.Todo or "En échec")) return Refuse($"Une étape se lance quand elle est À faire, ou se reprend quand elle est En échec : celle-ci est « {step.Status} ».");
+        var now = clock.UtcNow;
+        var others = await db.ExerciseSteps.AsNoTracking().Where(s => s.ExerciseId == id && s.Id != stepId).ToListAsync();
+        var pending = ExercisePlan.Prerequisites(step, others).Where(p => p.Status is not ("Faite" or ExerciseStep.Excluded)).ToList();
+        (step.Status, step.StartedAt, step.EndedAt, step.Attempts) = ("En cours", step.StartedAt ?? now, null, step.Attempts + 1);
+        step.BeforePrerequisites = pending.Count > 0;
+        if (pending.Count > 0)
+            Log(id, now, "Fait marquant", $"Étape lancée avant ses prérequis : {step.Title} (reste : {string.Join(", ", pending.Select(p => p.Title))}).");
+        e!.UpdatedAt = now;
+        await db.SaveChangesAsync();
+        return await StepViewAsync(step, scope);
+    }
+
+    /// <summary>SCM-13 : une étape En cours est Faite ; S-Aloha note l'instant et qui l'a terminée.</summary>
+    [HttpPost("steps/{stepId:int}/finish")]
+    public async Task<IActionResult> FinishStep(int id, int stepId) => await EndStepAsync(id, stepId, "Faite");
+
+    /// <summary>SCM-13 : une étape En cours est En échec ; le journal le note, et elle se signale sur celles qui en dépendent.</summary>
+    [HttpPost("steps/{stepId:int}/fail")]
+    public async Task<IActionResult> FailStep(int id, int stepId) => await EndStepAsync(id, stepId, "En échec");
+
+    private async Task<IActionResult> EndStepAsync(int id, int stepId, string status)
+    {
+        var (e, step, scope, refusal) = await StepAsync(id, stepId);
+        if (refusal is not null) return refusal;
+        if (step!.Status != "En cours") return Refuse($"Seule une étape En cours se termine : celle-ci est « {step.Status} ».");
+        var now = clock.UtcNow;
+        (step.Status, step.EndedAt, step.FinishedBy) = (status, now, Me);
+        if (status == "En échec") Log(id, now, "Difficulté", $"Étape en échec : {step.Title}.");
+        e!.UpdatedAt = now;
+        await db.SaveChangesAsync();
+        return await StepViewAsync(step, scope);
+    }
+
+    /// <summary>SCM-15 : le journal de l'opération, du plus ancien au plus récent ; il se lit de qui voit l'exercice.</summary>
+    [HttpGet("log")]
+    public async Task<IActionResult> GetLog(int id)
+    {
+        var (e, _, _) = await FindAsync(id);
+        if (e is null) return NotFound();
+        return Ok((await db.ExerciseLogEntries.AsNoTracking().Where(l => l.ExerciseId == id).OrderBy(l => l.At).ThenBy(l => l.Id).ToListAsync())
+            .Select(ExerciseLogEntryView.From));
+    }
+
+    /// <summary>
+    /// SCM-15 : une entrée au journal, écrite par l'organisateur, un participant ou un gestionnaire du périmètre, une fois
+    /// l'opération démarrée et tant que l'exercice n'est pas Clos. Une entrée ne se modifie ni ne se retire : une correction
+    /// est une nouvelle entrée.
+    /// </summary>
+    [HttpPost("log")]
+    public async Task<IActionResult> AddLog(int id, ExerciseLogEntryDto dto)
+    {
+        var (e, _, leads) = await FindAsync(id);
+        if (e is null) return NotFound();
+        if (!leads && !e.Participants.Any(p => User.Designates(p.PrincipalType, p.PrincipalId))) return Forbid();
+        if (e.Status is not ("En cours" or "Réalisé")) return Refuse($"Le journal s'écrit une fois l'opération démarrée et jusqu'à la clôture : l'exercice est « {e.Status} ».");
+        if (Allowed.Check("Nature", dto.Kind, ExerciseLogEntry.Kinds) is { } bad) return Refuse(bad);
+        if (string.IsNullOrWhiteSpace(dto.Text)) return Refuse("Écrire l'entrée du journal.");
+        if (dto.Text.Trim().Length > 2000) return Refuse("Une entrée du journal tient en 2 000 caractères.");
+        var entry = new ExerciseLogEntry { ExerciseId = id, At = clock.UtcNow, Kind = dto.Kind!, Text = dto.Text.Trim(), Author = Me, AuthorDisplayName = MyDisplay };
+        db.ExerciseLogEntries.Add(entry);
+        await db.SaveChangesAsync();
+        return Ok(ExerciseLogEntryView.From(entry));
+    }
+}

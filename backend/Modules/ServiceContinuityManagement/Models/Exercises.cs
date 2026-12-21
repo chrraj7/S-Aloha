@@ -45,6 +45,9 @@ public class ContinuityExercise : Record
     public DateTime? PerformedOn { get; set; }
     public decimal? DurationHours { get; set; }
     [MaxLength(30)] public string? Result { get; set; }
+    /// <summary>SCM-13, SCM-17 : instant de départ de l'opération (T0) et instant de sa fin ; null sans conduite.</summary>
+    public DateTime? StartedAt { get; set; }
+    public DateTime? EndedAt { get; set; }
     /// <summary>SCM-08 : retour d'expérience, exigé à la clôture.</summary>
     public string? Feedback { get; set; }
 
@@ -99,14 +102,14 @@ public record ExerciseParticipantView(string PrincipalType, string PrincipalId, 
 // Réponse de l'API (A2, ADR-0016) : un champ ajouté à l'entité n'est exposé qu'en l'ajoutant ici.
 public record ContinuityExerciseView(
     string Type, string Format, string ScenarioKind, DateTime? PlannedOn, string Scenario, string Objectives, string? CancellationReason,
-    DateTime? PerformedOn, decimal? DurationHours, string? Result, string? Feedback,
+    DateTime? PerformedOn, decimal? DurationHours, string? Result, string? Feedback, DateTime? StartedAt, DateTime? EndedAt,
     IReadOnlyList<ExerciseServiceView> Services, IReadOnlyList<ExerciseParticipantView> Participants,
     int Id, int PerimeterId, string Reference, string Title, string Status, string? OwnerType, string? OwnerId, string? OwnerDisplayName,
     string CreatedBy, string CreatedByDisplayName, DateTime CreatedAt, DateTime UpdatedAt)
 {
     public static ContinuityExerciseView From(ContinuityExercise e) => new(
         e.Type, e.Format, e.ScenarioKind, e.PlannedOn, e.Description, e.Objectives, e.CancellationReason,
-        e.PerformedOn, e.DurationHours, e.Result, e.Feedback,
+        e.PerformedOn, e.DurationHours, e.Result, e.Feedback, e.StartedAt, e.EndedAt,
         e.Services.Where(s => s.Service is not null).OrderBy(s => s.Service!.Title)
             .Select(s => new ExerciseServiceView(s.ServiceId, s.Service!.Reference, s.Service.Title, s.Service.Criticality, s.Service.RtoHours, s.RecoveryHours, s.DataLossHours)).ToList(),
         e.Participants.OrderBy(p => p.PrincipalDisplayName)
@@ -157,6 +160,39 @@ public class ExerciseStep
     /// n'en avait pas le droit sur ce CI (« test non enregistré ») ; null tant qu'il n'y a rien à enregistrer.
     /// </summary>
     public bool? TestRecorded { get; set; }
+    /// <summary>SCM-13 : premier lancement et dernière fin de l'étape, tentatives lancées, compte qui l'a terminée.</summary>
+    public DateTime? StartedAt { get; set; }
+    public DateTime? EndedAt { get; set; }
+    public int Attempts { get; set; }
+    [MaxLength(200)] public string? FinishedBy { get; set; }
+    /// <summary>SCM-13 : ajoutée en cours d'opération ; avec un CI, c'est une dépendance découverte.</summary>
+    public bool AddedDuringOperation { get; set; }
+    /// <summary>SCM-13 : lancée avant que ses prérequis soient Faits.</summary>
+    public bool BeforePrerequisites { get; set; }
+}
+
+/// <summary>
+/// SCM-15 : entrée du journal d'une opération, horodatée et signée. Elle ne se modifie ni ne se retire ; celles que
+/// S-Aloha inscrit de lui-même (départ, étape en échec ou lancée avant ses prérequis) sont marquées automatiques.
+/// </summary>
+public class ExerciseLogEntry
+{
+    public static readonly string[] Kinds = ["Décision", "Fait marquant", "Difficulté", "Point de situation"];
+
+    public long Id { get; set; }
+    public int ExerciseId { get; set; }
+    public DateTime At { get; set; }
+    [MaxLength(20)] public string Kind { get; set; } = "Fait marquant";
+    [MaxLength(2000)] public string Text { get; set; } = "";
+    [MaxLength(100)] public string Author { get; set; } = "";
+    [MaxLength(200)] public string AuthorDisplayName { get; set; } = "";
+    public bool Automatic { get; set; }
+}
+
+public record ExerciseLogEntryDto(string? Kind, string? Text);
+public record ExerciseLogEntryView(long Id, DateTime At, string Kind, string Text, string Author, string AuthorDisplayName, bool Automatic)
+{
+    public static ExerciseLogEntryView From(ExerciseLogEntry l) => new(l.Id, l.At, l.Kind, l.Text, l.Author, l.AuthorDisplayName, l.Automatic);
 }
 
 /// <summary>SCM-05 : réalisation sans conduite. Mesures par service et issue par étape : à un format mesuré seulement.</summary>
@@ -167,7 +203,7 @@ public record RealizedServiceDto(int ServiceId, decimal? RecoveryHours, decimal?
 public record RealizedStepDto(int StepId, string? Outcome);
 
 /// <summary>SCM-12 : action libre ajoutée au plan.</summary>
-public record ExerciseStepDto(string? Title, int? Wave, decimal? PlannedHours, string? AssigneeId, string? AssigneeDisplayName);
+public record ExerciseStepDto(string? Title, int? Wave, decimal? PlannedHours, string? AssigneeId, string? AssigneeDisplayName, int? ConfigurationItemId = null);
 
 /// <summary>
 /// SCM-12 : étape modifiée — intervenant, mise hors champ (<c>Excluded</c>, avec son motif) ; titre, vague et durée prévue
@@ -178,7 +214,8 @@ public record ExerciseStepUpdateDto(string? AssigneeId, string? AssigneeDisplayN
 
 public record ExerciseStepView(int Id, int? ConfigurationItemId, string Title, bool Hidden, bool Free, int Wave, bool InCycle, decimal? PlannedHours,
     int? ProcedureArticleId, string? ProcedureTitle, string? RecoverySite, string? AssigneeId, string? AssigneeDisplayName, string Status,
-    string? ExclusionReason, IReadOnlyList<int> ServiceIds, bool? TestRecorded);
+    string? ExclusionReason, IReadOnlyList<int> ServiceIds, bool? TestRecorded, DateTime? StartedAt, DateTime? EndedAt, int Attempts,
+    bool AddedDuringOperation, bool BeforePrerequisites, IReadOnlyList<string> FailedPrerequisites);
 
 /// <summary>
 /// SCM-07 : constat d'un exercice et sa suite — une amélioration, un problème ou un changement relié, ou accepté avec un

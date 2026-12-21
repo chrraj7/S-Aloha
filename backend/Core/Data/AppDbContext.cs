@@ -115,6 +115,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Modules.ServiceContinuityManagement.ExerciseService> ExerciseServices => Set<Modules.ServiceContinuityManagement.ExerciseService>();
     // SCM-12 : étapes du plan d'exécution d'une Reprise mesurée.
     public DbSet<Modules.ServiceContinuityManagement.ExerciseStep> ExerciseSteps => Set<Modules.ServiceContinuityManagement.ExerciseStep>();
+    // SCM-15 : journal d'une opération.
+    public DbSet<Modules.ServiceContinuityManagement.ExerciseLogEntry> ExerciseLogEntries => Set<Modules.ServiceContinuityManagement.ExerciseLogEntry>();
     // SCM-07 : constats d'un exercice et leurs suites.
     public DbSet<Modules.ServiceContinuityManagement.ExerciseFinding> ExerciseFindings => Set<Modules.ServiceContinuityManagement.ExerciseFinding>();
     // SCM-32 : relevés hebdomadaires de la capacité de reconstruction, une ligne par service et par semaine.
@@ -210,6 +212,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<Modules.ServiceContinuityManagement.ExerciseStep>().HasOne<ConfigurationItem>().WithMany().HasForeignKey(s => s.ConfigurationItemId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<Modules.ServiceContinuityManagement.ExerciseStep>().HasIndex(s => new { s.ExerciseId, s.Wave, s.Position });
         b.Entity<Modules.ServiceContinuityManagement.ExerciseStep>().Property(s => s.PlannedHours).HasPrecision(7, 1);
+        // SCM-15 : le journal part avec l'exercice.
+        b.Entity<Modules.ServiceContinuityManagement.ExerciseLogEntry>().HasOne<Modules.ServiceContinuityManagement.ContinuityExercise>().WithMany().HasForeignKey(l => l.ExerciseId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<Modules.ServiceContinuityManagement.ExerciseLogEntry>().HasIndex(l => new { l.ExerciseId, l.At });
         // SCM-07 : les constats partent avec l'exercice.
         b.Entity<Modules.ServiceContinuityManagement.ExerciseFinding>().HasOne<Modules.ServiceContinuityManagement.ContinuityExercise>().WithMany().HasForeignKey(f => f.ExerciseId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<Modules.ServiceContinuityManagement.ExerciseFinding>().HasIndex(f => f.ExerciseId);

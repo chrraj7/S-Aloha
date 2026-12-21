@@ -27,11 +27,15 @@ public class ExercisePlanController(AppDbContext db, PerimeterAccess access) : C
         return (e is not null && scope.Sees(e.PerimeterId) ? e : null, scope);
     }
 
-    /// <summary>Le plan se retouche par l'organisateur ou un gestionnaire du périmètre (403), avant le démarrage (400).</summary>
-    private IActionResult? Refusal(ContinuityExercise e, PerimeterScope scope)
+    /// <summary>
+    /// Le plan se retouche par l'organisateur ou un gestionnaire du périmètre (403), avant le démarrage (400). En cours
+    /// d'opération (<paramref name="running"/>), seuls restent permis l'ajout d'une étape et la désignation d'un intervenant (SCM-13).
+    /// </summary>
+    private IActionResult? Refusal(ContinuityExercise e, PerimeterScope scope, bool running = false)
     {
         if (!scope.ManagerOn(e.PerimeterId) && !User.Designates(e.OwnerType, e.OwnerId)) return Forbid();
         if (!e.Measured) return BadRequest(new { message = "Seule une Reprise à un format mesuré (Simulation, Grandeur réelle) a un plan d'exécution." });
+        if (running && e.Status == "En cours") return null;
         if (e.Status is not ("Planifié" or "Préparé")) return BadRequest(new { message = "Le plan d'exécution est figé au démarrage : il ne se retouche plus." });
         return null;
     }
@@ -45,7 +49,7 @@ public class ExercisePlanController(AppDbContext db, PerimeterAccess access) : C
         return Ok(new
         {
             e.Id, e.Reference, Measured = e.Measured, Editable = e.Measured && e.Status is "Planifié" or "Préparé",
-            Waves = steps.Select(s => s.Wave).Distinct().Count(), Steps = steps.Select(s => ExercisePlan.View(s, scope)),
+            Waves = steps.Select(s => s.Wave).Distinct().Count(), Steps = steps.Select(s => ExercisePlan.View(s, scope, steps)),
         });
     }
 
@@ -87,18 +91,34 @@ public class ExercisePlanController(AppDbContext db, PerimeterAccess access) : C
         : hours is < 0 or > 99999 ? "La durée prévue d'une action est positive."
         : null;
 
-    /// <summary>SCM-12 : action libre ajoutée au plan, dans une vague, après les étapes des CI.</summary>
+    /// <summary>
+    /// SCM-12 : action libre ajoutée au plan, dans une vague, après les étapes des CI. SCM-13 : en cours d'opération, l'étape
+    /// est marquée « ajoutée en cours d'opération » ; avec un CI absent du plan (<c>ConfigurationItemId</c>), c'est une
+    /// dépendance découverte, nommée d'après lui.
+    /// </summary>
     [HttpPost("steps")]
     public async Task<IActionResult> AddStep(int id, ExerciseStepDto dto)
     {
         var (e, scope) = await FindAsync(id);
         if (e is null) return NotFound();
-        if (Refusal(e, scope) is { } refusal) return refusal;
-        if (CheckFree(dto.Title, dto.Wave ?? 1, dto.PlannedHours) is { } error) return BadRequest(new { message = error });
+        if (Refusal(e, scope, running: true) is { } refusal) return refusal;
+        var running = e.Status == "En cours";
+        var title = dto.Title;
+        (int Id, int PerimeterId)? discovered = null;
+        if (dto.ConfigurationItemId is { } ciId)
+        {
+            if (!running) return BadRequest(new { message = "Un CI étranger aux cartes des services visés ne s'ajoute qu'en cours d'opération : avant, le plan se dresse depuis la cartographie." });
+            var ci = await db.ConfigurationItems.AsNoTracking().Where(c => c.Id == ciId).Select(c => new { c.Id, c.PerimeterId, c.Reference, c.Title }).FirstOrDefaultAsync();
+            if (ci is null || !scope.Sees(ci.PerimeterId)) return BadRequest(new { message = "Ce CI n'existe pas, ou vous ne le voyez pas." });
+            if (await db.ExerciseSteps.AnyAsync(s => s.ExerciseId == id && s.ConfigurationItemId == ciId)) return Conflict(new { message = "Ce CI a déjà son étape au plan." });
+            (title, discovered) = ($"{ci.Reference} {ci.Title}", (ci.Id, ci.PerimeterId));
+        }
+        if (CheckFree(title, dto.Wave ?? 1, dto.PlannedHours) is { } error) return BadRequest(new { message = error });
         var step = new ExerciseStep
         {
-            ExerciseId = id, Title = dto.Title!.Trim(), Wave = dto.Wave ?? 1, Position = ExerciseStep.FreePosition,
-            PlannedHours = dto.PlannedHours is { } h ? Math.Round(h, 1) : null,
+            ExerciseId = id, Title = title!.Trim(), Wave = dto.Wave ?? 1, Position = ExerciseStep.FreePosition,
+            PlannedHours = dto.PlannedHours is { } h ? Math.Round(h, 1) : null, AddedDuringOperation = running,
+            ConfigurationItemId = discovered?.Id, CiPerimeterId = discovered?.PerimeterId,
         };
         Assign(step, dto.AssigneeId, dto.AssigneeDisplayName);
         if (Lengths.Check(step) is { } tooLong) return BadRequest(new { message = tooLong });
@@ -123,9 +143,12 @@ public class ExercisePlanController(AppDbContext db, PerimeterAccess access) : C
     {
         var (e, scope) = await FindAsync(id);
         if (e is null) return NotFound();
-        if (Refusal(e, scope) is { } refusal) return refusal;
+        if (Refusal(e, scope, running: true) is { } refusal) return refusal;
         var step = await db.ExerciseSteps.FirstOrDefaultAsync(s => s.Id == stepId && s.ExerciseId == id);
         if (step is null) return NotFound();
+        // En cours d'opération, seul l'intervenant d'une étape se désigne encore.
+        if (e.Status == "En cours" && (dto.Excluded is not null || dto.Title is not null || dto.Wave is not null || dto.PlannedHours is not null))
+            return BadRequest(new { message = "Le plan d'exécution est figé au démarrage : seul l'intervenant d'une étape se désigne encore." });
 
         if (dto.AssigneeId is not null) Assign(step, dto.AssigneeId, dto.AssigneeDisplayName);
         if (dto.Excluded == true)
