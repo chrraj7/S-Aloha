@@ -1,6 +1,7 @@
 // Pilotage › Capacité de reconstruction (F20, étape 1e) : le poste de pilotage — indice et objectif (SCM-35), répartition
 // des services par niveau (SCM-34), priorités, gain d'indice et simulation (SCM-31, SCM-36), relu toutes les 60 secondes
-// tant que la page est à l'écran (SCM-26). L'évolution, les opérations en cours et les preuves viennent avec leurs étapes.
+// tant que la page est à l'écran (SCM-26), puis l'évolution relevée chaque lundi (SCM-32). Les opérations en cours et les
+// preuves viennent avec leurs étapes.
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, getUser } from '../../../api'
@@ -11,6 +12,7 @@ import Loading from '../../../core/components/Loading'
 import Notice from '../../../core/components/Notice'
 import { confirmAction } from '../../../core/components/ConfirmDialog'
 import { HBars, Kpi } from '../../../core/pages/reporting/charts'
+import CapacityHistory from './CapacityHistory'
 
 export const PERIOD_MS = 60_000
 const CRITICALITIES = ['Élevée', 'Moyenne', 'Faible']
@@ -233,6 +235,7 @@ export default function ReconstructionCapacity() {
                   </select>) },
               ]} />
           </section>
+          <CapacityHistory perimeter={perimeter} />
         </div>)}
     </>
   )

@@ -26,6 +26,7 @@ const target = { index: 60, dueOn: '2027-03-01T00:00:00Z', gap: -37, reached: fa
 const continuity = {
   capacity: vi.fn(), capacityCsv: vi.fn(() => Promise.resolve()), simulate: vi.fn(), setTarget: vi.fn(() => Promise.resolve(target)),
   removeTarget: vi.fn(() => Promise.resolve(null)),
+  history: vi.fn(() => Promise.resolve({ weeks: [], comparison: null, target: null, services: [] })),
 }
 let user = { role: 'Admin' }
 let perimeters = []
