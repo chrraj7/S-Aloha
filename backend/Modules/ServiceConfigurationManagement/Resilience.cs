@@ -14,6 +14,14 @@ public record WaveItem(string Key, int Id, string Reference, string Title, strin
 
 public record Wave(int Number, IReadOnlyList<WaveItem> Items);
 
+/// <summary>
+/// Un CI du plan d'exécution d'un exercice (SCM-12) : sa vague dans l'ordre de reconstruction de l'ensemble des cartes des
+/// services visés, son appartenance à un cycle, ce que sa fiche de reconstruction donne (CAR-15), les services visés qu'il
+/// sert et les CI à reconstruire avant lui. Rien n'y est masqué : la lecture du plan applique CAR-08.
+/// </summary>
+public record ExecutionItem(int CiId, int PerimeterId, string Reference, string Title, int Wave, bool InCycle, decimal? RebuildHours,
+    string? RecoverySite, int? ProcedureArticleId, string? ProcedureTitle, IReadOnlyList<int> ServiceIds, IReadOnlyList<int> Prerequisites);
+
 /// <summary>Écart de continuité d'un service (CAR-13) : nature, CI en cause (clé de la carte), message.</summary>
 public record ContinuityIssue(string Kind, string? Key, string Message);
 
@@ -216,6 +224,61 @@ public static class Resilience
         }
         return new ReconstructionPlan(waves.Select((w, i) => new Wave(i + 1, w.Select(Item).ToList())).ToList(), estimated, missing,
             critical.Select(id => keys[id]).ToList(), [], rto, estimated is { } total && rto is { } target && total > target, ids.Count);
+    }
+
+    /// <summary>
+    /// SCM-12 : les CI des cartes de plusieurs services, chacun une fois, rangés en vagues par le calcul de CAR-16 appliqué à
+    /// l'ensemble de ces cartes. Quand plus rien n'est prêt, les CI d'un cycle de dépendances partagent une vague, signalée,
+    /// et le calcul reprend après eux.
+    /// </summary>
+    public static async Task<List<ExecutionItem>> ExecutionPlanAsync(AppDbContext db, IReadOnlyCollection<int> serviceIds)
+    {
+        var cmdb = await LoadAsync(db, serviceIds);
+        var serves = cmdb.Maps.SelectMany(m => m.Value.Select(n => (Ci: n.Id, Service: m.Key))).Where(x => cmdb.Cis.ContainsKey(x.Ci))
+            .ToLookup(x => x.Ci, x => x.Service);
+        var ids = serves.Select(g => g.Key).ToHashSet();
+        var prereqs = ids.ToDictionary(id => id, _ => new HashSet<int>());
+        foreach (var id in ids)
+            foreach (var (next, _) in cmdb.Graph.Down[id])
+                if (ids.Contains(next) && next != id) prereqs[next].Add(id);
+
+        var remaining = prereqs.ToDictionary(p => p.Key, p => new HashSet<int>(p.Value));
+        var waves = new List<(List<int> Ids, bool Cycle)>();
+        while (remaining.Count > 0)
+        {
+            var ready = remaining.Where(r => r.Value.Count == 0).Select(r => r.Key).ToList();
+            var cycle = ready.Count == 0;
+            if (cycle)
+            {
+                // Les CI qui reviennent sur eux-mêmes ; à défaut (ne devrait pas arriver), tout ce qui reste.
+                var next = remaining.SelectMany(r => r.Value.Select(p => (From: p, To: r.Key))).ToLookup(e => e.From, e => e.To);
+                bool OnCycle(int start)
+                {
+                    var seen = new HashSet<int>();
+                    var queue = new Queue<int>(next[start]);
+                    while (queue.Count > 0)
+                    {
+                        var id = queue.Dequeue();
+                        if (id == start) return true;
+                        if (seen.Add(id)) foreach (var n in next[id]) queue.Enqueue(n);
+                    }
+                    return false;
+                }
+                ready = remaining.Keys.Where(OnCycle).ToList();
+                if (ready.Count == 0) ready = remaining.Keys.ToList();
+            }
+            waves.Add((ready, cycle));
+            foreach (var id in ready) remaining.Remove(id);
+            foreach (var pending in remaining.Values) pending.ExceptWith(ready);
+        }
+        return waves.SelectMany((w, i) => w.Ids.Select(id =>
+        {
+            var c = cmdb.Cis[id];
+            var article = c.ProcedureArticleId is { } a && cmdb.Articles.TryGetValue(a, out var found) ? found : null;
+            return new ExecutionItem(c.Id, c.PerimeterId, c.Reference, c.Title, i + 1, w.Cycle, c.RebuildHours, c.RecoverySite,
+                article?.Id, article is null ? null : $"{article.Reference} {article.Title}", serves[id].Distinct().Order().ToList(),
+                prereqs[id].Order().ToList());
+        })).ToList();
     }
 
     /// <summary>

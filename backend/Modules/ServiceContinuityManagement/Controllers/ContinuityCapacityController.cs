@@ -1,12 +1,12 @@
 using System.Globalization;
 using System.Text;
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SAloha.Api.Core.Data;
 using SAloha.Api.Core.Organisation;
 using SAloha.Api.Core.Perimeters;
+using SAloha.Api.Core.Records;
 using SAloha.Api.Modules.ServiceConfigurationManagement;
 
 namespace SAloha.Api.Modules.ServiceContinuityManagement;
@@ -99,24 +99,14 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
         var rows = Ordered(all.Where(r => (criticality is null || r.Criticality == criticality) && (level is null || r.Level == level))).ToList();
         if (format != "csv") return Ok(new { Total = all.Count, Services = rows });
 
-        // OWASP « CSV Injection » : un texte qui commence par = + - @ reste du texte (comme l'export du plan, CAR-16).
-        static string Cell(string? v)
-        {
-            if (v is null) return "";
-            if (v.Length > 0 && "=+-@\t\r".Contains(v[0]) && !Regex.IsMatch(v, @"^[+-]?\d+([.,]\d+)?$")) v = "'" + v;
-            return v.IndexOfAny([';', '"', '\n', '\r']) >= 0 ? $"\"{v.Replace("\"", "\"\"")}\"" : v;
-        }
         static string Number(int? v) => v?.ToString(CultureInfo.InvariantCulture) ?? "";
-        var csv = new StringBuilder("Référence;Service;Criticité;Niveau;Nom du niveau;RTO cible (heures);RPO cible (heures);Durée estimée (heures);Ce qui manque pour le niveau suivant;Gain d'indice du niveau suivant\r\n");
+        var csv = new StringBuilder().Line("Référence", "Service", "Criticité", "Niveau", "Nom du niveau", "RTO cible (heures)", "RPO cible (heures)",
+            "Durée estimée (heures)", "Ce qui manque pour le niveau suivant", "Gain d'indice du niveau suivant");
         foreach (var r in rows)
-            csv.Append(string.Join(';', new[]
-            {
-                Cell(r.Reference), Cell(r.Title), Cell(r.Criticality), Number(r.Level), Cell(r.LevelName), Number(r.RtoHours), Number(r.RpoHours),
-                r.EstimatedHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "", Cell(string.Join(" ", r.Missing)),
-                r.NextLevelGain?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "",
-            })).Append("\r\n");
-        return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(),
-            "text/csv; charset=utf-8", "s-aloha-capacite-de-reconstruction.csv");
+            csv.Line(CsvExport.Cell(r.Reference), CsvExport.Cell(r.Title), CsvExport.Cell(r.Criticality), Number(r.Level), CsvExport.Cell(r.LevelName),
+                Number(r.RtoHours), Number(r.RpoHours), r.EstimatedHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "",
+                CsvExport.Cell(string.Join(" ", r.Missing)), r.NextLevelGain?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "");
+        return File(CsvExport.Bytes(csv), CsvExport.ContentType, "s-aloha-capacite-de-reconstruction.csv");
     }
 
     /// <summary>
