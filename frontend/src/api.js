@@ -441,6 +441,8 @@ export const api = {
   // Continuité des services : poste de pilotage de la capacité de reconstruction (SCM-30 à SCM-36).
   continuity: {
     capacity: perimeter => request('/continuity/capacity' + query({ perimeter })),
+    // SCM-32 : relevés hebdomadaires, sur 12 mois.
+    history: perimeter => request('/continuity/capacity/history' + query({ perimeter })),
     capacityCsv: filters => download('/continuity/capacity/services' + query({ ...filters, format: 'csv' })),
     simulate: (perimeter, levels) =>
       request('/continuity/capacity/simulation' + query({ perimeter }), { method: 'POST', body: JSON.stringify({ levels }) }),

@@ -57,9 +57,10 @@ export function ticks(max) {
 /**
  * Courbes journalières. `series` : [{ key, label, slot }] — `slot` 1 à 3 choisit
  * la couleur ; chaque série porte aussi son étiquette en bout de courbe : la
- * couleur n'est jamais le seul repère.
+ * couleur n'est jamais le seul repère. Pour une autre maille que le jour : `label`
+ * écrit la date d'un point, `first` nomme la première colonne de la vue tableau.
  */
-export function LineChart({ title, days, series, unit = '' }) {
+export function LineChart({ title, days, series, unit = '', label = day, first = 'Jour' }) {
   const [hover, setHover] = useState(null)
   const [table, setTable] = useState(false)
   const [ref, W] = useWidth()
@@ -91,7 +92,7 @@ export function LineChart({ title, days, series, unit = '' }) {
   return (
     <ChartCard title={title} onToggle={() => setTable(v => !v)} table={table}
       legend={series.map(s => <span key={s.key}><i className={`key c${s.slot}`} />{s.label}</span>)}>
-      {table ? <DataTable first="Jour" rows={days} series={series} /> : (
+      {table ? <DataTable first={first} label={label} rows={days} series={series} /> : (
         <div className="chart-wrap" ref={ref}>
           <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" onMouseMove={onMove} onMouseLeave={() => setHover(null)}
             aria-label={`${title} : ${series.map(s => `${s.label} ${days[last][s.key]}${unit}`).join(', ')}`}>
@@ -101,7 +102,7 @@ export function LineChart({ title, days, series, unit = '' }) {
                 <text className="tick" x={M.left - 6} y={y(t) + 4} textAnchor="end">{t}</text>
               </g>))}
             {days.map((d, i) => i % labelEvery === 0 &&
-              <text key={d.date} className="tick" x={x(i)} y={H - 8} textAnchor="middle">{day(d.date)}</text>)}
+              <text key={d.date} className="tick" x={x(i)} y={H - 8} textAnchor="middle">{label(d.date)}</text>)}
             {series.map(s => <path key={s.key} className={`line c${s.slot}`} d={path(s.key)} />)}
             {ends.map(({ s, py }) => (
               <g key={s.key}>
@@ -113,7 +114,7 @@ export function LineChart({ title, days, series, unit = '' }) {
           </svg>
           {h && (
             <div className="chart-tip" style={{ left: `${(x(hover) / W) * 100}%` }} role="status">
-              <b>{day(h.date)}</b>
+              <b>{label(h.date)}</b>
               {series.map(s => <div key={s.key}><i className={`key c${s.slot}`} />{s.label} : {h[s.key]}{unit}</div>)}
             </div>
           )}
@@ -123,10 +124,10 @@ export function LineChart({ title, days, series, unit = '' }) {
   )
 }
 
-function DataTable({ first, rows, series }) {
+function DataTable({ first, rows, series, label = day }) {
   return (
     <Table compact cards={false} wrap="table-scroll" rows={rows} rowKey={d => d.date} columns={[
-      { h: first, v: d => day(d.date) },
+      { h: first, v: d => label(d.date) },
       ...series.map(x => ({ h: x.label, key: x.key, v: d => d[x.key] })),
     ]} />
   )
