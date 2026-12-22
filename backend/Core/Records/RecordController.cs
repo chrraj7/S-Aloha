@@ -377,9 +377,10 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
             // Une proposition sur deux enregistrements (fusion, CMA-05) se décide par sa route propre.
             if (proposed is { Pair: true })
                 return BadRequest(new { message = "Cette proposition porte sur deux enregistrements : elle se décide par sa route propre." });
-            // RED-09 : un brouillon d'article s'accepte par la création de l'article.
+            // RED-09, SCM-51 : un brouillon d'article s'accepte par la création de l'article ; un point de situation, par le
+            // journal de l'opération ; un retour d'expérience, par sa route.
             if (proposed is { OwnRoute: true })
-                return BadRequest(new { message = "Ce brouillon s'accepte par sa route propre : POST /api/assisted-drafting/proposals/{id}/article." });
+                return BadRequest(new { message = $"Ce brouillon s'accepte par sa route propre : {proposed.Route}." });
             // RED-09 : un brouillon n'est jamais périmé ; la relecture dit seulement que la fiche a changé.
             if (proposed is not { Draft: true } && e.UpdatedAt > proposal.CreatedAt)
                 return Conflict(new { message = $"Proposition périmée : {e.Reference} a été modifié depuis ; elle sera recalculée." });

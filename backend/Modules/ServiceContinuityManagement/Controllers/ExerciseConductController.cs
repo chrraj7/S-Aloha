@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SAloha.Api.Core.Auth;
+using SAloha.Api.Core.Audit;
 using SAloha.Api.Core.Data;
+using SAloha.Api.Core.Features;
 using SAloha.Api.Core.Notifications;
 using SAloha.Api.Core.Organisation;
 using SAloha.Api.Core.Perimeters;
@@ -167,13 +169,27 @@ public class ExerciseConductController(AppDbContext db, PerimeterAccess access, 
     /// SCM-15 : une entrée au journal, écrite par l'organisateur, un participant ou un gestionnaire du périmètre, une fois
     /// l'opération démarrée et tant que l'exercice n'est pas Clos. Une entrée ne se modifie ni ne se retire : une correction
     /// est une nouvelle entrée. SCM-18 : l'organisateur ou un gestionnaire date une entrée après coup (<c>At</c>), entre T0 et
-    /// maintenant ; elle est marquée telle.
+    /// maintenant ; elle est marquée telle. SCM-51 : avec l'en-tête <c>X-S-Aloha-Proposal</c>, l'entrée accepte un point de
+    /// situation préparé par la rédaction assistée — de nature « Point de situation », signée de qui l'accepte, le journal
+    /// d'audit en garde l'origine ; texte gardé tel quel : acceptée ; modifié : corrigée.
     /// </summary>
     [HttpPost("log")]
-    public async Task<IActionResult> AddLog(int id, ExerciseLogEntryDto dto)
+    public async Task<IActionResult> AddLog(int id, ExerciseLogEntryDto dto, [FromServices] IFeatureGate gate)
     {
         var (e, _, leads) = await FindAsync(id);
         if (e is null) return NotFound();
+        Proposal? proposal = null;
+        if (Request.Headers.TryGetValue(ProposalDecisions.Header, out var header))
+        {
+            if (!int.TryParse(header, out var proposalId)) return Refuse("Proposition invalide.");
+            proposal = await db.Proposals.FirstOrDefaultAsync(p => p.Id == proposalId && p.TargetType == "exercise" && p.TargetId == id
+                && p.Field == ExerciseDrafts.SituationField && p.Status == Proposal.Open);
+            // RED-09 : un brouillon n'existe que pour son demandeur.
+            if (proposal is null || !await gate.IsEnabledAsync(proposal.Feature) || !ProposalDecisions.SeenBy(proposal, Me))
+                return NotFound(new { message = "Proposition introuvable ou déjà décidée." });
+            if (dto.Kind != ExerciseDrafts.SituationKind)
+                return Refuse($"Un point de situation préparé par la rédaction assistée s'inscrit sous la nature « {ExerciseDrafts.SituationKind} ».");
+        }
         if (!leads && !e.Participants.Any(p => User.Designates(p.PrincipalType, p.PrincipalId))) return Forbid();
         if (e.Status is not ("En cours" or "Réalisé")) return Refuse($"Le journal s'écrit une fois l'opération démarrée et jusqu'à la clôture : l'exercice est « {e.Status} ».");
         if (Allowed.Check("Nature", dto.Kind, ExerciseLogEntry.Kinds) is { } bad) return Refuse(bad);
@@ -192,7 +208,16 @@ public class ExerciseConductController(AppDbContext db, PerimeterAccess access, 
             ExerciseId = id, At = at, Kind = dto.Kind!, Text = dto.Text.Trim(), Author = Me, AuthorDisplayName = MyDisplay, EnteredAfterwards = dto.At is not null,
         };
         db.ExerciseLogEntries.Add(entry);
+        if (proposal is not null)
+            // RED-10, OPT-08 : l'origine au journal d'audit de l'exercice.
+            db.AuditEntries.Add(new AuditEntry
+            {
+                EntityType = "exercise", EntityId = e.Id, Reference = e.Reference, Action = AuditEntry.Modification, Field = "journal de l'opération",
+                NewValue = ExerciseDrafts.SituationKind, Author = Me, AuthorDisplayName = MyDisplay, At = at, Origin = AuditEntry.AssistedDrafting,
+            });
         await db.SaveChangesAsync();
+        if (proposal is not null)
+            await ProposalDecisions.DecideAsync(db, proposal, entry.Text == proposal.After ? Proposal.Accepted : Proposal.Corrected, entry.Text, MyDisplay);
         return Ok(ExerciseLogEntryView.From(entry));
     }
 }
