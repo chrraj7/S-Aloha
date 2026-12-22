@@ -78,7 +78,7 @@ frontend/
         ├── change-enablement/            # config.jsx + pages Changes, ChangeDetail, ChangeSchedule, StandardChanges
         ├── service-configuration-management/ # config.jsx + pages ConfigurationItems, ConfigurationItemDetail, Inventory, Cartography, Staging, StagingAsset, DiscoverySettings ; map/ (cartographie F19 : layout.js en trois tiers, CmdbMapPanel, CmdbFlow chargé à part avec React Flow) ; components/Reconstruction
         ├── service-level-management/     # config.jsx + pages Services, ServiceDetail, Agreements, AgreementDetail
-        ├── service-continuity-management/ # config.jsx (exercices) + pages Exercises, ExerciseDetail (participants), ses onglets ExercisePlan, ExerciseRealization et ExerciseFindings, Programme (programme annuel, SCM-10) ; ReconstructionCapacity (poste de pilotage de la capacité de reconstruction, SCM-30) et CapacityHistory (son évolution, SCM-32)
+        ├── service-continuity-management/ # config.jsx (exercices) + pages Exercises, ExerciseDetail (participants), ses onglets ExercisePlan, ExerciseRealization et ExerciseFindings, Programme (programme annuel, SCM-10), ExerciseReport (rapport imprimable, SCM-11) ; ReconstructionCapacity (poste de pilotage de la capacité de reconstruction, SCM-30) et CapacityHistory (son évolution, SCM-32)
         ├── knowledge-management/         # config.jsx + pages Articles, ArticleDetail (onglet Lecture, cycle de l'article)
         ├── continual-improvement/        # config.jsx + pages Improvements, ImprovementDetail
         ├── compliance-assessment/        # config.jsx + pages Assessments, AssessmentDetail, ReferentialSettings
@@ -181,6 +181,7 @@ sauf le registre `modules/registry.js` (lu par `Layout`).
 | `/configuration/assisted` | `modules/service-configuration-management/pages/AssistedCmdb` | Pratiques › Configuration › CMDB assistée (gestionnaires, fonctionnalité activée) ; aussi Assistance › CMDB assistée |
 | `/services`, `/services/:id`, `/agreements`, `/agreements/:id` | `modules/service-level-management/pages/*` | Pratiques › Niveaux de service |
 | `/continuity/exercises`, `/continuity/exercises/:id` | `modules/service-continuity-management/pages/Exercises`, `ExerciseDetail` | Pratiques › Continuité › Registre des exercices |
+| `/continuity/exercises/:id/report` | `modules/service-continuity-management/pages/ExerciseReport` | Pratiques › Continuité › Registre des exercices (rapport d'exercice, à imprimer) |
 | `/continuity/programme` (`?year=`, `?perimeter=`) | `modules/service-continuity-management/pages/Programme` | Pratiques › Continuité › Programme annuel |
 | `/knowledge`, `/knowledge/:id` | `modules/knowledge-management/pages/*` | Pratiques › Connaissances |
 | `/improvements`, `/improvements/:id` | `modules/continual-improvement/pages/*` | Pratiques › Amélioration continue |

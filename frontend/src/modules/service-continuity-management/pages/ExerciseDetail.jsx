@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { Link } from 'react-router-dom'
 import RecordDetail from '../../../core/components/RecordDetail'
 import DirectoryPicker from '../../../core/components/DirectoryPicker'
 import Loading from '../../../core/components/Loading'
@@ -64,5 +65,9 @@ export default function ExerciseDetail() {
     { label: 'Réalisation', render: (e, reload) => <ExerciseRealization exercise={e} onChanged={reload} /> },
     { label: 'Constats et clôture', render: (e, reload) => <ExerciseFindings exercise={e} onChanged={reload} /> },
   ]
-  return <RecordDetail config={config} tab={tabs}>{(r, reload) => <Participants config={config} exercise={r} onChanged={reload} />}</RecordDetail>
+  return (
+    <RecordDetail config={config} tab={tabs}>{(r, reload) => <>
+      <Participants config={config} exercise={r} onChanged={reload} />
+      <p className="gap-above"><Link to={`/continuity/exercises/${r.id}/report`}>Rapport d’exercice, à imprimer</Link></p>
+    </>}</RecordDetail>)
 }
