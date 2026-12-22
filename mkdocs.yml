@@ -33,6 +33,7 @@ nav:
       - Assisted ticket triage: reference/assisted-ticket-triage.md
       - Assisted CMDB: reference/assisted-cmdb.md
       - MCP server: reference/mcp-server.md
+      - Resilience and NIS 2: reference/resilience-and-nis2.md
       - Mapping and resilience: reference/mapping-and-resilience.md
       - Assisted drafting: reference/assisted-drafting.md
       - Search: reference/search.md
