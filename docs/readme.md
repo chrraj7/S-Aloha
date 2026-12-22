@@ -33,6 +33,7 @@ What is always true, updated with the code.
 | 🎛️ | [Optional features](reference/optional-features.md) | Turning on or off [assisted ticket triage](reference/assisted-ticket-triage.md), the [assisted CMDB](reference/assisted-cmdb.md) and the [MCP server](reference/mcp-server.md), run outside the API; setting up the language model |
 | 🛰️ | [Inventory agent](reference/inventory-agent.md) | Installing the agent on workstations, understanding its architecture, its flows, what it collects and its security |
 | 🏢 | [Organisation](reference/organisation.md) | Name, logo, message, support contact and time zone of the organisation, set by the Admin, co-branded with S-Aloha |
+| 🧭 | [Resilience and NIS 2](reference/resilience-and-nis2.md) | For whoever carries security or continuity: what S-Aloha brings against point 4 of Implementing Regulation (EU) 2024/2690, requirement by requirement, and what it does not |
 | 🕸️ | [Mapping and resilience](reference/mapping-and-resilience.md) | Drawing the CMDB in three tiers, from the business to the infrastructure; critical components, rebuild order and duration, NIS 2 evidence |
 | ✍️ | [Assisted drafting](reference/assisted-drafting.md) | Drafts of knowledge articles and major incident reviews, prepared on request, with checked facts (in progress, F17: calibration left) |
 | 🧭 | [Perimeters](reference/perimeters.md) | Rights scoped by department, site or entity (rights, visibility, administration screen) |
