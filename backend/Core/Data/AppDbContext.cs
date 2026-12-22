@@ -109,6 +109,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ProjectIssue> ProjectIssues => Set<ProjectIssue>();
     // SCM-35 : objectif d'indice de capacité de reconstruction, un par périmètre.
     public DbSet<Modules.ServiceContinuityManagement.ReconstructionCapacityTarget> ReconstructionCapacityTargets => Set<Modules.ServiceContinuityManagement.ReconstructionCapacityTarget>();
+    // SCM-32 : relevés hebdomadaires de la capacité de reconstruction, une ligne par service et par semaine.
+    public DbSet<Modules.ServiceContinuityManagement.ReconstructionCapacitySnapshot> ReconstructionCapacitySnapshots => Set<Modules.ServiceContinuityManagement.ReconstructionCapacitySnapshot>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -188,6 +190,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<Modules.ServiceContinuityManagement.ReconstructionCapacityTarget>().HasOne(t => t.Perimeter).WithMany()
             .HasForeignKey(t => t.PerimeterId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<Modules.ServiceContinuityManagement.ReconstructionCapacityTarget>().HasIndex(t => t.PerimeterId).IsUnique();
+        // SCM-32 : un relevé par service et par semaine ; la durée estimée comme celle d'un CI (CAR-15).
+        b.Entity<Modules.ServiceContinuityManagement.ReconstructionCapacitySnapshot>().HasIndex(s => new { s.WeekOf, s.ServiceId }).IsUnique();
+        b.Entity<Modules.ServiceContinuityManagement.ReconstructionCapacitySnapshot>().Property(s => s.EstimatedHours).HasPrecision(9, 1);
         // Sas de staging : un CI supprimé rend ses actifs au rapprochement ; un identifiant
         // utilisé par une tâche ne se supprime pas (l'API le refuse avant, 409).
         b.Entity<DiscoveredAsset>().HasOne(a => a.MatchedCi).WithMany().HasForeignKey(a => a.MatchedCiId).OnDelete(DeleteBehavior.SetNull);

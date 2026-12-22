@@ -59,6 +59,7 @@ it('Santé : composants rangés par groupe, un inconnu jamais perdu, une durée 
   health.mockResolvedValueOnce(report([usual[0],
     { name: 'Messagerie (SMTP)', state: 'OK', message: 'Activée.', durationMs: 0.4 },
     { name: 'Notifications datées', state: 'OK', message: 'À l’heure.', durationMs: 0 },
+    { name: 'Relevé de la capacité de reconstruction', state: 'OK', message: 'À l’heure.', durationMs: 0 },
     { name: 'Fonctionnalité : CMDB assistée', state: 'OK', message: 'Activée.', durationMs: 0 },
     { name: 'Sonde nouvelle', state: 'OK', message: 'Répond.', durationMs: 2.6 }], 'OK'))
   render(<MemoryRouter><Health /></MemoryRouter>)
@@ -66,6 +67,8 @@ it('Santé : composants rangés par groupe, un inconnu jamais perdu, une durée 
   expect(await cells('Socle', 'Base de données')).toEqual(['OK', 'Connectée, schéma à jour.', '12 ms'])
   expect(await cells('Services reliés', 'Messagerie (SMTP)')).toEqual(['OK', 'Activée.', '< 1 ms'])
   expect(await cells('Tâches de fond', 'Notifications datées')).toEqual(['OK', 'À l’heure.', '—'])
+  // SCM-32 : le relevé hebdomadaire de la capacité de reconstruction est une tâche de fond.
+  expect(await cells('Tâches de fond', 'Relevé de la capacité de reconstruction')).toEqual(['OK', 'À l’heure.', '—'])
   // Dans son groupe, une fonctionnalité ne répète pas « Fonctionnalité : ».
   expect(await cells('Fonctionnalités optionnelles', 'CMDB assistée')).toEqual(['OK', 'Activée.', '—'])
   expect(await cells('Autres composants', 'Sonde nouvelle')).toEqual(['OK', 'Répond.', '3 ms'])

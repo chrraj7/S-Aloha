@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221170009_ReconstructionCapacityTargets";
+    public override string LastMigrationId => "20261221181027_ReconstructionCapacitySnapshots";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -4354,6 +4354,66 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("SshHostKeys");
+            });
+
+        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ReconstructionCapacitySnapshot", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Criticality")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<decimal?>("EstimatedHours")
+                    .HasPrecision(9, 1)
+                    .HasColumnType("numeric(9,1)");
+
+                b.Property<int>("FormulaVersion")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Level")
+                    .HasColumnType("integer");
+
+                b.Property<int>("PerimeterId")
+                    .HasColumnType("integer");
+
+                b.PrimitiveCollection<int[]>("Perimeters")
+                    .IsRequired()
+                    .HasColumnType("integer[]");
+
+                b.Property<int?>("RtoHours")
+                    .HasColumnType("integer");
+
+                b.Property<int>("ServiceId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ServiceReference")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("ServiceTitle")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime>("TakenAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime>("WeekOf")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("WeekOf", "ServiceId")
+                    .IsUnique();
+
+                b.ToTable("ReconstructionCapacitySnapshots");
             });
 
         modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ReconstructionCapacityTarget", b =>
