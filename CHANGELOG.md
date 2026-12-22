@@ -25,8 +25,8 @@ capacité de reconstruction, calculés sur la CMDB ; des exercices de reprise et
 sur l'année et conduits en direct ; l'activation réelle depuis un incident majeur ; la préparation à
 froid et le dossier de reconstruction hors ligne ; la preuve NIS 2 enrichie. Le mode démonstration
 charge un scénario de continuité. Quatorze migrations de la base, toutes additives. Images
-`ghcr.io/chrraj7/s-aloha-{api,web,features,mcp,annuaire-demo}:v1.3.0` et `latest` ; l'agent
-d'inventaire ne change pas.
+`ghcr.io/chrraj7/s-aloha-{api,web,features,mcp,annuaire-demo}:v1.3.0` et `latest` ; archives de
+l'agent d'inventaire jointes à la release, son code inchangé.
 
 **Réserves** : les pages de la continuité ont été relues dans un navigateur piloté, pas au seul
 clavier ni au lecteur d'écran, et l'impression n'a été vue que sur capture ; la reprise à quatre yeux
@@ -172,7 +172,7 @@ français.
 - **Réglages de la continuité** (Réglages › Paramétrage › Continuité, Admin) : ils prennent leurs valeurs proposées — écart de durée à revoir 25 %, dossier hors ligne relancé à 90 jours, retour d'expérience attendu sous 30 jours, épreuve exigée pour les services de criticité Élevée, reprise à quatre yeux désactivée. Les revoir avant le premier exercice.
 - **Serveur MCP** : un huitième outil de lecture, `reconstruction_capacity`. Un assistant déjà relié le voit à sa prochaine connexion ; rien à reconfigurer.
 - **Preuve NIS 2** : « Joindre l'état de la résilience » porte désormais l'indice, les exercices et la préparation. Une preuve déjà jointe garde son contenu ; la joindre de nouveau la remplace.
-- **Agent d'inventaire** : inchangé depuis la 1.2.0 ; rien à redéployer.
+- **Agent d'inventaire** : son code est identique à celui de la 1.2.0, et un agent 1.2.0 continue de déposer son inventaire. Ses archives portent toutefois le numéro 1.3.0 et sont jointes à la release, avec `SHA256SUMS` et l'attestation de provenance : tant qu'un agent reste en 1.2.0, la console le signale comme antérieur à l'API (CFG-62). Redéployer les archives fait disparaître ce signalement ; rien ne presse.
 - **Mode démonstration** : il charge la continuité des services. Une démonstration déjà chargée ne change pas : le chargeur ne fait rien si des données existent.
 - **Construire depuis les sources** : mêmes outils que la 1.2.0 (SDK .NET 11, Node.js 26) ; aucune dépendance nouvelle.
 
