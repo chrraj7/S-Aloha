@@ -233,7 +233,8 @@ def main():
         'outcome': None, 'dueDate': jour(45), 'value': 3, 'effort': 2}, 'Validée')
 
     complements(m, u, a, messagerie, erp, mail, bdd, parefeu)
-    piliers(m, u)
+    piliers(m, u, a)
+    continuite(m, a)
     tri_assiste(m, a)
     print('✔ Données de démonstration chargées.')
 
@@ -368,7 +369,7 @@ def complements(m, u, a, messagerie, erp, mail, bdd, parefeu):
 
 
 
-def piliers(m, u):
+def piliers(m, u, a):
     """Ce que le README met en avant, présent dès la démonstration : la résilience (cibles de continuité, données,
     fiches de reconstruction, tests de restauration), la conformité NIS 2 (une auto-évaluation renseignée aux trois
     cinquièmes), un incident de sécurité notifié à l'autorité, et deux projets."""
@@ -389,21 +390,38 @@ def piliers(m, u):
                                  ('APP-ERP', 'Possède', 'Comptabilité générale'), ('Comptabilité générale', 'Dépend de', 'BDD-ERP-01')]:
         appel('POST', f"/api/configuration-items/{cis[source]['id']}/relations", m,
               {'targetReference': cis[cible]['reference'], 'type': type_})
-    article = next((x for x in appel('GET', '/api/knowledge', m) if x['status'] == 'Publié'), None)
+    # Une procédure de reconstruction par composant qui en a une : un article Publié, revu chaque année (CAR-15).
+    # KB-04 : la publication revient à un autre que l'auteur, ici l'Admin.
+    procedures = {}
+    for titre, cible, contenu in [
+            ('Reconstruire le pare-feu du siège', 'FW-SIEGE-01',
+             'Matériel de rechange au site de secours.\n\n1. Monter le boîtier de rechange et le relier aux deux opérateurs.\n2. Restaurer la dernière sauvegarde de configuration.\n3. Ressaisir les règles NAT, absentes de la sauvegarde, depuis la fiche jointe.\n4. Vérifier la sortie vers Internet et l’accès de la passerelle VPN.'),
+            ('Reconstruire la passerelle VPN', 'VPN-GW-01',
+             'Après le pare-feu.\n\n1. Démarrer la passerelle de secours.\n2. Restaurer la configuration et les certificats.\n3. Ouvrir une session depuis un poste d’agence, puis prévenir les directions régionales.'),
+            ('Restaurer la baie de stockage', 'SAN-01',
+             'Au site de secours.\n\n1. Mettre la baie de secours sous tension et contrôler les disques.\n2. Restaurer les volumes depuis la copie hors ligne de la veille.\n3. Contrôler l’intégrité des volumes avant de les présenter aux serveurs.'),
+            ('Reconstruire le serveur de messagerie', 'SRV-MAIL-01',
+             'Après la baie de stockage.\n\n1. Déployer le serveur par le modèle Terraform.\n2. Rattacher les volumes restaurés.\n3. Vérifier la remise d’un message interne et d’un message externe.'),
+            ('Reconstruire la base de l’ERP', 'BDD-ERP-01',
+             'Après la baie de stockage.\n\n1. Jouer le playbook Ansible de la base.\n2. Restaurer la dernière sauvegarde et rejouer les journaux.\n3. Faire valider le dernier lot comptable par la direction financière.')]:
+        procedures[cible] = creer(m, '/api/knowledge', {**MARC, 'title': titre, 'description': f'Procédure de reconstruction de {cible}.',
+            'articleType': 'Procédure', 'content': contenu, 'keywords': 'reconstruction, reprise, continuité', 'reviewDate': jour(300)},
+            'Publié', par=a)
     secours = 'Site de secours de Toamasina'
-    for titre, heures, site, auto, outil, confiance, procedure in [
-            ('SAN-01', 6, secours, 'Partielle', 'Scripts de restauration', 'Moyen', True),
-            ('SRV-MAIL-01', 3, secours, 'Complète', 'Terraform', 'Élevé', True),
-            ('APP-EXCHANGE', 2, secours, 'Partielle', 'Scripts PowerShell', 'Moyen', False),
-            ('Boîtes aux lettres', 4, secours, 'Aucune', None, 'Faible', False),
-            ('FW-SIEGE-01', 1, None, 'Complète', 'Sauvegarde de configuration', 'Élevé', False),
-            ('BDD-ERP-01', 2, secours, 'Partielle', 'Ansible', 'Moyen', True),
-            ('APP-ERP', 3, secours, 'Partielle', 'Ansible', 'Moyen', False),
-            ('Comptabilité générale', 2, secours, 'Aucune', None, 'Moyen', False),
-            ('VPN-GW-01', 1.5, None, 'Complète', 'Sauvegarde de configuration', 'Élevé', False)]:
+    for titre, heures, site, auto, outil, confiance in [
+            ('SAN-01', 6, secours, 'Partielle', 'Scripts de restauration', 'Moyen'),
+            ('SRV-MAIL-01', 3, secours, 'Complète', 'Terraform', 'Élevé'),
+            ('APP-EXCHANGE', 2, secours, 'Partielle', 'Scripts PowerShell', 'Moyen'),
+            ('Boîtes aux lettres', 4, secours, 'Aucune', None, 'Faible'),
+            # Pare-feu puis passerelle : 1,5 h de bout en bout, dans le RTO de 2 h de l'accès distant (SCM-34, niveau 3).
+            ('FW-SIEGE-01', 0.5, secours, 'Complète', 'Sauvegarde de configuration', 'Élevé'),
+            ('BDD-ERP-01', 2, secours, 'Partielle', 'Ansible', 'Moyen'),
+            ('APP-ERP', 3, secours, 'Partielle', 'Ansible', 'Moyen'),
+            ('Comptabilité générale', 2, secours, 'Aucune', None, 'Moyen'),
+            ('VPN-GW-01', 1, secours, 'Complète', 'Sauvegarde de configuration', 'Élevé')]:
         appel('PUT', f"/api/configuration-items/{cis[titre]['id']}/reconstruction", m, {
             'rebuildHours': heures, 'recoverySite': site, 'automation': auto, 'automationTool': outil, 'confidence': confiance,
-            'procedureArticleId': article['id'] if procedure and article else None})
+            'procedureArticleId': procedures[titre]['id'] if titre in procedures else None})
     # Un test de plus de 12 mois et un test échoué : la page Résilience en relance deux (CAR-18).
     for titre, jours, resultat, commentaire in [
             ('SAN-01', 21, 'Réussi', 'Restauration complète de la baie en 5 h 40.'),
@@ -459,6 +477,101 @@ def piliers(m, u):
             'points': None, 'rank': rang, 'acceptanceCriteria': '', 'sprintId': None, 'status': statut,
             'assigneeId': 'demo.manager' if statut != 'À faire' else None,
             'assigneeDisplayName': 'Marc Manager' if statut != 'À faire' else None})
+
+
+def continuite(m, a):
+    """La continuité des services, telle que la démonstration la raconte : l'accès distant est éprouvé, la messagerie ne
+    tient pas son objectif et un exercice se prépare pour le vérifier. Un objectif de l'indice, cinq exercices dans leurs
+    cinq états, onze points de préparation tenus, le dossier hors ligne produit, la preuve jointe à l'évaluation NIS 2.
+    Tout passe par l'API, qui n'antidate rien : les exercices sont datés du chargement, et l'évolution de l'indice
+    commence au premier relevé du lundi (SCM-32)."""
+    E = '/api/continuity-exercises'
+    svc = {s['title']: s for s in appel('GET', '/api/services', m)}
+    organisation = next(p['id'] for p in appel('GET', '/api/admin/perimeters', a) if p['name'] == 'Organisation')
+    equipe = [{'principalType': 'User', 'principalId': 'demo.manager', 'principalDisplayName': 'Marc Manager'},
+              {'principalType': 'User', 'principalId': 'demo.user', 'principalDisplayName': 'Ursula Utilisatrice'}]
+
+    def presences(absents=()):
+        return [{'principalType': 'User', 'principalId': p['principalId'], 'present': p['principalId'] not in absents} for p in equipe]
+
+    def exercice(titre, type_, format_, nature, dans, services, scenario=None, objectifs=None):
+        """Planifie l'exercice ; avec un scénario, dresse le plan d'une Reprise mesurée (SCM-12) et le déclare Préparé."""
+        corps = {**MARC, 'title': titre, 'type': type_, 'format': format_, 'scenarioKind': nature, 'plannedOn': jour(dans),
+                 'perimeterId': organisation, 'serviceIds': [svc[s]['id'] for s in services]}
+        e = appel('POST', E, m, corps)
+        plan = None
+        if scenario:
+            if type_ == 'Reprise' and format_ != 'Sur table':
+                plan = appel('POST', f"{E}/{e['id']}/plan", m)
+            e = appel('PUT', f"{E}/{e['id']}", m, {**corps, 'scenario': scenario, 'objectives': objectifs, 'participants': equipe, 'status': 'Préparé'})
+        return e, corps, plan
+
+    # Objectif de l'indice : six mois pour passer de l'état chargé à 75 (SCM-35).
+    appel('PUT', f'/api/continuity/capacity/target?perimeter={organisation}', m, {'index': 75, 'dueOn': jour(180)})
+
+    # 1. L'accès distant, éprouvé : une simulation réalisée dans le RTO, deux constats avec leur suite, close.
+    #    Chaque étape Faite écrit un test de restauration réussi (SCM-06) : le service passe Éprouvé (SCM-34).
+    e, _, plan = exercice('Reprise de l’accès distant après la perte de la passerelle', 'Reprise', 'Simulation', 'Panne matérielle majeure', 0,
+                          ['Accès distant (VPN)'],
+                          'La passerelle VPN du siège tombe en panne un lundi matin ; les directions régionales n’ont plus accès au réseau interne.',
+                          'Rétablir l’accès distant sur la passerelle de secours dans le RTO de 2 h, et vérifier la procédure du pare-feu.')
+    appel('POST', f"{E}/{e['id']}/realization", m, {
+        'performedOn': jour(0), 'durationHours': 2.5, 'result': 'Atteint', 'presences': presences(),
+        'services': [{'serviceId': svc['Accès distant (VPN)']['id'], 'recoveryHours': 1.9, 'dataLossHours': 0}],
+        'steps': [{'stepId': s['id'], 'outcome': 'Faite'} for s in plan['steps']]})
+    majeur = appel('POST', f"{E}/{e['id']}/findings", m, {'severity': 'Majeur',
+        'text': 'Les règles NAT du pare-feu ne figurent pas dans la sauvegarde de configuration : elles ont été ressaisies à la main.'})
+    appel('POST', f"{E}/{e['id']}/findings/{majeur['id']}/improvement", m)
+    mineur = {'severity': 'Mineur', 'text': 'Le numéro d’astreinte de l’opérateur n’était pas à jour dans la procédure.'}
+    constat = appel('POST', f"{E}/{e['id']}/findings", m, mineur)
+    appel('PUT', f"{E}/{e['id']}/findings/{constat['id']}", m, {**mineur, 'accepted': True,
+          'acceptanceReason': 'Corrigé en séance dans l’article de la procédure.'})
+    appel('POST', f"{E}/{e['id']}/closure", m, {'feedback': 'Accès distant rétabli en 1 h 54, dans le RTO de 2 h. La passerelle de secours a '
+          'démarré sans difficulté ; le pare-feu a demandé une ressaisie des règles NAT, qui fait l’objet d’une amélioration.'})
+
+    # 2. Une crise sur table, réalisée : son retour d'expérience est attendu (SCM-22).
+    e, _, _ = exercice('Rançongiciel : décider d’isoler le siège', 'Crise', 'Sur table', 'Rançongiciel ou destruction logique', 0, [],
+                       'Un rançongiciel chiffre des postes du siège ; la direction doit décider d’isoler le site du reste du réseau.',
+                       'Éprouver la chaîne de décision et la communication vers les directions régionales.')
+    appel('POST', f"{E}/{e['id']}/realization", m, {'performedOn': jour(0), 'durationHours': 3, 'result': 'Partiellement atteint',
+          'presences': presences(absents=('demo.user',))})
+
+    # 3. La messagerie, à vérifier : exercice Préparé, plan dressé. Le visiteur le démarre lui-même (SCM-13) :
+    #    une opération laissée en cours afficherait vite une durée sans rapport avec son RTO.
+    exercice('Reprise de la messagerie après un rançongiciel', 'Reprise', 'Simulation', 'Rançongiciel ou destruction logique', 7, ['Messagerie'],
+             'Le serveur de messagerie et sa baie de stockage sont chiffrés ; la messagerie se reconstruit sur le site de secours.',
+             'Mesurer le temps de reprise de la messagerie face à son RTO de 6 h, et la perte de données constatée.')
+
+    # 4 et 5. Le programme à venir, et un exercice annulé, qui reste au registre avec son motif (SCM-09).
+    exercice('Reprise de l’ERP sur le site de secours', 'Reprise', 'Grandeur réelle', "Perte d'un site", 60, ['ERP Finances'])
+    e, corps, _ = exercice('Bascule de l’impression', 'Reprise', 'Sur table', "Défaillance d'un fournisseur ou d'un opérateur", 21, ['Impression'])
+    appel('PUT', f"{E}/{e['id']}", m, {**corps, 'status': 'Annulé',
+          'cancellationReason': 'Le contrat d’impression change de prestataire ; l’exercice sera replanifié ensuite.'})
+
+    # Préparation (SCM-41) : onze points tenus. Un point ordinaire se prouve par un article Publié,
+    # un point sensible par une mention lue des seuls gestionnaires.
+    kit = creer(m, '/api/knowledge', {**MARC, 'title': 'Kit de continuité : où trouver quoi', 'articleType': 'Procédure',
+        'description': 'Ce que la cellule de reconstruction doit retrouver sans le système d’information.',
+        'content': 'Classeur de la salle de crise, mis à jour chaque trimestre : annuaire de crise, cartographies imprimées, '
+                   'contrats et contacts des prestataires, médias d’installation, plan de reconstruction de chaque service.',
+        'keywords': 'continuité, crise, kit', 'reviewDate': jour(300)}, 'Publié', par=a)
+    points = appel('GET', f'/api/continuity/preparation?perimeter={organisation}', m)['points']
+    for p in [x for x in points if not x['sensitive']][:9]:
+        appel('PUT', f"/api/continuity/preparation/{p['pointId']}?perimeter={organisation}", m, {**MARC, 'status': 'Prêt', 'articleIds': [kit['id']]})
+    for p in [x for x in points if x['sensitive']][:2]:
+        appel('PUT', f"/api/continuity/preparation/{p['pointId']}?perimeter={organisation}", m, {**MARC, 'status': 'Prêt',
+              'note': 'Enveloppe scellée au coffre de la salle de crise ; voir le responsable de la continuité.'})
+
+    # Dossier de reconstruction hors ligne (SCM-42) : produit une fois, la production est tracée.
+    appel('POST', f'/api/continuity/offline-kit?perimeter={organisation}&format=json', m)
+
+    # Preuve NIS 2 (CAR-19, SCM-24) : l'état de la résilience, figé à sa date, joint à une exigence de continuité.
+    evaluation = next(x for x in appel('GET', '/api/assessments', m) if 'SI interne' in x['title'])
+    q = appel('GET', f"/api/assessments/{evaluation['id']}/questionnaire", m)
+    exigence = next((r for o in q['objectives'] for t in o['themes'] if 'ontinuité et reprise' in t['theme']
+                     for r in t['requirements']), None)
+    if exigence:
+        appel('POST', f"/api/assessments/{evaluation['id']}/responses/{exigence['id']}/resilience-evidence", m)
 
 
 def activer_tri(admin):
