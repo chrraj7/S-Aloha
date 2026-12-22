@@ -207,6 +207,8 @@ public sealed class FakeDraftingApi : IAsyncLifetime
     public readonly ConcurrentDictionary<string, object> Records = new();
     public readonly ConcurrentDictionary<string, object> Comments = new();
     public readonly ConcurrentDictionary<string, object> Histories = new();
+    /// <summary>SCM-50 : sources d'une demande sur un exercice, par demande ; absentes : 409, comme un exercice sorti de l'état voulu.</summary>
+    public readonly ConcurrentDictionary<int, object> Exercises = new();
     public readonly ConcurrentQueue<(int Id, JsonElement Report)> Reports = new();
     public readonly ConcurrentQueue<JsonElement> Proposals = new();
     public readonly ConcurrentQueue<JsonElement> ModelRequests = new();
@@ -248,6 +250,8 @@ public sealed class FakeDraftingApi : IAsyncLifetime
             Results.Json(new { comments = Comments.GetValueOrDefault($"{type}/{record}") ?? Array.Empty<object>() }));
         app.MapGet("/internal/assisted-drafting/requests/{id:int}/records/{type}/{record:int}/history", (string type, int record) =>
             Results.Json(Histories.GetValueOrDefault($"{type}/{record}") ?? Array.Empty<object>()));
+        app.MapGet("/internal/assisted-drafting/requests/{id:int}/exercise", (int id) =>
+            Exercises.TryGetValue(id, out var sources) ? Results.Json(sources) : Results.StatusCode(409));
         app.MapPost("/internal/assisted-drafting/requests/{id:int}/accounts", async (HttpContext c) =>
         {
             var names = (await JsonSerializer.DeserializeAsync<JsonElement>(c.Request.Body)).GetProperty("names").EnumerateArray().Select(n => n.GetString()!).ToArray();

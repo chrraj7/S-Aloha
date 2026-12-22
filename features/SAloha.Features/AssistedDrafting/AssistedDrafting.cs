@@ -8,7 +8,8 @@ namespace SAloha.Features.AssistedDrafting;
 /// un utilisateur arrive par le fil (<c>drafting.requested</c>, RED-02) ; le conteneur la prend (En cours), lit ses sources
 /// avec les droits du demandeur (RED-03, RED-05), appelle le modèle en priorité sur les analyses de fond (RED-04), contrôle
 /// la sortie — schéma et forme (RED-06), faits (RED-07) — puis dépose le brouillon entier avec sa demande (OPT-14), qui la
-/// termine, et rend ses comptes. Un modèle en panne, deux réponses écartées, une source illisible : la demande passe En
+/// termine, et rend ses comptes. Les trois tâches de la continuité des services (SCM-50) suivent le même chemin, sur des
+/// sources que l'API dresse. Un modèle en panne, deux réponses écartées, une source illisible : la demande passe En
 /// échec, avec son motif. Rien n'est produit d'office ni recalculé (RED-09).
 /// </summary>
 public class AssistedDrafting(ApiClient api, LanguageModelClient model, ILogger<AssistedDrafting> log) : IContainerFeature, IEventHandler
@@ -41,6 +42,8 @@ public class AssistedDrafting(ApiClient api, LanguageModelClient model, ILogger<
             {
                 DraftingTasks.Article => await ArticleSourcesAsync(request, limits, pseudo, ct),
                 DraftingTasks.Review => await ReviewSourcesAsync(request, limits, pseudo, ct),
+                DraftingTasks.ExerciseScenario or DraftingTasks.SituationReport or DraftingTasks.ExerciseFeedback =>
+                    await ExerciseSourcesAsync(request, pseudo, ct),
                 _ => throw new Refused($"Tâche inconnue : « {request.Task} »."),
             };
             await DeclareAccountsAsync(request, sources, pseudo, ct);
@@ -55,8 +58,7 @@ public class AssistedDrafting(ApiClient api, LanguageModelClient model, ILogger<
                 throw new Refused($"Brouillon écarté deux fois : {result.Call.Error}");
 
             var draft = DraftingTasks.Read(request.Task, output, pseudo, sources, request.PerimeterName);
-            var field = request.Task == DraftingTasks.Article ? "article" : "description";
-            if (!await api.ProposeAsync(new ProposalInput(FeatureKey, request.TargetType, request.TargetId, field, draft.Value, draft.Reasons,
+            if (!await api.ProposeAsync(new ProposalInput(FeatureKey, request.TargetType, request.TargetId, DraftingTasks.Field(request.Task), draft.Value, draft.Reasons,
                     draft.Cited, null, request.Id), ct))
                 throw new Refused("Brouillon refusé par l'API (demande finie, fiche disparue ou valeur hors bornes).");
             // Le dépôt a terminé la demande ; ce compte rendu n'apporte plus que les brouillons écartés (RED-11).
@@ -92,6 +94,17 @@ public class AssistedDrafting(ApiClient api, LanguageModelClient model, ILogger<
         if (accounts is null && request.Task == DraftingTasks.Article)
             throw new Refused("Annuaire injoignable : les comptes cités par l'incident ne peuvent pas être vérifiés avant l'envoi au modèle (RED-08). Refaire la demande plus tard.");
         foreach (var account in accounts ?? []) pseudo.Declare(Pseudonymizer.Account, account);
+    }
+
+    /// <summary>
+    /// SCM-50, SCM-51 : les sources d'un brouillon sur un exercice, dressées par l'API avec les droits du demandeur ; les
+    /// personnes et les composants qu'elles nomment se déclarent au pseudonymiseur.
+    /// </summary>
+    private async Task<DraftSources> ExerciseSourcesAsync(DraftingRequestData r, Pseudonymizer pseudo, CancellationToken ct)
+    {
+        if (await api.DraftExerciseAsync(r.Id, ct) is not { Text.Length: > 0 } data)
+            throw new Refused("Exercice introuvable, hors des périmètres du demandeur, ou qui n'est plus dans l'état que la tâche demande.");
+        return DraftingSources.Exercise(data, pseudo);
     }
 
     /// <summary>RED-01, RED-05 : l'incident résolu et ses commentaires, tels que le demandeur les voit.</summary>

@@ -63,6 +63,13 @@ public record DraftComments(List<DraftComment> Comments);
 public record DraftAccounts(List<string>? Accounts);
 public record DraftHistoryEntry(long Id, string Action, string? Field, string? OldValue, string? NewValue, string? Author, string? AuthorDisplayName,
     DateTime At);
+/// <summary>Une fiche qu'un brouillon de la continuité peut citer (SCM-50).</summary>
+public record DraftCitable(string Reference, string Type, int Id);
+/// <summary>
+/// SCM-50, SCM-51 : les sources d'un brouillon sur un exercice, dressées par l'API avec les droits du demandeur : le texte,
+/// les personnes et les composants à pseudonymiser (OPT-24), les fiches citables.
+/// </summary>
+public record ExerciseDraftData(string? Text, List<string>? People, List<string>? Hosts, List<DraftCitable>? Records, string? TimeZone);
 
 /// <summary>
 /// Client du port interne de l'API (<c>Api:Url</c>, <c>http://api:8081</c>), avec le jeton du conteneur
@@ -261,6 +268,18 @@ public class ApiClient
 
     public async Task<List<DraftHistoryEntry>> DraftHistoryAsync(int request, string type, int id, CancellationToken ct) =>
         await SourceAsync<List<DraftHistoryEntry>>(request, type, id, "history", ct) ?? [];
+
+    /// <summary>
+    /// SCM-50 : les sources d'une demande sur un exercice ; null si l'exercice est hors des périmètres du demandeur (404) ou
+    /// n'est plus dans l'état que la tâche demande (409).
+    /// </summary>
+    public async Task<ExerciseDraftData?> DraftExerciseAsync(int request, CancellationToken ct)
+    {
+        using var res = await http.GetAsync($"internal/assisted-drafting/requests/{request}/exercise", ct);
+        if (res.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Conflict) return null;
+        res.EnsureSuccessStatusCode();
+        return await res.Content.ReadFromJsonAsync<ExerciseDraftData>(Json, ct);
+    }
 
     /// <summary>
     /// RED-08 : parmi ces noms de forme <c>prenom.nom</c>, ceux qui sont des comptes de l'annuaire ; null si l'API ne peut pas

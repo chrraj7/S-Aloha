@@ -9,14 +9,33 @@ namespace SAloha.Features.AssistedDrafting;
 public sealed record Draft(string Value, string Reasons, IReadOnlyList<CitedRef> Cited);
 
 /// <summary>
-/// RED-01, RED-06 à RED-08 : les deux tâches de la rédaction assistée, en fonctions pures. Chacune a ses consignes
+/// RED-01, RED-06 à RED-08, SCM-50 : les tâches de la rédaction assistée, en fonctions pures. Chacune a ses consignes
 /// versionnées (OPT-27), son schéma de sortie (OPT-25), un contrôle de forme et le contrôle des faits (RED-07), et sa
-/// lecture : un article devient le JSON attendu par l'API ; une revue, le texte de la description en quatre parties.
+/// lecture : un article devient le JSON attendu par l'API ; une revue, le texte de la description en quatre parties ; un
+/// scénario d'exercice, le JSON de son scénario et de ses objectifs ; un point de situation et un retour d'expérience, leur texte.
 /// </summary>
 public static partial class DraftingTasks
 {
     public const string Article = "article", Review = "review";
+    /// <summary>SCM-50 : les trois tâches de la continuité des services, sur un exercice.</summary>
+    public const string ExerciseScenario = "exercise-scenario", SituationReport = "situation-report", ExerciseFeedback = "exercise-feedback";
     public const string PromptVersion = "1";
+    /// <summary>SCM-50 : les trois parties du retour d'expérience, intertitres imposés.</summary>
+    public static readonly string[] FeedbackParts = ["### Ce qui a marché", "### Ce qui a manqué", "### Ce qui change"];
+    /// <summary>Intertitre sous lequel la chronologie des événements s'ajoute au scénario.</summary>
+    public const string TimelineHeading = "### Chronologie des événements";
+    /// <summary>Bornes d'un scénario : son texte, ses objectifs et ses événements, pour tenir dans l'exercice (8 000 et 2 000).</summary>
+    public const int MaxScenario = 5000, MaxObjectives = 8, MaxObjective = 240, MaxEvents = 12, MaxEvent = 240, MaxSituation = 1800, MaxFeedback = 7500;
+
+    /// <summary>Le champ que le brouillon d'une tâche propose (OPT-14).</summary>
+    public static string Field(string task) => task switch
+    {
+        Article => "article",
+        ExerciseScenario => "scenario",
+        SituationReport => "situationReport",
+        ExerciseFeedback => "feedback",
+        _ => "description",
+    };
     public static readonly string[] ArticleTypes = ["Solution", "Procédure", "Erreur connue", "FAQ"];
     /// <summary>RED-01 : les quatre parties de la revue, intertitres imposés.</summary>
     public static readonly string[] ReviewParts = ["### Symptômes et impact", "### Chronologie", "### Rétablissement", "### Pistes pour l'analyse"];
@@ -38,6 +57,19 @@ public static partial class DraftingTasks
     /// <summary>RED-06 : le texte de la revue (8 000) et les références citées.</summary>
     public static readonly JsonElement ReviewSchema = Schema(new() { ["revue"] = Text(8000), ["references"] = List(20, 30) });
 
+    /// <summary>SCM-50 : le scénario, les objectifs, la chronologie des événements à annoncer, et les références citées.</summary>
+    public static readonly JsonElement ScenarioSchema = Schema(new()
+    {
+        ["scenario"] = Text(MaxScenario), ["objectifs"] = List(MaxObjectives, MaxObjective), ["chronologie"] = List(MaxEvents, MaxEvent),
+        ["references"] = List(20, 30),
+    });
+
+    /// <summary>SCM-50 : le point de situation, qui tient dans une entrée du journal (2 000), et les références citées.</summary>
+    public static readonly JsonElement SituationSchema = Schema(new() { ["point"] = Text(MaxSituation), ["references"] = List(20, 30) });
+
+    /// <summary>SCM-50 : le retour d'expérience et les références citées.</summary>
+    public static readonly JsonElement FeedbackSchema = Schema(new() { ["retour"] = Text(MaxFeedback), ["references"] = List(20, 30) });
+
     private const string Common =
         "Tu rédiges en français, pour un centre de services informatiques. N'écris que ce que les données disent : aucune cause, aucun "
         + "chiffre, aucune date ni référence qui n'y figure pas. Écris toute date et toute heure exactement au format JJ/MM/AAAA HH:mm, "
@@ -56,12 +88,67 @@ public static partial class DraftingTasks
         + ". La chronologie reprend les dates et heures des données, dans l'ordre ; les pistes pour l'analyse sont des questions à "
         + "instruire, pas des conclusions. " + Common;
 
+    private const string Durations =
+        " Écris chaque durée exactement comme les données l'écrivent (« 4 h », « 5,5 h ») : ne la convertis pas, ne l'arrondis pas.";
+
+    public const string ScenarioInstructions =
+        "Tâche : à partir d'un exercice de continuité planifié, prépare son scénario, ses objectifs et la chronologie des événements à "
+        + "annoncer aux participants. Le scénario décrit en quelques paragraphes la situation de départ, cohérente avec la nature du "
+        + "scénario, les services visés et leurs composants critiques. Les objectifs disent ce que l'exercice doit montrer, un par "
+        + "élément, mesurables quand les données donnent une cible (RTO, RPO). La chronologie liste dans l'ordre les événements à "
+        + "annoncer, un par élément, sans horaire ni durée qui ne figure pas dans les données ; elle met à l'épreuve ce qui manque aux "
+        + "services et ce que les constats des exercices précédents ont relevé. " + Common + Durations;
+
+    public const string SituationInstructions =
+        "Tâche : à partir de l'état d'une opération de reprise en cours, prépare un point de situation court pour les décideurs : un "
+        + "texte de 1 500 caractères au plus, sans intertitre ni liste. Dis dans l'ordre l'avancement, les retards, les étapes en "
+        + "échec, les services repris, la reprise projetée de chaque service face à son RTO, puis les dernières décisions du "
+        + "journal. Ne conclus rien que les données ne disent. " + Common + Durations;
+
+    public static readonly string FeedbackInstructions =
+        "Tâche : à partir d'un exercice de continuité réalisé, prépare son retour d'expérience. Texte en Markdown, en trois parties, "
+        + "avec exactement ces intertitres : " + string.Join(", ", FeedbackParts) + ". Appuie chaque partie sur les mesures, les "
+        + "écarts, le journal et les constats des données ; « Ce qui change » reprend les suites données aux constats et propose des "
+        + "actions, sans en inventer la date ni le responsable. " + Common + Durations;
+
     /// <summary>La tâche à envoyer : priorité sur les analyses de fond (RED-04), forme et faits contrôlés (RED-06, RED-07).</summary>
-    public static LanguageModelTask Task(string task, DraftSources sources) => task == Article
-        ? new(AssistedDrafting.FeatureKey, Article, PromptVersion, ArticleInstructions, sources.Text, ArticleSchema, ArticleForm, Priority: true,
-            Facts: o => Facts.Missing(ArticleText(o), sources.Text) ?? References(o, sources))
-        : new(AssistedDrafting.FeatureKey, Review, PromptVersion, ReviewInstructions, sources.Text, ReviewSchema, ReviewForm, Priority: true,
-            Facts: o => Facts.Missing(o.GetProperty("revue").GetString()!, sources.Text) ?? References(o, sources));
+    public static LanguageModelTask Task(string task, DraftSources sources)
+    {
+        LanguageModelTask Of(string instructions, JsonElement schema, Func<JsonElement, string?> form, Func<JsonElement, string> text) =>
+            new(AssistedDrafting.FeatureKey, task, PromptVersion, instructions, sources.Text, schema, form, Priority: true,
+                Facts: o => Facts.Missing(text(o), sources.Text) ?? References(o, sources));
+        return task switch
+        {
+            Article => Of(ArticleInstructions, ArticleSchema, ArticleForm, ArticleText),
+            ExerciseScenario => Of(ScenarioInstructions, ScenarioSchema, ScenarioForm, ScenarioText),
+            SituationReport => Of(SituationInstructions, SituationSchema, o => Filled(o, "point", "Point de situation"), o => o.GetProperty("point").GetString()!),
+            ExerciseFeedback => Of(FeedbackInstructions, FeedbackSchema, FeedbackForm, o => o.GetProperty("retour").GetString()!),
+            _ => Of(ReviewInstructions, ReviewSchema, ReviewForm, o => o.GetProperty("revue").GetString()!),
+        };
+    }
+
+    /// <summary>Le texte d'un scénario dont les faits se contrôlent : scénario, objectifs et chronologie.</summary>
+    public static string ScenarioText(JsonElement o) =>
+        string.Join("\n", new[] { o.GetProperty("scenario").GetString() }.Concat(Strings(o, "objectifs")).Concat(Strings(o, "chronologie")));
+
+    private static string? Filled(JsonElement o, string name, string label) =>
+        string.IsNullOrWhiteSpace(o.GetProperty(name).GetString()) ? $"{label} vide." : null;
+
+    private static List<string> Items(JsonElement o, string name) => Strings(o, name).Select(x => x.Trim().TrimStart('-', '*', ' ')).Where(x => x.Length > 0).ToList();
+
+    /// <summary>SCM-50 : un scénario, au moins un objectif et deux événements à annoncer.</summary>
+    private static string? ScenarioForm(JsonElement o) => Filled(o, "scenario", "Scénario")
+        ?? (Items(o, "objectifs").Count == 0 ? "Aucun objectif." : Items(o, "chronologie").Count < 2 ? "Chronologie : deux événements au moins." : null);
+
+    /// <summary>SCM-50 : les trois parties du retour d'expérience, dans l'ordre.</summary>
+    private static string? FeedbackForm(JsonElement o) => Ordered(o.GetProperty("retour").GetString() ?? "", FeedbackParts);
+
+    private static string? Ordered(string text, string[] parts)
+    {
+        var at = parts.Select(p => text.IndexOf(p, StringComparison.Ordinal)).ToList();
+        if (at.Any(i => i < 0)) return $"Partie manquante : {parts[at.FindIndex(i => i < 0)]}.";
+        return at.Zip(at.Skip(1)).Any(p => p.First > p.Second) ? "Parties dans le désordre." : null;
+    }
 
     private static IEnumerable<string> Strings(JsonElement o, string name) => o.GetProperty(name).EnumerateArray().Select(x => x.GetString() ?? "");
 
@@ -83,13 +170,7 @@ public static partial class DraftingTasks
     }
 
     /// <summary>RED-01 : les quatre parties, dans l'ordre.</summary>
-    private static string? ReviewForm(JsonElement o)
-    {
-        var text = o.GetProperty("revue").GetString() ?? "";
-        var at = ReviewParts.Select(p => text.IndexOf(p, StringComparison.Ordinal)).ToList();
-        if (at.Any(i => i < 0)) return $"Partie manquante : {ReviewParts[at.FindIndex(i => i < 0)]}.";
-        return at.Zip(at.Skip(1)).Any(p => p.First > p.Second) ? "Parties dans le désordre." : null;
-    }
+    private static string? ReviewForm(JsonElement o) => Ordered(o.GetProperty("revue").GetString() ?? "", ReviewParts);
 
     /// <summary>RED-08 : mots neutres à la place des comptes et des courriels d'un brouillon d'article.</summary>
     public static string Neutral(string text) =>
@@ -120,6 +201,9 @@ public static partial class DraftingTasks
         return string.Join("\n", warnings);
     }
 
+    /// <summary>JSON aux accents écrits tels quels : la valeur déposée garde la longueur de son texte.</summary>
+    private static readonly JsonSerializerOptions Plain = new(JsonSerializerOptions.Web) { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
     /// <summary>Les fiches des sources que le brouillon cite, dans ses références ou dans son texte (OPT-14 : 20 au plus).</summary>
     private static List<CitedRef> Cited(JsonElement o, string text, DraftSources sources)
     {
@@ -134,10 +218,17 @@ public static partial class DraftingTasks
     /// </summary>
     public static Draft Read(string task, JsonElement o, Pseudonymizer pseudo, DraftSources sources, string? perimeter)
     {
-        if (task == Review)
+        if (task is Review or SituationReport or ExerciseFeedback)
         {
-            var review = o.GetProperty("revue").GetString()!.Trim();
-            return new Draft(review, "", Cited(o, review, sources));
+            var text = o.GetProperty(task == Review ? "revue" : task == SituationReport ? "point" : "retour").GetString()!.Trim();
+            return new Draft(text, "", Cited(o, text, sources));
+        }
+        if (task == ExerciseScenario)
+        {
+            // SCM-51 : la chronologie des événements rejoint le scénario, sous son intertitre ; les objectifs, un par ligne.
+            var scenario = $"{o.GetProperty("scenario").GetString()!.Trim()}\n\n{TimelineHeading}\n\n{string.Join("\n", Items(o, "chronologie").Select(e => $"- {e}"))}";
+            var objectives = string.Join("\n", Items(o, "objectifs").Select(x => $"- {x}"));
+            return new Draft(JsonSerializer.Serialize(new { scenario, objectives }, Plain), "", Cited(o, $"{scenario}\n{objectives}", sources));
         }
         var article = new
         {
@@ -145,7 +236,7 @@ public static partial class DraftingTasks
             summary = Neutral(o.GetProperty("resume").GetString()!.Trim()), content = Neutral(o.GetProperty("contenu").GetString()!.Trim()),
             keywords = Strings(o, "mots_cles").Select(k => Neutral(k.Trim())).Where(k => k.Length > 0).Distinct().ToArray(),
         };
-        var text = string.Join("\n", article.title, article.summary, article.content, string.Join(", ", article.keywords));
-        return new Draft(JsonSerializer.Serialize(article, JsonSerializerOptions.Web), Warnings(text, pseudo, sources, perimeter), Cited(o, text, sources));
+        var written = string.Join("\n", article.title, article.summary, article.content, string.Join(", ", article.keywords));
+        return new Draft(JsonSerializer.Serialize(article, JsonSerializerOptions.Web), Warnings(written, pseudo, sources, perimeter), Cited(o, written, sources));
     }
 }
