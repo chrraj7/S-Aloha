@@ -15,11 +15,17 @@
   - **Accueil du site** (`docs/assets/site/accueil.html`) : même titre, même accroche, même image ;
     le bloc de la continuité passe en premier, avec le dossier hors ligne et un bouton d'essai, puis
     la cartographie, puis les fonctionnalités assistées.
+- **Onze pratiques, et non dix** (recompté à la demande du mainteneur) : incidents, demandes,
+  problèmes, changements, configuration, niveaux de service, connaissances, amélioration continue,
+  projets, sécurité de l'information (conformité NIS 2 et déclarations réglementaires), et désormais
+  la continuité des services. Le README et l'accueil du site disent 11 ; la cartographie des
+  processus de `docs/reference/produit.md` gagne la ligne de la continuité, qui y manquait. Le
+  plan d'action garde « les dix pratiques » sorties du MVP le 2026-10-16, un fait daté.
 - **Ce qui ne change pas** : aucun fait nouveau n'est affirmé ; aucune comparaison avec un autre
   produit ; le détail des pratiques reste dans « Fonctionnalités ».
 - **Non fait** : la page « Résilience et NIS 2 » ; l'édition anglaise du site (`pub/en`) ;
   `docs/reference/produit.md`, qui garde son introduction ; la description du dépôt GitHub, au
-  mainteneur. Le compte « 10 pratiques ITIL » n'a pas été recompté. Le site n'a pas été rendu ni relu
+  mainteneur. Le site n'a pas été rendu ni relu
   dans un navigateur.
-- **Documentation** : `README.md`, `docs/assets/site/accueil.html`
+- **Documentation** : `README.md`, `docs/assets/site/accueil.html`, `docs/reference/produit.md`
 - **Commit** : README et accueil, la continuité en tête d'affiche

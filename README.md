@@ -11,7 +11,7 @@ La plateforme ITIL libre : **de la CMDB à la reconstruction du SI**.
 Au cœur de S-Aloha, la CMDB : elle se tient à jour avec vous, se dessine du métier à<br/>
 l'infrastructure, et dit en combien de temps chaque service se reconstruit.
 
-**Continuité et reconstruction du SI** · **CMDB assistée** · **Tri assisté des tickets** · **NIS 2** intégré · **10 pratiques ITIL** reliées entre elles · **Serveur MCP** · **on-prem** et libre
+**Continuité et reconstruction du SI** · **CMDB assistée** · **Tri assisté des tickets** · **NIS 2** intégré · **11 pratiques ITIL** reliées entre elles · **Serveur MCP** · **on-prem** et libre
 
 [![CI](https://github.com/chrraj7/S-Aloha/actions/workflows/ci.yml/badge.svg)](https://github.com/chrraj7/S-Aloha/actions/workflows/ci.yml)
 ![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)
