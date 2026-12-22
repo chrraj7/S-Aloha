@@ -19,7 +19,7 @@ function StepActions({ step, busy, act }) {
   if (step.status === 'Sans objet') return <button type="button" className="btn ghost small" disabled={busy} onClick={() => act(() => api.exercises.updateStep(step.exerciseId, step.id, { excluded: false }))}>Remettre dans le champ</button>
   return (
     <div className="step-actions">
-      <DirectoryPicker label={`Intervenant de ${step.title}`} placeholder={step.assigneeId ? 'Remplacer l’intervenant…' : 'Désigner l’intervenant…'} disabled={busy}
+      <DirectoryPicker label={`Intervenant de ${step.title}`} placeholder={step.assigneeId ? 'Remplacer…' : 'Intervenant…'} disabled={busy}
         onPick={p => p.type === 'User' && act(() => api.exercises.updateStep(step.exerciseId, step.id, { assigneeId: p.id, assigneeDisplayName: p.displayName }))} />
       {reason === null
         ? <button type="button" className="btn ghost small" disabled={busy} onClick={() => setReason('')}>Écarter du champ</button>

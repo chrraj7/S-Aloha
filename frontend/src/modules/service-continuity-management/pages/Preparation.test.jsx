@@ -31,6 +31,9 @@ const show = () => render(<MemoryRouter><Preparation /></MemoryRouter>)
 it('SCM-41 : le taux, l\'état de chaque point, sa preuve et la source', async () => {
   show()
   expect(await screen.findByText('1 point(s) prêt(s) et à jour sur 3, hors sans objet')).toBeTruthy()
+  // Le taux s'écrit à la française, comme au poste de pilotage.
+  expect(screen.getByText('33,3')).toBeTruthy()
+  expect(screen.queryByText('33.3')).toBeNull()
   expect(screen.getByText('Tous ses articles sont archivés ou en revue échue.')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'KB-2026-0004' }).getAttribute('href')).toBe('/knowledge/4')
   expect(screen.getByText('Classeur bleu, armoire du service.')).toBeTruthy()

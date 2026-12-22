@@ -212,6 +212,30 @@ public class ContinuityExercisesTests(ApiFixture api)
 
     private static string Ref(JsonElement e) => e.GetProperty("reference").GetString()!;
 
+    /// <summary>SCM-04 : le corps d'une réalisation sans conduite, complété de la présence de chaque participant.</summary>
+    private static async Task<System.Text.Json.Nodes.JsonObject> WithPresences(HttpClient client, int id, object body)
+    {
+        var exercise = await Json(await client.GetAsync($"{Url}/{id}"));
+        var node = JsonSerializer.SerializeToNode(body)!.AsObject();
+        node["presences"] = new System.Text.Json.Nodes.JsonArray(exercise.GetProperty("participants").EnumerateArray().Select(p => (System.Text.Json.Nodes.JsonNode)new System.Text.Json.Nodes.JsonObject
+        {
+            ["principalType"] = p.GetProperty("principalType").GetString(), ["principalId"] = p.GetProperty("principalId").GetString(), ["present"] = true,
+        }).ToArray());
+        return node;
+    }
+
+    /// <summary>SCM-04 : le corps d'une fin d'opération, chaque participant de l'exercice noté présent.</summary>
+    private static async Task<object> Finishing(HttpClient client, int id, string result)
+    {
+        var exercise = await Json(await client.GetAsync($"{Url}/{id}"));
+        return new
+        {
+            result,
+            presences = exercise.GetProperty("participants").EnumerateArray()
+                .Select(p => new { principalType = p.GetProperty("principalType").GetString(), principalId = p.GetProperty("principalId").GetString(), present = true }).ToArray(),
+        };
+    }
+
     /// <summary>Le jour de l'organisation (ORG-12) : la réalisation se date sur lui.</summary>
     private async Task<DateTime> TodayAsync()
     {
@@ -362,6 +386,9 @@ public class ContinuityExercisesTests(ApiFixture api)
             await Refusal(await manager.PostAsJsonAsync(url, Done(presences: new[] { new { principalType = "User", principalId = "inconnu", present = true } }))));
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", memberName).PostAsJsonAsync(url, Done())).StatusCode);
 
+        // SCM-04 : la présence de chaque participant est exigée ; il en manque une, la réalisation est refusée.
+        Assert.Contains("Noter la présence de chaque participant pour enregistrer la réalisation", await Refusal(await manager.PostAsJsonAsync(url,
+            Done(presences: new[] { new { principalType = "User", principalId = memberName, present = true } }))));
         // Sans mesure, la réalisation passe : Réalisé, présences notées, aucun test de restauration.
         var done = (await Json(await manager.PostAsJsonAsync(url, Done(presences: new[]
         {
@@ -373,6 +400,16 @@ public class ContinuityExercisesTests(ApiFixture api)
             done.GetProperty("participants").EnumerateArray().OrderBy(p => p.GetProperty("principalId").GetString()).Select(p => (bool?)p.GetProperty("present").GetBoolean()));
         await using (var db = api.Database())
             Assert.False(db.RestorationTests.Any(t => t.ConfigurationItemId == Id(srv)));
+        // SCM-04 : notée, une présence ne se corrige plus, sauf par l'Admin, avec un motif, tracé au journal d'audit.
+        object Correction(string? reason) => new { reason, presences = new[] { new { principalType = "User", principalId = $"absent.{tag}", present = true } } };
+        Assert.Equal(HttpStatusCode.Forbidden, (await manager.PutAsJsonAsync($"{Url}/{id}/presences", Correction("Arrivé en retard."))).StatusCode);
+        Assert.Contains("motif", await Refusal(await admin.PutAsJsonAsync($"{Url}/{id}/presences", Correction(" "))));
+        var corrected = await Json(await admin.PutAsJsonAsync($"{Url}/{id}/presences", Correction("Arrivé en retard, noté absent à tort.")));
+        Assert.All(corrected.GetProperty("participants").EnumerateArray(), p => Assert.True(p.GetProperty("present").GetBoolean()));
+        Assert.Contains("Aucune présence ne change", await Refusal(await admin.PutAsJsonAsync($"{Url}/{id}/presences", Correction("Encore."))));
+        await using (var db = api.Database())
+            Assert.True(await db.AuditEntries.AnyAsync(x => x.EntityType == "exercise" && x.EntityId == id && x.OldValue == "Absent" && x.NewValue == "Présent"
+                && x.Reason == "Arrivé en retard, noté absent à tort."));
         // Réalisé, il ne se réalise pas deux fois, et sa fiche relue le dit.
         Assert.Contains("celui-ci est « Réalisé »", await Refusal(await manager.PostAsJsonAsync(url, Done())));
         Assert.Equal("Réalisé", Status(await Json(await manager.GetAsync($"{Url}/{id}"))));
@@ -410,7 +447,7 @@ public class ContinuityExercisesTests(ApiFixture api)
         Assert.Contains("Donner l'issue de l'étape", await Refusal(await manager.PostAsJsonAsync(url, Done(measure, Outcomes("Faite", "En cours", "Faite")))));
 
         // Hôte Faite, VM En échec, portail Faite : la réalisation passe et les mesures s'inscrivent.
-        var done = await Json(await manager.PostAsJsonAsync(url, Done(measure, Outcomes("Faite", "En échec", "Faite"))));
+        var done = await Json(await manager.PostAsJsonAsync(url, await WithPresences(manager, id, Done(measure, Outcomes("Faite", "En échec", "Faite")))));
         var aimed = done.GetProperty("exercise").GetProperty("services")[0];
         Assert.Equal((3.5m, 0.5m), (aimed.GetProperty("recoveryHours").GetDecimal(), aimed.GetProperty("dataLossHours").GetDecimal()));
         var after = done.GetProperty("steps").EnumerateArray().ToList();
@@ -451,7 +488,8 @@ public class ContinuityExercisesTests(ApiFixture api)
         var findings = $"{Url}/{id}/findings";
         var closure = $"{Url}/{id}/closure";
         Assert.Contains("exercice Réalisé", await Refusal(await manager.PostAsJsonAsync(closure, new { feedback = "Trop tôt." })));
-        await Json(await manager.PostAsJsonAsync($"{Url}/{id}/realization", new { performedOn = await TodayAsync(), durationHours = 2, result = "Partiellement atteint" }));
+        await Json(await manager.PostAsJsonAsync($"{Url}/{id}/realization",
+            await WithPresences(manager, id, new { performedOn = await TodayAsync(), durationHours = 2, result = "Partiellement atteint" })));
 
         // Un participant ajoute un constat ; un membre du périmètre qui ne participe pas, non ; la gravité est Mineur ou Majeur.
         var minor = await Json(await member.PostAsJsonAsync(findings, new { text = "Les numéros d'astreinte étaient périmés." }));
@@ -856,8 +894,13 @@ public class ContinuityExercisesTests(ApiFixture api)
         Assert.Contains($"Service remis en état, reprise à prononcer ({reference})", await Events(owner, mailRef));
         await Json(await manager.PostAsJsonAsync($"{Url}/{id}/services/{Id(mail)}/recovery", new { dataLossHours = 0 }));
         Assert.Contains(await Events(owner, mailRef), e => e.StartsWith("Service repris en ") && e.EndsWith($"reprise complète ({reference})"));
-        // Fin → participants.
-        await Json(await manager.PostAsJsonAsync($"{Url}/{id}/finish", new { result = "Atteint" }));
+        // Fin → participants ; leur présence s'y note (SCM-04), pour un participant de l'exercice seulement.
+        Assert.Contains($"Noter la présence de chaque participant", await Refusal(await manager.PostAsJsonAsync($"{Url}/{id}/finish", new { result = "Atteint" })));
+        Assert.Contains("pas participant", await Refusal(await manager.PostAsJsonAsync($"{Url}/{id}/finish",
+            new { result = "Atteint", presences = new[] { new { principalType = "User", principalId = "inconnu", present = true } } })));
+        var finished = await Json(await manager.PostAsJsonAsync($"{Url}/{id}/finish",
+            new { result = "Atteint", presences = new[] { new { principalType = "User", principalId = memberName, present = true } } }));
+        Assert.True(finished.GetProperty("exercise").GetProperty("participants")[0].GetProperty("present").GetBoolean());
         Assert.Contains("Opération terminée : Atteint", await Events(member, reference));
 
         // SCM-22 : retour d'expérience en retard → organisateur, une fois.
@@ -949,7 +992,7 @@ public class ContinuityExercisesTests(ApiFixture api)
         await Json(await manager.PostAsync($"{Url}/{id}/steps/{payStep}/fail", null));
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", memberName).PostAsJsonAsync($"{Url}/{id}/finish", new { result = "Atteint" })).StatusCode);
         Assert.Contains("Résultat invalide", await Refusal(await manager.PostAsJsonAsync($"{Url}/{id}/finish", new { result = "Bien" })));
-        var finished = await Json(await manager.PostAsJsonAsync($"{Url}/{id}/finish", new { result = "Partiellement atteint" }));
+        var finished = await Json(await manager.PostAsJsonAsync($"{Url}/{id}/finish", await Finishing(manager, id, "Partiellement atteint")));
         var exercise = finished.GetProperty("exercise");
         Assert.Equal(("Réalisé", "Partiellement atteint", await TodayAsync()), (Status(exercise), exercise.GetProperty("result").GetString(), exercise.GetProperty("performedOn").GetDateTime().Date));
         // La durée est celle de l'opération, fin − T0 ; les étapes restées À faire sont « Non réalisée ».
@@ -1047,7 +1090,7 @@ public class ContinuityExercisesTests(ApiFixture api)
         Assert.Equal((0, id), (programme.GetProperty("counts").GetProperty("total").GetInt32(), Id(programme.GetProperty("activations").EnumerateArray().Single())));
         foreach (var svc in new[] { mail, pay })
             await Json(await manager.PostAsJsonAsync($"{Url}/{id}/services/{Id(svc)}/recovery", new { notRecovered = true, reason = "Reprise manuelle hors plan." }));
-        Assert.Equal("Réalisé", Status((await Json(await manager.PostAsJsonAsync($"{Url}/{id}/finish", new { result = "Non atteint" }))).GetProperty("exercise")));
+        Assert.Equal("Réalisé", Status((await Json(await manager.PostAsJsonAsync($"{Url}/{id}/finish", await Finishing(manager, id, "Non atteint")))).GetProperty("exercise")));
         // Terminée, l'incident peut en rouvrir une.
         Assert.Equal("En cours", Status(await Json(await manager.PostAsJsonAsync(Activation(major), new { startedAt = DateTime.UtcNow.AddMinutes(-20), reason = "Seconde interruption." }))));
     }
@@ -1119,7 +1162,7 @@ public class ContinuityExercisesTests(ApiFixture api)
         finally { await admin.PutAsJsonAsync("/api/settings/continuity", new { fourEyes = false }); }
 
         // SCM-17 : à la fin, la durée réelle de chaque étape Faite ; au-delà de 25 % d'écart, elle est à revoir.
-        var finished = await Json(await manager.PostAsJsonAsync($"{Url}/{id}/finish", new { result = "Partiellement atteint" }));
+        var finished = await Json(await manager.PostAsJsonAsync($"{Url}/{id}/finish", await Finishing(manager, id, "Partiellement atteint")));
         var after = finished.GetProperty("steps").EnumerateArray().ToList();
         Assert.Equal((3m, "À revoir"), (after[0].GetProperty("measuredHours").GetDecimal(), after[0].GetProperty("durationReview").GetString()));
         Assert.Equal((1m, JsonValueKind.Null), (after[1].GetProperty("measuredHours").GetDecimal(), after[1].GetProperty("durationReview").ValueKind));
@@ -1176,11 +1219,11 @@ public class ContinuityExercisesTests(ApiFixture api)
             var step = Id((await Json(await manager.PostAsync($"{Url}/{id}/plan", null))).GetProperty("steps").EnumerateArray().Single());
             await Json(await manager.PutAsJsonAsync($"{Url}/{id}", Exercise($"Simulation {tag} {hours}", site, format: "Simulation", status: "Préparé",
                 scenario: "S", objectives: "O", participants: new[] { new { principalType = "User", principalId = memberName } })));
-            await Json(await manager.PostAsJsonAsync($"{Url}/{id}/realization", new
+            await Json(await manager.PostAsJsonAsync($"{Url}/{id}/realization", await WithPresences(manager, id, new
             {
                 performedOn = await TodayAsync(), durationHours = hours, result = "Atteint",
                 services = new[] { new { serviceId = Id(svc), recoveryHours = hours, dataLossHours = 0.5 } }, steps = new[] { new { stepId = step, outcome } },
-            }));
+            })));
             return id;
         }
         // Reprise en 3 heures, complète, dans le RTO et le RPO cibles : le service est Éprouvé, et l'indice de son périmètre vaut 100.

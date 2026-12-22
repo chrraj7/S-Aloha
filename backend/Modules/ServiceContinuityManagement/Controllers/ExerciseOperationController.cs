@@ -115,7 +115,7 @@ public class ExerciseOperationController(AppDbContext db, PerimeterAccess access
     /// <summary>
     /// SCM-17 : fin de l'opération (En cours → Réalisé), par l'organisateur ou un gestionnaire du périmètre, quand aucune
     /// étape n'est En cours et, à un format mesuré, que chaque service visé est repris ou non repris. Les étapes restées À
-    /// faire passent « Non réalisée ». La fin fixe la date de réalisation et la durée (fin − T0), et enregistre les tests de
+    /// faire passent « Non réalisée ». La présence de chaque participant s'y note (SCM-04) : sans elle, 400. La fin fixe la date de réalisation et la durée (fin − T0), et enregistre les tests de
     /// restauration (SCM-06), datés de la fin de chaque étape.
     /// </summary>
     [HttpPost("finish")]
@@ -132,8 +132,14 @@ public class ExerciseOperationController(AppDbContext db, PerimeterAccess access
             return Refuse($"L'étape « {ExercisePlan.Name(running, scope)} » est En cours : la terminer, ou la dire en échec, avant de finir l'opération.");
         if (e.Measured && e.Services.FirstOrDefault(s => s.RecoveredAt is null && !s.NotRecovered) is { } pending)
             return Refuse($"Le service {pending.Service!.Reference} n'est ni repris ni non repris : sa reprise se prononce, ou l'on y renonce avec un motif.");
+        // SCM-04 : la présence des participants se note à la fin de l'opération, pour chacun (décision du mainteneur du 2026-12-22).
+        var known = e.Participants.ToDictionary(p => $"{p.PrincipalType}:{p.PrincipalId.ToLowerInvariant()}");
+        var given = (dto.Presences ?? []).Select(p => $"{p.PrincipalType}:{p.PrincipalId?.Trim().ToLowerInvariant()}").ToHashSet();
+        if (given.Any(k => !known.ContainsKey(k))) return Refuse("Une présence porte sur quelqu'un qui n'est pas participant de l'exercice.");
+        if (MissingPresence(e.Participants, given) is { } missing) return Refuse(missing);
 
         var now = clock.UtcNow;
+        foreach (var p in dto.Presences ?? []) known[$"{p.PrincipalType}:{p.PrincipalId!.Trim().ToLowerInvariant()}"].Present = p.Present;
         foreach (var s in steps.Where(s => s.Status == ExerciseStep.Todo)) s.Status = "Non réalisée";
         (e.Status, e.EndedAt, e.UpdatedAt, e.Result) = ("Réalisé", now, now, dto.Result);
         (e.PerformedOn, e.DurationHours) = (OrganisationClock.TodayIn(clock.Zone, now), Math.Max(0.1m, HoursBetween(t0, now)));
@@ -188,6 +194,30 @@ public class ExerciseOperationController(AppDbContext db, PerimeterAccess access
     }
 
     /// <summary>
+    /// SCM-04 : le refus à rendre quand la présence d'un participant n'est pas notée à la réalisation — fin d'une
+    /// opération, ou réalisation sans conduite ; null si
+    /// chacune l'est. <paramref name="given"/> : les clés « type:identifiant en minuscules » des présences reçues.
+    /// </summary>
+    public static string? MissingPresence(IReadOnlyCollection<ExerciseParticipant> participants, IReadOnlySet<string> given,
+        string what = "terminer l'opération")
+    {
+        var missing = participants.Where(p => !given.Contains($"{p.PrincipalType}:{p.PrincipalId.ToLowerInvariant()}")).OrderBy(p => p.PrincipalDisplayName).ToList();
+        if (missing.Count == 0) return null;
+        return $"Noter la présence de chaque participant pour {what} : il manque {missing[0].PrincipalDisplayName}"
+            + (missing.Count > 1 ? $" et {missing.Count - 1} autre(s)." : ".");
+    }
+
+    /// <summary>
+    /// SCM-18, ORG-11 : l'entrée du journal qui trace une correction de T0. Son texte est figé à l'écriture : ses heures
+    /// s'écrivent à l'heure de l'organisation, fuseau nommé, comme le reste de la page de conduite.
+    /// </summary>
+    public static string StartCorrectionText(DateTime before, DateTime after, TimeZoneInfo zone, string reason)
+    {
+        string At(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zone).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+        return $"Départ de l'opération (T0) corrigé : {At(before)} → {At(after)} (heure de l'organisation, {zone.Id}). Motif : {reason}";
+    }
+
+    /// <summary>
     /// SCM-18 : T0 corrigé, avec un motif inscrit au journal ; il ne suit aucun instant déjà noté. Les temps de reprise
     /// mesurés et la durée de l'opération en sont recalculés.
     /// </summary>
@@ -208,7 +238,7 @@ public class ExerciseOperationController(AppDbContext db, PerimeterAccess access
         (e.StartedAt, e.StartEnteredAfterwards, e.UpdatedAt) = (t0, true, now);
         foreach (var s in e.Services.Where(s => s.RecoveredAt is not null)) s.RecoveryHours = HoursBetween(t0, s.RecoveredAt!.Value);
         if (e.EndedAt is { } end) e.DurationHours = Math.Max(0.1m, HoursBetween(t0, end));
-        Log(id, now, "Décision", $"Départ de l'opération (T0) corrigé : {before:dd/MM/yyyy HH:mm} UTC → {t0:dd/MM/yyyy HH:mm} UTC. Motif : {dto.Reason.Trim()}");
+        Log(id, now, "Décision", StartCorrectionText(before, t0, clock.Zone, dto.Reason.Trim()));
         await db.SaveChangesAsync();
         return Ok(ContinuityExerciseView.From(e));
     }

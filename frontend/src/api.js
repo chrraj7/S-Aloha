@@ -463,7 +463,8 @@ export const api = {
     stepGesture: (id, stepId, gesture) => request(`/continuity-exercises/${id}/steps/${stepId}/${gesture}`, { method: 'POST' }),
     stepTimes: (id, stepId, dto) => request(`/continuity-exercises/${id}/steps/${stepId}/times`, { method: 'PUT', body: JSON.stringify(dto) }),
     recover: (id, serviceId, dto) => request(`/continuity-exercises/${id}/services/${serviceId}/recovery`, { method: 'POST', body: JSON.stringify(dto) }),
-    finish: (id, result) => request(`/continuity-exercises/${id}/finish`, { method: 'POST', body: JSON.stringify({ result }) }),
+    // SCM-04, SCM-17 : la fin d'une opération note aussi la présence des participants.
+    finish: (id, result, presences) => request(`/continuity-exercises/${id}/finish`, { method: 'POST', body: JSON.stringify({ result, presences }) }),
     log: id => request(`/continuity-exercises/${id}/log`),
     // SCM-51 : avec une proposition, l'entrée accepte un point de situation préparé par la rédaction assistée.
     addLog: (id, dto, proposal) => request(`/continuity-exercises/${id}/log`, { method: 'POST', body: JSON.stringify(dto),
@@ -476,6 +477,8 @@ export const api = {
     // SCM-16 : activation réelle ouverte depuis un incident majeur.
     activate: (incidentId, dto = {}) => request(`/incidents/${incidentId}/activation`, { method: 'POST', body: JSON.stringify(dto) }),
     // SCM-05 : réalisation sans conduite.
+    // SCM-04 : une présence notée ne se corrige que par l'Admin, avec un motif.
+    correctPresences: (id, presences, reason) => request(`/continuity-exercises/${id}/presences`, { method: 'PUT', body: JSON.stringify({ presences, reason }) }),
     realize: (id, dto) => request(`/continuity-exercises/${id}/realization`, { method: 'POST', body: JSON.stringify(dto) }),
     // SCM-07, SCM-08 : constats, suites, clôture.
     findings: id => request(`/continuity-exercises/${id}/findings`),

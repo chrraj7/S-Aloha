@@ -1871,3 +1871,13 @@ label.check-field > input { width: auto; }
 /* Extrait d'un résultat de recherche : ses retours à la ligne comptent. */
 .hit-snippet { white-space: pre-line; margin: 4px 0 0; }
 .attachment-item { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+
+/* Rapport d'exercice (SCM-11) : chaque section respire au-dessus de son titre ; la première cellule d'une ligne
+   (un constat, un participant, une étape) est une phrase, pas un intitulé en capitales. */
+.exercise-report h2.card-title { margin-top: 26px; }
+.exercise-report tbody th[scope="row"] {
+  font-size: var(--fs-base); font-weight: 500; text-transform: none; letter-spacing: normal; color: var(--text-primary);
+  background: none; border-bottom: 1px solid var(--border-subtle);
+}
+.exercise-report tbody tr:last-child th[scope="row"] { border-bottom: none; }
+

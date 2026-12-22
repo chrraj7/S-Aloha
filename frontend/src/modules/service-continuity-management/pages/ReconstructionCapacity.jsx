@@ -3,6 +3,7 @@
 // tant que la page est à l'écran (SCM-26), puis l'évolution relevée chaque lundi (SCM-32). Les opérations en cours et les
 // preuves viennent avec leurs étapes.
 import React, { useCallback, useEffect, useState } from 'react'
+import { ago } from '../config'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, getUser } from '../../../api'
 import { calendarFr, dateTimeFr, numberFr, timeFr, todayIso } from '../../../core/fields'
@@ -165,7 +166,7 @@ export default function ReconstructionCapacity() {
           </p>}
           {/* SCM-30, SCM-42 : l'âge du dernier dossier hors ligne du périmètre lu. */}
           {data.offlineKit && <p className="card-help">
-            <b>Dossier hors ligne</b> : {data.offlineKit.producedAt ? `produit il y a ${data.offlineKit.ageDays} jour(s)` : 'jamais produit'}
+            <b>Dossier hors ligne</b> : {data.offlineKit.producedAt ? `produit ${ago(data.offlineKit.ageDays)}` : 'jamais produit'}
             {data.offlineKit.overdue && <b> — au-delà de {data.offlineKit.maxDays} jours, à produire de nouveau</b>}.{' '}
             <Link to={`/continuity/offline-kit?perimeter=${perimeter}`}>Ouvrir le dossier</Link>
           </p>}

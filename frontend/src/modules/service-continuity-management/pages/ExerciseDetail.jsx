@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { api, getUser } from '../../../api'
 import { Link } from 'react-router-dom'
 import RecordDetail from '../../../core/components/RecordDetail'
 import DirectoryPicker from '../../../core/components/DirectoryPicker'
@@ -51,8 +52,44 @@ export function Participants({ config, exercise, onChanged }) {
           </span>))}
       </div>
       {editable && <DirectoryPicker onPick={add} disabled={busy} label="Ajouter un participant" placeholder="Ajouter un utilisateur ou un groupe…" />}
+      <PresenceCorrection exercise={exercise} onChanged={onChanged} />
     </section>
   )
+}
+
+/**
+ * SCM-04 : notée à la réalisation, une présence ne se corrige plus, sauf par l'Admin : sur un exercice Réalisé, avant sa
+ * clôture, avec un motif gardé au journal d'audit.
+ */
+function PresenceCorrection({ exercise, onChanged }) {
+  const list = exercise.participants ?? []
+  const [who, setWho] = useState('')
+  const [present, setPresent] = useState('true')
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  if (getUser()?.role !== 'Admin' || exercise.status !== 'Réalisé' || list.length === 0) return null
+  const keyOf = p => `${p.principalType}:${p.principalId}`
+  const submit = e => {
+    e.preventDefault()
+    const p = list.find(x => keyOf(x) === who)
+    if (!p) return
+    setBusy(true); setError('')
+    api.exercises.correctPresences(exercise.id, [{ principalType: p.principalType, principalId: p.principalId, present: present === 'true' }], reason)
+      .then(() => { setReason(''); return onChanged() }).catch(x => setError(x.message)).finally(() => setBusy(false))
+  }
+  return (
+    <form className="inline-form gap-above" onSubmit={submit} aria-label="Corriger une présence">
+      <Notice tone="error">{error}</Notice>
+      <select required aria-label="Participant" value={who} onChange={e => setWho(e.target.value)}>
+        <option value="">— Participant —</option>{list.map(p => <option key={keyOf(p)} value={keyOf(p)}>{p.principalDisplayName}</option>)}
+      </select>
+      <select aria-label="Présence corrigée" value={present} onChange={e => setPresent(e.target.value)}>
+        <option value="true">Présent</option><option value="false">Absent</option>
+      </select>
+      <input required maxLength={500} aria-label="Motif de la correction" value={reason} onChange={e => setReason(e.target.value)} placeholder="Motif de la correction" />
+      <button className="btn ghost small" disabled={busy}>Corriger la présence</button>
+    </form>)
 }
 
 /**

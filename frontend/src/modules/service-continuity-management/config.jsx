@@ -19,6 +19,9 @@ export const measured = e => e.type === 'Reprise' && e.format !== 'Sur table'
 /** Clos ou annulé, un exercice ne change plus. */
 export const frozen = e => ['Clos', 'Annulé'].includes(e.status)
 
+/** L'âge d'un fait en jours, dit comme on le dit : aujourd'hui, hier, il y a 12 jours. */
+export const ago = days => (days === 0 ? 'aujourd’hui' : days === 1 ? 'hier' : `il y a ${days} jours`)
+
 /**
  * Gestion de la continuité des services : registre et fiche des exercices de reprise et de crise. `services` : le
  * catalogue, pour choisir les services visés (un service en conception ne se vise pas).
@@ -30,6 +33,8 @@ export const exerciseConfig = (services = []) => ({
   title: 'Registre des exercices',
   sub: 'Les exercices de reprise et de crise : ce qui est prévu, préparé et réalisé, et ce qu’on en retient.',
   api: api.exercises, basePath: '/continuity/exercises', linkType: 'exercise', managerOnly: true,
+  // SCM-08, SCM-09 : clos ou annulé, l'exercice ne se modifie plus, par personne.
+  frozen,
   createLabel: '+ Planifier un exercice', createTitle: 'Planifier un exercice',
   empty: 'Aucun exercice au registre.', ownerLabel: 'Que j’organise',
   filter: { key: 'type', title: 'Type', label: 'Tous les types', options: TYPES },

@@ -105,7 +105,9 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
   }, { replace: true })
   // SOC-15 : un enregistrement terminé se modifie par un gestionnaire ; un User peut seulement le rouvrir.
   const finished = !!graph && (CLOSED.includes(r.status) || (graph[r.status] ?? []).length === 0)
-  const editable = !(config.managerOnly && !isManager) && !(finished && !isManager)
+  // Une pratique peut figer sa fiche pour tous, gestionnaire compris (`config.frozen` : exercice clos ou annulé, SCM-08).
+  const frozen = !!config.frozen?.(r)
+  const editable = !(config.managerOnly && !isManager) && !(finished && !isManager) && !frozen
   const changed = (saved, text, failed) => { setNotice({ ok: !failed, text }); if (!failed) load() }
   // Pour les encadrés de la fiche cible : ouvrir une étape (frise d'une déclaration), aller à un champ
   // (rubrique manquante, constat 63).
@@ -138,7 +140,8 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
       {config.help && <details className="record-help"><summary>Règles de la pratique</summary><p>{config.help}</p></details>}
       {/* Fiche cible : ce qui presse sous l'en-tête, avant les onglets (constats 40, 49, 64). */}
       {urgent?.(r, load, ui)}
-      {!editable && finished && <p className="muted small record-note">Enregistrement {r.status.toLowerCase()} : seul un gestionnaire le modifie.</p>}
+      {frozen && <p className="muted small record-note">Enregistrement {r.status.toLowerCase()} : il ne se modifie plus.</p>}
+      {!editable && !frozen && finished && <p className="muted small record-note">Enregistrement {r.status.toLowerCase()} : seul un gestionnaire le modifie.</p>}
 
       {/* Constat 90 : motif ARIA « Tabs » (panneaux reliés, flèches du clavier). */}
       <Tabs ids={tabIds} label="Onglets de la fiche" current={current} onSelect={setCurrent}

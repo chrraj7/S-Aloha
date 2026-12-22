@@ -138,7 +138,7 @@ it('SCM-13, SCM-17 : une dépendance découverte s\'ajoute par la référence de
   await waitFor(() => expect(ex.addStep).toHaveBeenCalledWith(12, { title: 'Prévenir la direction' }))
   fireEvent.change(screen.getByLabelText('Résultat, au regard des objectifs'), { target: { value: 'Partiellement atteint' } })
   fireEvent.click(screen.getByRole('button', { name: 'Terminer l’opération' }))
-  await waitFor(() => expect(ex.finish).toHaveBeenCalledWith(12, 'Partiellement atteint'))
+  await waitFor(() => expect(ex.finish).toHaveBeenCalledWith(12, 'Partiellement atteint', expect.any(Array)))
   await waitFor(() => expect(onChanged).toHaveBeenCalled())
 })
 

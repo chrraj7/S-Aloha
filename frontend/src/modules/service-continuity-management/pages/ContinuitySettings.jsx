@@ -1,7 +1,7 @@
 // Réglages › Paramétrage › Continuité (SCM-27) : les seuils et les règles de la pratique, réglés par l'Admin, chacun
 // à sa valeur proposée par défaut. Un réglage modifié vaut pour la suite : ce qui est déjà signalé le reste.
 import React, { useEffect, useState } from 'react'
-import { api } from '../../../api'
+import { api, getUser } from '../../../api'
 import { dateTimeFr } from '../../../core/fields'
 import Loading from '../../../core/components/Loading'
 import Notice from '../../../core/components/Notice'
@@ -27,6 +27,8 @@ export default function ContinuitySettings() {
   // SCM-41 : les périmètres autres que l'organisation, qui tient toujours son état.
   const perimeters = usePerimeters().filter(p => p.id !== 1)
   useEffect(() => { api.exercises.settings().then(v => { setS(v); setF(v) }).catch(e => setMsg({ ok: false, text: e.message })) }, [])
+  // SCM-27 : seul l'Admin règle ; un autre rôle qui ouvre la page par son adresse lit les réglages, sans pouvoir les changer.
+  const admin = getUser()?.role === 'Admin'
   if (!f) return msg ? <Notice msg={msg} /> : <Loading lines={5} />
   const save = e => {
     e.preventDefault()
@@ -42,7 +44,7 @@ export default function ContinuitySettings() {
       <h1 className="page-title">Continuité</h1>
       <p className="page-sub">Les seuils et les règles de la gestion de la continuité des services. Un réglage modifié vaut pour la suite : ce qui est déjà signalé le reste.</p>
       <Notice msg={msg} />
-      <form className="card" onSubmit={save}>
+      <form className="card" onSubmit={admin ? save : e => e.preventDefault()} inert={!admin}>
         <div className="form-grid">
           {NUMBERS.map(([key, label, unit, min, max, proposed, hint]) => (
             <div className="field" key={key}>
@@ -77,10 +79,11 @@ export default function ContinuitySettings() {
             <small className="field-hint">Les autres suivent l’état de préparation de l’organisation, tenu sur le périmètre « Organisation ».</small>
           </fieldset>}
         </div>
-        <div className="actions"><button className="btn" disabled={busy}>Enregistrer les réglages</button></div>
+        {admin && <div className="actions"><button className="btn" disabled={busy}>Enregistrer les réglages</button></div>}
         {s.updatedAt && <p className="muted small">Réglés par {s.updatedBy} le {dateTimeFr(s.updatedAt)}. Chaque changement est au journal d’audit.</p>}
       </form>
-      <PreparationPointsSettings />
+      {!admin && <p className="muted small">Ces réglages se lisent ici ; seul un administrateur les modifie.</p>}
+      {admin && <PreparationPointsSettings />}
     </>
   )
 }

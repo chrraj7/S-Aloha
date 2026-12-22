@@ -32,6 +32,26 @@ it('ordonne les onglets : Informations, propre à la pratique, Liens, Commentair
 })
 
 
+// SCM-08 : une pratique fige sa fiche pour tous (`config.frozen`), gestionnaire compris.
+it('une fiche figée par sa pratique n’offre aucun « Modifier », et le dit', async () => {
+  const fields = [{ key: 'title', label: 'Titre', required: true }, { key: 'impact', label: 'Impact', type: 'select', options: ['Faible', 'Élevé'], required: true }]
+  const api = {
+    get: () => Promise.resolve({ id: 7, reference: 'CHG-2026-0007', title: 'Test', impact: 'Faible', status: 'Nouveau', perimeterId: 1,
+      createdByDisplayName: 'U', createdAt: '2026-10-07T08:00:00Z' }),
+    transitions: () => Promise.resolve({ Nouveau: ['En cours'], 'En cours': [] }),
+  }
+  const at = (frozen) => render(
+    <MemoryRouter initialEntries={['/changes/7']}>
+      <Routes><Route path="/changes/:id" element={<RecordDetail config={{ ...config, fields, api, frozen }} />} /></Routes>
+    </MemoryRouter>)
+  at(undefined)
+  expect((await screen.findAllByRole('button', { name: /^Modifier/ })).length).toBeGreaterThan(0)
+  cleanup()
+  at(r => r.status === 'Nouveau')
+  expect(await screen.findByText('Enregistrement nouveau : il ne se modifie plus.')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /^Modifier/ })).toBeNull()
+})
+
 // Issue #478 : le lien de retour d'une évaluation porte le titre « Évaluations ».
 it('affiche « Évaluations » dans le lien de retour des évaluations', async () => {
   const config = {

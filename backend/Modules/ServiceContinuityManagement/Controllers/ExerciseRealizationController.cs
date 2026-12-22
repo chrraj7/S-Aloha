@@ -24,7 +24,7 @@ public class ExerciseRealizationController(AppDbContext db, PerimeterAccess acce
 
     /// <summary>
     /// SCM-05 : Préparé → Réalisé, par l'organisateur ou un gestionnaire du périmètre. Date de réalisation ni dans le futur
-    /// ni avant la création de l'exercice, durée positive, résultat ; présence de chaque participant envoyé. À un format
+    /// ni avant la création de l'exercice, durée positive, résultat ; présence de chaque participant, exigée. À un format
     /// mesuré : le temps de reprise mesuré et la perte de données de chaque service visé, l'issue de chaque étape du plan
     /// encore dans le champ. Un exercice qui n'est pas mesuré ne porte aucune mesure (400). SCM-06 : chaque étape Faite ou
     /// En échec enregistre un test de restauration du CI, si qui enregistre la réalisation en a le droit sur ce CI.
@@ -81,6 +81,9 @@ public class ExerciseRealizationController(AppDbContext db, PerimeterAccess acce
         foreach (var p in dto.Presences ?? [])
             if (!known.ContainsKey($"{p.PrincipalType}:{p.PrincipalId?.Trim().ToLowerInvariant()}"))
                 return Refuse("Une présence porte sur quelqu'un qui n'est pas participant de l'exercice.");
+        // SCM-04 : la présence de chaque participant est exigée (décision du mainteneur du 2026-12-22).
+        var given = (dto.Presences ?? []).Select(p => $"{p.PrincipalType}:{p.PrincipalId!.Trim().ToLowerInvariant()}").ToHashSet();
+        if (ExerciseOperationController.MissingPresence(e.Participants, given, "enregistrer la réalisation") is { } missing) return Refuse(missing);
 
         (e.PerformedOn, e.DurationHours, e.Result) = (day, Math.Round(dto.DurationHours!.Value, 1), dto.Result);
         foreach (var p in dto.Presences ?? []) known[$"{p.PrincipalType}:{p.PrincipalId!.Trim().ToLowerInvariant()}"].Present = p.Present;
@@ -99,5 +102,50 @@ public class ExerciseRealizationController(AppDbContext db, PerimeterAccess acce
         await db.SaveChangesAsync();
 
         return Ok(new { Exercise = ContinuityExerciseView.From(e), Steps = ExercisePlan.InOrder(steps).Select(s => ExercisePlan.View(s, scope)) });
+    }
+
+    /// <summary>
+    /// SCM-04 : une présence notée à la réalisation ne se corrige plus, sauf par l'Admin (décision du mainteneur du
+    /// 2026-12-22) : sur un exercice Réalisé, avant sa clôture, avec un motif. Chaque présence changée laisse une ligne au
+    /// journal d'audit de l'exercice, motif compris.
+    /// </summary>
+    [HttpPut("presences")]
+    [Authorize(Policy = "Admin")]
+    public async Task<IActionResult> CorrectPresences(int id, PresenceCorrectionDto dto)
+    {
+        var e = await db.ContinuityExercises.Include(x => x.Participants).Include(x => x.Services).ThenInclude(s => s.Service)
+            .FirstOrDefaultAsync(x => x.Id == id);
+        if (e is null) return NotFound();
+        IActionResult Refuse(string message) => BadRequest(new { message });
+        if (e.Status != "Réalisé") return Refuse($"Une présence se corrige sur un exercice Réalisé, avant sa clôture : celui-ci est « {e.Status} ».");
+        var reason = dto.Reason?.Trim() ?? "";
+        if (reason.Length == 0) return Refuse("Donner le motif de la correction.");
+        if (reason.Length > 500) return Refuse("Le motif dépasse 500 caractères.");
+        if (dto.Presences is not { Count: > 0 } presences) return Refuse("Donner au moins une présence à corriger.");
+        var known = e.Participants.ToDictionary(p => $"{p.PrincipalType}:{p.PrincipalId.ToLowerInvariant()}");
+        if (presences.Any(p => !known.ContainsKey($"{p.PrincipalType}:{p.PrincipalId?.Trim().ToLowerInvariant()}")))
+            return Refuse("Une présence porte sur quelqu'un qui n'est pas participant de l'exercice.");
+
+        static string Said(bool? present) => present switch { true => "Présent", false => "Absent", _ => "Non notée" };
+        var now = DateTime.UtcNow;
+        var changed = 0;
+        foreach (var p in presences)
+        {
+            var participant = known[$"{p.PrincipalType}:{p.PrincipalId!.Trim().ToLowerInvariant()}"];
+            if (participant.Present == p.Present) continue;
+            var field = $"présence de {participant.PrincipalDisplayName}";
+            db.AuditEntries.Add(new Core.Audit.AuditEntry
+            {
+                EntityType = "exercise", EntityId = e.Id, Reference = e.Reference, Action = Core.Audit.AuditEntry.Modification,
+                Field = field.Length > 100 ? field[..100] : field, OldValue = Said(participant.Present), NewValue = Said(p.Present), Reason = reason,
+                Author = Me, AuthorDisplayName = MyDisplay, At = now,
+            });
+            participant.Present = p.Present;
+            changed++;
+        }
+        if (changed == 0) return Refuse("Aucune présence ne change.");
+        e.UpdatedAt = now;
+        await db.SaveChangesAsync();
+        return Ok(ContinuityExerciseView.From(e));
     }
 }
