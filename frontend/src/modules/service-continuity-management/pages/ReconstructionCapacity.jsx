@@ -1,0 +1,239 @@
+// Pilotage › Capacité de reconstruction (F20, étape 1e) : le poste de pilotage — indice et objectif (SCM-35), répartition
+// des services par niveau (SCM-34), priorités, gain d'indice et simulation (SCM-31, SCM-36), relu toutes les 60 secondes
+// tant que la page est à l'écran (SCM-26). L'évolution, les opérations en cours et les preuves viennent avec leurs étapes.
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { api, getUser } from '../../../api'
+import { calendarFr, dateTimeFr, numberFr, timeFr, todayIso } from '../../../core/fields'
+import usePerimeters, { perimeterName } from '../../../core/usePerimeters'
+import DataTable from '../../../core/components/DataTable'
+import Loading from '../../../core/components/Loading'
+import Notice from '../../../core/components/Notice'
+import { confirmAction } from '../../../core/components/ConfirmDialog'
+import { HBars, Kpi } from '../../../core/pages/reporting/charts'
+
+export const PERIOD_MS = 60_000
+const CRITICALITIES = ['Élevée', 'Moyenne', 'Faible']
+const CRITICALITY_TONE = { 'Élevée': 't-bad', Moyenne: 't-wait', Faible: 't-closed' }
+const LEVEL_TONE = ['t-bad', 't-wait', 't-wait', 't-progress', 't-done', 't-done']
+const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`
+const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + numberFr(Math.abs(n))
+const hours = h => h == null ? null : `${numberFr(h)} h`
+const Level = ({ level, name }) => <span className={'badge ' + LEVEL_TONE[level]}>{level} · {name}</span>
+
+/**
+ * Lecture « en direct » (SCM-26) : à l'ouverture, puis toutes les 60 secondes tant que la page est à l'écran, et au
+ * retour sur l'onglet si la dernière lecture est plus ancienne. Un échec garde les dernières données, dites périmées.
+ */
+function useLive(load) {
+  const [state, setState] = useState({ data: null, readAt: null, error: '', busy: true })
+  const last = useRef(0)
+  const run = useRef(0)
+  const read = useCallback(() => {
+    const mine = ++run.current
+    last.current = Date.now()
+    setState(s => ({ ...s, busy: true }))
+    return load().then(
+      data => { if (mine === run.current) setState({ data, readAt: new Date(), error: '', busy: false }) },
+      e => { if (mine === run.current) setState(s => ({ ...s, error: e.message, busy: false })) })
+  }, [load])
+  useEffect(() => {
+    setState({ data: null, readAt: null, error: '', busy: true })
+    read()
+    const timer = setInterval(() => { if (!document.hidden) read() }, PERIOD_MS)
+    const onVisible = () => { if (!document.hidden && Date.now() - last.current >= PERIOD_MS) read() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { run.current++; clearInterval(timer); document.removeEventListener('visibilitychange', onVisible) }
+  }, [read])
+  return { ...state, read }
+}
+
+/** L'objectif d'un périmètre (SCM-35) : où l'on en est face à lui, et le formulaire qui le fixe ou le retire. */
+function Target({ perimeter, name, target, onChanged }) {
+  // Les champs partent de l'objectif lu, et le suivent quand il change (autre périmètre, relecture après une écriture).
+  const [index, setIndex] = useState(target ? String(target.index) : '')
+  const [dueOn, setDueOn] = useState(target ? target.dueOn.slice(0, 10) : '')
+  const [msg, setMsg] = useState(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { setIndex(target ? String(target.index) : ''); setDueOn(target ? target.dueOn.slice(0, 10) : '') }, [perimeter, target?.index, target?.dueOn])
+  useEffect(() => { setMsg(null) }, [perimeter])
+
+  const act = (call, done) => {
+    setBusy(true); setMsg(null)
+    call().then(() => { setMsg({ ok: true, text: done }); return onChanged() }).catch(e => setMsg({ ok: false, text: e.message })).finally(() => setBusy(false))
+  }
+  const save = e => {
+    e.preventDefault()
+    act(() => api.continuity.setTarget(perimeter, { index: Number(index), dueOn }), 'Objectif enregistré.')
+  }
+  const remove = () => confirmAction({
+    title: `Retirer l’objectif de « ${name} » ?`, body: 'L’indice reste calculé ; il ne sera plus comparé à un objectif.', confirmLabel: 'Retirer l’objectif',
+  }).then(ok => ok && act(() => api.continuity.removeTarget(perimeter), 'Objectif retiré.'))
+
+  return (
+    <section className="card" aria-label="Objectif">
+      <h2 className="card-title">Objectif de « {name} »</h2>
+      {target ? (
+        <p>
+          Indice visé : <b>{target.index}</b> pour le {calendarFr(target.dueOn)}{' '}
+          <span className={'badge ' + (target.reached ? 't-done' : target.overdue ? 't-bad' : 't-progress')}>
+            {target.reached ? 'Atteint' : target.overdue ? 'En retard' : 'En cours'}</span>
+          {target.gap != null && <> · écart : {signed(target.gap)} {Math.abs(target.gap) > 1 ? 'points' : 'point'}</>}
+          <span className="muted small"> · fixé par {target.updatedBy} le {dateTimeFr(target.updatedAt)}</span>
+        </p>
+      ) : <p className="muted">Aucun objectif fixé pour ce périmètre.</p>}
+      <form className="inline-form" onSubmit={save}>
+        <label>Indice visé <input type="number" min="1" max="100" step="1" required value={index} onChange={e => setIndex(e.target.value)} /></label>
+        <label>Échéance <input type="date" min={todayIso()} required value={dueOn} onChange={e => setDueOn(e.target.value)} /></label>
+        <button className="btn" disabled={busy}>{target ? 'Modifier l’objectif' : 'Fixer l’objectif'}</button>
+        {target && <button type="button" className="btn ghost" disabled={busy} onClick={remove}>Retirer</button>}
+      </form>
+      <Notice msg={msg} />
+    </section>
+  )
+}
+
+/** Résultat d'une simulation (SCM-36) : l'indice qu'on obtiendrait, et l'écart à l'objectif. Rien n'est enregistré. */
+function Simulation({ result, error, count, onClear }) {
+  return (
+    <div className="notice info" role="status">
+      {error ? <>Simulation impossible : {error} </> : !result ? <>Simulation en cours… </> : <>
+        <b>Simulation</b> ({plural(count, 'service porté à un autre niveau', 'services portés à un autre niveau')}) : indice {result.index ?? '—'} → <b>{result.simulatedIndex ?? '—'}</b>
+        {result.gain != null && <> ({signed(result.gain)})</>}
+        {result.target && <> ; écart à l’objectif de {result.target.index} : {signed(result.target.gap)} → <b>{signed(result.target.simulatedGap)}</b></>}
+        . Rien n’est enregistré.{' '}
+      </>}
+      <button type="button" className="btn ghost small" onClick={onClear}>Effacer la simulation</button>
+    </div>
+  )
+}
+
+export default function ReconstructionCapacity() {
+  const [params, setParams] = useSearchParams()
+  const perimeter = params.get('perimeter') ?? ''
+  const criticality = CRITICALITIES.includes(params.get('criticality')) ? params.get('criticality') : ''
+  const level = /^[0-5]$/.test(params.get('level') ?? '') ? params.get('level') : ''
+  const set = (key, value) => setParams(p => { const n = new URLSearchParams(p); value ? n.set(key, value) : n.delete(key); return n }, { replace: true })
+
+  const admin = getUser()?.role === 'Admin'
+  const perimeters = usePerimeters()
+  const managed = perimeters.filter(p => admin || p.role === 'Manager')
+  // L'objectif est celui d'un périmètre : celui qu'on a choisi, ou le seul qu'on gère.
+  const targetPerimeter = perimeter ? Number(perimeter) : (!admin && managed.length === 1 ? managed[0].id : null)
+
+  const load = useCallback(() => api.continuity.capacity(perimeter), [perimeter])
+  const { data, readAt, error, busy, read } = useLive(load)
+
+  // Simulation : les niveaux choisis, par service ; recalculée à chaque lecture.
+  const [choices, setChoices] = useState({})
+  const [simulation, setSimulation] = useState({ result: null, error: '' })
+  useEffect(() => { setChoices({}) }, [perimeter])
+  const services = data?.services ?? []
+  const asked = services.filter(s => choices[s.id] != null).map(s => ({ serviceId: s.id, level: choices[s.id] }))
+  const askedKey = JSON.stringify(asked)
+  useEffect(() => {
+    if (asked.length === 0) { setSimulation({ result: null, error: '' }); return undefined }
+    let live = true
+    api.continuity.simulate(perimeter, asked)
+      .then(result => live && setSimulation({ result, error: '' }), e => live && setSimulation({ result: null, error: e.message }))
+    return () => { live = false }
+  }, [askedKey, perimeter, readAt])   // eslint-disable-line react-hooks/exhaustive-deps
+  const choose = (id, value) => setChoices(c => { const n = { ...c }; value === '' ? delete n[id] : n[id] = Number(value); return n })
+
+  const shown = services.filter(s => (!criticality || s.criticality === criticality) && (level === '' || s.level === Number(level)))
+  const levels = data?.byLevel ?? []
+  const high = services.filter(s => s.criticality === 'Élevée').length
+  const target = data?.target
+
+  return (
+    <>
+      <div className="report-head">
+        <div>
+          <h1 className="page-title">Capacité de reconstruction</h1>
+          <p className="page-sub">Où en est chaque service, ce qui lui manque, et quoi faire d’abord. Calculé sur la cartographie, sans rien saisir.</p>
+        </div>
+        <div className="report-export">
+          {managed.length > 1 && (
+            <select aria-label="Périmètre" value={perimeter} onChange={e => set('perimeter', e.target.value)}>
+              <option value="">{admin ? 'Tous les périmètres' : 'Tous mes périmètres'}</option>
+              {managed.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>)}
+          <button type="button" className="btn ghost small" disabled={!data}
+            onClick={() => api.continuity.capacityCsv({ perimeter, criticality, level }).catch(() => {})}>Exporter le tableau (CSV)</button>
+        </div>
+      </div>
+      {!data ? (error ? <Notice tone="error">{error}</Notice> : <Loading lines={5} />) : (
+        <div className="report-body">
+          {error && <Notice tone="warn">Le serveur ne répond plus ({error}). Les données affichées datent de {timeFr(readAt)} : elles ne sont plus à jour.</Notice>}
+          <p className="muted small">
+            <span role="status">Lu à {timeFr(readAt)}.</span> Relu toutes les 60 secondes tant que la page est à l’écran.{' '}
+            <button type="button" className="btn ghost small" onClick={read} disabled={busy}>{busy ? 'Lecture…' : 'Relire maintenant'}</button>
+          </p>
+          <div className="kpi-row">
+            <Kpi value={data.index} suffix=" / 100" label="Indice de capacité de reconstruction"
+              sub={data.index == null ? 'Sans objet : aucun service En service' : plural(services.length, 'service En service', 'services En service')} />
+            <Kpi value={data.weightedLevel == null ? null : numberFr(data.weightedLevel, 1)} suffix=" / 5" label="Niveau moyen pondéré"
+              sub="Pondéré par la criticité des services" />
+            <Kpi value={data.highIndex} suffix=" / 100" label="Indice des services de criticité Élevée"
+              sub={plural(high, 'service de criticité Élevée', 'services de criticité Élevée')} />
+            <Kpi value={target?.index ?? null} suffix=" / 100" label="Objectif" alert={target?.overdue ? 'En retard' : null}
+              sub={target ? `${target.reached ? 'Atteint' : `Échéance : ${calendarFr(target.dueOn)}`}${target.gap != null ? ` · écart : ${signed(target.gap)}` : ''}`
+                : targetPerimeter ? 'Aucun objectif fixé' : 'Se fixe par périmètre'} />
+          </div>
+          <p className="muted small card-help">
+            Indice = {data.formula}. Les niveaux vont de 0 à 5 et se cumulent. L’indice se lit dans le temps : il ne compare pas deux
+            organisations et ne garantit rien.
+          </p>
+          {targetPerimeter
+            ? <Target perimeter={targetPerimeter} name={perimeterName(perimeters, targetPerimeter)} target={target} onChanged={read} />
+            : managed.length > 1 && <p className="muted">L’objectif se fixe par périmètre : choisissez un périmètre pour le lire ou le fixer.</p>}
+          <div className="report-grid">
+            <HBars title="Services par niveau de préparation" empty="Aucun service En service."
+              data={services.length ? levels.map(l => ({ label: `${l.level} · ${l.name}`, count: l.count })) : []} />
+            <section className="card" aria-label="Services par criticité et par niveau">
+              <h2 className="card-title">Par criticité et par niveau</h2>
+              <DataTable compact cards={false} caption="Nombre de services par criticité et par niveau de préparation" rows={data.byCriticality}
+                rowKey={r => r.criticality} columns={[
+                  { h: 'Criticité', rowHeader: true, v: r => r.criticality },
+                  ...levels.map(l => ({ key: 'n' + l.level, h: `Niveau ${l.level}`, v: r => r.counts[l.level] || <span className="muted">0</span> })),
+                ]} />
+            </section>
+          </div>
+          <section className="card" aria-label="Priorités">
+            <div className="card-head">
+              <div>
+                <h2 className="card-title tight">Priorités</h2>
+                <p className="muted small">Par criticité, puis du niveau le plus bas au plus haut, puis par RTO cible le plus court. Le gain est celui du niveau suivant.</p>
+              </div>
+              <div className="toolbar">
+                <select aria-label="Criticité" value={criticality} onChange={e => set('criticality', e.target.value)}>
+                  <option value="">Toutes les criticités</option>
+                  {CRITICALITIES.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+                <select aria-label="Niveau" value={level} onChange={e => set('level', e.target.value)}>
+                  <option value="">Tous les niveaux</option>
+                  {levels.map(l => <option key={l.level} value={l.level}>{l.level} · {l.name}</option>)}
+                </select>
+              </div>
+            </div>
+            {asked.length > 0 && <Simulation {...simulation} count={asked.length} onClear={() => setChoices({})} />}
+            <DataTable label="Priorités" rows={shown}
+              empty={services.length ? 'Aucun service ne répond à ces filtres.' : 'Aucun service En service dans ce champ.'} columns={[
+                { h: 'Service', cell: 'title', v: s => <Link to={'/services/' + s.id}><b>{s.reference}</b> {s.title}</Link> },
+                { h: 'Criticité', v: s => <span className={'badge ' + CRITICALITY_TONE[s.criticality]}>{s.criticality}</span> },
+                { h: 'Niveau', cell: 'status', v: s => <Level level={s.level} name={s.levelName} /> },
+                { h: 'Ce qui manque pour le niveau suivant', cell: 'wide', v: s => s.missing.length > 0 && <ul className="issue-list">{s.missing.map((m, k) => <li key={k}>{m}</li>)}</ul> },
+                { h: 'RTO cible', fold: true, v: s => hours(s.rtoHours) },
+                { h: 'Durée estimée', fold: true, v: s => hours(s.estimatedHours) },
+                { h: 'Gain d’indice', v: s => s.nextLevelGain != null && signed(s.nextLevelGain) },
+                { h: 'Simuler', cell: 'actions', v: s => (
+                  <select aria-label={`Simuler le niveau de ${s.title}`} value={choices[s.id] ?? ''} onChange={e => choose(s.id, e.target.value)}>
+                    <option value="">—</option>
+                    {levels.filter(l => l.level !== s.level).map(l => <option key={l.level} value={l.level}>{l.level} · {l.name}</option>)}
+                  </select>) },
+              ]} />
+          </section>
+        </div>)}
+    </>
+  )
+}
