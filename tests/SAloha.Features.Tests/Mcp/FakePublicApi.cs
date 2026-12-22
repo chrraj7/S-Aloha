@@ -121,6 +121,44 @@ public sealed class FakePublicApi : IAsyncDisposable
             openIncidents = new[] { new { id = 12, reference = "INC-2026-0012", title = "Outlook ne reçoit plus les courriels", status = "En cours", priority = "P2" } },
             openChanges = new[] { new { id = 4, reference = "CHG-2026-0004", title = "Mise à jour cumulative", status = "Planifié" } },
         }));
+        // SCM-52 : la capacité de reconstruction (gestionnaires : le périmètre 9 n'est pas géré), les opérations en cours et leur conduite.
+        app.MapGet("/api/continuity/capacity", (int? perimeter) => perimeter == 9 ? Results.StatusCode(403) : Results.Json(new
+        {
+            index = 53, weightedLevel = 2.7, highIndex = 40, formula = "100 × Σ (poids × niveau) / (5 × Σ poids)",
+            target = new { index = 70, dueOn = new DateTime(2027, 6, 30), gap = -17, reached = false, overdue = false, updatedBy = "Hery Rakoto", updatedAt = DateTime.UtcNow },
+            byLevel = Enumerable.Range(0, 6).Select(l => new { level = l, name = $"Niveau {l}", count = l == 2 ? 1 : 0 }),
+            services = new[]
+            {
+                new
+                {
+                    id = 2, reference = "SVC-2026-0002", title = Trap, criticality = "Élevée", perimeterId = 1, rtoHours = 4, rpoHours = 1, estimatedHours = 5.0,
+                    level = 2, levelName = "Cadré", missing = new[] { "Sans procédure de reconstruction : CI-2026-0006 Webmail." }, nextLevelGain = 6.7,
+                    lastProofOn = (DateTime?)null, gaps = Array.Empty<string>(), proofToConfirm = false,
+                },
+            },
+        }));
+        app.MapGet("/api/continuity-exercises", (string? status) => Results.Json(status == "En cours"
+            ? new object[]
+            {
+                new { id = 31, reference = "EXE-2027-0031", title = "Reprise de la messagerie", status = "En cours", type = "Reprise", format = "Simulation", startedAt = DateTime.UtcNow.AddHours(-3) },
+                new { id = 32, reference = "EXE-2027-0032", title = "Hors de portée entre-temps", status = "En cours", type = "Reprise", format = "Simulation", startedAt = DateTime.UtcNow.AddHours(-1) },
+            }
+            : []));
+        app.MapGet("/api/continuity-exercises/31/conduct", () => Results.Json(new
+        {
+            exercise = new { id = 31, reference = "EXE-2027-0031" },
+            table = new
+            {
+                now = DateTime.UtcNow, done = 1, total = 3, running = new[] { new { id = 2, title = "srv-mail-01" } }, late = new[] { new { id = 2, title = "srv-mail-01" } },
+                failed = Array.Empty<object>(), ready = Array.Empty<object>(),
+                services = new[]
+                {
+                    new { id = 2, reference = "SVC-2026-0002", title = "Messagerie", criticality = "Élevée", rtoHours = 4, elapsedHours = 3.0,
+                        projectedAt = DateTime.UtcNow.AddHours(2), incomplete = false, state = "en risque", recoveredAt = (DateTime?)null, recoveryHours = (double?)null, partial = false },
+                },
+            },
+            log = Array.Empty<object>(),
+        }));
         // CAR-21 : la carte d'un service, son ordre de reconstruction, et la carte d'un CI.
         app.MapGet("/api/services", (string? q) => Results.Json(q == "SVC-2026-0002"
             ? new object[] { new { id = 2, reference = "SVC-2026-0002", title = "Messagerie", status = "En service", criticality = "Élevée" } } : []));

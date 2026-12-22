@@ -11,7 +11,8 @@ using ModelContextProtocol.Server;
 namespace SAloha.Mcp;
 
 /// <summary>
-/// MCP-05 : les outils du serveur, tous en lecture (six, plus <c>service_map</c> de la cartographie, CAR-21) ; aucun outil d'écriture n'est déclaré. Chacun appelle les
+/// MCP-05 : les outils du serveur, tous en lecture (six, plus <c>service_map</c> de la cartographie, CAR-21, et
+/// <c>reconstruction_capacity</c> de la continuité des services, SCM-52) ; aucun outil d'écriture n'est déclaré. Chacun appelle les
 /// routes publiques de l'API avec le jeton de l'utilisateur (MCP-02), donc avec sa portée (MCP-06) : un enregistrement
 /// hors de ses périmètres est « introuvable ». Chaque appel laisse une ligne au journal (MCP-09).
 /// </summary>
@@ -188,6 +189,79 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
                 shaped["reconstruction"] = reconstruction;
             }
             return Done(shaped, shaper, (shaped["nodes"] as JsonArray)?.Count ?? 0);
+        }, ct);
+
+    /// <summary>Opérations en cours lues au plus par appel : chacune demande son tableau de conduite.</summary>
+    public const int MaxOperations = 5;
+
+    private static readonly string[] CapacityService =
+        ["reference", "title", "criticality", "level", "levelName", "rtoHours", "rpoHours", "estimatedHours", "nextLevelGain", "lastProofOn", "proofToConfirm"];
+
+    private static readonly string[] OperationService =
+        ["reference", "title", "criticality", "rtoHours", "elapsedHours", "state", "projectedAt", "incomplete", "recoveredAt", "recoveryHours", "partial"];
+
+    /// <summary>MCP-07 : des phrases calculées qui nomment des CI passent chacune dans un objet, pour être marquées comme saisies.</summary>
+    private static JsonArray Sentences(JsonNode? list) =>
+        new((list as JsonArray ?? []).Select(n => (JsonNode)new JsonObject { ["text"] = n?.DeepClone() }).ToArray());
+
+    private static JsonObject Pick(JsonObject source, string[] keys)
+    {
+        var picked = new JsonObject();
+        foreach (var key in keys)
+            if (source[key] is { } value) picked[key] = value.DeepClone();
+        return picked;
+    }
+
+    [McpServerTool(Name = "reconstruction_capacity", Title = "Capacité de reconstruction", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Où en est la reconstruction (gestion de la continuité des services, F20) : l'indice de capacité de reconstruction, de 0 à "
+        + "100, et son objectif ; le niveau de préparation de chaque service, de 0 à 5, avec ce qui lui manque pour le niveau suivant ; les "
+        + "opérations de reprise en cours, avec leur avancement et la reprise projetée de chaque service face à son RTO. Pour un "
+        + "gestionnaire, sur les périmètres qu'il gère.")]
+    public Task<CallToolResult> ReconstructionCapacity(
+        [Description("Identifiant du périmètre à lire ; sans lui, tous les périmètres que l'utilisateur gère")] int? perimeter = null,
+        CancellationToken ct = default) => RunAsync("reconstruction_capacity", async shaper =>
+        {
+            var query = perimeter is { } only ? $"?perimeter={only}" : "";
+            var capacity = await api.GetAsync("api/continuity/capacity" + query, ct);
+            // MCP-06 : qui ne gère pas le périmètre n'y lit rien, et l'outil le dit « introuvable ».
+            if (!capacity.Ok) return FromStatus(capacity, "la capacité de reconstruction");
+            var services = new JsonArray((capacity.Body?["services"] as JsonArray ?? []).OfType<JsonObject>().Select(s =>
+            {
+                var picked = Pick(s, CapacityService);
+                picked["missing"] = Sentences(s["missing"]);
+                picked["gaps"] = Sentences(s["gaps"]);
+                return (JsonNode)picked;
+            }).ToArray());
+            var shaped = new JsonObject
+            {
+                ["index"] = capacity.Body?["index"]?.DeepClone(), ["weightedLevel"] = capacity.Body?["weightedLevel"]?.DeepClone(),
+                ["highIndex"] = capacity.Body?["highIndex"]?.DeepClone(), ["target"] = shaper.Shape(capacity.Body?["target"]),
+                ["byLevel"] = shaper.Shape(capacity.Body?["byLevel"]) ?? new JsonArray(), ["services"] = shaper.Shape(services) ?? new JsonArray(),
+            };
+
+            // Les opérations en cours que l'utilisateur voit, puis le tableau de conduite de chacune.
+            var running = await api.GetAsync("api/continuity-exercises?status=" + Uri.EscapeDataString("En cours") + (perimeter is { } p ? $"&perimeter={p}" : ""), ct);
+            if (!running.Ok) return FromStatus(running, "les opérations en cours");
+            var all = (running.Body as JsonArray ?? []).OfType<JsonObject>().ToList();
+            var operations = new JsonArray();
+            foreach (var exercise in all.Take(MaxOperations))
+            {
+                var conduct = await api.GetAsync($"api/continuity-exercises/{IdOf(exercise)}/conduct", ct);
+                // Sortie des périmètres, ou finie entre-temps : elle n'est plus à lire.
+                if (!conduct.Ok) continue;
+                var table = conduct.Body?["table"] as JsonObject;
+                var operation = Pick(exercise, ["reference", "title", "type", "format", "startedAt"]);
+                operation["done"] = table?["done"]?.DeepClone();
+                operation["total"] = table?["total"]?.DeepClone();
+                foreach (var key in new[] { "running", "late", "failed" })
+                    operation[key] = (table?[key] as JsonArray)?.Count ?? 0;
+                operation["services"] = new JsonArray((table?["services"] as JsonArray ?? []).OfType<JsonObject>()
+                    .Select(s => (JsonNode)Pick(s, OperationService)).ToArray());
+                operations.Add(operation);
+            }
+            shaped["operations"] = shaper.Shape(operations) ?? new JsonArray();
+            shaped["operationsOmitted"] = Math.Max(0, all.Count - MaxOperations);
+            return Done(shaped, shaper, services.Count + operations.Count);
         }, ct);
 
     [McpServerTool(Name = "triage_suggestions", Title = "Propositions du tri assisté", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]

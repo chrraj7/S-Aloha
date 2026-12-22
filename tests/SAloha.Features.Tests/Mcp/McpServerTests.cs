@@ -157,7 +157,8 @@ public class McpServerTests
         await using var server = Server(api.Url);
         await using var client = await Client(server);
         var tools = await client.ListToolsAsync();
-        Assert.Equal(["ci_impact", "get_record", "my_work", "search", "service_map", "similar_cases", "triage_suggestions"], tools.Select(t => t.Name).Order());
+        Assert.Equal(["ci_impact", "get_record", "my_work", "reconstruction_capacity", "search", "service_map", "similar_cases", "triage_suggestions"],
+            tools.Select(t => t.Name).Order());
         Assert.All(tools, t =>
         {
             Assert.True(t.ProtocolTool.Annotations?.ReadOnlyHint, t.Name);
@@ -215,6 +216,28 @@ public class McpServerTests
         Assert.Equal("ci", ciMap.GetProperty("type").GetString());
         Assert.False(ciMap.TryGetProperty("reconstruction", out _));
         Assert.Contains(api.Calls, c => c.Path == "/api/configuration-items/5/map?depth=2");
+
+        // SCM-52 : l'indice et son objectif, le niveau de chaque service avec ce qui lui manque, les opérations en cours.
+        var capacity = await Json(client, "reconstruction_capacity");
+        Assert.Equal((53, 70, -17), (capacity.GetProperty("index").GetInt32(), capacity.GetProperty("target").GetProperty("index").GetInt32(),
+            capacity.GetProperty("target").GetProperty("gap").GetInt32()));
+        var readiness = capacity.GetProperty("services")[0];
+        Assert.Equal(("SVC-2026-0002", 2, "Élevée"), (readiness.GetProperty("reference").GetString(), readiness.GetProperty("level").GetInt32(),
+            readiness.GetProperty("criticality").GetString()));
+        // MCP-07 : le titre du service et ce qui lui manque (qui nomme un CI) sont des données saisies.
+        Assert.Equal(FakePublicApi.Trap, readiness.GetProperty("userEntered").GetProperty("title").GetString());
+        Assert.Equal("Sans procédure de reconstruction : CI-2026-0006 Webmail.", readiness.GetProperty("missing")[0].GetProperty("userEntered").GetProperty("text").GetString());
+        // L'opération en cours, son avancement et la reprise projetée ; celle qui ne se lit plus est passée, sans erreur.
+        var operation = Assert.Single(capacity.GetProperty("operations").EnumerateArray());
+        Assert.Equal(("EXE-2027-0031", 1, 3, 1), (operation.GetProperty("reference").GetString(), operation.GetProperty("done").GetInt32(),
+            operation.GetProperty("total").GetInt32(), operation.GetProperty("late").GetInt32()));
+        Assert.Equal("en risque", operation.GetProperty("services")[0].GetProperty("state").GetString());
+        Assert.True(operation.GetProperty("services")[0].TryGetProperty("projectedAt", out _));
+        Assert.Equal(0, capacity.GetProperty("operationsOmitted").GetInt32());
+        // MCP-06 : un périmètre que l'utilisateur ne gère pas est « introuvable », jamais « interdit ».
+        var (refused, why) = await Call(client, "reconstruction_capacity", new() { ["perimeter"] = 9 });
+        Assert.True(refused);
+        Assert.StartsWith("Introuvable", why);
 
         // Les propositions du seul tri assisté, et la panne probable.
         var triage = await Json(client, "triage_suggestions", Ref("INC-2026-0012"));
