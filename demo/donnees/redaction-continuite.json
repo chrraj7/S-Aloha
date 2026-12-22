@@ -1,0 +1,833 @@
+{
+  "_lisez-moi": "Jeu d'essai fictif des trois brouillons assistés de la continuité des services (SCM-50, SCM-51) : 8 exercices planifiés pour le scénario, 8 opérations en cours pour le point de situation, 8 exercices réalisés pour le retour d'expérience. « sources » : le texte que l'API dresse pour le conteneur, dans sa forme exacte, à l'heure du fuseau du jeu ; « personnes » et « composants » : ce qui part sous un jeton ; « fiches » : ce que le brouillon peut citer ; « faits » : ce que le brouillon doit reprendre, écrit comme dans les sources. Lu par le calibrage (tests/SAloha.Features.Tests/ContinuityCalibrationTests.cs).",
+  "fuseau": "Europe/Paris",
+  "scenarios": [
+    {
+      "id": 801,
+      "reference": "EXE-2027-0801",
+      "sources": "Exercice EXE-2027-0801 : Reprise du service Messagerie\nType : Reprise · Format : Simulation · Nature du scénario : Perte d'un site · Statut : Planifié\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nDate prévue : 08/03/2027\nParticipants désignés : 4\n\nServices visés :\n- SVC-2027-0021 Messagerie — criticité Élevée, RTO cible 4 h, RPO cible 1 h, niveau de préparation 2 (Cadré)\n  Il lui manque : Sans procédure de reconstruction : srv-ad-01.\n  Carte : 3 composants, 3 vagues de reconstruction, durée estimée 3 h\n  Composants critiques : srv-ad-01 (Serveur), srv-mail-01 (Serveur)\n\nConstats des exercices précédents :\n- EXE-2026-0701, réalisé le 20/08/2026 — [Mineur] La liste d'appel de l'astreinte n'était pas à jour. (suite : Amélioration AMI-2026-0301)",
+      "personnes": [
+        "Lova Rabe",
+        "lova.rabe",
+        "Tiana Rakoto",
+        "tiana.rakoto"
+      ],
+      "composants": [
+        "srv-ad-01",
+        "srv-mail-01",
+        "baie-stock-02"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0801",
+          "type": "exercise",
+          "id": 801
+        },
+        {
+          "reference": "SVC-2027-0021",
+          "type": "service",
+          "id": 21
+        }
+      ],
+      "faits": [
+        "SVC-2027-0021",
+        "srv-ad-01",
+        "RTO cible 4 h"
+      ]
+    },
+    {
+      "id": 802,
+      "reference": "EXE-2027-0802",
+      "sources": "Exercice EXE-2027-0802 : Reprise du service Paie\nType : Reprise · Format : Grandeur réelle · Nature du scénario : Rançongiciel ou destruction logique · Statut : Planifié\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nDate prévue : 15/03/2027\nParticipants désignés : 5\n\nServices visés :\n- SVC-2027-0022 Paie — criticité Élevée, RTO cible 8 h, RPO cible 4 h, niveau de préparation 3 (Préparé)\n  Il lui manque : Sans test de restauration réussi depuis moins de 12 mois : app-paie.\n  Carte : 3 composants, 3 vagues de reconstruction, durée estimée 10 h\n  Composants critiques : srv-sql-03 (Serveur), app-paie (Application)\n\nConstats des exercices précédents :\n- EXE-2026-0702, réalisé le 27/08/2026 — [Majeur] La sauvegarde de la base n'a pas pu être restaurée au premier essai. (suite : Changement CHG-2026-0302)",
+      "personnes": [
+        "Hery Rakoto",
+        "hery.rakoto",
+        "Fara Rasoa",
+        "fara.rasoa"
+      ],
+      "composants": [
+        "srv-sql-03",
+        "app-paie",
+        "srv-fic-01"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0802",
+          "type": "exercise",
+          "id": 802
+        },
+        {
+          "reference": "SVC-2027-0022",
+          "type": "service",
+          "id": 22
+        }
+      ],
+      "faits": [
+        "SVC-2027-0022",
+        "srv-sql-03",
+        "RTO cible 8 h"
+      ]
+    },
+    {
+      "id": 803,
+      "reference": "EXE-2027-0803",
+      "sources": "Exercice EXE-2027-0803 : Reprise du service Gestion commerciale\nType : Reprise · Format : Simulation · Nature du scénario : Panne matérielle majeure · Statut : Planifié\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nDate prévue : 22/03/2027\nParticipants désignés : 6\n\nServices visés :\n- SVC-2027-0023 Gestion commerciale — criticité Moyenne, RTO cible 12 h, RPO cible 4 h, niveau de préparation 4 (Testé)\n  Il lui manque : Aucune épreuve : une Reprise à un format mesuré, de moins de 12 mois, dont la reprise du service est complète.\n  Carte : 3 composants, 3 vagues de reconstruction, durée estimée 11 h\n  Composants critiques : srv-erp-01 (Serveur), srv-sql-01 (Serveur)\n\nConstats des exercices précédents :\n- EXE-2026-0703, réalisé le 03/09/2026 — [Mineur] Le site de secours manquait d'un poste d'administration. (suite : Amélioration AMI-2026-0303)",
+      "personnes": [
+        "Aina Randria",
+        "aina.randria",
+        "Mamy Ravelo",
+        "mamy.ravelo"
+      ],
+      "composants": [
+        "srv-erp-01",
+        "srv-sql-01",
+        "lb-front-01"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0803",
+          "type": "exercise",
+          "id": 803
+        },
+        {
+          "reference": "SVC-2027-0023",
+          "type": "service",
+          "id": 23
+        }
+      ],
+      "faits": [
+        "SVC-2027-0023",
+        "srv-erp-01",
+        "RTO cible 12 h"
+      ]
+    },
+    {
+      "id": 804,
+      "reference": "EXE-2027-0804",
+      "sources": "Exercice EXE-2027-0804 : Reprise du service Site institutionnel\nType : Reprise · Format : Simulation · Nature du scénario : Défaillance d'un fournisseur ou d'un opérateur · Statut : Planifié\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nDate prévue : 29/03/2027\nParticipants désignés : 3\n\nServices visés :\n- SVC-2027-0024 Site institutionnel — criticité Faible, RTO cible non fixé, RPO cible non fixé, niveau de préparation 1 (Cartographié)\n  Il lui manque : RTO et RPO cibles du service à fixer (CAR-04).\n  Carte : 2 composants, 2 vagues de reconstruction, durée estimée 26 h\n  Composants critiques : srv-web-02 (Serveur)\n\nConstats des exercices précédents :\n(aucun)",
+      "personnes": [
+        "Noro Rasolo",
+        "noro.rasolo",
+        "Tiana Rakoto",
+        "tiana.rakoto"
+      ],
+      "composants": [
+        "srv-web-02",
+        "cdn-edge"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0804",
+          "type": "exercise",
+          "id": 804
+        },
+        {
+          "reference": "SVC-2027-0024",
+          "type": "service",
+          "id": 24
+        }
+      ],
+      "faits": [
+        "SVC-2027-0024",
+        "srv-web-02"
+      ]
+    },
+    {
+      "id": 805,
+      "reference": "EXE-2027-0805",
+      "sources": "Exercice EXE-2027-0805 : Reprise du service Téléphonie\nType : Reprise · Format : Grandeur réelle · Nature du scénario : Panne matérielle majeure · Statut : Planifié\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nDate prévue : 05/04/2027\nParticipants désignés : 4\n\nServices visés :\n- SVC-2027-0025 Téléphonie — criticité Élevée, RTO cible 2 h, RPO cible 1 h, niveau de préparation 2 (Cadré)\n  Il lui manque : Sans procédure de reconstruction : ipbx-01.\n  Carte : 3 composants, 3 vagues de reconstruction, durée estimée 1 h\n  Composants critiques : ipbx-01 (Serveur), sw-coeur-01 (Réseau)\n\nConstats des exercices précédents :\n- EXE-2026-0705, réalisé le 17/09/2026 — [Mineur] La liste d'appel de l'astreinte n'était pas à jour. (suite : Amélioration AMI-2026-0305)",
+      "personnes": [
+        "Lova Rabe",
+        "lova.rabe",
+        "Mamy Ravelo",
+        "mamy.ravelo"
+      ],
+      "composants": [
+        "ipbx-01",
+        "sw-coeur-01",
+        "sbc-01"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0805",
+          "type": "exercise",
+          "id": 805
+        },
+        {
+          "reference": "SVC-2027-0025",
+          "type": "service",
+          "id": 25
+        }
+      ],
+      "faits": [
+        "SVC-2027-0025",
+        "ipbx-01",
+        "RTO cible 2 h"
+      ]
+    },
+    {
+      "id": 806,
+      "reference": "EXE-2027-0806",
+      "sources": "Exercice EXE-2027-0806 : Reprise du service Gestion documentaire\nType : Reprise · Format : Simulation · Nature du scénario : Erreur humaine ou corruption de données · Statut : Planifié\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nDate prévue : 12/04/2027\nParticipants désignés : 5\n\nServices visés :\n- SVC-2027-0026 Gestion documentaire — criticité Moyenne, RTO cible 8 h, RPO cible 2 h, niveau de préparation 3 (Préparé)\n  Il lui manque : Sans test de restauration réussi depuis moins de 12 mois : baie-stock-01.\n  Carte : 2 composants, 2 vagues de reconstruction, durée estimée 10 h\n  Composants critiques : srv-ged-01 (Serveur), baie-stock-01 (Stockage)\n\nConstats des exercices précédents :\n- EXE-2026-0706, réalisé le 24/09/2026 — [Majeur] La sauvegarde de la base n'a pas pu être restaurée au premier essai. (suite : Changement CHG-2026-0306)",
+      "personnes": [
+        "Fara Rasoa",
+        "fara.rasoa",
+        "Hery Rakoto",
+        "hery.rakoto"
+      ],
+      "composants": [
+        "srv-ged-01",
+        "baie-stock-01"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0806",
+          "type": "exercise",
+          "id": 806
+        },
+        {
+          "reference": "SVC-2027-0026",
+          "type": "service",
+          "id": 26
+        }
+      ],
+      "faits": [
+        "SVC-2027-0026",
+        "srv-ged-01",
+        "RTO cible 8 h"
+      ]
+    },
+    {
+      "id": 807,
+      "reference": "EXE-2027-0807",
+      "sources": "Exercice EXE-2027-0807 : Reprise du service Annuaire\nType : Reprise · Format : Grandeur réelle · Nature du scénario : Perte de l'annuaire ou des moyens d'administration · Statut : Planifié\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nDate prévue : 19/04/2027\nParticipants désignés : 6\n\nServices visés :\n- SVC-2027-0027 Annuaire — criticité Élevée, RTO cible 4 h, RPO cible 1 h, niveau de préparation 4 (Testé)\n  Il lui manque : Aucune épreuve : une Reprise à un format mesuré, de moins de 12 mois, dont la reprise du service est complète.\n  Carte : 3 composants, 3 vagues de reconstruction, durée estimée 3 h\n  Composants critiques : srv-ad-01 (Serveur), srv-ad-02 (Serveur)\n\nConstats des exercices précédents :\n- EXE-2026-0707, réalisé le 01/10/2026 — [Mineur] Le site de secours manquait d'un poste d'administration. (suite : Amélioration AMI-2026-0307)",
+      "personnes": [
+        "Aina Randria",
+        "aina.randria",
+        "Noro Rasolo",
+        "noro.rasolo"
+      ],
+      "composants": [
+        "srv-ad-01",
+        "srv-ad-02",
+        "srv-pki-01"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0807",
+          "type": "exercise",
+          "id": 807
+        },
+        {
+          "reference": "SVC-2027-0027",
+          "type": "service",
+          "id": 27
+        }
+      ],
+      "faits": [
+        "SVC-2027-0027",
+        "srv-ad-01",
+        "RTO cible 4 h"
+      ]
+    },
+    {
+      "id": 808,
+      "reference": "EXE-2027-0808",
+      "sources": "Exercice EXE-2027-0808 : Reprise du service Supervision\nType : Reprise · Format : Simulation · Nature du scénario : Perte d'un site · Statut : Planifié\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nDate prévue : 26/04/2027\nParticipants désignés : 3\n\nServices visés :\n- SVC-2027-0028 Supervision — criticité Faible, RTO cible non fixé, RPO cible non fixé, niveau de préparation 1 (Cartographié)\n  Il lui manque : RTO et RPO cibles du service à fixer (CAR-04).\n  Carte : 2 composants, 2 vagues de reconstruction, durée estimée 26 h\n  Composants critiques : srv-sup-01 (Serveur)\n\nConstats des exercices précédents :\n- EXE-2026-0708, réalisé le 08/10/2026 — [Majeur] La procédure de reconstruction du serveur principal est périmée. (suite : Problème PRB-2026-0308)",
+      "personnes": [
+        "Mamy Ravelo",
+        "mamy.ravelo",
+        "Lova Rabe",
+        "lova.rabe"
+      ],
+      "composants": [
+        "srv-sup-01",
+        "srv-log-01"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0808",
+          "type": "exercise",
+          "id": 808
+        },
+        {
+          "reference": "SVC-2027-0028",
+          "type": "service",
+          "id": 28
+        }
+      ],
+      "faits": [
+        "SVC-2027-0028",
+        "srv-sup-01"
+      ]
+    }
+  ],
+  "situations": [
+    {
+      "id": 831,
+      "reference": "EXE-2027-0831",
+      "sources": "Exercice EXE-2027-0831 : Reprise du service Messagerie\nType : Reprise · Format : Simulation · Nature du scénario : Perte d'un site · Statut : En cours\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nDépart de l'opération (T0) : 04/04/2027 09:00\nPoint établi le : 04/04/2027 11:30 · Temps écoulé depuis T0 : 2,5 h\nAvancement : 1 étapes faites sur 4\n- Vague 1 : 1 sur 1\n- Vague 2 : 0 sur 3\nÉtapes en cours : 1\n- srv-mail-01, lancée le 04/04/2027 09:30, durée prévue 2 h, en retard, par Tiana Rakoto\nÉtapes en échec : 0\nÉtapes prêtes à lancer : 1\n\nServices visés :\n- SVC-2027-0021 Messagerie — criticité Élevée, RTO cible 4 h, soit une reprise attendue au plus tard le 04/04/2027 13:00 ; état : tenable, reprise projetée le 04/04/2027 13:00\n\nDernières entrées du journal, de la plus ancienne à la plus récente :\n- 04/04/2027 09:00 — [Fait marquant] Départ de l'opération.\n- 04/04/2027 09:45 — [Décision] Bascule sur le site de secours, décidée par Lova Rabe.",
+      "personnes": [
+        "Lova Rabe",
+        "lova.rabe",
+        "Tiana Rakoto",
+        "tiana.rakoto"
+      ],
+      "composants": [
+        "srv-ad-01",
+        "srv-mail-01",
+        "baie-stock-02"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0831",
+          "type": "exercise",
+          "id": 831
+        },
+        {
+          "reference": "SVC-2027-0021",
+          "type": "service",
+          "id": 21
+        }
+      ],
+      "faits": [
+        "SVC-2027-0021",
+        "04/04/2027 13:00",
+        "srv-mail-01"
+      ]
+    },
+    {
+      "id": 832,
+      "reference": "EXE-2027-0832",
+      "sources": "Exercice EXE-2027-0832 : Reprise du service Paie\nType : Reprise · Format : Grandeur réelle · Nature du scénario : Rançongiciel ou destruction logique · Statut : En cours\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nDépart de l'opération (T0) : 07/04/2027 09:00\nPoint établi le : 07/04/2027 12:00 · Temps écoulé depuis T0 : 3 h\nAvancement : 1 étapes faites sur 4\n- Vague 1 : 1 sur 1\n- Vague 2 : 0 sur 3\nÉtapes en cours : 1\n- app-paie, lancée le 07/04/2027 09:30, durée prévue 2 h, par Fara Rasoa\nÉtapes en échec : 0\nÉtapes prêtes à lancer : 1\n\nServices visés :\n- SVC-2027-0022 Paie — criticité Élevée, RTO cible 8 h, soit une reprise attendue au plus tard le 07/04/2027 17:00 ; état : tenable, reprise projetée le 07/04/2027 12:30\n\nDernières entrées du journal, de la plus ancienne à la plus récente :\n- 07/04/2027 09:00 — [Fait marquant] Départ de l'opération.\n- 07/04/2027 09:45 — [Décision] Bascule sur le site de secours, décidée par Hery Rakoto.",
+      "personnes": [
+        "Hery Rakoto",
+        "hery.rakoto",
+        "Fara Rasoa",
+        "fara.rasoa"
+      ],
+      "composants": [
+        "srv-sql-03",
+        "app-paie",
+        "srv-fic-01"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0832",
+          "type": "exercise",
+          "id": 832
+        },
+        {
+          "reference": "SVC-2027-0022",
+          "type": "service",
+          "id": 22
+        }
+      ],
+      "faits": [
+        "SVC-2027-0022",
+        "07/04/2027 12:30",
+        "app-paie"
+      ]
+    },
+    {
+      "id": 833,
+      "reference": "EXE-2027-0833",
+      "sources": "Exercice EXE-2027-0833 : Reprise du service Gestion commerciale\nType : Reprise · Format : Simulation · Nature du scénario : Panne matérielle majeure · Statut : En cours\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nDépart de l'opération (T0) : 10/04/2027 09:00\nPoint établi le : 10/04/2027 10:30 · Temps écoulé depuis T0 : 1,5 h\nAvancement : 1 étapes faites sur 4\n- Vague 1 : 1 sur 1\n- Vague 2 : 0 sur 3\nÉtapes en cours : 1\n- srv-sql-01, lancée le 10/04/2027 09:30, durée prévue 2 h, en retard, par Mamy Ravelo\nÉtapes en échec : 1\n- lb-front-01, en échec le 10/04/2027 10:10\nÉtapes prêtes à lancer : 0\n\nServices visés :\n- SVC-2027-0023 Gestion commerciale — criticité Moyenne, RTO cible 12 h, soit une reprise attendue au plus tard le 10/04/2027 21:00 ; état : tenable, reprise projetée le 10/04/2027 13:00\n\nDernières entrées du journal, de la plus ancienne à la plus récente :\n- 10/04/2027 09:00 — [Fait marquant] Départ de l'opération.\n- 10/04/2027 09:45 — [Décision] Bascule sur le site de secours, décidée par Aina Randria.\n- 10/04/2027 10:10 — [Difficulté] Étape en échec : lb-front-01.",
+      "personnes": [
+        "Aina Randria",
+        "aina.randria",
+        "Mamy Ravelo",
+        "mamy.ravelo"
+      ],
+      "composants": [
+        "srv-erp-01",
+        "srv-sql-01",
+        "lb-front-01"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0833",
+          "type": "exercise",
+          "id": 833
+        },
+        {
+          "reference": "SVC-2027-0023",
+          "type": "service",
+          "id": 23
+        }
+      ],
+      "faits": [
+        "SVC-2027-0023",
+        "10/04/2027 13:00",
+        "srv-sql-01",
+        "lb-front-01"
+      ]
+    },
+    {
+      "id": 834,
+      "reference": "EXE-2027-0834",
+      "sources": "Exercice EXE-2027-0834 : Reprise du service Site institutionnel\nType : Reprise · Format : Simulation · Nature du scénario : Défaillance d'un fournisseur ou d'un opérateur · Statut : En cours\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nDépart de l'opération (T0) : 13/04/2027 09:00\nPoint établi le : 13/04/2027 11:00 · Temps écoulé depuis T0 : 2 h\nAvancement : 1 étapes faites sur 3\n- Vague 1 : 1 sur 1\n- Vague 2 : 0 sur 2\nÉtapes en cours : 1\n- cdn-edge, lancée le 13/04/2027 09:30, durée prévue 2 h, par Tiana Rakoto\nÉtapes en échec : 0\nÉtapes prêtes à lancer : 1\n\nServices visés :\n- SVC-2027-0024 Site institutionnel — criticité Faible, RTO cible 24 h, soit une reprise attendue au plus tard le 14/04/2027 09:00 ; état : tenable, reprise projetée le 13/04/2027 11:30\n\nDernières entrées du journal, de la plus ancienne à la plus récente :\n- 13/04/2027 09:00 — [Fait marquant] Départ de l'opération.\n- 13/04/2027 09:45 — [Décision] Bascule sur le site de secours, décidée par Noro Rasolo.",
+      "personnes": [
+        "Noro Rasolo",
+        "noro.rasolo",
+        "Tiana Rakoto",
+        "tiana.rakoto"
+      ],
+      "composants": [
+        "srv-web-02",
+        "cdn-edge"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0834",
+          "type": "exercise",
+          "id": 834
+        },
+        {
+          "reference": "SVC-2027-0024",
+          "type": "service",
+          "id": 24
+        }
+      ],
+      "faits": [
+        "SVC-2027-0024",
+        "13/04/2027 11:30",
+        "cdn-edge"
+      ]
+    },
+    {
+      "id": 835,
+      "reference": "EXE-2027-0835",
+      "sources": "Exercice EXE-2027-0835 : Reprise du service Téléphonie\nType : Reprise · Format : Grandeur réelle · Nature du scénario : Panne matérielle majeure · Statut : En cours\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nDépart de l'opération (T0) : 16/04/2027 09:00\nPoint établi le : 16/04/2027 12:30 · Temps écoulé depuis T0 : 3,5 h\nAvancement : 1 étapes faites sur 4\n- Vague 1 : 1 sur 1\n- Vague 2 : 0 sur 3\nÉtapes en cours : 1\n- sw-coeur-01, lancée le 16/04/2027 09:30, durée prévue 2 h, en retard, par Mamy Ravelo\nÉtapes en échec : 0\nÉtapes prêtes à lancer : 1\n\nServices visés :\n- SVC-2027-0025 Téléphonie — criticité Élevée, RTO cible 2 h, soit une reprise attendue au plus tard le 16/04/2027 11:00 ; état : en risque, reprise projetée le 16/04/2027 14:00\n\nDernières entrées du journal, de la plus ancienne à la plus récente :\n- 16/04/2027 09:00 — [Fait marquant] Départ de l'opération.\n- 16/04/2027 09:45 — [Décision] Bascule sur le site de secours, décidée par Lova Rabe.",
+      "personnes": [
+        "Lova Rabe",
+        "lova.rabe",
+        "Mamy Ravelo",
+        "mamy.ravelo"
+      ],
+      "composants": [
+        "ipbx-01",
+        "sw-coeur-01",
+        "sbc-01"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0835",
+          "type": "exercise",
+          "id": 835
+        },
+        {
+          "reference": "SVC-2027-0025",
+          "type": "service",
+          "id": 25
+        }
+      ],
+      "faits": [
+        "SVC-2027-0025",
+        "16/04/2027 14:00",
+        "sw-coeur-01"
+      ]
+    },
+    {
+      "id": 836,
+      "reference": "EXE-2027-0836",
+      "sources": "Exercice EXE-2027-0836 : Reprise du service Gestion documentaire\nType : Reprise · Format : Simulation · Nature du scénario : Erreur humaine ou corruption de données · Statut : En cours\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nDépart de l'opération (T0) : 19/04/2027 09:00\nPoint établi le : 19/04/2027 10:00 · Temps écoulé depuis T0 : 1 h\nAvancement : 1 étapes faites sur 3\n- Vague 1 : 1 sur 1\n- Vague 2 : 0 sur 2\nÉtapes en cours : 1\n- baie-stock-01, lancée le 19/04/2027 09:30, durée prévue 2 h, par Hery Rakoto\nÉtapes en échec : 1\n- baie-stock-01, en échec le 19/04/2027 09:40\nÉtapes prêtes à lancer : 0\n\nServices visés :\n- SVC-2027-0026 Gestion documentaire — criticité Moyenne, RTO cible 8 h, soit une reprise attendue au plus tard le 19/04/2027 17:00 ; état : tenable, reprise projetée le 19/04/2027 11:30\n\nDernières entrées du journal, de la plus ancienne à la plus récente :\n- 19/04/2027 09:00 — [Fait marquant] Départ de l'opération.\n- 19/04/2027 09:45 — [Décision] Bascule sur le site de secours, décidée par Fara Rasoa.\n- 19/04/2027 09:40 — [Difficulté] Étape en échec : baie-stock-01.",
+      "personnes": [
+        "Fara Rasoa",
+        "fara.rasoa",
+        "Hery Rakoto",
+        "hery.rakoto"
+      ],
+      "composants": [
+        "srv-ged-01",
+        "baie-stock-01"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0836",
+          "type": "exercise",
+          "id": 836
+        },
+        {
+          "reference": "SVC-2027-0026",
+          "type": "service",
+          "id": 26
+        }
+      ],
+      "faits": [
+        "SVC-2027-0026",
+        "19/04/2027 11:30",
+        "baie-stock-01",
+        "baie-stock-01"
+      ]
+    },
+    {
+      "id": 837,
+      "reference": "EXE-2027-0837",
+      "sources": "Exercice EXE-2027-0837 : Reprise du service Annuaire\nType : Reprise · Format : Grandeur réelle · Nature du scénario : Perte de l'annuaire ou des moyens d'administration · Statut : En cours\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nDépart de l'opération (T0) : 22/04/2027 09:00\nPoint établi le : 22/04/2027 11:30 · Temps écoulé depuis T0 : 2,5 h\nAvancement : 1 étapes faites sur 4\n- Vague 1 : 1 sur 1\n- Vague 2 : 0 sur 3\nÉtapes en cours : 1\n- srv-ad-02, lancée le 22/04/2027 09:30, durée prévue 2 h, en retard, par Noro Rasolo\nÉtapes en échec : 0\nÉtapes prêtes à lancer : 1\n\nServices visés :\n- SVC-2027-0027 Annuaire — criticité Élevée, RTO cible 4 h, soit une reprise attendue au plus tard le 22/04/2027 13:00 ; état : tenable, reprise projetée le 22/04/2027 13:00\n\nDernières entrées du journal, de la plus ancienne à la plus récente :\n- 22/04/2027 09:00 — [Fait marquant] Départ de l'opération.\n- 22/04/2027 09:45 — [Décision] Bascule sur le site de secours, décidée par Aina Randria.",
+      "personnes": [
+        "Aina Randria",
+        "aina.randria",
+        "Noro Rasolo",
+        "noro.rasolo"
+      ],
+      "composants": [
+        "srv-ad-01",
+        "srv-ad-02",
+        "srv-pki-01"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0837",
+          "type": "exercise",
+          "id": 837
+        },
+        {
+          "reference": "SVC-2027-0027",
+          "type": "service",
+          "id": 27
+        }
+      ],
+      "faits": [
+        "SVC-2027-0027",
+        "22/04/2027 13:00",
+        "srv-ad-02"
+      ]
+    },
+    {
+      "id": 838,
+      "reference": "EXE-2027-0838",
+      "sources": "Exercice EXE-2027-0838 : Reprise du service Supervision\nType : Reprise · Format : Simulation · Nature du scénario : Perte d'un site · Statut : En cours\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nDépart de l'opération (T0) : 25/04/2027 09:00\nPoint établi le : 25/04/2027 12:00 · Temps écoulé depuis T0 : 3 h\nAvancement : 1 étapes faites sur 3\n- Vague 1 : 1 sur 1\n- Vague 2 : 0 sur 2\nÉtapes en cours : 1\n- srv-log-01, lancée le 25/04/2027 09:30, durée prévue 2 h, par Lova Rabe\nÉtapes en échec : 0\nÉtapes prêtes à lancer : 1\n\nServices visés :\n- SVC-2027-0028 Supervision — criticité Faible, RTO cible 24 h, soit une reprise attendue au plus tard le 26/04/2027 09:00 ; état : tenable, reprise projetée le 25/04/2027 12:30\n\nDernières entrées du journal, de la plus ancienne à la plus récente :\n- 25/04/2027 09:00 — [Fait marquant] Départ de l'opération.\n- 25/04/2027 09:45 — [Décision] Bascule sur le site de secours, décidée par Mamy Ravelo.",
+      "personnes": [
+        "Mamy Ravelo",
+        "mamy.ravelo",
+        "Lova Rabe",
+        "lova.rabe"
+      ],
+      "composants": [
+        "srv-sup-01",
+        "srv-log-01"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0838",
+          "type": "exercise",
+          "id": 838
+        },
+        {
+          "reference": "SVC-2027-0028",
+          "type": "service",
+          "id": 28
+        }
+      ],
+      "faits": [
+        "SVC-2027-0028",
+        "25/04/2027 12:30",
+        "srv-log-01"
+      ]
+    }
+  ],
+  "retours": [
+    {
+      "id": 861,
+      "reference": "EXE-2027-0861",
+      "sources": "Exercice EXE-2027-0861 : Reprise du service Messagerie\nType : Reprise · Format : Simulation · Nature du scénario : Perte d'un site · Statut : Réalisé\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nRéalisé le : 05/05/2027 · Durée : 6 h\nDépart de l'opération (T0) : 05/05/2027 08:30 · Fin : 05/05/2027 14:30\nRésultat au regard des objectifs : Partiellement atteint\nScénario :\nLe site principal est indisponible ; le service Messagerie est à reprendre sur le site de secours.\nObjectifs :\nReprendre le service Messagerie dans son RTO cible.\nParticipants désignés : 4, dont présents : 3\n\nServices visés :\n- SVC-2027-0021 Messagerie — criticité Élevée, RTO cible 4 h, RPO cible 1 h ; temps de reprise mesuré 5,5 h, perte de données constatée 0,5 h, durée estimée 3 h\n  Écart : Temps de reprise mesuré de 5,5 h, au-delà du RTO cible (4 h).\n\nPlan d'exécution : 4 étapes, 3 faites, 1 en échec, 0 non réalisées\nÉtapes en échec :\n- srv-mail-01 (2 tentatives)\n\nJournal de l'opération, de la plus ancienne entrée à la plus récente :\n- 05/05/2027 08:30 — [Fait marquant] Départ de l'opération.\n- 05/05/2027 09:30 — [Décision] Bascule sur le site de secours, décidée par Lova Rabe.\n- 05/05/2027 14:00 — [Fait marquant] Service repris : SVC-2027-0021 Messagerie, en 5,5 h, reprise complète, prononcée par Tiana Rakoto (Responsable du service).\n\nConstats :\n- [Majeur] La sauvegarde de la base n'a pas pu être restaurée au premier essai. (suite : Changement CHG-2027-0401)\n- [Mineur] Le compte rendu d'astreinte est arrivé en retard. (sans suite)",
+      "personnes": [
+        "Lova Rabe",
+        "lova.rabe",
+        "Tiana Rakoto",
+        "tiana.rakoto"
+      ],
+      "composants": [
+        "srv-ad-01",
+        "srv-mail-01",
+        "baie-stock-02"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0861",
+          "type": "exercise",
+          "id": 861
+        },
+        {
+          "reference": "SVC-2027-0021",
+          "type": "service",
+          "id": 21
+        },
+        {
+          "reference": "CHG-2027-0401",
+          "type": "change",
+          "id": 401
+        }
+      ],
+      "faits": [
+        "Partiellement atteint",
+        "5,5 h",
+        "CHG-2027-0401"
+      ]
+    },
+    {
+      "id": 862,
+      "reference": "EXE-2027-0862",
+      "sources": "Exercice EXE-2027-0862 : Reprise du service Paie\nType : Reprise · Format : Grandeur réelle · Nature du scénario : Rançongiciel ou destruction logique · Statut : Réalisé\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nRéalisé le : 07/05/2027 · Durée : 8 h\nDépart de l'opération (T0) : 07/05/2027 08:30 · Fin : 07/05/2027 16:30\nRésultat au regard des objectifs : Atteint\nScénario :\nLe site principal est indisponible ; le service Paie est à reprendre sur le site de secours.\nObjectifs :\nReprendre le service Paie dans son RTO cible.\nParticipants désignés : 5, dont présents : 4\n\nServices visés :\n- SVC-2027-0022 Paie — criticité Élevée, RTO cible 8 h, RPO cible 4 h ; temps de reprise mesuré 7,5 h, perte de données constatée 0,5 h, durée estimée 10 h\n\nPlan d'exécution : 4 étapes, 4 faites, 0 en échec, 0 non réalisées\n\nJournal de l'opération, de la plus ancienne entrée à la plus récente :\n- 07/05/2027 08:30 — [Fait marquant] Départ de l'opération.\n- 07/05/2027 09:30 — [Décision] Bascule sur le site de secours, décidée par Hery Rakoto.\n- 07/05/2027 16:00 — [Fait marquant] Service repris : SVC-2027-0022 Paie, en 7,5 h, reprise complète, prononcée par Fara Rasoa (Responsable du service).\n\nConstats :\n- [Mineur] Le site de secours manquait d'un poste d'administration. (suite : Amélioration AMI-2027-0402)\n- [Mineur] Le compte rendu d'astreinte est arrivé en retard. (sans suite)",
+      "personnes": [
+        "Hery Rakoto",
+        "hery.rakoto",
+        "Fara Rasoa",
+        "fara.rasoa"
+      ],
+      "composants": [
+        "srv-sql-03",
+        "app-paie",
+        "srv-fic-01"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0862",
+          "type": "exercise",
+          "id": 862
+        },
+        {
+          "reference": "SVC-2027-0022",
+          "type": "service",
+          "id": 22
+        },
+        {
+          "reference": "AMI-2027-0402",
+          "type": "improvement",
+          "id": 402
+        }
+      ],
+      "faits": [
+        "Atteint",
+        "7,5 h",
+        "AMI-2027-0402"
+      ]
+    },
+    {
+      "id": 863,
+      "reference": "EXE-2027-0863",
+      "sources": "Exercice EXE-2027-0863 : Reprise du service Gestion commerciale\nType : Reprise · Format : Simulation · Nature du scénario : Panne matérielle majeure · Statut : Réalisé\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nRéalisé le : 09/05/2027 · Durée : 14 h\nDépart de l'opération (T0) : 09/05/2027 08:30 · Fin : 09/05/2027 22:30\nRésultat au regard des objectifs : Partiellement atteint\nScénario :\nLe site principal est indisponible ; le service Gestion commerciale est à reprendre sur le site de secours.\nObjectifs :\nReprendre le service Gestion commerciale dans son RTO cible.\nParticipants désignés : 6, dont présents : 5\n\nServices visés :\n- SVC-2027-0023 Gestion commerciale — criticité Moyenne, RTO cible 12 h, RPO cible 4 h ; temps de reprise mesuré 13,5 h, perte de données constatée 0,5 h, durée estimée 11 h\n  Écart : Temps de reprise mesuré de 13,5 h, au-delà du RTO cible (12 h).\n\nPlan d'exécution : 4 étapes, 3 faites, 1 en échec, 0 non réalisées\nÉtapes en échec :\n- srv-sql-01 (2 tentatives)\n\nJournal de l'opération, de la plus ancienne entrée à la plus récente :\n- 09/05/2027 08:30 — [Fait marquant] Départ de l'opération.\n- 09/05/2027 09:30 — [Décision] Bascule sur le site de secours, décidée par Aina Randria.\n- 09/05/2027 22:00 — [Fait marquant] Service repris : SVC-2027-0023 Gestion commerciale, en 13,5 h, reprise complète, prononcée par Mamy Ravelo (Responsable du service).\n\nConstats :\n- [Majeur] La procédure de reconstruction du serveur principal est périmée. (suite : Problème PRB-2027-0403)\n- [Mineur] Le compte rendu d'astreinte est arrivé en retard. (sans suite)",
+      "personnes": [
+        "Aina Randria",
+        "aina.randria",
+        "Mamy Ravelo",
+        "mamy.ravelo"
+      ],
+      "composants": [
+        "srv-erp-01",
+        "srv-sql-01",
+        "lb-front-01"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0863",
+          "type": "exercise",
+          "id": 863
+        },
+        {
+          "reference": "SVC-2027-0023",
+          "type": "service",
+          "id": 23
+        },
+        {
+          "reference": "PRB-2027-0403",
+          "type": "problem",
+          "id": 403
+        }
+      ],
+      "faits": [
+        "Partiellement atteint",
+        "13,5 h",
+        "PRB-2027-0403"
+      ]
+    },
+    {
+      "id": 864,
+      "reference": "EXE-2027-0864",
+      "sources": "Exercice EXE-2027-0864 : Reprise du service Site institutionnel\nType : Reprise · Format : Simulation · Nature du scénario : Défaillance d'un fournisseur ou d'un opérateur · Statut : Réalisé\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nRéalisé le : 11/05/2027 · Durée : 24 h\nDépart de l'opération (T0) : 11/05/2027 08:30 · Fin : 12/05/2027 08:30\nRésultat au regard des objectifs : Atteint\nScénario :\nLe site principal est indisponible ; le service Site institutionnel est à reprendre sur le site de secours.\nObjectifs :\nReprendre le service Site institutionnel dans son RTO cible.\nParticipants désignés : 3, dont présents : 2\n\nServices visés :\n- SVC-2027-0024 Site institutionnel — criticité Faible, RTO cible 24 h, RPO cible 12 h ; temps de reprise mesuré 23,5 h, perte de données constatée 0,5 h, durée estimée 26 h\n\nPlan d'exécution : 3 étapes, 3 faites, 0 en échec, 0 non réalisées\n\nJournal de l'opération, de la plus ancienne entrée à la plus récente :\n- 11/05/2027 08:30 — [Fait marquant] Départ de l'opération.\n- 11/05/2027 09:30 — [Décision] Bascule sur le site de secours, décidée par Noro Rasolo.\n- 12/05/2027 08:00 — [Fait marquant] Service repris : SVC-2027-0024 Site institutionnel, en 23,5 h, reprise complète, prononcée par Tiana Rakoto (Responsable du service).\n\nConstats :\n- [Mineur] La liste d'appel de l'astreinte n'était pas à jour. (suite : Amélioration AMI-2027-0404)\n- [Mineur] Le compte rendu d'astreinte est arrivé en retard. (sans suite)",
+      "personnes": [
+        "Noro Rasolo",
+        "noro.rasolo",
+        "Tiana Rakoto",
+        "tiana.rakoto"
+      ],
+      "composants": [
+        "srv-web-02",
+        "cdn-edge"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0864",
+          "type": "exercise",
+          "id": 864
+        },
+        {
+          "reference": "SVC-2027-0024",
+          "type": "service",
+          "id": 24
+        },
+        {
+          "reference": "AMI-2027-0404",
+          "type": "improvement",
+          "id": 404
+        }
+      ],
+      "faits": [
+        "Atteint",
+        "23,5 h",
+        "AMI-2027-0404"
+      ]
+    },
+    {
+      "id": 865,
+      "reference": "EXE-2027-0865",
+      "sources": "Exercice EXE-2027-0865 : Reprise du service Téléphonie\nType : Reprise · Format : Grandeur réelle · Nature du scénario : Panne matérielle majeure · Statut : Réalisé\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nRéalisé le : 13/05/2027 · Durée : 4 h\nDépart de l'opération (T0) : 13/05/2027 08:30 · Fin : 13/05/2027 12:30\nRésultat au regard des objectifs : Partiellement atteint\nScénario :\nLe site principal est indisponible ; le service Téléphonie est à reprendre sur le site de secours.\nObjectifs :\nReprendre le service Téléphonie dans son RTO cible.\nParticipants désignés : 4, dont présents : 3\n\nServices visés :\n- SVC-2027-0025 Téléphonie — criticité Élevée, RTO cible 2 h, RPO cible 1 h ; temps de reprise mesuré 3,5 h, perte de données constatée 0,5 h, durée estimée 1 h\n  Écart : Temps de reprise mesuré de 3,5 h, au-delà du RTO cible (2 h).\n\nPlan d'exécution : 4 étapes, 3 faites, 1 en échec, 0 non réalisées\nÉtapes en échec :\n- sw-coeur-01 (2 tentatives)\n\nJournal de l'opération, de la plus ancienne entrée à la plus récente :\n- 13/05/2027 08:30 — [Fait marquant] Départ de l'opération.\n- 13/05/2027 09:30 — [Décision] Bascule sur le site de secours, décidée par Lova Rabe.\n- 13/05/2027 12:00 — [Fait marquant] Service repris : SVC-2027-0025 Téléphonie, en 3,5 h, reprise complète, prononcée par Mamy Ravelo (Responsable du service).\n\nConstats :\n- [Majeur] La sauvegarde de la base n'a pas pu être restaurée au premier essai. (suite : Changement CHG-2027-0405)\n- [Mineur] Le compte rendu d'astreinte est arrivé en retard. (sans suite)",
+      "personnes": [
+        "Lova Rabe",
+        "lova.rabe",
+        "Mamy Ravelo",
+        "mamy.ravelo"
+      ],
+      "composants": [
+        "ipbx-01",
+        "sw-coeur-01",
+        "sbc-01"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0865",
+          "type": "exercise",
+          "id": 865
+        },
+        {
+          "reference": "SVC-2027-0025",
+          "type": "service",
+          "id": 25
+        },
+        {
+          "reference": "CHG-2027-0405",
+          "type": "change",
+          "id": 405
+        }
+      ],
+      "faits": [
+        "Partiellement atteint",
+        "3,5 h",
+        "CHG-2027-0405"
+      ]
+    },
+    {
+      "id": 866,
+      "reference": "EXE-2027-0866",
+      "sources": "Exercice EXE-2027-0866 : Reprise du service Gestion documentaire\nType : Reprise · Format : Simulation · Nature du scénario : Erreur humaine ou corruption de données · Statut : Réalisé\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nRéalisé le : 15/05/2027 · Durée : 8 h\nDépart de l'opération (T0) : 15/05/2027 08:30 · Fin : 15/05/2027 16:30\nRésultat au regard des objectifs : Atteint\nScénario :\nLe site principal est indisponible ; le service Gestion documentaire est à reprendre sur le site de secours.\nObjectifs :\nReprendre le service Gestion documentaire dans son RTO cible.\nParticipants désignés : 5, dont présents : 4\n\nServices visés :\n- SVC-2027-0026 Gestion documentaire — criticité Moyenne, RTO cible 8 h, RPO cible 2 h ; temps de reprise mesuré 7,5 h, perte de données constatée 0,5 h, durée estimée 10 h\n\nPlan d'exécution : 3 étapes, 3 faites, 0 en échec, 0 non réalisées\n\nJournal de l'opération, de la plus ancienne entrée à la plus récente :\n- 15/05/2027 08:30 — [Fait marquant] Départ de l'opération.\n- 15/05/2027 09:30 — [Décision] Bascule sur le site de secours, décidée par Fara Rasoa.\n- 15/05/2027 16:00 — [Fait marquant] Service repris : SVC-2027-0026 Gestion documentaire, en 7,5 h, reprise complète, prononcée par Hery Rakoto (Responsable du service).\n\nConstats :\n- [Mineur] Le site de secours manquait d'un poste d'administration. (suite : Amélioration AMI-2027-0406)\n- [Mineur] Le compte rendu d'astreinte est arrivé en retard. (sans suite)",
+      "personnes": [
+        "Fara Rasoa",
+        "fara.rasoa",
+        "Hery Rakoto",
+        "hery.rakoto"
+      ],
+      "composants": [
+        "srv-ged-01",
+        "baie-stock-01"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0866",
+          "type": "exercise",
+          "id": 866
+        },
+        {
+          "reference": "SVC-2027-0026",
+          "type": "service",
+          "id": 26
+        },
+        {
+          "reference": "AMI-2027-0406",
+          "type": "improvement",
+          "id": 406
+        }
+      ],
+      "faits": [
+        "Atteint",
+        "7,5 h",
+        "AMI-2027-0406"
+      ]
+    },
+    {
+      "id": 867,
+      "reference": "EXE-2027-0867",
+      "sources": "Exercice EXE-2027-0867 : Reprise du service Annuaire\nType : Reprise · Format : Grandeur réelle · Nature du scénario : Perte de l'annuaire ou des moyens d'administration · Statut : Réalisé\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nRéalisé le : 17/05/2027 · Durée : 6 h\nDépart de l'opération (T0) : 17/05/2027 08:30 · Fin : 17/05/2027 14:30\nRésultat au regard des objectifs : Partiellement atteint\nScénario :\nLe site principal est indisponible ; le service Annuaire est à reprendre sur le site de secours.\nObjectifs :\nReprendre le service Annuaire dans son RTO cible.\nParticipants désignés : 6, dont présents : 5\n\nServices visés :\n- SVC-2027-0027 Annuaire — criticité Élevée, RTO cible 4 h, RPO cible 1 h ; temps de reprise mesuré 5,5 h, perte de données constatée 0,5 h, durée estimée 3 h\n  Écart : Temps de reprise mesuré de 5,5 h, au-delà du RTO cible (4 h).\n\nPlan d'exécution : 4 étapes, 3 faites, 1 en échec, 0 non réalisées\nÉtapes en échec :\n- srv-ad-02 (2 tentatives)\n\nJournal de l'opération, de la plus ancienne entrée à la plus récente :\n- 17/05/2027 08:30 — [Fait marquant] Départ de l'opération.\n- 17/05/2027 09:30 — [Décision] Bascule sur le site de secours, décidée par Aina Randria.\n- 17/05/2027 14:00 — [Fait marquant] Service repris : SVC-2027-0027 Annuaire, en 5,5 h, reprise complète, prononcée par Noro Rasolo (Responsable du service).\n\nConstats :\n- [Majeur] La procédure de reconstruction du serveur principal est périmée. (suite : Problème PRB-2027-0407)\n- [Mineur] Le compte rendu d'astreinte est arrivé en retard. (sans suite)",
+      "personnes": [
+        "Aina Randria",
+        "aina.randria",
+        "Noro Rasolo",
+        "noro.rasolo"
+      ],
+      "composants": [
+        "srv-ad-01",
+        "srv-ad-02",
+        "srv-pki-01"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0867",
+          "type": "exercise",
+          "id": 867
+        },
+        {
+          "reference": "SVC-2027-0027",
+          "type": "service",
+          "id": 27
+        },
+        {
+          "reference": "PRB-2027-0407",
+          "type": "problem",
+          "id": 407
+        }
+      ],
+      "faits": [
+        "Partiellement atteint",
+        "5,5 h",
+        "PRB-2027-0407"
+      ]
+    },
+    {
+      "id": 868,
+      "reference": "EXE-2027-0868",
+      "sources": "Exercice EXE-2027-0868 : Reprise du service Supervision\nType : Reprise · Format : Simulation · Nature du scénario : Perte d'un site · Statut : Réalisé\nDates et heures dans le fuseau Europe/Paris, au format JJ/MM/AAAA HH:mm.\nRéalisé le : 19/05/2027 · Durée : 24 h\nDépart de l'opération (T0) : 19/05/2027 08:30 · Fin : 20/05/2027 08:30\nRésultat au regard des objectifs : Atteint\nScénario :\nLe site principal est indisponible ; le service Supervision est à reprendre sur le site de secours.\nObjectifs :\nReprendre le service Supervision dans son RTO cible.\nParticipants désignés : 3, dont présents : 2\n\nServices visés :\n- SVC-2027-0028 Supervision — criticité Faible, RTO cible 24 h, RPO cible 24 h ; temps de reprise mesuré 23,5 h, perte de données constatée 0,5 h, durée estimée 26 h\n\nPlan d'exécution : 3 étapes, 3 faites, 0 en échec, 0 non réalisées\n\nJournal de l'opération, de la plus ancienne entrée à la plus récente :\n- 19/05/2027 08:30 — [Fait marquant] Départ de l'opération.\n- 19/05/2027 09:30 — [Décision] Bascule sur le site de secours, décidée par Mamy Ravelo.\n- 20/05/2027 08:00 — [Fait marquant] Service repris : SVC-2027-0028 Supervision, en 23,5 h, reprise complète, prononcée par Lova Rabe (Responsable du service).\n\nConstats :\n- [Mineur] La liste d'appel de l'astreinte n'était pas à jour. (suite : Amélioration AMI-2027-0408)\n- [Mineur] Le compte rendu d'astreinte est arrivé en retard. (sans suite)",
+      "personnes": [
+        "Mamy Ravelo",
+        "mamy.ravelo",
+        "Lova Rabe",
+        "lova.rabe"
+      ],
+      "composants": [
+        "srv-sup-01",
+        "srv-log-01"
+      ],
+      "fiches": [
+        {
+          "reference": "EXE-2027-0868",
+          "type": "exercise",
+          "id": 868
+        },
+        {
+          "reference": "SVC-2027-0028",
+          "type": "service",
+          "id": 28
+        },
+        {
+          "reference": "AMI-2027-0408",
+          "type": "improvement",
+          "id": 408
+        }
+      ],
+      "faits": [
+        "Atteint",
+        "23,5 h",
+        "AMI-2027-0408"
+      ]
+    }
+  ]
+}
