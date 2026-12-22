@@ -17,15 +17,164 @@ ci-dessous, chaque lundi.
 
 ## Non publié
 
+## [1.3.0] — 2026-12-22
+
+Gestion de la continuité des services (F20) : S-Aloha dit si l'organisation saurait reconstruire son
+système d'information, et l'aide à le prouver. Un niveau de préparation par service et un indice de
+capacité de reconstruction, calculés sur la CMDB ; des exercices de reprise et de crise, planifiés
+sur l'année et conduits en direct ; l'activation réelle depuis un incident majeur ; la préparation à
+froid et le dossier de reconstruction hors ligne ; la preuve NIS 2 enrichie. Le mode démonstration
+charge un scénario de continuité. Quatorze migrations de la base, toutes additives. Images
+`ghcr.io/chrraj7/s-aloha-{api,web,features,mcp,annuaire-demo}:v1.3.0` et `latest` ; l'agent
+d'inventaire ne change pas.
+
+**Réserves** : les pages de la continuité ont été relues dans un navigateur piloté, pas au seul
+clavier ni au lecteur d'écran, et l'impression n'a été vue que sur capture ; la reprise à quatre yeux
+et la preuve NIS 2 jointe à une exigence n'ont pas été éprouvées à l'écran ; les trois brouillons
+assistés d'un exercice ne sont pas calibrés sur un modèle exécutable dans le SI et restent non
+proposés par défaut (SCM-51), comme la rédaction assistée (RED-12) ; cinq défauts mineurs d'affichage
+sont connus (#801, #802) ; l'analyse d'impact sur l'activité, la gestion stratégique d'une crise et
+la description des sauvegardes sont hors périmètre ; l'édition anglaise de la documentation ne décrit
+pas encore la pratique de la continuité ; pas de démonstration en ligne ; l'interface n'existe qu'en
+français.
+
+
 ### Ajouté
+
+- **Mode démonstration** : la continuité des services est chargée avec le reste. L'accès distant est éprouvé par un exercice clos, la messagerie ne tient pas son objectif et un exercice préparé attend d'être démarré ; un objectif de l'indice, onze points de préparation tenus, le dossier hors ligne produit et la preuve jointe à l'évaluation NIS 2. L'indice de capacité de reconstruction chargé est de 58 sur 100.
+
+- **Continuité des services** : un gestionnaire fixe l'objectif de son périmètre, un indice de capacité de reconstruction visé (1 à 100) et une échéance, par `PUT /api/continuity/capacity/target`, et le retire par `DELETE` ; `GET /api/continuity/capacity` rend l'objectif du périmètre avec son écart, atteint ou en retard (SCM-35). Migration `ReconstructionCapacityTargets`, additive.
+
+- **Continuité des services** : tableau des services En service d'un périmètre, avec leur niveau de préparation et ce qui leur manque, filtré par criticité et par niveau, et son export CSV, par `GET /api/continuity/capacity/services` (gestionnaires, sur leurs périmètres) (SCM-31, API).
+
+- **Continuité des services** : chaque service porte le gain d'indice de son prochain niveau, et une simulation donne l'indice qu'on obtiendrait en portant un ou plusieurs services à un niveau choisi, avec l'écart à l'objectif, sans rien enregistrer, par `POST /api/continuity/capacity/simulation` (gestionnaires, sur leurs périmètres) (SCM-36, API).
+
+- **Pilotage › Capacité de reconstruction** : le poste de pilotage des gestionnaires. L'indice de capacité de reconstruction, sa formule et son objectif, que le gestionnaire d'un périmètre fixe, modifie ou retire ; la répartition des services par niveau et par criticité ; les priorités, avec ce qui manque à chaque service et le gain d'indice de son prochain niveau, filtrées par criticité et par niveau et exportées en CSV ; une simulation, qui porte un ou plusieurs services à un autre niveau sans rien enregistrer. La page se relit toutes les 60 secondes tant qu'elle est à l'écran, donne l'heure de la dernière lecture et dit quand le serveur ne répond plus (SCM-26, SCM-30, SCM-31, SCM-35, SCM-36).
+
+- **Continuité des services** : relevé hebdomadaire de la capacité de reconstruction. Chaque lundi, à l'heure de l'organisation, une tâche de fond fige le niveau de chaque service En service ; les relevés ne se modifient pas. `GET /api/continuity/capacity/history` rend l'évolution sur 1 à 60 mois : l'indice de chaque semaine, recalculé depuis les relevés, la répartition par niveau, le niveau de chaque service et l'écart avec le relevé d'au moins trois mois plus tôt (SCM-32, API). Migration `ReconstructionCapacitySnapshots`, additive ; réglage `Continuity:SnapshotIntervalMinutes` ; la tâche se suit dans Administration › Santé.
+
+- **Pilotage › Capacité de reconstruction** : « Évolution sur 12 mois ». La courbe de l'indice relevé chaque lundi, face à son objectif ; l'écart avec le relevé d'il y a trois mois ; la répartition des services par niveau au premier relevé, à celui d'il y a trois mois et au dernier ; les niveaux successifs de chaque service et sa variation (SCM-32).
+
+- **Continuité des services** : registre et fiche des exercices de reprise et de crise, par `/api/continuity-exercises` (référence `EXE-AAAA-NNNN`). Un gestionnaire du périmètre planifie un exercice, avec son type, son format, la nature de son scénario, sa date prévue, ses services visés et ses participants ; il le prépare (scénario, objectifs, au moins un participant) ou l'annule avec un motif ; l'Admin le supprime. L'exercice se lit de qui voit son périmètre (SCM-01 à SCM-04, SCM-09, API). Migration `ContinuityExercises`, additive.
+
+- **Continuité des services** : plan d'exécution d'une Reprise à un format mesuré, dressé depuis les cartes de ses services visés par `POST /api/continuity-exercises/{id}/plan`. Une étape par CI, chaque CI une fois, en vagues selon l'ordre de reconstruction, avec la durée prévue, la procédure et le site de secours de sa fiche ; l'organisateur désigne les intervenants, écarte des étapes du champ avec un motif et ajoute des actions libres. La feuille de conduite s'exporte en CSV. Une Reprise mesurée ne se prépare pas sans son plan (SCM-03, SCM-12, API). Migration `ExerciseSteps`, additive.
+
+- **Continuité des services** : réalisation d'un exercice sans conduite, par `POST /api/continuity-exercises/{id}/realization` : date, durée, résultat et présences ; à un format mesuré, le temps de reprise mesuré et la perte de données de chaque service visé, et l'issue de chaque étape du plan. Chaque étape Faite ou En échec enregistre un test de restauration du CI, Réussi ou Échoué, qui cite l'exercice ; sans le droit de l'enregistrer sur un CI, l'étape le signale. Un exercice Sur table ne porte aucune mesure (SCM-05, SCM-06, API). Migration `ExerciseRealization`, additive.
+
+- **Continuité des services** : constats d'un exercice, par `/api/continuity-exercises/{id}/findings`. Un participant, l'organisateur ou un gestionnaire du périmètre en ajoute ; chaque constat reçoit une suite : une amélioration proposée au registre d'amélioration continue (source « Exercice », l'exercice relié comme origine), un problème ou un changement existants, ou son acceptation, avec un motif, s'il est Mineur. `POST …/closure` clôt un exercice Réalisé : retour d'expérience exigé, une suite à chaque constat, aucun constat Majeur accepté ; l'exercice est alors figé (SCM-04, SCM-07, SCM-08, API). Migration `ExerciseFindings`, additive.
+
+- **Pratiques › Continuité** : le registre et la fiche des exercices de reprise et de crise. Un gestionnaire planifie un exercice (type, format, nature du scénario, date prévue, services visés), désigne ses participants dans l'annuaire, le déclare préparé ou l'annule avec un motif ; l'exercice se crée aussi depuis « Créer » (SCM-01 à SCM-04, SCM-09). Les notifications et les liens vers un exercice mènent à sa fiche.
+
+- **Pratiques › Continuité**, fiche d'un exercice : trois onglets. **Plan d'exécution**, pour une Reprise à un format mesuré : dresser et redresser le plan depuis la cartographie, désigner les intervenants, écarter une étape du champ avec un motif, ajouter des actions libres, exporter la feuille de conduite. **Réalisation** : enregistrer la réalisation d'un exercice préparé (date, durée, résultat, présences, mesures par service et issue de chaque étape), puis en lire le compte rendu. **Constats et clôture** : ajouter un constat, lui donner sa suite (proposer une amélioration, relier un problème ou un changement, accepter un constat Mineur), clore avec le retour d'expérience (SCM-05, SCM-07, SCM-08, SCM-12).
+
+- **Pratiques › Continuité › Programme annuel** : les exercices de l'année par date prévue, avec ceux qui sont réalisés, annulés ou en retard, le taux de réalisation et le taux de participation ; la dernière Reprise de chaque service au RTO cible, la dernière Crise de chaque périmètre, les natures de scénario jouées depuis 36 mois et celles qui ne l'ont jamais été ; choix de l'année et du périmètre, export CSV. Par `GET /api/continuity-exercises/programme` (SCM-10).
+
+- **Pratiques › Continuité** : le rapport d'exercice, à imprimer depuis la fiche. Il réunit le scénario et les objectifs, les participants et leur présence, les services visés avec leur temps de reprise mesuré et l'écart au RTO cible, le plan d'exécution et l'issue de chaque étape, les constats et leurs suites, le retour d'expérience. Le registre des exercices s'exporte en CSV, avec ses filtres, par `GET /api/continuity-exercises/export` (SCM-11).
+
+- **Continuité des services** : conduite en direct d'une opération, côté API. `POST /api/continuity-exercises/{id}/start` démarre un exercice préparé et fixe son instant de départ ; chaque étape se lance, se termine ou échoue par sa propre requête (`…/steps/{stepId}/start`, `finish`, `fail`), par son intervenant, l'organisateur ou un gestionnaire ; une étape en échec se reprend, une étape lancée avant ses prérequis est acceptée et signalée, un CI absent du plan s'ajoute comme dépendance découverte. Le journal de l'opération (`…/log`) reçoit les entrées des participants et celles que S-Aloha inscrit de lui-même (SCM-13, SCM-15). Migration `ExerciseConduct`, additive.
+
+- **Continuité des services** : la reprise d'un service visé se prononce pendant l'opération, par son responsable ou un gestionnaire de son périmètre (`POST …/services/{serviceId}/recovery`) : S-Aloha en tire le temps de reprise mesuré, la remise en état et le temps de validation, la dit complète ou partielle ; un service qu'on renonce à reprendre est marqué non repris, avec un motif. `POST …/finish` termine l'opération : date et durée de réalisation, résultat, tests de restauration datés de la fin de chaque étape. Une opération menée sur le papier se reporte après coup : T0, instants et issue des étapes, reprises et entrées du journal, chacun marqué « saisi après coup » (SCM-14, SCM-17, SCM-18). Migration `ExerciseOperation`, additive.
+
+- **Continuité des services** : le tableau de conduite d'une opération, par `GET /api/continuity-exercises/{id}/conduct` : avancement par vague, étapes prêtes, en cours, en retard et en échec ; pour chaque service visé, le temps écoulé, la reprise projetée par la plus longue chaîne de durées restantes, et son état (tenable, en risque, dépassé, à valider, repris, non repris) ; la courbe de rétablissement et les dernières entrées du journal (SCM-25).
+- **Continuité des services** : l'activation réelle. Devant un incident majeur, un gestionnaire de son périmètre ouvre une Reprise au format « Activation réelle » par `POST /api/incidents/{id}/activation` : En cours d'emblée, reliée à l'incident, elle vise son service et part de sa création, son plan dressé ; une seule En cours par incident (SCM-16). Migration `ExerciseActivation`, additive.
+
+- **Pratiques › Continuité**, fiche d'un exercice : l'onglet **Conduite**. Démarrer l'opération ; lancer, terminer ou dire en échec chaque étape, reprendre une étape en échec ; prononcer la reprise d'un service ou y renoncer ; ajouter une action ou une dépendance découverte ; tenir le journal ; terminer avec le résultat. Le tableau de conduite (avancement, étapes prêtes, en cours, en retard, en échec, reprise projetée et état de chaque service) se relit toutes les 15 secondes tant que la page est à l'écran, et dit quand le serveur ne répond plus. Une opération menée sur le papier s'y reporte après coup (SCM-13 à SCM-18, SCM-25, SCM-26).
+- **Incidents** : « Ouvrir une activation réelle » sur la fiche d'un incident majeur, pour les gestionnaires de son périmètre ; l'activation s'ouvre sur sa conduite (SCM-16).
+- **Rapport d'exercice** : après une conduite, qui a prononcé chaque reprise et à quel titre, le temps de validation et le journal de l'opération (SCM-11).
+
+- **Réglages › Paramétrage › Continuité** (Admin) : l'écart au-delà duquel une durée mesurée est à revoir (25 % proposé), le délai du retour d'expérience (30 jours), l'âge du dossier hors ligne avant relance (90 jours), la criticité à partir de laquelle un service exige une épreuve (Élevée), et la reprise d'un service à quatre yeux ; chaque changement est au journal d'audit (SCM-27).
+- **Continuité des services** : à quatre yeux, l'organisateur d'un exercice ne prononce plus lui-même la reprise d'un service (SCM-14). À la fin d'une opération, une étape faite loin de sa durée prévue s'affiche « à revoir » sur la fiche de reconstruction du CI : qui peut modifier le CI retient la durée mesurée, ou l'écarte (SCM-17). Les écarts mesurés d'un service visé se lisent sur l'exercice et dans son rapport : temps de reprise au-delà du RTO cible, perte de données au-delà du RPO cible, estimation à revoir (SCM-20). Migration `ContinuitySettings`, additive.
+
+- **Continuité des services** : le niveau 5, « Éprouvé ». Un service l'atteint par sa dernière épreuve — une reprise réalisée à un format mesuré, de moins de 12 mois, complète, dans le RTO et le RPO cibles ; une épreuve plus récente hors cible le lui retire. L'indice de capacité de reconstruction en tient compte (SCM-34).
+- **Niveaux de service**, fiche d'un service : l'encadré **Continuité** — niveau de préparation et ce qui manque, dernière épreuve et ses écarts. Quand un changement a été mis en œuvre sur un CI de sa carte, ou qu'un incident majeur l'a touché depuis l'épreuve, la preuve est « à confirmer » : un gestionnaire du périmètre du service atteste « preuve maintenue », avec un motif (SCM-20, SCM-37).
+- **Pilotage › Capacité de reconstruction** : la dernière épreuve de chaque service, son temps de reprise mesuré, ses écarts et la preuve à confirmer, au tableau des priorités et dans son export (SCM-31). Migration `ProofConfirmations`, additive.
+
+- **Ma console**, continuité des services. **Urgent** (gestionnaires) : les activations réelles en cours et les opérations dont un service est en risque ou a dépassé son RTO cible. **Mon travail** : mes étapes d'une opération en cours, mes exercices à préparer (à 7 jours ou moins) ou en retard, les retours d'expérience attendus, mes services à exercer ou à la preuve à confirmer, les durées de reconstruction à revoir de mes CI. **Relances** (gestionnaires) : les services sans Reprise depuis 12 mois — ou exercés seulement Sur table quand leur criticité exige une épreuve —, les périmètres sans exercice de crise, les exercices et retours d'expérience en retard, les preuves à confirmer (SCM-21, SCM-22, SCM-37).
+
+- **Continuité des services**, notifications. Aux participants : exercice préparé, exercice à 7 jours ou moins, départ et fin de l'opération. À l'intervenant : l'étape qui lui est confiée. À l'organisateur et aux gestionnaires du périmètre : étape en échec, reprise d'un service projetée au-delà de son RTO cible. Au responsable d'un service et aux gestionnaires de son périmètre : service remis en état, reprise à prononcer ; service repris. À l'organisateur : exercice en retard, retour d'expérience en retard. Au responsable d'un service : service à exercer, preuve à confirmer (SCM-23, SCM-37).
+
+- **Reporting**, onglet **Continuité** (gestionnaires) : indice de capacité de reconstruction et services par niveau, réalisation du programme de l'année, couverture des services à 12 mois, objectifs de reprise tenus et marge de reprise, temps de validation, dépendances découvertes, durées révisées, délai du retour d'expérience, constats suivis, participation ; export CSV (SCM-33).
+- **Conformité NIS 2**, « Joindre l'état de la résilience » : la preuve porte aussi l'indice de capacité de reconstruction, les services par niveau, les Reprises et les Crises réalisées depuis 12 mois, les services éprouvés, les preuves à confirmer, les constats sans suite et les suites en retard (SCM-24).
+
+- **Réglages › Paramétrage › Continuité** : les **points de préparation**, ce qui se prépare à froid pour reconstruire. S-Aloha embarque la structure des 27 points du guide de l'ANSSI *Préparer la remédiation* (référence, thème, intitulé), sans son texte, et nomme sa source. L'Admin rédige les descriptions de l'organisation, ajoute des points, en renomme, en désactive et dit lesquels sont sensibles (SCM-40). Migration `PreparationPoints`, additive.
+
+- **Continuité des services** : l'**état de préparation**, par l'API. Tenu une fois pour l'organisation, ou par les périmètres que l'Admin désigne ; les autres suivent celui de l'organisation. Chaque point est À faire, Prêt ou Sans objet avec un motif ; un point Prêt a un responsable et une preuve — des articles de connaissance Publiés, ou une mention lue des seuls gestionnaires, seule admise pour un point sensible. Il se revoit tous les 12 mois, et passe « À revoir » quand ses articles sont archivés ou en revue échue (SCM-41). Migration `PreparationStates`, additive.
+
+- **Pratiques › Continuité › Préparation** : l'état des points de préparation d'un périmètre, pour ses gestionnaires — taux de préparation, état de chaque point, responsable, preuve, date de revue. Les gestionnaires du périmètre qui tient l'état le tiennent : état, motif, responsable, articles de connaissance reliés par leur référence, mention. Un périmètre qui suit l'organisation lit son état, sans les mentions (SCM-41).
+- **Réglages › Paramétrage › Continuité** : les périmètres qui tiennent leur propre état de préparation.
+- **Ma console**, Relances : les points de préparation à revoir. **Pilotage › Capacité de reconstruction** : le taux de préparation du périmètre lu.
+
+- **Pratiques › Continuité › Dossier hors ligne** : le dossier de reconstruction d'un périmètre, à garder hors du système d'information — plan de reconstruction de chaque service, texte des procédures, responsables et propriétaires, points de préparation. Un gestionnaire le télécharge en archive (CSV et textes) ou l'imprime ; chaque production est tracée, jamais le fichier. Au-delà de l'âge réglé (90 jours par défaut), il est relancé (SCM-42). Migration `OfflineKitExports`, additive.
+- **Reporting**, onglet Continuité : l'indicateur Préparation — taux de préparation et âge du dossier hors ligne (SCM-33). **Conformité NIS 2** : la preuve de la résilience les porte aussi (SCM-24). **Pilotage › Capacité de reconstruction** : l'âge du dernier dossier.
+
+- **Rédaction assistée**, côté API : trois tâches sur un exercice de continuité — scénario d'exercice (exercice Planifié), point de situation (opération En cours), retour d'expérience (exercice Réalisé) —, demandées par l'organisateur ou un gestionnaire du périmètre. Le brouillon, vu de son seul demandeur, s'accepte par les routes de la pratique : la modification de l'exercice, une entrée « Point de situation » au journal de l'opération, ou `PUT /api/continuity-exercises/{id}/feedback`. Non calibrées, ces tâches ne sont pas proposées par défaut (SCM-50, SCM-51, API).
+- **Continuité des services** : le retour d'expérience d'un exercice Réalisé se rédige et s'enregistre avant la clôture, qui le reprend.
+
+- **Rédaction assistée**, dans le conteneur : les trois brouillons d'un exercice de continuité se préparent — scénario, objectifs et chronologie des événements ; point de situation ; retour d'expérience en trois parties. Les personnes et les composants partent au modèle sous des jetons ; toute date, heure, durée, référence et tout nombre du brouillon doivent figurer dans les sources, sinon il est écarté et réessayé une fois (SCM-50, SCM-51, conteneur).
+
+- **Pratiques › Continuité**, fiche d'un exercice : trois brouillons assistés, à la demande de qui mène l'exercice — « Préparer le scénario » sur un exercice planifié, « Préparer un point de situation » pendant une opération, « Préparer le retour d'expérience » avant la clôture. Le brouillon se relit, se retouche, puis s'accepte, se refait ou s'écarte. L'Admin propose ces tâches dans Administration › Fonctionnalités optionnelles › Rédaction assistée ; elles ne le sont pas par défaut (SCM-50, SCM-51).
+
+- **Jeu d'essai des brouillons de la continuité** (SCM-51) : `demo/donnees/redaction-continuite.json`, 8 exercices fictifs par tâche — scénario, point de situation, retour d'expérience — avec les faits que chaque brouillon doit reprendre, et la mesure du calibrage sur un modèle réel, à lancer à la demande.
+
+- **Serveur MCP** : un huitième outil de lecture, `reconstruction_capacity`, répond à « où en est la reconstruction ? » — l'indice de capacité de reconstruction et son objectif, le niveau de chaque service avec ce qui lui manque, les opérations en cours avec leur avancement et la reprise projetée de chaque service. Il lit ce que le titulaire du jeton gère (SCM-52).
 
 - **Continuité des services** : niveau de préparation de chaque service En service, de 0 à 4, avec ce qui lui manque pour le suivant, et indice de capacité de reconstruction (0 à 100, à la formule donnée), niveau moyen pondéré, indice des services de criticité Élevée et répartition par niveau et par criticité, calculés sur la cartographie, par `GET /api/continuity/capacity` (gestionnaires, sur leurs périmètres) (SCM-34, SCM-35).
 
+### Modifié
+
+- **Mode démonstration** : chaque fiche de reconstruction qui a une procédure renvoie à sa propre procédure, cinq articles publiés ; jusqu'ici, toutes renvoyaient au premier article publié, sans rapport. Le pare-feu et la passerelle VPN se reconstruisent en 0,5 h et 1 h, au site de secours.
+
+- **Pratiques › Continuité** : le registre s'intitule « Registre des exercices », comme son entrée de menu.
+
+- **Pilotage › Capacité de reconstruction** : le tableau « Par criticité et par niveau » tient dans sa carte, ses colonnes titrées « Niv. 0 » à « Niv. 5 ».
+
+- **Réalisation d'un exercice** : la présence de chaque participant est exigée, sans conduite comme à la fin d'une opération. Notée, elle ne se corrige plus, sauf par un administrateur, sur un exercice réalisé et pas encore clos, avec un motif gardé au journal d'audit.
+- **Programme annuel** : le taux de participation se compte comme au reporting, participants présents sur participants désignés ; une présence non notée ne sort plus du calcul.
+
+- **Conduite d'une opération** et **clôture d'un exercice** : « Terminer l'opération » et « Clore l'exercice » demandent une confirmation, comme « Démarrer l'opération ». La boîte rappelle ce que le geste fixe : la réalisation et ses mesures, ou l'exercice entier.
+
+- **Administration › Fonctionnalités optionnelles** : la page passe en maître-détail. À gauche, la liste du prérequis (modèle de langage) et des fonctionnalités, chacune avec son état et ce qu'il reste à faire ; à droite, le panneau de l'élément ouvert, avec le bouton Activer ou Désactiver sur la ligne du titre et, pour une fonctionnalité activée, des onglets Vue d'ensemble, Réglages, Mesure et Détail technique (Jetons pour le serveur MCP). L'adresse porte l'élément ouvert ; « Désactivée » prend un badge neutre ; enregistrer le modèle de langage relit l'état des fonctionnalités.
+
+- **Administration › Santé** : l'état général vient en tête et nomme les composants hors service ou dégradés ; les composants sont rangés par groupe (socle, services reliés, tâches de fond, fonctionnalités optionnelles), celui en défaut en premier ; la version déployée a sa carte ; une durée ne s'affiche que lorsqu'elle est mesurée (ADM-20, ADM-21).
+
 ### Corrigé
+
+- **Notifications** : le panneau de la cloche se ferme par Échap ou par un clic ailleurs, et plus seulement par un second clic sur la cloche (SOC-21).
+
+- **Pratiques › Continuité**, fiche d'un exercice clos ou annulé : les blocs d'informations n'offrent plus « Modifier », que l'API refusait ; la fiche dit qu'elle ne se modifie plus.
+- **Plan d'exécution** : le champ de l'intervenant d'une étape porte un libellé court, qui ne se coupe plus.
+- **Journal d'une opération** : l'entrée qui trace une correction du départ (T0) donne ses heures à l'heure de l'organisation, fuseau nommé, et non plus en UTC.
+- **Rapport d'exercice** : un espace au-dessus de chaque titre de section ; le texte d'un constat, le nom d'un participant ou d'une étape ne s'écrivent plus en capitales.
+- **Reporting**, onglet Continuité : « Objectifs de reprise tenus » et « Marge de reprise » comptent aussi une reprise enregistrée à une réalisation sans conduite, et plus seulement celles prononcées en conduite.
+- **Conduite d'une opération** : la présence de chaque participant se note à la fin de l'opération, qui ne se termine pas sans elle ; jusqu'ici, une opération conduite laissait chacun sans présence, compté absent au reporting.
+- **Réglages › Continuité** : qui n'est pas Admin lit les réglages sans formulaire à enregistrer.
+- **Préparation** : le taux de préparation s'écrit avec une virgule (« 42,3 % »), comme au poste de pilotage. **Dossier hors ligne** : produit le jour même, il se dit « aujourd'hui », et non « il y a 0 jour(s) ».
+
+- **Administration › Fonctionnalités optionnelles** : la rédaction assistée dit ce qu'elle fait, et le modèle de langage qu'elle s'en sert aussi (ses appels portent son nom dans les compteurs) ; une fonctionnalité activée dont le conteneur est perdu n'affiche plus « Rien » à faire (OPT-05) ; un bouton « Activer » indisponible dit pourquoi aux lecteurs d'écran, et les tableaux de mesure portent un nom ; la mesure du tri ne casse plus la page quand l'API ne rend aucune fenêtre.
 
 - **Continuité des services** : un service qui repose sur exactement 500 CI, dont la carte est tronquée d'un nœud, est plafonné au niveau 2 comme la règle le veut ; il était classé comme si sa carte était entière (SCM-34, #744).
 
 - **Fonctionnalités assistées** : le serveur d'un chemin réseau (`\\srv-fic-01\paie`) est envoyé au modèle sous un jeton d'hôte, puis rétabli ; le chemin n'est plus pris pour un compte `DOMAINE\nom`, qu'un brouillon d'article rendait par « l'utilisateur » (« le partage \l'utilisateur est plein ») (OPT-24, RED-08).
+
+### Mise à jour
+
+- **Avant de commencer** : sauvegarder la base. La mise à jour se fait directement depuis la 1.2.0.
+- **Images** : `docker compose pull` puis `docker compose up -d` (défaut `latest`), ou `S_ALOHA_VERSION=v1.3.0` pour figer cette version. Aucun service nouveau dans le compose, aucun réglage nouveau à fournir. Le fichier compose passe le service `embeddings` à `ollama/ollama:0.40.23` : le reprendre si le vôtre est une copie.
+- **Quatorze migrations de la base**, appliquées au démarrage de l'API ou par `--migrate`. Elles n'ajoutent que des tables et des colonnes ; aucune donnée existante n'est transformée ni supprimée :
+  - `ReconstructionCapacityTargets` (objectif de l'indice par périmètre) et `ReconstructionCapacitySnapshots` (relevé hebdomadaire) ;
+  - `ContinuityExercises`, `ExerciseSteps`, `ExerciseRealization`, `ExerciseFindings` (exercices, services visés, participants, plan d'exécution, mesures, constats) ;
+  - `ExerciseConduct`, `ExerciseOperation`, `ExerciseActivation` (conduite en direct, journal, reprise des services, lien à l'incident majeur) ;
+  - `ContinuitySettings` (réglages de l'Admin) et `ProofConfirmations` (preuve à confirmer) ;
+  - `PreparationPoints`, qui crée les vingt-sept points de préparation, `PreparationStates` et `OfflineKitExports` (productions du dossier hors ligne).
+- **Rien à saisir pour commencer** : les niveaux et l'indice se calculent sur la cartographie en place. Un service sans RTO ni RPO cibles reste au niveau 1 : les fixer dans le catalogue des services.
+- **Relevé hebdomadaire** : une tâche de fond fige chaque lundi, à l'heure de l'organisation, le niveau de chaque service. L'évolution de l'indice commence à ce premier relevé ; le passé ne se reconstitue pas.
+- **Nouvelles notifications et relances** : exercices à préparer ou en retard, étapes confiées, services à exercer, points de préparation à revoir, dossier hors ligne trop ancien. Elles suivent les préférences de chacun.
+- **Réglages de la continuité** (Réglages › Paramétrage › Continuité, Admin) : ils prennent leurs valeurs proposées — écart de durée à revoir 25 %, dossier hors ligne relancé à 90 jours, retour d'expérience attendu sous 30 jours, épreuve exigée pour les services de criticité Élevée, reprise à quatre yeux désactivée. Les revoir avant le premier exercice.
+- **Serveur MCP** : un huitième outil de lecture, `reconstruction_capacity`. Un assistant déjà relié le voit à sa prochaine connexion ; rien à reconfigurer.
+- **Preuve NIS 2** : « Joindre l'état de la résilience » porte désormais l'indice, les exercices et la préparation. Une preuve déjà jointe garde son contenu ; la joindre de nouveau la remplace.
+- **Agent d'inventaire** : inchangé depuis la 1.2.0 ; rien à redéployer.
+- **Mode démonstration** : il charge la continuité des services. Une démonstration déjà chargée ne change pas : le chargeur ne fait rien si des données existent.
+- **Construire depuis les sources** : mêmes outils que la 1.2.0 (SDK .NET 11, Node.js 26) ; aucune dépendance nouvelle.
 
 ## [1.2.0] — 2026-12-18
 
