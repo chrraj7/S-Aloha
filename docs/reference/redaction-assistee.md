@@ -58,7 +58,7 @@ essai, puis l'échec avec son motif.
 
 Trois tâches de plus sont spécifiées avec la [gestion de la continuité des services](processus/gestion-de-la-continuite-des-services.md#55-assistance) :
 scénario d'exercice, point de situation d'une opération en cours, retour d'expérience (🔜 SCM-50, SCM-51 ; leur API
-est faite, le conteneur et l'interface suivent). Elles suivent les règles ci-dessous ; tant qu'elles ne sont pas
+et leur préparation par le conteneur sont faites, l'interface suit). Elles suivent les règles ci-dessous ; tant qu'elles ne sont pas
 calibrées, l'Admin ne les trouve pas proposées par défaut.
 
 | ID | Règle | Statut | Lot |

@@ -152,5 +152,19 @@ public static class DraftingSources
         return new DraftSources(b.ToString().TrimEnd(), records, notes, majors.Count);
     }
 
+    /// <summary>
+    /// SCM-50, SCM-51 : les sources d'un brouillon sur un exercice. L'API en a dressé le texte ; les personnes qu'il nomme
+    /// partent sous un jeton de compte, les composants sous un jeton d'hôte (OPT-24), rétablis dans le brouillon : il sera
+    /// lu de ceux qui voient l'exercice, comme ses sources.
+    /// </summary>
+    public static DraftSources Exercise(ExerciseDraftData data, Pseudonymizer pseudo)
+    {
+        foreach (var person in data.People ?? []) pseudo.Declare(Pseudonymizer.Account, person);
+        foreach (var host in data.Hosts ?? []) pseudo.Declare(Pseudonymizer.Host, host);
+        var records = new Dictionary<string, CitedRef>();
+        foreach (var r in data.Records ?? []) records[r.Reference] = new(r.Type, r.Id);
+        return new DraftSources((data.Text ?? "").Trim(), records, false);
+    }
+
     private static string Or(string? v) => string.IsNullOrWhiteSpace(v) ? "—" : v.Trim();
 }
