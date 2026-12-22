@@ -89,6 +89,7 @@ l'historique est dans la table `__EFMigrationsHistory`
 | `ProofConfirmations` | Table `ProofConfirmations` (SCM-37) : attestations « preuve maintenue » d'un service éprouvé (service, instant, auteur, motif de 500 caractères) ; cascade avec le service, index service et instant |
 | `PreparationPoints` | Table `PreparationPoints` (SCM-40) : points de préparation (position, référence, thème, intitulé, description, origine, sensible, actif) ; les 27 points du guide de l'ANSSI semés, identifiants 1 à 27, la séquence recalée après eux |
 | `PreparationStates` | Table `PreparationStates` (SCM-41) : état d'un point dans un périmètre (état, motif, responsable, mention de 500 caractères, articles reliés en `integer[]`, date de revue) ; une ligne par périmètre et par point, cascade avec l'un et l'autre. Colonne `ContinuitySettings.OwnPreparationPerimeters` (`integer[]`, vide par défaut) |
+| `OfflineKitExports` | Table `OfflineKitExports` (SCM-42) : productions du dossier hors ligne (périmètre, instant, auteur), jamais le fichier ; cascade avec le périmètre, index périmètre et instant |
 | `ItilModules` | Les dix tables des autres processus et des liens (`ItemLinks`, `Incidents`, `ServiceRequests`, `Changes`, `ConfigurationItems`, `CiRelationships`, `Services`, `Agreements`, `KnowledgeArticles`, `Improvements`) ; aucune modification des tables existantes |
 
 **Reprise d'une base créée par `EnsureCreated`** (installations antérieures, sans

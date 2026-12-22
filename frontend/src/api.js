@@ -52,8 +52,8 @@ async function request(path, options = {}) {
 }
 
 /** Téléchargement d'un fichier servi par l'API (export CSV), sous le nom qu'elle propose. */
-async function download(path) {
-  const res = await request(path, { raw: true })
+async function download(path, opts = {}) {
+  const res = await request(path, { ...opts, raw: true })
   const name = /filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'export.csv'
   const a = document.createElement('a')
   a.href = URL.createObjectURL(await res.blob())
@@ -495,6 +495,10 @@ export const api = {
     removeTarget: perimeter => request('/continuity/capacity/target' + query({ perimeter }), { method: 'DELETE' }),
     // SCM-40 : référentiel des points de préparation (Admin).
     preparationPoints: () => request('/settings/preparation-points'),
+    // SCM-42 : dossier de reconstruction hors ligne — date du dernier, archive, contenu à imprimer ; produire le trace.
+    offlineKit: perimeter => request('/continuity/offline-kit' + query({ perimeter })),
+    offlineKitArchive: perimeter => download('/continuity/offline-kit' + query({ perimeter }), { method: 'POST' }),
+    offlineKitContent: perimeter => request('/continuity/offline-kit' + query({ perimeter, format: 'json' }), { method: 'POST' }),
     // SCM-41 : état de préparation d'un périmètre (l'organisation par défaut).
     preparation: perimeter => request('/continuity/preparation' + query({ perimeter })),
     savePreparation: (pointId, perimeter, dto) => request(`/continuity/preparation/${pointId}` + query({ perimeter }), { method: 'PUT', body: JSON.stringify(dto) }),

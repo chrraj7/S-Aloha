@@ -121,6 +121,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Modules.ServiceContinuityManagement.ContinuitySettings> ContinuitySettings => Set<Modules.ServiceContinuityManagement.ContinuitySettings>();
     /// <summary>SCM-40 : points de préparation, les 27 du guide de l'ANSSI semés à la migration.</summary>
     public DbSet<Modules.ServiceContinuityManagement.PreparationPoint> PreparationPoints => Set<Modules.ServiceContinuityManagement.PreparationPoint>();
+    /// <summary>SCM-42 : productions du dossier de reconstruction hors ligne (périmètre, instant, auteur).</summary>
+    public DbSet<Modules.ServiceContinuityManagement.OfflineKitExport> OfflineKitExports => Set<Modules.ServiceContinuityManagement.OfflineKitExport>();
     /// <summary>SCM-41 : état d'un point de préparation dans un périmètre qui tient sa préparation.</summary>
     public DbSet<Modules.ServiceContinuityManagement.PreparationState> PreparationStates => Set<Modules.ServiceContinuityManagement.PreparationState>();
     // SCM-15 : journal d'une opération.
@@ -226,6 +228,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<Modules.ServiceContinuityManagement.ProofConfirmation>().HasOne<ItService>().WithMany().HasForeignKey(c => c.ServiceId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<Modules.ServiceContinuityManagement.ProofConfirmation>().HasIndex(c => new { c.ServiceId, c.ConfirmedAt });
         // SCM-40 : la structure des 27 points du guide « Préparer la remédiation » (ANSSI), sans son texte.
+        b.Entity<Modules.ServiceContinuityManagement.OfflineKitExport>().HasOne<Perimeter>().WithMany().HasForeignKey(x => x.PerimeterId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<Modules.ServiceContinuityManagement.OfflineKitExport>().HasIndex(x => new { x.PerimeterId, x.ProducedAt });
         b.Entity<Modules.ServiceContinuityManagement.PreparationState>().HasOne<Perimeter>().WithMany().HasForeignKey(s => s.PerimeterId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<Modules.ServiceContinuityManagement.PreparationState>().HasOne<Modules.ServiceContinuityManagement.PreparationPoint>().WithMany().HasForeignKey(s => s.PointId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<Modules.ServiceContinuityManagement.PreparationState>().HasIndex(s => new { s.PerimeterId, s.PointId }).IsUnique();

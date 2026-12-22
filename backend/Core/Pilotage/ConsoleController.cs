@@ -78,7 +78,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
 
         // Continuité (SCM-21, SCM-22, SCM-37) : mes étapes d'une opération en cours, mes exercices à préparer ou en retard, mes
         // services à exercer ou à la preuve à confirmer, mes durées à revoir — à qui elles reviennent, où qu'il soit affecté.
-        var continuity = await Modules.ServiceContinuityManagement.ContinuityFollowUps.ComputeAsync(db, today, DateTime.UtcNow);
+        var continuity = await Modules.ServiceContinuityManagement.ContinuityFollowUps.ComputeAsync(db, today, DateTime.UtcNow, clock.Zone);
         static List<Item> ContinuityItems(IEnumerable<Modules.ServiceContinuityManagement.ContinuityFollowUp> rows) =>
             Modules.ServiceContinuityManagement.ContinuityFollowUps.Merged(rows).Select(x => new Item(x.Type, x.Id, x.Reference, x.Title, x.Status)).ToList();
         var myContinuity = ContinuityItems(continuity.Steps.Concat(continuity.Preparing).Concat(continuity.LateExercises).Concat(continuity.Services).Concat(continuity.Durations)
@@ -424,7 +424,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 // crise, exercices et retours d'expérience en retard, preuves à confirmer (« Relances »), des périmètres gérés.
                 ContinuityUrgent = ContinuityItems(continuity.Urgent.Where(x => all || managed.Contains(x.PerimeterId))),
                 // SCM-41 : points de préparation à revoir — qui gère un périmètre qui suit l'organisation, sans la gérer, les lit aussi.
-                ContinuityFollowUps = ContinuityItems(continuity.Services.Concat(continuity.Perimeters).Concat(continuity.LateExercises).Concat(continuity.Preparation)
+                ContinuityFollowUps = ContinuityItems(continuity.Services.Concat(continuity.Perimeters).Concat(continuity.LateExercises).Concat(continuity.Preparation).Concat(continuity.OfflineKits)
                                    .Where(x => all || managed.Contains(x.PerimeterId))
                                    .Concat(continuity.PreparationFollowed.Where(x => !all && managed.Contains(x.PerimeterId) && !managed.Contains(Perimeter.DefaultId)))),
                 // INC-24 : incidents en risque ou hors délai des périmètres gérés.

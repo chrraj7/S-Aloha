@@ -56,7 +56,7 @@ public static class ExerciseNotifications
             count++;
         }
 
-        var set = await ContinuityFollowUps.ComputeAsync(db, today, now);
+        var set = await ContinuityFollowUps.ComputeAsync(db, today, now);   // les relances notifiées ne dépendent pas du fuseau
         foreach (var x in set.LateExercises.Concat(set.Services))
         {
             if (string.IsNullOrWhiteSpace(x.OwnerId) || !fresh(x.Type, x.Id, Cut(x.Status))) continue;

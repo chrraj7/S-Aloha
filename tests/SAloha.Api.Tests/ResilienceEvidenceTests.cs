@@ -103,7 +103,9 @@ public class ResilienceEvidenceTests(ApiFixture api)
         Assert.Contains("Reprises réalisées depuis 12 mois : 0", content);
         Assert.Contains("Crises réalisées depuis 12 mois : 0", content);
         Assert.Contains("Services éprouvés depuis 12 mois : 0, dont 0 dont le temps de reprise mesuré tient le RTO cible ; preuves à confirmer : 0", content);
-        Assert.EndsWith("Constats d'exercice sans suite : 0 ; suites en retard : 0", content);
+        Assert.Contains("Constats d'exercice sans suite : 0 ; suites en retard : 0", content);
+        Assert.Contains("Taux de préparation : ", content);
+        Assert.EndsWith("dossier de reconstruction hors ligne : jamais produit", content);
 
         // Une seule par réponse, à côté de celle de la découverte ; l'export la cite par son titre daté.
         await Json(await user.PostAsync($"/api/assessments/{id}/responses/{Id(cartographie)}/discovery-evidence", null));

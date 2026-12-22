@@ -662,6 +662,82 @@ public class ContinuityExercisesTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SCM_42_dossier_de_reconstruction_hors_ligne_produit_trace_et_relance()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var article = await Json(await admin.PostAsJsonAsync("/api/knowledge", new
+        {
+            title = $"Reconstruire {tag}", description = "Procédure", articleType = "Procédure", content = "1. Restaurer la base.", keywords = "pra", perimeterId = site,
+        }));
+        var srv = await Ci(admin, $"srv-{tag}", site);
+        await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(srv)}/reconstruction", new { rebuildHours = 2, procedureArticleId = Id(article), recoverySite = "Site B" }));
+        var svc = await Service(admin, $"Messagerie {tag}", site);
+        await Supports(admin, srv, svc);
+        var (svcRef, srvRef, kbRef) = (svc.GetProperty("reference").GetString()!, srv.GetProperty("reference").GetString()!, article.GetProperty("reference").GetString()!);
+        var url = $"/api/continuity/offline-kit?perimeter={site}";
+        async Task<JsonElement?> Relance() => (await Json(await manager.GetAsync("/api/console"))).GetProperty("management").GetProperty("continuityFollowUps").EnumerateArray()
+            .Where(x => x.GetProperty("type").GetString() == "continuity-offline-kit" && x.GetProperty("id").GetInt32() == site).Select(x => (JsonElement?)x).SingleOrDefault();
+
+        // Gestionnaires du périmètre, périmètre nommé ; jamais produit, le périmètre portant un service, il est relancé.
+        Assert.Contains("Nommer le périmètre", await Refusal(await manager.PostAsync("/api/continuity/offline-kit", null)));
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", memberName).PostAsync(url, null)).StatusCode);
+        var none = await Json(await manager.GetAsync(url));
+        Assert.Equal((JsonValueKind.Null, false, 90), (none.GetProperty("last").GetProperty("producedAt").ValueKind, none.GetProperty("last").GetProperty("overdue").GetBoolean(),
+            none.GetProperty("last").GetProperty("maxDays").GetInt32()));
+        Assert.Contains("hors du système d'information", none.GetProperty("reminder").GetString());
+        Assert.Equal("Jamais produit", (await Relance())!.Value.GetProperty("status").GetString());
+
+        // Le contenu à imprimer : le service, son plan, la procédure et son texte, les points de préparation de l'organisation
+        // que le périmètre suit — sans leurs mentions, le gestionnaire ne gérant pas l'organisation.
+        var kit = await Json(await manager.PostAsync(url + "&format=json", null));
+        Assert.Equal(($"Site {tag}", false, "Organisation"), (kit.GetProperty("perimeter").GetString(), kit.GetProperty("notesIncluded").GetBoolean(), kit.GetProperty("preparationHolder").GetString()));
+        var service = kit.GetProperty("services").EnumerateArray().Single();
+        var item = service.GetProperty("items").EnumerateArray().Single();
+        Assert.Equal((svcRef, 4, srvRef, 1, 2m, kbRef, "Site B"), (service.GetProperty("reference").GetString(), service.GetProperty("rtoHours").GetInt32(), item.GetProperty("reference").GetString(),
+            item.GetProperty("wave").GetInt32(), item.GetProperty("rebuildHours").GetDecimal(), item.GetProperty("procedure").GetString(), item.GetProperty("recoverySite").GetString()));
+        Assert.Equal("1. Restaurer la base.", kit.GetProperty("procedures").EnumerateArray().Single().GetProperty("content").GetString());
+        Assert.True(kit.GetProperty("points").GetArrayLength() >= 27);
+        Assert.Equal("ANSSI", kit.GetProperty("source").GetProperty("publisher").GetString());
+
+        // L'archive : un LISEZ-MOI qui nomme la source, des CSV et le texte de la procédure.
+        var res = await manager.PostAsync(url, null);
+        Assert.Equal("application/zip", res.Content.Headers.ContentType?.MediaType);
+        using (var zip = new System.IO.Compression.ZipArchive(await res.Content.ReadAsStreamAsync()))
+        {
+            Assert.Equal(new[] { "LISEZ-MOI.txt", "preparation.csv", $"procedures/{kbRef}.txt", $"reconstruction/{svcRef}.csv", "services.csv" }, zip.Entries.Select(e => e.FullName).Order(StringComparer.Ordinal));
+            string Read(string name) { using var r = new StreamReader(zip.GetEntry(name)!.Open()); return r.ReadToEnd(); }
+            Assert.Contains($"périmètre « Site {tag} »", Read("LISEZ-MOI.txt"));
+            Assert.Contains("n'engage pas l'ANSSI", Read("LISEZ-MOI.txt"));
+            Assert.Contains($"1;{srvRef};", Read($"reconstruction/{svcRef}.csv"));
+            Assert.Contains("1. Restaurer la base.", Read($"procedures/{kbRef}.txt"));
+            Assert.Contains("IX.a;Les indispensables techniques;Médias d'installation;Guide de l'ANSSI;", Read("preparation.csv"));
+        }
+
+        // Chaque production est tracée ; le dossier du jour n'est pas relancé.
+        var fresh = (await Json(await manager.GetAsync(url))).GetProperty("last");
+        Assert.Equal((0, false), (fresh.GetProperty("ageDays").GetInt32(), fresh.GetProperty("overdue").GetBoolean()));
+        Assert.Null(await Relance());
+        await using (var db = api.Database())
+        {
+            Assert.Equal(2, await db.OfflineKitExports.CountAsync(x => x.PerimeterId == site));
+            // Plus de 90 jours plus tard, au réglage par défaut : relance, âge au poste de pilotage et au reporting. L'âge se compte en
+            // jours du calendrier de l'organisation : 92 fois 24 heures en font 91 ou 92, selon l'heure et le changement d'heure.
+            await db.OfflineKitExports.Where(x => x.PerimeterId == site).ExecuteUpdateAsync(u => u.SetProperty(x => x.ProducedAt, x => x.ProducedAt.AddDays(-92)));
+        }
+        var old = (await Json(await manager.GetAsync(url))).GetProperty("last");
+        var age = old.GetProperty("ageDays").GetInt32();
+        Assert.InRange(age, 91, 93);
+        Assert.True(old.GetProperty("overdue").GetBoolean());
+        Assert.StartsWith($"Produit il y a {age} jours (au plus 90)", (await Relance())!.Value.GetProperty("status").GetString());
+        Assert.True((await Json(await manager.GetAsync($"/api/continuity/capacity?perimeter={site}"))).GetProperty("offlineKit").GetProperty("overdue").GetBoolean());
+        var report = await Json(await manager.GetAsync($"/api/reports/dashboard/continuity?perimeter={site}"));
+        Assert.Equal(age, report.GetProperty("offlineKitAgeDays").GetInt32());
+        Assert.True(report.GetProperty("preparationTotal").GetInt32() >= 27);
+    }
+
+    [Fact]
     public async Task SCM_33_indicateurs_de_la_continuite_au_reporting_des_gestionnaires()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];

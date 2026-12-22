@@ -185,6 +185,7 @@ sauf le registre `modules/registry.js` (lu par `Layout`).
 | `/continuity/exercises/:id/report` | `modules/service-continuity-management/pages/ExerciseReport` | Pratiques › Continuité › Registre des exercices (rapport d'exercice, à imprimer) |
 | `/continuity/programme` (`?year=`, `?perimeter=`) | `modules/service-continuity-management/pages/Programme` | Pratiques › Continuité › Programme annuel |
 | `/continuity/preparation` (`?perimeter=`) | `modules/service-continuity-management/pages/Preparation` | Pratiques › Continuité › Préparation (gestionnaires, SCM-41) |
+| `/continuity/offline-kit` (`?perimeter=`) | `modules/service-continuity-management/pages/OfflineKit` | Pratiques › Continuité › Dossier hors ligne (gestionnaires, SCM-42) |
 | `/knowledge`, `/knowledge/:id` | `modules/knowledge-management/pages/*` | Pratiques › Connaissances |
 | `/improvements`, `/improvements/:id` | `modules/continual-improvement/pages/*` | Pratiques › Amélioration continue |
 | `/assessments`, `/assessments/:id` | `modules/compliance-assessment/pages/Assessments`, `AssessmentDetail` | Conformité › Évaluations |
@@ -590,7 +591,8 @@ Les blocs à venir de chaque pratique sont listés au § 8 de son document, avec
 ([socle § 2](regles-metier.md#2-consoles-par-rôle)) ; un nouveau bloc rejoint son groupe
 sans en créer de nouveau. Une ligne sans fiche mène à une page : `PAGES` de `core/itemTypes.js`
 (`continuity-programme`, un périmètre sans exercice de crise, ouvre le programme annuel ;
-`continuity-preparation`, des points de préparation à revoir, ouvre la préparation).
+`continuity-preparation`, des points de préparation à revoir, ouvre la préparation ;
+`continuity-offline-kit`, un dossier hors ligne à produire, ouvre sa page).
 
 ## Design
 

@@ -14,7 +14,8 @@ public record ContinuityFollowUp(string Type, int Id, string Reference, string T
 /// <summary>Ce que la continuité apporte à la console, avant le tri par lecteur : Urgent, Mon travail, Relances.</summary>
 public record ContinuityFollowUpSet(List<ContinuityFollowUp> Urgent, List<ContinuityFollowUp> Preparing, List<ContinuityFollowUp> LateExercises,
     List<ContinuityFollowUp> Services, List<ContinuityFollowUp> Perimeters, List<ContinuityFollowUp> Steps, List<ContinuityFollowUp> Durations,
-    List<ContinuityFollowUp> Projected, List<ContinuityFollowUp> Preparation, List<ContinuityFollowUp> PreparationFollowed);
+    List<ContinuityFollowUp> Projected, List<ContinuityFollowUp> Preparation, List<ContinuityFollowUp> PreparationFollowed,
+    List<ContinuityFollowUp> OfflineKits);
 
 /// <summary>SCM-21, SCM-22, SCM-37 et console de la pratique : ce qui est à exercer, à préparer, en retard, à confirmer.</summary>
 public static class ContinuityFollowUps
@@ -23,6 +24,8 @@ public static class ContinuityFollowUps
     public const string ProgrammeType = "continuity-programme";
     /// <summary>Objet sans fiche : la ligne des points de préparation à revoir mène à la page de préparation.</summary>
     public const string PreparationType = "continuity-preparation";
+    /// <summary>Objet sans fiche : la ligne d'un dossier hors ligne trop ancien mène à la page du dossier.</summary>
+    public const string OfflineKitType = "continuity-offline-kit";
     private static readonly string[] Done = ["Réalisé", "Clos"];
     private static string Day(DateTime d) => d.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
@@ -48,7 +51,7 @@ public static class ContinuityFollowUps
         : lastTable is null ? "À exercer : aucune Reprise depuis 12 mois"
         : RequiresProof(criticality, setting) ? $"À exercer : Reprise Sur table le {Day(lastTable.Value)}, une épreuve est attendue" : null;
 
-    public static async Task<ContinuityFollowUpSet> ComputeAsync(AppDbContext db, DateTime today, DateTime now)
+    public static async Task<ContinuityFollowUpSet> ComputeAsync(AppDbContext db, DateTime today, DateTime now, TimeZoneInfo? zone = null)
     {
         var settings = await ContinuitySettings.ReadAsync(db);
         var year = today.AddMonths(-12);
@@ -132,12 +135,29 @@ public static class ContinuityFollowUps
                 holder == p.Id ? "Points de préparation à revoir" : "Points de préparation à revoir, dans l'état de l'organisation que ce périmètre suit", which, p.Id));
         }
 
+        // SCM-42 : dossier hors ligne plus ancien que l'âge réglé ; jamais produit, pour un périmètre qui porte un service En service.
+        var lastKits = (await db.OfflineKitExports.AsNoTracking().GroupBy(x => x.PerimeterId).Select(g => new { PerimeterId = g.Key, At = g.Max(x => x.ProducedAt) }).ToListAsync())
+            .ToDictionary(x => x.PerimeterId, x => x.At);
+        var withServices = (await db.Services.AsNoTracking().Where(s => s.Status == "En service").Select(s => s.PerimeterId).Distinct().ToListAsync()).ToHashSet();
+        var kits = new List<ContinuityFollowUp>();
+        foreach (var p in names)
+        {
+            if (!lastKits.TryGetValue(p.Id, out var at))
+            {
+                if (withServices.Contains(p.Id)) kits.Add(new ContinuityFollowUp(OfflineKitType, p.Id, p.Name, "Dossier de reconstruction hors ligne", "Jamais produit", p.Id));
+                continue;
+            }
+            var age = (int)(today - Core.Organisation.OrganisationClock.TodayIn(zone ?? TimeZoneInfo.Utc, at)).TotalDays;
+            if (age > settings.OfflineKitDays)
+                kits.Add(new ContinuityFollowUp(OfflineKitType, p.Id, p.Name, "Dossier de reconstruction hors ligne", $"Produit il y a {age} jours (au plus {settings.OfflineKitDays}) : à produire de nouveau", p.Id));
+        }
+
         // SCM-17 : durées mesurées à revoir, pour le propriétaire du CI.
         var durations = await db.ExerciseSteps.AsNoTracking().Where(s => s.DurationReview == ExerciseStep.ToReview && s.ConfigurationItemId != null)
             .Join(db.ConfigurationItems.AsNoTracking(), s => s.ConfigurationItemId, c => c.Id, (s, c) => new { s.MeasuredHours, c.Id, c.Reference, c.Title, c.PerimeterId, c.OwnerType, c.OwnerId })
             .ToListAsync();
         return new ContinuityFollowUpSet(urgent, preparing, late, followed, perimeters, mySteps,
             durations.Select(d => new ContinuityFollowUp("ci", d.Id, d.Reference, d.Title,
-                $"Durée de reconstruction : {d.MeasuredHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR"))} h mesurées, à revoir", d.PerimeterId, d.OwnerType, d.OwnerId)).ToList(), projected, preparation, followers);
+                $"Durée de reconstruction : {d.MeasuredHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR"))} h mesurées, à revoir", d.PerimeterId, d.OwnerType, d.OwnerId)).ToList(), projected, preparation, followers, kits);
     }
 }

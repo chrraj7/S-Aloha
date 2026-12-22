@@ -47,6 +47,10 @@ export default function ContinuityTab({ data: d }) {
           { k: 'Participation', v: d.participantsDesignated === 0 ? '—' : `${ratio(d.participantsPresent, d.participantsDesignated)} (${fmt(d.participationRate)} %)`,
             h: 'Participants présents / participants désignés.' },
           { k: 'Constats sans suite', v: d.openFindings, h: `À date, tous exercices ; suites en retard : ${d.lateFollowUps}.` },
+          { k: 'Préparation', v: d.preparationTotal == null ? '—' : `${d.preparationPercent == null ? '—' : `${fmt(d.preparationPercent)} %`} (${ratio(d.preparationReady, d.preparationTotal)})`,
+            h: d.preparationTotal == null ? 'Se lit par périmètre : en choisir un.' : 'À date : points prêts et à jour / points actifs hors sans objet.' },
+          { k: 'Dossier hors ligne', v: d.preparationTotal == null ? '—' : d.offlineKitAgeDays == null ? 'Jamais produit' : `${d.offlineKitAgeDays} j`,
+            h: 'Âge du dernier dossier de reconstruction hors ligne produit pour le périmètre.' },
         ]} rowKey={r => r.k} columns={[
           { h: 'Indicateur', rowHeader: true, v: r => r.k },
           { h: 'Valeur', v: r => r.v },
@@ -62,7 +66,6 @@ export default function ContinuityTab({ data: d }) {
           { h: 'CI ajoutés au plan', className: 'c-num', v: p => p.count },
         ]} />
       </div>}
-      <p className="muted small">Préparation (taux de préparation, âge du dossier hors ligne) : à venir avec les points de préparation.</p>
     </div>
   )
 }
@@ -80,7 +83,9 @@ export const continuityCsv = (d) => [
     ['Exercices clos', d.closed], ['Délai du retour d’expérience, moyenne (jours)', d.feedbackAverageDays], ['Délai du retour d’expérience, maximum (jours)', d.feedbackMaxDays],
     ['Constats', d.findings], ['Constats avec une suite ou acceptés', d.findingsFollowed], ['Constats suivis (%)', d.findingsFollowedRate],
     ['Participants désignés', d.participantsDesignated], ['Participants présents', d.participantsPresent], ['Participation (%)', d.participationRate],
-    ['Constats sans suite (à date)', d.openFindings], ['Suites en retard (à date)', d.lateFollowUps]] },
+    ['Constats sans suite (à date)', d.openFindings], ['Suites en retard (à date)', d.lateFollowUps],
+    ['Taux de préparation (%)', d.preparationPercent], ['Points de préparation prêts et à jour', d.preparationReady], ['Points de préparation comptés', d.preparationTotal],
+    ['Âge du dossier hors ligne (jours)', d.offlineKitAgeDays]] },
   { title: 'Services par niveau', header: ['Niveau', 'Nom', 'Services'], rows: d.byLevel.map(l => [l.level, l.name, l.count]) },
   { title: 'Constats par gravité', header: ['Gravité', 'Constats', 'Suivis'], rows: d.findingsBySeverity.map(s => [s.label, s.count, s.followed]) },
   { title: 'Constats par suite', header: ['Suite', 'Constats'], rows: d.findingsByFollowUp.map(f => [f.label, f.count]) },

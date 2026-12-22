@@ -74,6 +74,8 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
             Formula,
             Target = target is null ? null : CapacityTargetView.From(target, index, clock.Today),
             Preparation = await PreparationAsync(managed),
+            // SCM-30, SCM-42 : l'âge du dernier dossier hors ligne du périmètre lu.
+            OfflineKit = managed is [var kitOf] ? await OfflineKit.AgeAsync(db, kitOf, clock.Today, clock.Zone) : null,
             ByLevel = Enumerable.Range(0, 6).Select(l => new { Level = l, Name = ReconstructionCapacity.LevelNames[l], Count = rows.Count(r => r.Level == l) }),
             ByCriticality = new[] { "Élevée", "Moyenne", "Faible" }.Select(c => new
             {

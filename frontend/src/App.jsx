@@ -39,6 +39,7 @@ import Exercises from './modules/service-continuity-management/pages/Exercises'
 import ExerciseDetail from './modules/service-continuity-management/pages/ExerciseDetail'
 import Programme from './modules/service-continuity-management/pages/Programme'
 import Preparation from './modules/service-continuity-management/pages/Preparation'
+import OfflineKit from './modules/service-continuity-management/pages/OfflineKit'
 import ExerciseReport from './modules/service-continuity-management/pages/ExerciseReport'
 import ContinuitySettings from './modules/service-continuity-management/pages/ContinuitySettings'
 import Staging from './modules/service-configuration-management/pages/Staging'
@@ -94,6 +95,7 @@ export default function App() {
         <Route path="continuity/exercises/:id/report" element={<ExerciseReport />} />
         <Route path="continuity/programme" element={<Programme />} />
         <Route path="continuity/preparation" element={<Preparation />} />
+        <Route path="continuity/offline-kit" element={<OfflineKit />} />
         {/* Administration */}
         <Route path="admin/search" element={<SearchIndexAdmin />} />
         <Route path="admin/perimeters" element={<Perimeters />} />
