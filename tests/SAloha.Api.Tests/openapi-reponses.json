@@ -141,6 +141,7 @@
     "createdBy": "string",
     "createdByDisplayName": "string",
     "durationHours": "number:double",
+    "feedback": "string",
     "format": "string",
     "id": "integer:int32",
     "objectives": "string",

@@ -45,6 +45,8 @@ public class ContinuityExercise : Record
     public DateTime? PerformedOn { get; set; }
     public decimal? DurationHours { get; set; }
     [MaxLength(30)] public string? Result { get; set; }
+    /// <summary>SCM-08 : retour d'expérience, exigé à la clôture.</summary>
+    public string? Feedback { get; set; }
 
     public List<ExerciseParticipant> Participants { get; set; } = [];
     public List<ExerciseService> Services { get; set; } = [];
@@ -97,14 +99,14 @@ public record ExerciseParticipantView(string PrincipalType, string PrincipalId, 
 // Réponse de l'API (A2, ADR-0016) : un champ ajouté à l'entité n'est exposé qu'en l'ajoutant ici.
 public record ContinuityExerciseView(
     string Type, string Format, string ScenarioKind, DateTime? PlannedOn, string Scenario, string Objectives, string? CancellationReason,
-    DateTime? PerformedOn, decimal? DurationHours, string? Result,
+    DateTime? PerformedOn, decimal? DurationHours, string? Result, string? Feedback,
     IReadOnlyList<ExerciseServiceView> Services, IReadOnlyList<ExerciseParticipantView> Participants,
     int Id, int PerimeterId, string Reference, string Title, string Status, string? OwnerType, string? OwnerId, string? OwnerDisplayName,
     string CreatedBy, string CreatedByDisplayName, DateTime CreatedAt, DateTime UpdatedAt)
 {
     public static ContinuityExerciseView From(ContinuityExercise e) => new(
         e.Type, e.Format, e.ScenarioKind, e.PlannedOn, e.Description, e.Objectives, e.CancellationReason,
-        e.PerformedOn, e.DurationHours, e.Result,
+        e.PerformedOn, e.DurationHours, e.Result, e.Feedback,
         e.Services.Where(s => s.Service is not null).OrderBy(s => s.Service!.Title)
             .Select(s => new ExerciseServiceView(s.ServiceId, s.Service!.Reference, s.Service.Title, s.Service.Criticality, s.Service.RtoHours, s.RecoveryHours, s.DataLossHours)).ToList(),
         e.Participants.OrderBy(p => p.PrincipalDisplayName)
@@ -177,3 +179,45 @@ public record ExerciseStepUpdateDto(string? AssigneeId, string? AssigneeDisplayN
 public record ExerciseStepView(int Id, int? ConfigurationItemId, string Title, bool Hidden, bool Free, int Wave, bool InCycle, decimal? PlannedHours,
     int? ProcedureArticleId, string? ProcedureTitle, string? RecoverySite, string? AssigneeId, string? AssigneeDisplayName, string Status,
     string? ExclusionReason, IReadOnlyList<int> ServiceIds, bool? TestRecorded);
+
+/// <summary>
+/// SCM-07 : constat d'un exercice et sa suite — une amélioration, un problème ou un changement relié, ou accepté avec un
+/// motif s'il est Mineur.
+/// </summary>
+public class ExerciseFinding
+{
+    public static readonly string[] Severities = ["Mineur", "Majeur"];
+    public const string Accepted = "Accepté";
+    /// <summary>Suite par type d'enregistrement relié.</summary>
+    public static readonly Dictionary<string, string> FollowUps = new() { ["improvement"] = "Amélioration", ["problem"] = "Problème", ["change"] = "Changement" };
+
+    public int Id { get; set; }
+    public int ExerciseId { get; set; }
+    [MaxLength(500)] public string Text { get; set; } = "";
+    [MaxLength(10)] public string Severity { get; set; } = "Mineur";
+    /// <summary>La suite donnée : Amélioration, Problème, Changement ou Accepté ; null tant que le constat n'en a pas.</summary>
+    [MaxLength(20)] public string? FollowUp { get; set; }
+    [MaxLength(20)] public string? LinkedType { get; set; }
+    public int? LinkedId { get; set; }
+    [MaxLength(20)] public string? LinkedReference { get; set; }
+    [MaxLength(500)] public string? AcceptanceReason { get; set; }
+    [MaxLength(100)] public string CreatedBy { get; set; } = "";
+    [MaxLength(200)] public string CreatedByDisplayName { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// SCM-07 : constat saisi ou modifié. <c>LinkedReference</c> relie un problème, un changement ou une amélioration existants ;
+/// <c>Accepted</c> accepte un constat Mineur, avec son motif, ou retire la suite s'il vaut faux. Un champ absent ne change pas.
+/// </summary>
+public record ExerciseFindingDto(string? Text, string? Severity, string? LinkedReference, bool? Accepted, string? AcceptanceReason);
+
+public record ExerciseFindingView(int Id, string Text, string Severity, string? FollowUp, string? LinkedType, int? LinkedId, string? LinkedReference,
+    string? AcceptanceReason, string CreatedBy, string CreatedByDisplayName, DateTime CreatedAt)
+{
+    public static ExerciseFindingView From(ExerciseFinding f) => new(f.Id, f.Text, f.Severity, f.FollowUp, f.LinkedType, f.LinkedId, f.LinkedReference,
+        f.AcceptanceReason, f.CreatedBy, f.CreatedByDisplayName, f.CreatedAt);
+}
+
+/// <summary>SCM-08 : clôture, avec le retour d'expérience.</summary>
+public record ExerciseClosureDto(string? Feedback);

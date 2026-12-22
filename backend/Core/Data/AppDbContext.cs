@@ -115,6 +115,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Modules.ServiceContinuityManagement.ExerciseService> ExerciseServices => Set<Modules.ServiceContinuityManagement.ExerciseService>();
     // SCM-12 : étapes du plan d'exécution d'une Reprise mesurée.
     public DbSet<Modules.ServiceContinuityManagement.ExerciseStep> ExerciseSteps => Set<Modules.ServiceContinuityManagement.ExerciseStep>();
+    // SCM-07 : constats d'un exercice et leurs suites.
+    public DbSet<Modules.ServiceContinuityManagement.ExerciseFinding> ExerciseFindings => Set<Modules.ServiceContinuityManagement.ExerciseFinding>();
     // SCM-32 : relevés hebdomadaires de la capacité de reconstruction, une ligne par service et par semaine.
     public DbSet<Modules.ServiceContinuityManagement.ReconstructionCapacitySnapshot> ReconstructionCapacitySnapshots => Set<Modules.ServiceContinuityManagement.ReconstructionCapacitySnapshot>();
 
@@ -208,6 +210,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<Modules.ServiceContinuityManagement.ExerciseStep>().HasOne<ConfigurationItem>().WithMany().HasForeignKey(s => s.ConfigurationItemId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<Modules.ServiceContinuityManagement.ExerciseStep>().HasIndex(s => new { s.ExerciseId, s.Wave, s.Position });
         b.Entity<Modules.ServiceContinuityManagement.ExerciseStep>().Property(s => s.PlannedHours).HasPrecision(7, 1);
+        // SCM-07 : les constats partent avec l'exercice.
+        b.Entity<Modules.ServiceContinuityManagement.ExerciseFinding>().HasOne<Modules.ServiceContinuityManagement.ContinuityExercise>().WithMany().HasForeignKey(f => f.ExerciseId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<Modules.ServiceContinuityManagement.ExerciseFinding>().HasIndex(f => f.ExerciseId);
         // SCM-05 : durées en heures, une décimale.
         b.Entity<Modules.ServiceContinuityManagement.ContinuityExercise>().Property(x => x.DurationHours).HasPrecision(7, 1);
         b.Entity<Modules.ServiceContinuityManagement.ExerciseService>().Property(s => s.RecoveryHours).HasPrecision(7, 1);

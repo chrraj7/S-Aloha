@@ -30,7 +30,7 @@ export const improvementConfig = {
   fields: [
     titleField('Titre', 'Ex. : Réduire le délai de traitement des demandes d\'accès'),
     { key: 'source', label: 'Source', type: 'select', required: true, default: 'Suggestion',
-      options: ['Suggestion', 'Incident', 'Problème', 'SLA', 'Audit', 'Retour client'] },
+      options: ['Suggestion', 'Incident', 'Problème', 'SLA', 'Audit', 'Retour client', 'Exercice'] },
     { key: 'originReference', label: 'Enregistrement d\'origine', onlyCreate: true, placeholder: 'Ex. : INC-2026-0012 (facultatif)' },
     { key: 'priority', label: 'Priorité', type: 'select', options: ['Faible', 'Moyenne', 'Élevée'], required: true, default: 'Moyenne',
       managerOnly: arbitrated },
