@@ -423,8 +423,10 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 // Continuité : activations réelles et opérations à risque (« Urgent ») ; services à exercer, périmètres sans exercice de
                 // crise, exercices et retours d'expérience en retard, preuves à confirmer (« Relances »), des périmètres gérés.
                 ContinuityUrgent = ContinuityItems(continuity.Urgent.Where(x => all || managed.Contains(x.PerimeterId))),
-                ContinuityFollowUps = ContinuityItems(continuity.Services.Concat(continuity.Perimeters).Concat(continuity.LateExercises)
-                                   .Where(x => all || managed.Contains(x.PerimeterId))),
+                // SCM-41 : points de préparation à revoir — qui gère un périmètre qui suit l'organisation, sans la gérer, les lit aussi.
+                ContinuityFollowUps = ContinuityItems(continuity.Services.Concat(continuity.Perimeters).Concat(continuity.LateExercises).Concat(continuity.Preparation)
+                                   .Where(x => all || managed.Contains(x.PerimeterId))
+                                   .Concat(continuity.PreparationFollowed.Where(x => !all && managed.Contains(x.PerimeterId) && !managed.Contains(Perimeter.DefaultId)))),
                 // INC-24 : incidents en risque ou hors délai des périmètres gérés.
                 SlaIncidents = slaOpen.Where(x => (all || managed.Contains(x.i.PerimeterId)) && !mySlaIds.Contains(x.i.Id))
                                    .Select(x => new Item("incident", x.i.Id, x.i.Reference, x.i.Title, x.State)).ToList()

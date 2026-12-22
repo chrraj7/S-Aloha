@@ -5,6 +5,7 @@ import { api } from '../../../api'
 import { dateTimeFr } from '../../../core/fields'
 import Loading from '../../../core/components/Loading'
 import Notice from '../../../core/components/Notice'
+import usePerimeters from '../../../core/usePerimeters'
 import PreparationPointsSettings from '../components/PreparationPointsSettings'
 
 const CRITICALITIES = [
@@ -23,6 +24,8 @@ export default function ContinuitySettings() {
   const [f, setF] = useState(null)
   const [msg, setMsg] = useState(null)
   const [busy, setBusy] = useState(false)
+  // SCM-41 : les périmètres autres que l'organisation, qui tient toujours son état.
+  const perimeters = usePerimeters().filter(p => p.id !== 1)
   useEffect(() => { api.exercises.settings().then(v => { setS(v); setF(v) }).catch(e => setMsg({ ok: false, text: e.message })) }, [])
   if (!f) return msg ? <Notice msg={msg} /> : <Loading lines={5} />
   const save = e => {
@@ -31,6 +34,7 @@ export default function ContinuitySettings() {
     api.exercises.saveSettings({
       durationGapPercent: Number(f.durationGapPercent), feedbackDays: Number(f.feedbackDays), offlineKitDays: Number(f.offlineKitDays),
       proofCriticality: f.proofCriticality, fourEyes: f.fourEyes,
+      ...(perimeters.length > 0 ? { ownPreparationPerimeters: f.ownPreparationPerimeters ?? [] } : {}),
     }).then(v => { setS(v); setF(v); setMsg({ ok: true, text: 'Réglages enregistrés.' }) }).catch(x => setMsg({ ok: false, text: x.message })).finally(() => setBusy(false))
   }
   return (
@@ -60,6 +64,18 @@ export default function ContinuitySettings() {
             </label>
             <small className="field-hint">L’organisateur d’un exercice ne prononce alors jamais lui-même la reprise d’un service, même s’il en a l’autorité.</small>
           </div>
+          {perimeters.length > 0 && <fieldset className="field full">
+            <legend>Périmètres qui tiennent leur propre état de préparation</legend>
+            {perimeters.map(p => {
+              const own = f.ownPreparationPerimeters ?? []
+              return (
+                <label className="check" key={p.id}>
+                  <input type="checkbox" checked={own.includes(p.id)}
+                    onChange={e => setF({ ...f, ownPreparationPerimeters: e.target.checked ? [...own, p.id] : own.filter(x => x !== p.id) })} /> {p.name}
+                </label>)
+            })}
+            <small className="field-hint">Les autres suivent l’état de préparation de l’organisation, tenu sur le périmètre « Organisation ».</small>
+          </fieldset>}
         </div>
         <div className="actions"><button className="btn" disabled={busy}>Enregistrer les réglages</button></div>
         {s.updatedAt && <p className="muted small">Réglés par {s.updatedBy} le {dateTimeFr(s.updatedAt)}. Chaque changement est au journal d’audit.</p>}

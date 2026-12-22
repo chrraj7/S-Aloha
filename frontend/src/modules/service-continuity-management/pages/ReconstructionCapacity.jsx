@@ -156,6 +156,13 @@ export default function ReconstructionCapacity() {
               sub={target ? `${target.reached ? 'Atteint' : `Échéance : ${calendarFr(target.dueOn)}`}${target.gap != null ? ` · écart : ${signed(target.gap)}` : ''}`
                 : targetPerimeter ? 'Aucun objectif fixé' : 'Se fixe par périmètre'} />
           </div>
+          {/* SCM-30, SCM-41 : l'organisation — le taux de préparation du périmètre lu, sur l'état qu'il tient ou qu'il suit. */}
+          {data.preparation && <p className="card-help">
+            <b>Préparation</b> : {data.preparation.rate.percent == null ? 'aucun point à préparer' : `${numberFr(data.preparation.rate.percent, 1)} %`}
+            {' '}({data.preparation.rate.ready} point(s) prêt(s) et à jour sur {data.preparation.rate.total}
+            {data.preparation.toReview > 0 && `, ${data.preparation.toReview} à revoir`}){data.preparation.follows && ', sur l’état de l’organisation'}.{' '}
+            <Link to={'/continuity/preparation' + (perimeter ? `?perimeter=${perimeter}` : '')}>Ouvrir la préparation</Link>
+          </p>}
           <p className="muted small card-help">
             Indice = {data.formula}. Les niveaux vont de 0 à 5 et se cumulent. L’indice se lit dans le temps : il ne compare pas deux
             organisations et ne garantit rien.

@@ -495,6 +495,9 @@ export const api = {
     removeTarget: perimeter => request('/continuity/capacity/target' + query({ perimeter }), { method: 'DELETE' }),
     // SCM-40 : référentiel des points de préparation (Admin).
     preparationPoints: () => request('/settings/preparation-points'),
+    // SCM-41 : état de préparation d'un périmètre (l'organisation par défaut).
+    preparation: perimeter => request('/continuity/preparation' + query({ perimeter })),
+    savePreparation: (pointId, perimeter, dto) => request(`/continuity/preparation/${pointId}` + query({ perimeter }), { method: 'PUT', body: JSON.stringify(dto) }),
     savePreparationPoints: points => request('/settings/preparation-points', { method: 'PUT', body: JSON.stringify({ points }) }),
   },
   perimeters: {

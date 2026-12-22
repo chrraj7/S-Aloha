@@ -14,13 +14,15 @@ public record ContinuityFollowUp(string Type, int Id, string Reference, string T
 /// <summary>Ce que la continuité apporte à la console, avant le tri par lecteur : Urgent, Mon travail, Relances.</summary>
 public record ContinuityFollowUpSet(List<ContinuityFollowUp> Urgent, List<ContinuityFollowUp> Preparing, List<ContinuityFollowUp> LateExercises,
     List<ContinuityFollowUp> Services, List<ContinuityFollowUp> Perimeters, List<ContinuityFollowUp> Steps, List<ContinuityFollowUp> Durations,
-    List<ContinuityFollowUp> Projected);
+    List<ContinuityFollowUp> Projected, List<ContinuityFollowUp> Preparation, List<ContinuityFollowUp> PreparationFollowed);
 
 /// <summary>SCM-21, SCM-22, SCM-37 et console de la pratique : ce qui est à exercer, à préparer, en retard, à confirmer.</summary>
 public static class ContinuityFollowUps
 {
     /// <summary>Objet sans fiche : la ligne d'un périmètre sans exercice de crise mène au programme annuel.</summary>
     public const string ProgrammeType = "continuity-programme";
+    /// <summary>Objet sans fiche : la ligne des points de préparation à revoir mène à la page de préparation.</summary>
+    public const string PreparationType = "continuity-preparation";
     private static readonly string[] Done = ["Réalisé", "Clos"];
     private static string Day(DateTime d) => d.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
@@ -110,12 +112,32 @@ public static class ContinuityFollowUps
             .Where(p => !realized.Any(e => e.Type == "Crise" && e.PerimeterId == p.Id))
             .Select(p => new ContinuityFollowUp(ProgrammeType, p.Id, p.Name, "Aucun exercice de crise réalisé depuis 12 mois", "Crise à exercer", p.Id)).ToList();
 
+        // SCM-41 : points de préparation à revoir, une ligne par périmètre — ceux qui tiennent leur état, puis ceux qui
+        // suivent celui de l'organisation.
+        var names = await db.Perimeters.AsNoTracking().Where(p => p.DeletedAt == null).Select(p => new { p.Id, p.Name }).ToListAsync();
+        var preparation = new List<ContinuityFollowUp>();
+        var followers = new List<ContinuityFollowUp>();
+        var toReview = new Dictionary<int, string?>();
+        foreach (var p in names)
+        {
+            var holder = PreparationStates.Holder(p.Id, settings);
+            if (!toReview.TryGetValue(holder, out var which))
+            {
+                var stale = (await PreparationStates.ReadAsync(db, holder, today, false)).Where(x => x.Effective == PreparationState.ToReview).ToList();
+                var text = string.Join(", ", stale.Select(x => x.Reference == "" ? x.Title : $"{x.Reference} {x.Title}"));
+                toReview[holder] = which = stale.Count == 0 ? null : $"{stale.Count} à revoir : {(text.Length > 150 ? text[..150] + "…" : text)}";
+            }
+            if (which is null) continue;
+            (holder == p.Id ? preparation : followers).Add(new ContinuityFollowUp(PreparationType, p.Id, p.Name,
+                holder == p.Id ? "Points de préparation à revoir" : "Points de préparation à revoir, dans l'état de l'organisation que ce périmètre suit", which, p.Id));
+        }
+
         // SCM-17 : durées mesurées à revoir, pour le propriétaire du CI.
         var durations = await db.ExerciseSteps.AsNoTracking().Where(s => s.DurationReview == ExerciseStep.ToReview && s.ConfigurationItemId != null)
             .Join(db.ConfigurationItems.AsNoTracking(), s => s.ConfigurationItemId, c => c.Id, (s, c) => new { s.MeasuredHours, c.Id, c.Reference, c.Title, c.PerimeterId, c.OwnerType, c.OwnerId })
             .ToListAsync();
         return new ContinuityFollowUpSet(urgent, preparing, late, followed, perimeters, mySteps,
             durations.Select(d => new ContinuityFollowUp("ci", d.Id, d.Reference, d.Title,
-                $"Durée de reconstruction : {d.MeasuredHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR"))} h mesurées, à revoir", d.PerimeterId, d.OwnerType, d.OwnerId)).ToList(), projected);
+                $"Durée de reconstruction : {d.MeasuredHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR"))} h mesurées, à revoir", d.PerimeterId, d.OwnerType, d.OwnerId)).ToList(), projected, preparation, followers);
     }
 }

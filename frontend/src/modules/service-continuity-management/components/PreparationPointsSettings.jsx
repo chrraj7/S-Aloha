@@ -55,7 +55,7 @@ export default function PreparationPointsSettings() {
         { h: 'Réf.', v: p => p.reference || '—' },
         { h: 'Thème', v: p => p.theme },
         { h: 'Intitulé', rowHeader: true, v: p => <>{p.title}{p.description && <div className="muted small">{p.description}</div>}</> },
-        { h: 'Origine', v: p => <span className={'badge ' + (p.origin === 'Organisation' ? 't-closed' : 't-open')}>{p.origin}</span> },
+        { h: 'Origine', v: p => <span className={'badge ' + (p.origin === 'Organisation' ? 't-closed' : 't-new')}>{p.origin}</span> },
         { h: 'Sensible', v: p => <input type="checkbox" checked={p.sensitive} disabled={busy} aria-label={`${p.title} : sensible`}
           onChange={e => save({ id: p.id, sensitive: e.target.checked }, e.target.checked ? 'Point dit sensible.' : 'Point dit non sensible.')} /> },
         { h: 'Actif', v: p => <input type="checkbox" checked={p.active} disabled={busy} aria-label={`${p.title} : actif`}

@@ -19,6 +19,6 @@ export const ITEM_TYPES = {
 // Objets sans fiche propre : une notification ou une ligne de la console mène à leur page.
 // CFG-53, F15 constat 75 : une clé d'hôte ou un certificat changé (miroir de HostKeyChange côté API).
 // CFG-62 : un agent d'inventaire à relancer.
-const PAGES = { 'host-key': '/settings/discovery?tab=ssh', agent: '/settings/discovery?tab=agents', 'continuity-programme': '/continuity/programme' }
+const PAGES = { 'host-key': '/settings/discovery?tab=ssh', agent: '/settings/discovery?tab=agents', 'continuity-programme': '/continuity/programme', 'continuity-preparation': '/continuity/preparation' }
 
 export const hrefOf = (type, id) => PAGES[type] ?? `${ITEM_TYPES[type]?.path ?? ''}/${id}`
