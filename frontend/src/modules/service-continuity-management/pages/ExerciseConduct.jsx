@@ -217,7 +217,11 @@ export default function ExerciseConduct({ exercise, config, onChanged }) {
         <form className="card" aria-label="Fin de l’opération" onSubmit={e => {
           e.preventDefault()
           const presences = (exercise.participants ?? []).map(p => ({ principalType: p.principalType, principalId: p.principalId, present: absent[keyOf(p)] !== true }))
-          act(() => api.exercises.finish(exercise.id, result, presences), null, true)
+          // La fin fixe la réalisation et ses mesures : elle se confirme, comme le départ.
+          confirmAction({
+            title: 'Terminer l’opération ?', confirmLabel: 'Terminer l’opération',
+            body: 'La date et la durée de la réalisation sont fixées, et les étapes restées à faire sont dites non réalisées. L’opération ne se rouvre pas.',
+          }).then(ok => ok && act(() => api.exercises.finish(exercise.id, result, presences), null, true))
         }}>
           <h3 className="card-title">Terminer l’opération</h3>
           <p className="muted small card-help">Quand aucune étape n’est en cours et que chaque service visé est repris ou non repris. Les étapes restées à faire seront dites non réalisées.</p>

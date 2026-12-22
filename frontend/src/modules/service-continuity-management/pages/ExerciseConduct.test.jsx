@@ -137,7 +137,13 @@ it('SCM-13, SCM-17 : une dépendance découverte s\'ajoute par la référence de
   fireEvent.click(screen.getByRole('button', { name: 'Ajouter l’étape' }))
   await waitFor(() => expect(ex.addStep).toHaveBeenCalledWith(12, { title: 'Prévenir la direction' }))
   fireEvent.change(screen.getByLabelText('Résultat, au regard des objectifs'), { target: { value: 'Partiellement atteint' } })
+  // La fin se confirme : annulée, rien ne part.
   fireEvent.click(screen.getByRole('button', { name: 'Terminer l’opération' }))
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Annuler' }))
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  expect(ex.finish).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Terminer l’opération' }))
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Terminer l’opération' }))
   await waitFor(() => expect(ex.finish).toHaveBeenCalledWith(12, 'Partiellement atteint', expect.any(Array)))
   await waitFor(() => expect(onChanged).toHaveBeenCalled())
 })
