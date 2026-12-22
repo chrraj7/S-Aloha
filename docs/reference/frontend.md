@@ -78,7 +78,7 @@ frontend/
         ├── change-enablement/            # config.jsx + pages Changes, ChangeDetail, ChangeSchedule, StandardChanges
         ├── service-configuration-management/ # config.jsx + pages ConfigurationItems, ConfigurationItemDetail, Inventory, Cartography, Staging, StagingAsset, DiscoverySettings ; map/ (cartographie F19 : layout.js en trois tiers, CmdbMapPanel, CmdbFlow chargé à part avec React Flow) ; components/Reconstruction
         ├── service-level-management/     # config.jsx + pages Services, ServiceDetail, Agreements, AgreementDetail
-        ├── service-continuity-management/ # config.jsx (exercices) + pages Exercises, ExerciseDetail (participants) ; ReconstructionCapacity (poste de pilotage de la capacité de reconstruction, SCM-30) et CapacityHistory (son évolution, SCM-32)
+        ├── service-continuity-management/ # config.jsx (exercices) + pages Exercises, ExerciseDetail (participants), ses onglets ExercisePlan, ExerciseRealization et ExerciseFindings ; ReconstructionCapacity (poste de pilotage de la capacité de reconstruction, SCM-30) et CapacityHistory (son évolution, SCM-32)
         ├── knowledge-management/         # config.jsx + pages Articles, ArticleDetail (onglet Lecture, cycle de l'article)
         ├── continual-improvement/        # config.jsx + pages Improvements, ImprovementDetail
         ├── compliance-assessment/        # config.jsx + pages Assessments, AssessmentDetail, ReferentialSettings
@@ -405,7 +405,7 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 | | Accords (SLA) | Tous | SLM-02 | ✅ |
 | | Respect des SLA (tableau mensuel) : tableau de bord, onglet Conformité, « Respect des SLA, par service » ; disponibilité sur la fiche du SLA | Tous | SLM-20, SLM-21 | ✅ |
 | | SLA expirant : liste de la console (Relances, SLA en vigueur dont la fin de validité tombe dans les 30 jours) | Manager | SLM-24 | ✅ |
-| [Continuité](processus/gestion-de-la-continuite-des-services.md) | Registre des exercices de reprise et de crise, et des activations réelles ; fiche : services visés, participants, préparation, annulation (création et modification : gestionnaires) | Tous | SCM-01 à SCM-04, SCM-09 | ✅ (2026-12-21) ; 🔜 activations réelles, plan d'exécution, réalisation, constats et clôture dans la fiche |
+| [Continuité](processus/gestion-de-la-continuite-des-services.md) | Registre des exercices de reprise et de crise, et des activations réelles ; fiche : services visés, participants, préparation, annulation (création et modification : gestionnaires) | Tous | SCM-01 à SCM-04, SCM-09 | ✅ (2026-12-21), avec les onglets de la fiche : Plan d'exécution (Reprise mesurée, SCM-12), Réalisation (SCM-05), Constats et clôture (SCM-07, SCM-08) ; 🔜 activations réelles, conduite |
 | | Programme annuel : exercices prévus, réalisés, annulés, en retard ; services et périmètres à exercer ; natures de scénario jouées ; export CSV | Tous | SCM-10 | 🔜 |
 | | Conduite en direct d'une opération En cours, ouverte depuis sa fiche : étapes par vague, étapes prêtes, en retard, en échec ; reprise projetée de chaque service face à son RTO ; journal ; relue toutes les 15 secondes | Tous (gestes : intervenant, organisateur, responsable du service, Manager) | SCM-13 à SCM-15, SCM-25, SCM-26 | 🔜 |
 | | Préparation : points de préparation du périmètre, leurs preuves et leur revue ; dossier de reconstruction hors ligne | Manager | SCM-41, SCM-42 | 🔜 |
