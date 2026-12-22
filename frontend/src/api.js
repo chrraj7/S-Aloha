@@ -441,6 +441,9 @@ export const api = {
   // Continuité des services : exercices de reprise et de crise (SCM-01 à SCM-09).
   exercises: {
     ...records('/continuity-exercises'),
+    // SCM-10 : programme annuel, et son export.
+    programme: (year, perimeter) => request('/continuity-exercises/programme' + query({ year, perimeter })),
+    programmeCsv: (year, perimeter) => download('/continuity-exercises/programme' + query({ year, perimeter, format: 'csv' })),
     // SCM-12 : plan d'exécution d'une Reprise mesurée, ses étapes, sa feuille de conduite.
     plan: id => request(`/continuity-exercises/${id}/plan`),
     dressPlan: id => request(`/continuity-exercises/${id}/plan`, { method: 'POST' }),

@@ -25,7 +25,7 @@ export const exerciseConfig = (services = []) => ({
   // Les étapes qui portent des données ont leur propre action, dans leur onglet : elles ne sont pas des boutons d'en-tête.
   stepIntent: (from, to) => ({ Annulé: 'arrête' }[to]),
   stepLabel: (from, to) => ({ Préparé: 'Déclarer préparé', Annulé: 'Annuler l’exercice' }[to]),
-  title: 'Exercices de continuité',
+  title: 'Registre des exercices',
   sub: 'Les exercices de reprise et de crise : ce qui est prévu, préparé et réalisé, et ce qu’on en retient.',
   api: api.exercises, basePath: '/continuity/exercises', linkType: 'exercise', managerOnly: true,
   createLabel: '+ Planifier un exercice', createTitle: 'Planifier un exercice',

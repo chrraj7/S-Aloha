@@ -78,7 +78,7 @@ frontend/
         ├── change-enablement/            # config.jsx + pages Changes, ChangeDetail, ChangeSchedule, StandardChanges
         ├── service-configuration-management/ # config.jsx + pages ConfigurationItems, ConfigurationItemDetail, Inventory, Cartography, Staging, StagingAsset, DiscoverySettings ; map/ (cartographie F19 : layout.js en trois tiers, CmdbMapPanel, CmdbFlow chargé à part avec React Flow) ; components/Reconstruction
         ├── service-level-management/     # config.jsx + pages Services, ServiceDetail, Agreements, AgreementDetail
-        ├── service-continuity-management/ # config.jsx (exercices) + pages Exercises, ExerciseDetail (participants), ses onglets ExercisePlan, ExerciseRealization et ExerciseFindings ; ReconstructionCapacity (poste de pilotage de la capacité de reconstruction, SCM-30) et CapacityHistory (son évolution, SCM-32)
+        ├── service-continuity-management/ # config.jsx (exercices) + pages Exercises, ExerciseDetail (participants), ses onglets ExercisePlan, ExerciseRealization et ExerciseFindings, Programme (programme annuel, SCM-10) ; ReconstructionCapacity (poste de pilotage de la capacité de reconstruction, SCM-30) et CapacityHistory (son évolution, SCM-32)
         ├── knowledge-management/         # config.jsx + pages Articles, ArticleDetail (onglet Lecture, cycle de l'article)
         ├── continual-improvement/        # config.jsx + pages Improvements, ImprovementDetail
         ├── compliance-assessment/        # config.jsx + pages Assessments, AssessmentDetail, ReferentialSettings
@@ -180,7 +180,8 @@ sauf le registre `modules/registry.js` (lu par `Layout`).
 | `/configuration/staging`, `/configuration/staging/:id` | `modules/service-configuration-management/pages/Staging`, `StagingAsset` | Pratiques › Configuration › Sas de staging (gestionnaires) |
 | `/configuration/assisted` | `modules/service-configuration-management/pages/AssistedCmdb` | Pratiques › Configuration › CMDB assistée (gestionnaires, fonctionnalité activée) ; aussi Assistance › CMDB assistée |
 | `/services`, `/services/:id`, `/agreements`, `/agreements/:id` | `modules/service-level-management/pages/*` | Pratiques › Niveaux de service |
-| `/continuity/exercises`, `/continuity/exercises/:id` | `modules/service-continuity-management/pages/Exercises`, `ExerciseDetail` | Pratiques › Continuité |
+| `/continuity/exercises`, `/continuity/exercises/:id` | `modules/service-continuity-management/pages/Exercises`, `ExerciseDetail` | Pratiques › Continuité › Registre des exercices |
+| `/continuity/programme` (`?year=`, `?perimeter=`) | `modules/service-continuity-management/pages/Programme` | Pratiques › Continuité › Programme annuel |
 | `/knowledge`, `/knowledge/:id` | `modules/knowledge-management/pages/*` | Pratiques › Connaissances |
 | `/improvements`, `/improvements/:id` | `modules/continual-improvement/pages/*` | Pratiques › Amélioration continue |
 | `/assessments`, `/assessments/:id` | `modules/compliance-assessment/pages/Assessments`, `AssessmentDetail` | Conformité › Évaluations |
@@ -406,7 +407,7 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 | | Respect des SLA (tableau mensuel) : tableau de bord, onglet Conformité, « Respect des SLA, par service » ; disponibilité sur la fiche du SLA | Tous | SLM-20, SLM-21 | ✅ |
 | | SLA expirant : liste de la console (Relances, SLA en vigueur dont la fin de validité tombe dans les 30 jours) | Manager | SLM-24 | ✅ |
 | [Continuité](processus/gestion-de-la-continuite-des-services.md) | Registre des exercices de reprise et de crise, et des activations réelles ; fiche : services visés, participants, préparation, annulation (création et modification : gestionnaires) | Tous | SCM-01 à SCM-04, SCM-09 | ✅ (2026-12-21), avec les onglets de la fiche : Plan d'exécution (Reprise mesurée, SCM-12), Réalisation (SCM-05), Constats et clôture (SCM-07, SCM-08) ; 🔜 activations réelles, conduite |
-| | Programme annuel : exercices prévus, réalisés, annulés, en retard ; services et périmètres à exercer ; natures de scénario jouées ; export CSV | Tous | SCM-10 | 🔜 |
+| | Programme annuel : exercices prévus, réalisés, annulés, en retard ; services et périmètres à exercer ; natures de scénario jouées ; export CSV | Tous | SCM-10 | ✅ (2026-12-21) |
 | | Conduite en direct d'une opération En cours, ouverte depuis sa fiche : étapes par vague, étapes prêtes, en retard, en échec ; reprise projetée de chaque service face à son RTO ; journal ; relue toutes les 15 secondes | Tous (gestes : intervenant, organisateur, responsable du service, Manager) | SCM-13 à SCM-15, SCM-25, SCM-26 | 🔜 |
 | | Préparation : points de préparation du périmètre, leurs preuves et leur revue ; dossier de reconstruction hors ligne | Manager | SCM-41, SCM-42 | 🔜 |
 | | Étapes confiées, exercices à préparer ou en retard, retour d'expérience attendu, services à exercer, preuves à confirmer, durées à revoir : listes de la console (Urgent, Mon travail, Relances) | Tous (intervenant, organisateur, responsable du service, propriétaire du CI), Manager | SCM-21, SCM-22, SCM-37 | 🔜 |

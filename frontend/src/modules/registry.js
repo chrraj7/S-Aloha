@@ -124,7 +124,12 @@ export const MODULES = [
   {
     // SCM-01 : exercices de reprise et de crise ; le pilotage de la capacité de reconstruction est dans l'espace Pilotage.
     id: 'continuity', label: 'Continuité', description: 'Exercices de reprise et de crise', status: 'active',
-    href: '/continuity/exercises', routes: ['/continuity/exercises'],
+    href: '/continuity/exercises', routes: ['/continuity/exercises', '/continuity/programme'],
+    pages: [
+      { href: '/continuity/exercises', label: 'Registre des exercices', short: 'Registre' },
+      // SCM-10 : exercices de l'année, taux de réalisation, ce qui reste à exercer.
+      { href: '/continuity/programme', label: 'Programme annuel' },
+    ],
   },
   {
     id: 'knowledge', label: 'Connaissances', description: 'Capitalisation et formation', status: 'active',

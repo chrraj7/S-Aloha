@@ -6,9 +6,10 @@ using SAloha.Api.Core.Perimeters;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Gestion de la continuité des services, étapes 2a à 2d (F20) : registre et fiche des exercices de reprise et de crise,
+/// Gestion de la continuité des services, étapes 2a à 2d et 3c (F20) : registre et fiche des exercices de reprise et de crise,
 /// services visés, participants, préparation et annulation (SCM-01 à SCM-04, SCM-09) ; plan d'exécution (SCM-12) ; réalisation sans conduite et tests de
-/// restauration (SCM-05, SCM-06) ; constats, suites et clôture (SCM-07, SCM-08).
+/// restauration (SCM-05, SCM-06) ; constats, suites et clôture (SCM-07, SCM-08) ;
+/// programme annuel (SCM-10).
 /// </summary>
 [Collection("api-pratiques")]
 public class ContinuityExercisesTests(ApiFixture api)
@@ -487,5 +488,64 @@ public class ContinuityExercisesTests(ApiFixture api)
         Assert.Contains("ne se modifie plus", await Refusal(await manager.PutAsJsonAsync($"{Url}/{id}", Exercise($"Crise {tag} bis", site, type: "Crise"))));
         Assert.Contains("celui-ci est « Clos »", await Refusal(await manager.PostAsJsonAsync(closure, new { feedback = "Encore." })));
         Assert.Equal(2, (await Json(await member.GetAsync(findings))).GetArrayLength());
+    }
+
+    [Fact]
+    public async Task SCM_10_programme_annuel_du_perimetre()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var today = await TodayAsync();
+        var yesterday = today.AddDays(-1);
+        var svc = await Service(admin, $"Messagerie {tag}", site);
+        var people = new[] { new { principalType = "User", principalId = memberName }, new { principalType = "User", principalId = $"absent.{tag}" } };
+
+        // Trois exercices prévus hier : une Reprise Sur table réalisée aujourd'hui, une Crise restée planifiée (en retard), une Crise annulée.
+        var reprise = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Reprise {tag}", site, new[] { Id(svc) }, plannedOn: yesterday))));
+        await Json(await manager.PutAsJsonAsync($"{Url}/{reprise}", Exercise($"Reprise {tag}", site, status: "Préparé", scenario: "S", objectives: "O", participants: people, plannedOn: yesterday)));
+        await Json(await manager.PostAsJsonAsync($"{Url}/{reprise}/realization", new
+        {
+            performedOn = today, durationHours = 2, result = "Atteint",
+            presences = new[] { new { principalType = "User", principalId = memberName, present = true }, new { principalType = "User", principalId = $"absent.{tag}", present = false } },
+        }));
+        var late = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Crise {tag}", site, type: "Crise", plannedOn: yesterday))));
+        var cancelled = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Crise annulée {tag}", site, type: "Crise", plannedOn: yesterday))));
+        await Json(await manager.PutAsJsonAsync($"{Url}/{cancelled}",
+            Exercise($"Crise annulée {tag}", site, type: "Crise", status: "Annulé", cancellationReason: "Reportée.", plannedOn: yesterday)));
+
+        var url = $"{Url}/programme?perimeter={site}&year={yesterday.Year}";
+        var programme = await Json(await api.Client("User", memberName).GetAsync(url));
+        var counts = programme.GetProperty("counts");
+        // Un réalisé sur deux prévus hors annulés : 50 % ; un présent sur deux participants : 50 %.
+        Assert.Equal((3, 1, 1, 1, 50, 50), (counts.GetProperty("total").GetInt32(), counts.GetProperty("done").GetInt32(), counts.GetProperty("cancelled").GetInt32(),
+            counts.GetProperty("late").GetInt32(), counts.GetProperty("realizationRate").GetInt32(), counts.GetProperty("participationRate").GetInt32()));
+        var rows = programme.GetProperty("exercises").EnumerateArray().ToDictionary(Id);
+        Assert.Equal(new[] { reprise, late, cancelled }.Order(), rows.Keys.Order());
+        Assert.True(rows[late].GetProperty("late").GetBoolean());
+        Assert.False(rows[reprise].GetProperty("late").GetBoolean());
+        Assert.False(rows[cancelled].GetProperty("late").GetBoolean());
+
+        // Le service au RTO cible, avec sa dernière Reprise ; le périmètre, sans Crise réalisée ; les natures de scénario jouées ou non.
+        var service = programme.GetProperty("services").EnumerateArray().Single();
+        Assert.Equal((Id(svc), "Sur table", reprise), (Id(service), service.GetProperty("lastRecoveryFormat").GetString(), service.GetProperty("lastRecoveryExerciseId").GetInt32()));
+        Assert.Equal(today, service.GetProperty("lastRecoveryOn").GetDateTime().Date);
+        var perimeter = programme.GetProperty("perimeters").EnumerateArray().Single();
+        Assert.Equal((site, JsonValueKind.Null), (Id(perimeter), perimeter.GetProperty("lastCrisisOn").ValueKind));
+        var scenarios = programme.GetProperty("scenarios").EnumerateArray().ToDictionary(s => s.GetProperty("kind").GetString()!);
+        Assert.Equal(7, scenarios.Count);
+        Assert.True(scenarios["Perte d'un site"].GetProperty("recent").GetBoolean());
+        Assert.Equal((JsonValueKind.Null, false), (scenarios["Autre"].GetProperty("lastPlayedOn").ValueKind, scenarios["Autre"].GetProperty("recent").GetBoolean()));
+        Assert.Equal(0, programme.GetProperty("activations").GetArrayLength());
+
+        // Une autre année est vide ; l'export CSV porte une ligne par exercice ; hors du périmètre : 403.
+        Assert.Equal(0, (await Json(await manager.GetAsync($"{Url}/programme?perimeter={site}&year={yesterday.Year - 5}"))).GetProperty("counts").GetProperty("total").GetInt32());
+        var csv = await manager.GetAsync(url + "&format=csv");
+        Assert.Equal("text/csv", csv.Content.Headers.ContentType!.MediaType);
+        var lines = System.Text.Encoding.UTF8.GetString(await csv.Content.ReadAsByteArrayAsync()).TrimStart('\uFEFF').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(5, lines.Length);
+        Assert.Equal("Référence;Titre;Type;Format;Nature du scénario;Date prévue;Statut;Réalisé le;En retard", lines[1]);
+        Assert.Contains(lines, l => l.Contains($"Crise {tag};Crise;") && l.EndsWith(";Planifié;;oui"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", $"ailleurs.{tag}").GetAsync(url)).StatusCode);
     }
 }
