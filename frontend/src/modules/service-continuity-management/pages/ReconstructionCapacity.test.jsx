@@ -116,6 +116,9 @@ it('le gestionnaire d\'un seul périmètre lit son objectif, le modifie et le re
     continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ target: { ...target, index: 70, gap: -47 } })))
     return Promise.resolve(target)
   })
+  // Le panneau de l'objectif recopie l'objectif lu dans ses champs par un effet de montage : on le laisse passer avant de
+  // saisir, sinon il peut s'exécuter après la saisie et la recouvrir (main rouge du 2026-12-22, #797 : 60 envoyé pour 70).
+  await act(async () => {})
   fireEvent.change(screen.getByLabelText('Indice visé'), { target: { value: '70' } })
   fireEvent.click(screen.getByRole('button', { name: 'Modifier l’objectif' }))
   expect(await within(tile('Objectif')).findByText('70')).toBeTruthy()
