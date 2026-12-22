@@ -227,7 +227,7 @@ public record ServiceRecoveryDto(DateTime? RecoveredAt, decimal? DataLossHours, 
 /// </summary>
 public record ExerciseActivationDto(List<int>? ServiceIds, DateTime? StartedAt, string? Reason, string? ScenarioKind);
 /// <summary>SCM-17 : fin de l'opération, avec son résultat.</summary>
-public record ExerciseFinishDto(string? Result);
+public record ExerciseFinishDto(string? Result, List<RealizedPresenceDto>? Presences = null);
 /// <summary>SCM-18 : T0 corrigé, avec son motif.</summary>
 public record ExerciseStartCorrectionDto(DateTime? StartedAt, string? Reason);
 /// <summary>SCM-18 : instants d'une étape saisis ou corrigés après coup ; <c>Outcome</c> (Faite, En échec) pose aussi son issue.</summary>
@@ -264,6 +264,8 @@ public record ExerciseLogEntryView(long Id, DateTime At, string Kind, string Tex
 public record ExerciseRealizationDto(DateTime? PerformedOn, decimal? DurationHours, string? Result,
     List<RealizedPresenceDto>? Presences, List<RealizedServiceDto>? Services, List<RealizedStepDto>? Steps);
 public record RealizedPresenceDto(string? PrincipalType, string? PrincipalId, bool Present);
+/// <summary>SCM-04 : présences corrigées par l'Admin après la réalisation, avec leur motif.</summary>
+public record PresenceCorrectionDto(List<RealizedPresenceDto>? Presences, string? Reason);
 public record RealizedServiceDto(int ServiceId, decimal? RecoveryHours, decimal? DataLossHours);
 public record RealizedStepDto(int StepId, string? Outcome);
 

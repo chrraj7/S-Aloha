@@ -4,11 +4,12 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 const update = vi.fn(() => Promise.resolve({}))
+const correctPresences = vi.fn(() => Promise.resolve({}))
 const search = vi.fn(() => Promise.resolve([{ type: 'Group', id: 'Astreinte', displayName: 'Astreinte' }, { type: 'User', id: 'fara.rasoa', displayName: 'Fara Rasoa' }]))
 let user = { username: 'lova.rabe', role: 'User' }
 let managed = true
 vi.mock('../../../api', () => ({
-  api: { exercises: { update: (...a) => update(...a) }, directory: { search: (...a) => search(...a) }, services: { list: () => Promise.resolve([]) } },
+  api: { exercises: { update: (...a) => update(...a), correctPresences: (...a) => correctPresences(...a) }, directory: { search: (...a) => search(...a) }, services: { list: () => Promise.resolve([]) } },
   getUser: () => user,
 }))
 vi.mock('../../../core/useManagerOn', () => ({ default: () => managed }))
@@ -78,4 +79,20 @@ it('clos, l\'exercice est figé ; sans participant, la fiche dit qu\'il en faut 
   cleanup()
   renderFor(exercise({ participants: [] }))
   expect(screen.getByText(/Aucun participant désigné/)).toBeTruthy()
+})
+
+it('SCM-04 : une présence notée ne se corrige que par l’Admin, sur un exercice Réalisé, avec un motif', async () => {
+  const realized = exercise({ status: 'Réalisé', participants: [{ principalType: 'User', principalId: 'fara.rasoa', principalDisplayName: 'Fara Rasoa', present: false }] })
+  renderFor(realized)
+  expect(screen.queryByRole('form', { name: 'Corriger une présence' })).toBeNull()
+  cleanup()
+  user = { username: 'admin', role: 'Admin' }
+  renderFor(exercise())
+  expect(screen.queryByRole('form', { name: 'Corriger une présence' })).toBeNull()   // Planifié : rien à corriger
+  cleanup()
+  renderFor(realized)
+  fireEvent.change(screen.getByLabelText('Participant'), { target: { value: 'User:fara.rasoa' } })
+  fireEvent.change(screen.getByLabelText('Motif de la correction'), { target: { value: 'Noté absent à tort.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Corriger la présence' }))
+  expect(correctPresences).toHaveBeenCalledWith(12, [{ principalType: 'User', principalId: 'fara.rasoa', present: true }], 'Noté absent à tort.')
 })

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../../api'
-import { calendarFr } from '../../../core/fields'
+import { calendarFr, numberFr } from '../../../core/fields'
 import usePerimeters from '../../../core/usePerimeters'
 import DataTable from '../../../core/components/DataTable'
 import DirectoryPicker from '../../../core/components/DirectoryPicker'
@@ -126,7 +126,7 @@ export default function Preparation() {
           {data.follows && <Notice tone="info">« {data.perimeter.name} » suit l’état de préparation de l’organisation, tenu sur « {data.holder.name} »
             {data.canEdit ? ' : ouvrez ce périmètre pour le tenir.' : ' par ses gestionnaires.'}</Notice>}
           <div className="kpi-row">
-            <Kpi value={rate.percent ?? '—'} suffix={rate.percent == null ? '' : ' %'} label="Taux de préparation" sub={`${rate.ready} point(s) prêt(s) et à jour sur ${rate.total}, hors sans objet`} />
+            <Kpi value={rate.percent == null ? '—' : numberFr(rate.percent)} suffix={rate.percent == null ? '' : ' %'} label="Taux de préparation" sub={`${rate.ready} point(s) prêt(s) et à jour sur ${rate.total}, hors sans objet`} />
             <Kpi value={data.points.filter(p => p.effective === 'À revoir').length} label="À revoir" sub="Revue annuelle passée, ou articles archivés ou en revue échue"
               alert={data.points.some(p => p.effective === 'À revoir') ? 'Des points sortent du taux' : null} />
             <Kpi value={data.points.filter(p => p.effective === 'À faire').length} label="À faire" />

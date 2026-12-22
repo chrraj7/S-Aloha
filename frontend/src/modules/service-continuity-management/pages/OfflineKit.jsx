@@ -1,6 +1,7 @@
 // Pratiques › Continuité › Dossier hors ligne (SCM-42) : le dossier de reconstruction d'un périmètre, à garder hors du
 // système d'information. Un gestionnaire le télécharge en archive (CSV et textes) ou l'imprime ; chaque production est tracée.
 import React, { useEffect, useState } from 'react'
+import { ago } from '../config'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../../../api'
 import { dateTimeFr, numberFr } from '../../../core/fields'
@@ -89,7 +90,7 @@ export default function OfflineKit() {
         <div className="card no-print">
           <Notice tone="warn">{state.reminder}</Notice>
           <p>{last.producedAt
-            ? <>Dernier dossier produit le {dateTimeFr(last.producedAt)} par {last.producedBy}, il y a {last.ageDays} jour(s).{' '}
+            ? <>Dernier dossier produit le {dateTimeFr(last.producedAt)} par {last.producedBy}, {ago(last.ageDays)}.{' '}
               {last.overdue && <b>Au-delà de {last.maxDays} jours : à produire de nouveau.</b>}</>
             : 'Aucun dossier n’a encore été produit pour ce périmètre.'}</p>
           <div className="actions">

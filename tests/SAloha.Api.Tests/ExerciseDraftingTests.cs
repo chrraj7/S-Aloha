@@ -385,7 +385,8 @@ public class ExerciseDraftingTests(ApiFixture api) : IAsyncLifetime
 
         // L'opération finie, la demande d'un point de situation encore ouverte ne lit plus ses sources (409).
         var late = await Json(await Ask(second, "situation-report", id));
-        await Json(await manager.PostAsJsonAsync($"{Url}/{id}/finish", new { result = "Atteint" }));
+        await Json(await manager.PostAsJsonAsync($"{Url}/{id}/finish",
+            new { result = "Atteint", presences = new[] { new { principalType = "User", principalId = $"membre.{tag}", present = true } } }));
         Assert.Equal(409, (await Internal(factory, "GET", $"/internal/assisted-drafting/requests/{Id(late)}/exercise")).Status);
 
         // Retour d'expérience : sur l'exercice Réalisé, accepté par sa route, retouché ; la clôture le reprend.

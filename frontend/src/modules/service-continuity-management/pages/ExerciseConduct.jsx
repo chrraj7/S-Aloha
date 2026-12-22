@@ -109,6 +109,8 @@ function Afterwards({ exercise, steps, busy, act }) {
     </details>)
 }
 
+const keyOf = p => `${p.principalType}:${p.principalId}`
+
 export default function ExerciseConduct({ exercise, config, onChanged }) {
   const leads = useLeads(exercise)
   const me = (getUser()?.username ?? '').toLowerCase()
@@ -119,6 +121,8 @@ export default function ExerciseConduct({ exercise, config, onChanged }) {
   const [entry, setEntry] = useState({ kind: 'Fait marquant', text: '' })
   const [added, setAdded] = useState('')
   const [result, setResult] = useState('')
+  // SCM-04 : la présence se note à la fin de l'opération ; chacun est présent tant qu'on ne le décoche pas.
+  const [absent, setAbsent] = useState({})
 
   /** Un geste, puis la relecture du tableau ; la fiche n'est rechargée que quand son statut change (`reload`). */
   const act = (call, done, reload = false) => {
@@ -210,7 +214,11 @@ export default function ExerciseConduct({ exercise, config, onChanged }) {
       {config && <ExerciseDraft task="situation-report" exercise={exercise} config={config} onChanged={read} />}
       {open && leads && <Afterwards exercise={exercise} steps={all} busy={busy} act={act} />}
       {running && leads && (
-        <form className="card" aria-label="Fin de l’opération" onSubmit={e => { e.preventDefault(); act(() => api.exercises.finish(exercise.id, result), null, true) }}>
+        <form className="card" aria-label="Fin de l’opération" onSubmit={e => {
+          e.preventDefault()
+          const presences = (exercise.participants ?? []).map(p => ({ principalType: p.principalType, principalId: p.principalId, present: absent[keyOf(p)] !== true }))
+          act(() => api.exercises.finish(exercise.id, result, presences), null, true)
+        }}>
           <h3 className="card-title">Terminer l’opération</h3>
           <p className="muted small card-help">Quand aucune étape n’est en cours et que chaque service visé est repris ou non repris. Les étapes restées à faire seront dites non réalisées.</p>
           <div className="inline-form">
@@ -219,6 +227,14 @@ export default function ExerciseConduct({ exercise, config, onChanged }) {
             </select>
             <button className="btn" disabled={busy}>Terminer l’opération</button>
           </div>
+          {(exercise.participants ?? []).length > 0 && (
+            <fieldset className="field full checklist">
+              <legend>Participants présents</legend>
+              {exercise.participants.map(p => (
+                <label key={keyOf(p)} className="check">
+                  <input type="checkbox" checked={absent[keyOf(p)] !== true} onChange={e => setAbsent({ ...absent, [keyOf(p)]: !e.target.checked })} /> {p.principalDisplayName}
+                </label>))}
+            </fieldset>)}
         </form>)}
     </section>
   )

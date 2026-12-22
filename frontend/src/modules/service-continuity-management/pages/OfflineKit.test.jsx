@@ -27,13 +27,15 @@ const show = () => render(<MemoryRouter initialEntries={['/continuity/offline-ki
 it('SCM-42 : l\'âge du dernier dossier, le rappel de le garder hors ligne, et l\'archive', async () => {
   show()
   expect(await screen.findByText(reminder)).toBeTruthy()
-  expect(screen.getByText(/il y a 95 jour\(s\)/)).toBeTruthy()
+  expect(screen.getByText(/il y a 95 jours\./)).toBeTruthy()
   expect(screen.getByText('Au-delà de 90 jours : à produire de nouveau.')).toBeTruthy()
   last = { producedAt: '2027-04-15T08:00:00Z', producedBy: 'Hery Rakoto', ageDays: 0, maxDays: 90, overdue: false }
   fireEvent.click(screen.getByRole('button', { name: 'Télécharger l’archive' }))
   await waitFor(() => expect(offlineKitArchive).toHaveBeenCalledWith('3'))
   expect(await screen.findByText(/cette production est tracée/)).toBeTruthy()
   expect(screen.queryByText(/à produire de nouveau/)).toBeNull()
+  // Produit le jour même : « aujourd’hui », pas « il y a 0 jour(s) ».
+  expect(await screen.findByText(/par Hery Rakoto, aujourd’hui\./)).toBeTruthy()
 })
 
 it('SCM-42 : le dossier à imprimer — plan, procédure, points de préparation, source', async () => {

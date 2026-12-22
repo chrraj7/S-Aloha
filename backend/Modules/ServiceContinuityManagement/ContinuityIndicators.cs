@@ -40,6 +40,12 @@ public static class ContinuityIndicators
     }
 
     /// <summary>
+    /// SCM-33 : les reprises mesurées des épreuves — tout service visé qui porte un temps de reprise mesuré, que la
+    /// reprise ait été prononcée en conduite (SCM-14) ou enregistrée à une réalisation sans conduite (SCM-05).
+    /// </summary>
+    public static List<ExerciseService> MeasuredRecoveries(IEnumerable<ExerciseService> aimed) => aimed.Where(s => s.RecoveryHours is not null).ToList();
+
+    /// <summary>
     /// Les indicateurs du champ : <paramref name="perimeters"/>, ou tout quand il est null. La période va de
     /// <paramref name="from"/> à <paramref name="to"/> exclu, en jours du calendrier.
     /// </summary>
@@ -73,8 +79,9 @@ public static class ContinuityIndicators
         }
 
         // Reprises des épreuves de la période : validation, RTO tenu, marge.
-        var recoveries = proofs.SelectMany(e => e.Services).Where(s => s.RecoveredAt is not null && s.RecoveryHours is not null).ToList();
-        var validations = recoveries.Where(s => s.RestoredAt is not null && s.RecoveredAt >= s.RestoredAt).Select(s => (s.RecoveredAt!.Value - s.RestoredAt!.Value).TotalMinutes).ToList();
+        var recoveries = MeasuredRecoveries(proofs.SelectMany(e => e.Services));
+        // Le temps de validation n'existe que pour une reprise prononcée en conduite.
+        var validations = recoveries.Where(s => s.RecoveredAt is not null && s.RestoredAt is not null && s.RecoveredAt >= s.RestoredAt).Select(s => (s.RecoveredAt!.Value - s.RestoredAt!.Value).TotalMinutes).ToList();
         var against = recoveries.Where(s => s.Service?.RtoHours is > 0).Select(s => (Hours: (double)s.RecoveryHours!.Value, Rto: (double)s.Service!.RtoHours!.Value)).ToList();
         var margins = against.Select(x => 100 * x.Hours / x.Rto).ToList();
 

@@ -4,7 +4,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 
 const defaults = { durationGapPercent: 25, offlineKitDays: 90, feedbackDays: 30, proofCriticality: 'Élevée', fourEyes: false, ownPreparationPerimeters: [7], updatedAt: null, updatedBy: null }
 const saveSettings = vi.fn(dto => Promise.resolve({ ...defaults, ...dto }))
-vi.mock('../../../api', () => ({ api: { exercises: { settings: () => Promise.resolve(defaults), saveSettings: (...a) => saveSettings(...a) } } }))
+vi.mock('../../../api', () => ({
+  api: { exercises: { settings: () => Promise.resolve(defaults), saveSettings: (...a) => saveSettings(...a) } }, getUser: () => ({ username: 'u', role: 'Admin' }),
+}))
 vi.mock('../../../core/usePerimeters', () => ({ default: () => [{ id: 1, name: 'Organisation' }, { id: 7, name: 'Usine' }, { id: 8, name: 'Agence' }] }))
 vi.mock('../components/PreparationPointsSettings', () => ({ default: () => null }))
 

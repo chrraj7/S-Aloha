@@ -5,7 +5,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 const defaults = { durationGapPercent: 25, offlineKitDays: 90, feedbackDays: 30, proofCriticality: 'Élevée', fourEyes: false, updatedAt: null, updatedBy: null }
 const settings = vi.fn(() => Promise.resolve(defaults))
 const saveSettings = vi.fn(dto => Promise.resolve({ ...defaults, ...dto, updatedAt: '2026-12-21T10:00:00Z', updatedBy: 'Hery Rakoto' }))
-vi.mock('../../../api', () => ({ api: { exercises: { settings: (...a) => settings(...a), saveSettings: (...a) => saveSettings(...a) } } }))
+let role = 'Admin'
+vi.mock('../../../api', () => ({
+  api: { exercises: { settings: (...a) => settings(...a), saveSettings: (...a) => saveSettings(...a) } }, getUser: () => ({ username: 'u', role }),
+}))
 // Le référentiel des points de préparation a ses propres tests.
 vi.mock('../components/PreparationPointsSettings', () => ({ default: () => null }))
 
@@ -39,4 +42,12 @@ it('SCM-27 : le refus de l\'API se lit ; une lecture en échec aussi', async () 
   settings.mockImplementationOnce(() => Promise.reject(new Error('Accès réservé')))
   render(<ContinuitySettings />)
   expect((await screen.findByRole('alert')).textContent).toBe('Accès réservé')
+})
+
+it('SCM-27 : qui n’est pas Admin lit les réglages sans pouvoir les enregistrer', async () => {
+  role = 'Manager'
+  render(<ContinuitySettings />)
+  expect(await screen.findByText('Ces réglages se lisent ici ; seul un administrateur les modifie.')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Enregistrer les réglages' })).toBeNull()
+  role = 'Admin'
 })

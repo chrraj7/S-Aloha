@@ -21,6 +21,14 @@ public class ExerciseProgrammeController(AppDbContext db, PerimeterAccess access
 {
     private static readonly string[] Done = ["Réalisé", "Clos"];
 
+    /// <summary>
+    /// SCM-10, SCM-33 : participants présents / participants désignés, comme au reporting (décision du mainteneur du
+    /// 2026-12-22). Un participant dont la présence n'a pas été notée compte parmi les désignés, pas parmi les présents ;
+    /// null sans participant.
+    /// </summary>
+    public static int? ParticipationRate(IReadOnlyCollection<ExerciseParticipant> designated) => designated.Count == 0 ? null
+        : (int)Math.Round(100m * designated.Count(p => p.Present == true) / designated.Count, MidpointRounding.AwayFromZero);
+
     [HttpGet]
     public async Task<IActionResult> Get([FromQuery] int? year, [FromQuery] int? perimeter, [FromQuery] string? format)
     {
@@ -51,8 +59,8 @@ public class ExerciseProgrammeController(AppDbContext db, PerimeterAccess access
         var realized = exercises.Where(e => Done.Contains(e.Status) && e.PerformedOn is not null).ToList();
         var cancelled = planned.Count(e => e.Status == "Annulé");
         var done = planned.Count(e => Done.Contains(e.Status));
-        // Participation : sur les exercices de l'année réalisés, les présences notées.
-        var noted = planned.Where(e => Done.Contains(e.Status)).SelectMany(e => e.Participants).Where(p => p.Present is not null).ToList();
+        // Participation : sur les exercices de l'année réalisés, les présents parmi les participants désignés.
+        var designated = planned.Where(e => Done.Contains(e.Status)).SelectMany(e => e.Participants).ToList();
 
         // Dernière Reprise de chaque service : toute Reprise réalisée le compte, d'où qu'elle vienne ; on ne la nomme que si on la voit.
         var services = await db.Services.AsNoTracking().Where(s => s.Status == "En service" && s.RtoHours != null && (field == null || field.Contains(s.PerimeterId)))
@@ -73,7 +81,7 @@ public class ExerciseProgrammeController(AppDbContext db, PerimeterAccess access
                 Total = planned.Count, Done = done, Cancelled = cancelled, Late = planned.Count(Late),
                 // Exercices réalisés / exercices prévus de l'année, hors annulés.
                 RealizationRate = planned.Count - cancelled == 0 ? (int?)null : (int)Math.Round(100m * done / (planned.Count - cancelled), MidpointRounding.AwayFromZero),
-                ParticipationRate = noted.Count == 0 ? (int?)null : (int)Math.Round(100m * noted.Count(p => p.Present == true) / noted.Count, MidpointRounding.AwayFromZero),
+                ParticipationRate = ParticipationRate(designated),
             },
             Exercises = planned.Select(e => new { e.Id, e.Reference, e.Title, e.Type, e.Format, e.ScenarioKind, e.Status, e.PlannedOn, e.PerformedOn, e.PerimeterId, Late = Late(e) }),
             // Les activations réelles de l'année figurent à part : elles ne comptent pas au taux de réalisation.

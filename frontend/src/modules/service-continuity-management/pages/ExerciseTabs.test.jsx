@@ -54,6 +54,8 @@ it('SCM-12 : le plan se lit par vagues ; le CI d\'un autre périmètre n\'est pa
   const vm = rowOf(table, 'vm-mail')
   expect(vm.querySelector('a').getAttribute('href')).toBe('/configuration/102')
   expect(vm.textContent).toContain('2 h')
+  // Le champ de l'intervenant porte un libellé court, lisible dans la colonne des actions ; son nom complet est dit aux lecteurs d'écran.
+  expect(within(vm).getByLabelText('Intervenant de CI-2026-0007 vm-mail').getAttribute('placeholder')).toBe('Remplacer…')
   expect(vm.textContent).toContain('Salle B')
   expect(vm.textContent).toContain('Fara Rasoa')
   expect(rowOf(table, 'appli-b').textContent).toContain('Sans objet Hors du scénario.')
