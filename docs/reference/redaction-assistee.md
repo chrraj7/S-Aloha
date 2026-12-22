@@ -57,8 +57,9 @@ essai, puis l'échec avec son motif.
 ## 3. Règles
 
 Trois tâches de plus sont spécifiées avec la [gestion de la continuité des services](processus/gestion-de-la-continuite-des-services.md#55-assistance) :
-scénario d'exercice, point de situation d'une opération en cours, retour d'expérience (🔜 SCM-50, SCM-51). Elles
-suivent les règles ci-dessous.
+scénario d'exercice, point de situation d'une opération en cours, retour d'expérience (🔜 SCM-50, SCM-51 ; leur API
+est faite, le conteneur et l'interface suivent). Elles suivent les règles ci-dessous ; tant qu'elles ne sont pas
+calibrées, l'Admin ne les trouve pas proposées par défaut.
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
@@ -95,7 +96,7 @@ défilent chacun dans le sien.
 
 | Route | Policy | Rôle |
 |---|---|---|
-| `POST /api/assisted-drafting/requests` (`task` : `article` ou `review`, type et identifiant de la fiche) | User, fonctionnalité activée (404 sinon) | Demande (RED-02, RED-04) : 202 et son identifiant ; 403 sans le droit de RED-03 ; 409 demande déjà ouverte ; 429 au-delà de la limite |
+| `POST /api/assisted-drafting/requests` (`task` : `article`, `review`, ou l'une des trois tâches d'un exercice, `exercise-scenario`, `situation-report`, `exercise-feedback` ; type et identifiant de la fiche) | User, fonctionnalité activée (404 sinon) | Demande (RED-02, RED-04) : 202 et son identifiant ; 403 sans le droit de RED-03 ; 409 demande déjà ouverte ; 429 au-delà de la limite |
 | `GET /api/assisted-drafting/requests/{id}` | Celui qui a demandé | État de la demande, motif d'échec, identifiant de la proposition une fois Terminée |
 | `GET /api/assisted-drafting/requests?targetType=…&targetId=…` | User | Ses demandes sur une fiche, les plus récentes d'abord (10) : l'état « En préparation… » se retrouve en revenant sur la fiche |
 | `GET /api/assisted-drafting/settings` | User | Les tâches que l'Admin propose (RED-13) |
@@ -107,6 +108,7 @@ défilent chacun dans le sien.
 | `GET /internal/assisted-drafting/requests/{id}` | Jeton du conteneur, port interne | La demande ouverte (tâche, fiche, son périmètre nommé pour RED-08, date), le fuseau de l'organisation (RED-05) et les bornes des sources (RED-13) ; finie : 409 |
 | `GET /internal/assisted-drafting/requests/{id}/records/{type}/{recordId}`, `…/comments`, `…/history` | Jeton du conteneur, port interne | Les sources d'une demande ouverte, avec les droits du demandeur gardés à la demande (RED-03, OPT-13) : un incident (vue publique, ses incidents enfants visibles) ou un problème, et leurs liens visibles ; leurs commentaires (publics, et notes de travail s'il y a droit, SOC-24) ; leur chronologie (journal d'audit, du plus ancien au plus récent). Une fiche qu'il ne voit pas : 404 |
 | `POST /internal/assisted-drafting/requests/{id}/accounts` (`names`) | Jeton du conteneur, port interne | RED-08 : parmi 50 noms de forme `prenom.nom` relevés dans les sources d'une demande ouverte, ceux qui sont des comptes de l'annuaire (filtre `Ldap:UserFilter`, lu par le compte de service), dans la graphie reçue ; un nom d'une autre forme est ignoré ; plus de 50 : 400 ; annuaire injoignable : 503 ; demande finie : 409 |
+| `GET /internal/assisted-drafting/requests/{id}/exercise` | Jeton du conteneur, port interne | Les sources d'une demande ouverte sur un exercice ([SCM-50](processus/gestion-de-la-continuite-des-services.md#55-assistance)) : texte, personnes et composants à pseudonymiser, fiches citables, fuseau ; exercice hors des périmètres du demandeur : 404 ; exercice sorti de l'état que la tâche demande, ou demande finie : 409 |
 | `POST /internal/proposals` avec `requestId` | Jeton du conteneur, port interne | Dépose le brouillon d'une demande ouverte, de la même tâche et sur la même fiche (OPT-14) : il porte le demandeur, et termine la demande |
 | `POST /internal/assisted-drafting/requests/{id}` (`status`, `reason`, `discardedSchema`, `discardedFacts`) | Jeton du conteneur, port interne | Compte rendu de la demande : En cours (la garde vivante), En échec et motif, brouillons écartés par la validation (RED-11) ; Terminée seulement une fois le brouillon déposé |
 

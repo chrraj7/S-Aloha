@@ -85,7 +85,7 @@ public class InternalProposalsController(AppDbContext db, IFeatureGate gate) : C
     /// <summary>
     /// RED-04, RED-09 : un brouillon de la rédaction assistée répond à une demande ouverte, de la même tâche et sur la même
     /// fiche. Il se crée toujours (plusieurs demandeurs, plusieurs brouillons), porte le demandeur de la demande, seul à le
-    /// voir et à le décider, et termine la demande. Un brouillon d'article se garde normalisé.
+    /// voir et à le décider, et termine la demande. Un brouillon en JSON (article, scénario d'exercice) se garde normalisé.
     /// </summary>
     private async Task<IActionResult> DraftAsync(ProposalFields.Field field, object target, ProposalFields.Stamped record, string after, ProposalInput input)
     {
@@ -105,7 +105,7 @@ public class InternalProposalsController(AppDbContext db, IFeatureGate gate) : C
         var proposal = new Proposal
         {
             Feature = field.Feature, TargetType = field.TargetType, TargetId = record.Id, PerimeterId = record.PerimeterId, Field = field.Name,
-            Before = field.Read(target), After = field.OwnRoute ? ArticleDraft.Parse(after)!.Normalized().Json() : after, Reasons = reasons,
+            Before = field.Read(target), After = field.Normalize?.Invoke(after) ?? after, Reasons = reasons,
             CitedJson = JsonSerializer.Serialize((input.Cited ?? []).Take(20).ToList(), JsonSerializerOptions.Web),
             Confidence = input.Confidence is { } c ? Math.Clamp(c, 0, 1) : null, RequestedBy = request.RequestedBy, RequestId = request.Id,
         };

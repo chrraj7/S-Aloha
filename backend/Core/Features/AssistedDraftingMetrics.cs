@@ -47,6 +47,8 @@ public static class AssistedDraftingMeasure
     {
         if (task == AssistedDraftingTasks.Article)
             return ArticleDraft.Parse(value) is { } a ? string.Join("\n", a.Title, a.Summary, a.Content, a.KeywordsText) : value;
+        if (task == AssistedDraftingTasks.ExerciseScenario)
+            return Modules.ServiceContinuityManagement.ScenarioDraft.Parse(value) is { } s ? string.Join("\n", s.Scenario, s.Objectives) : value;
         // La description retenue contient l'ancienne description, puis la revue sous son intertitre (RED-09).
         var at = value.LastIndexOf(ReviewDraft.Heading, StringComparison.Ordinal);
         return at < 0 ? value : value[(at + ReviewDraft.Heading.Length)..];

@@ -7,6 +7,7 @@ using SAloha.Api.Core.Itil;
 using SAloha.Api.Modules.IncidentManagement;
 using SAloha.Api.Modules.ProblemManagement;
 using SAloha.Api.Modules.ServiceConfigurationManagement;
+using SAloha.Api.Modules.ServiceContinuityManagement;
 
 namespace SAloha.Api.Core.Features;
 
@@ -87,9 +88,12 @@ public static class ProposalFields
     /// </param>
     /// <param name="OwnRoute">S'accepte par sa route propre (article créé, RED-09), jamais par la modification de la pratique.</param>
     /// <param name="Expected">Valeur du champ qu'accepter tel quel donne, d'après la valeur actuelle et la valeur proposée.</param>
+    /// <param name="Normalize">Forme sous laquelle la valeur déposée se garde (un brouillon en JSON, textes rognés).</param>
+    /// <param name="Route">La route propre d'un brouillon (<c>OwnRoute</c>), citée à qui tente de l'accepter autrement.</param>
     public record Field(string TargetType, string Name, string Feature, Func<object, string?> Read,
         Func<AppDbContext, object, string, Task<string?>> Validate, Func<string, int?>? Other = null, Func<int, string>? Mirror = null,
-        int MaxLength = 2000, bool Draft = false, bool OwnRoute = false, Func<string?, string, string>? Expected = null)
+        int MaxLength = 2000, bool Draft = false, bool OwnRoute = false, Func<string?, string, string>? Expected = null,
+        Func<string, string>? Normalize = null, string? Route = null)
     {
         public bool Pair => Other is not null;
         /// <summary>Se décide par sa route propre : une paire (fusion, relation), ou un brouillon d'article.</summary>
@@ -134,9 +138,19 @@ public static class ProposalFields
         // Rédaction assistée (RED-01, RED-06) : un brouillon d'article sur un incident résolu, accepté par sa création ;
         // la revue d'un incident majeur dans la description du problème, qu'elle remplit ou complète (RED-09).
         new("incident", "article", FeatureCatalog.AssistedDrafting, _ => null, ArticleDraft.ValidateAsync,
-            MaxLength: ArticleDraft.MaxValue, Draft: true, OwnRoute: true),
+            MaxLength: ArticleDraft.MaxValue, Draft: true, OwnRoute: true,
+            Normalize: v => ArticleDraft.Parse(v)!.Normalized().Json(), Route: "POST /api/assisted-drafting/proposals/{id}/article"),
         new("problem", "description", FeatureCatalog.AssistedDrafting, e => ((Problem)e).Description, Text("Revue", ReviewDraft.MaxLength),
             MaxLength: ReviewDraft.MaxLength, Draft: true, Expected: ReviewDraft.Combine),
+        // Continuité des services (SCM-50, SCM-51) : le scénario et les objectifs d'un exercice, acceptés par sa modification ;
+        // un point de situation, par une entrée au journal de l'opération ; le retour d'expérience, par sa route.
+        new("exercise", ExerciseDrafts.ScenarioField, FeatureCatalog.AssistedDrafting, e => ScenarioDraft.Of((ContinuityExercise)e).Json(),
+            ScenarioDraft.ValidateAsync, MaxLength: ScenarioDraft.MaxValue, Draft: true, Normalize: v => ScenarioDraft.Parse(v)!.Normalized().Json()),
+        new("exercise", ExerciseDrafts.SituationField, FeatureCatalog.AssistedDrafting, _ => null, Text("Point de situation", ExerciseDrafts.MaxSituation),
+            MaxLength: ExerciseDrafts.MaxSituation, Draft: true, OwnRoute: true, Route: "POST /api/continuity-exercises/{id}/log"),
+        new("exercise", ExerciseDrafts.FeedbackField, FeatureCatalog.AssistedDrafting, e => ((ContinuityExercise)e).Feedback,
+            Text("Retour d'expérience", ExerciseDrafts.MaxFeedback), MaxLength: ExerciseDrafts.MaxFeedback, Draft: true, OwnRoute: true,
+            Route: "PUT /api/continuity-exercises/{id}/feedback"),
     ];
 
     public static Field? Of(string targetType, string name) => All.FirstOrDefault(f => f.TargetType == targetType && f.Name == name);
@@ -147,6 +161,7 @@ public static class ProposalFields
         "ci" => await db.ConfigurationItems.FindAsync(id),
         "asset" => await db.DiscoveredAssets.FindAsync(id),
         "problem" => await db.Problems.FindAsync(id),
+        "exercise" => await db.ContinuityExercises.FindAsync(id),
         _ => null
     };
 

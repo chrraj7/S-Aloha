@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using SAloha.Api.Core.Audit;
 using SAloha.Api.Core.Auth;
 using SAloha.Api.Core.Data;
+using SAloha.Api.Core.Features;
 using SAloha.Api.Core.Links;
 using SAloha.Api.Core.Notifications;
 using SAloha.Api.Core.Perimeters;
@@ -169,8 +171,43 @@ public class ExerciseFindingsController(AppDbContext db, PerimeterAccess access,
     }
 
     /// <summary>
-    /// SCM-08 : Réalisé → Clos, par l'organisateur ou un gestionnaire du périmètre. Le retour d'expérience est exigé ; chaque
-    /// constat a sa suite, et un constat Majeur n'est pas accepté. L'exercice est alors figé.
+    /// SCM-08, SCM-51 : le retour d'expérience d'un exercice Réalisé, rédigé avant la clôture par l'organisateur ou un
+    /// gestionnaire du périmètre ; la clôture le reprend. Avec l'en-tête <c>X-S-Aloha-Proposal</c>, il accepte le brouillon
+    /// de la rédaction assistée : sous le nom de qui accepte, le journal d'audit en garde l'origine ; texte gardé tel quel :
+    /// acceptée ; modifié : corrigée.
+    /// </summary>
+    [HttpPut("feedback")]
+    public async Task<IActionResult> SetFeedback(int id, ExerciseClosureDto dto, [FromServices] IFeatureGate gate)
+    {
+        var (e, leads) = await FindAsync(id);
+        if (e is null) return NotFound();
+        if (!leads) return Forbid();
+        if (e.Status != "Réalisé") return Refuse($"Le retour d'expérience se rédige sur un exercice Réalisé : celui-ci est « {e.Status} ».");
+        Proposal? proposal = null;
+        if (Request.Headers.TryGetValue(ProposalDecisions.Header, out var header))
+        {
+            if (!int.TryParse(header, out var proposalId)) return Refuse("Proposition invalide.");
+            proposal = await db.Proposals.FirstOrDefaultAsync(p => p.Id == proposalId && p.TargetType == "exercise" && p.TargetId == id
+                && p.Field == ExerciseDrafts.FeedbackField && p.Status == Proposal.Open);
+            // RED-09 : un brouillon n'existe que pour son demandeur.
+            if (proposal is null || !await gate.IsEnabledAsync(proposal.Feature) || !ProposalDecisions.SeenBy(proposal, Me))
+                return NotFound(new { message = "Proposition introuvable ou déjà décidée." });
+        }
+        var feedback = dto.Feedback?.Trim() ?? "";
+        if (proposal is not null && feedback.Length == 0) return Refuse("Un retour d'expérience accepté n'est pas vide.");
+        if (feedback.Length > ExerciseDrafts.MaxFeedback) return Refuse($"Le retour d'expérience tient en {ExerciseDrafts.MaxFeedback} caractères.");
+        (e.Feedback, e.UpdatedAt) = (feedback.Length == 0 ? null : feedback, DateTime.UtcNow);
+        using (proposal is null ? null : AuditOrigin.Use(AuditEntry.AssistedDrafting))
+            await db.SaveChangesAsync();
+        if (proposal is not null)
+            await ProposalDecisions.DecideAsync(db, proposal, feedback == proposal.After ? Proposal.Accepted : Proposal.Corrected, feedback, MyDisplay);
+        return Ok(ContinuityExerciseView.From(e));
+    }
+
+    /// <summary>
+    /// SCM-08 : Réalisé → Clos, par l'organisateur ou un gestionnaire du périmètre. Le retour d'expérience est exigé — celui
+    /// de la clôture, sinon celui déjà rédigé ; chaque constat a sa suite, et un constat Majeur n'est pas accepté. L'exercice
+    /// est alors figé.
     /// </summary>
     [HttpPost("closure")]
     public async Task<IActionResult> Close(int id, ExerciseClosureDto dto)
@@ -179,13 +216,15 @@ public class ExerciseFindingsController(AppDbContext db, PerimeterAccess access,
         if (e is null) return NotFound();
         if (!leads) return Forbid();
         if (e.Status != "Réalisé") return Refuse($"La clôture porte sur un exercice Réalisé : celui-ci est « {e.Status} ».");
-        if (string.IsNullOrWhiteSpace(dto.Feedback)) return Refuse("Rédiger le retour d'expérience pour clore : ce qui a marché, ce qui a manqué, ce qui change.");
+        var feedback = string.IsNullOrWhiteSpace(dto.Feedback) ? e.Feedback : dto.Feedback.Trim();
+        if (string.IsNullOrWhiteSpace(feedback)) return Refuse("Rédiger le retour d'expérience pour clore : ce qui a marché, ce qui a manqué, ce qui change.");
+        if (feedback.Length > ExerciseDrafts.MaxFeedback) return Refuse($"Le retour d'expérience tient en {ExerciseDrafts.MaxFeedback} caractères.");
         var findings = await db.ExerciseFindings.AsNoTracking().Where(f => f.ExerciseId == id).OrderBy(f => f.Id).ToListAsync();
         static string Quote(ExerciseFinding f) => f.Text.Length > 80 ? f.Text[..80] + "…" : f.Text;
         if (findings.FirstOrDefault(f => f.FollowUp is null) is { } open) return Refuse($"Le constat « {Quote(open)} » n'a pas de suite.");
         if (findings.FirstOrDefault(f => f.Severity == "Majeur" && f.FollowUp == ExerciseFinding.Accepted) is { } major)
             return Refuse($"Le constat Majeur « {Quote(major)} » ne s'accepte pas : il exige une amélioration, un problème ou un changement.");
-        (e.Feedback, e.Status, e.UpdatedAt) = (dto.Feedback.Trim(), "Clos", DateTime.UtcNow);
+        (e.Feedback, e.Status, e.UpdatedAt) = (feedback, "Clos", DateTime.UtcNow);
         await db.SaveChangesAsync();
         return Ok(ContinuityExerciseView.From(e));
     }

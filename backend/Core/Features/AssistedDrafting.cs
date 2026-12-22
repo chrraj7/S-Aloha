@@ -15,20 +15,34 @@ using SAloha.Api.Core.Perimeters;
 using SAloha.Api.Modules.IncidentManagement;
 using SAloha.Api.Modules.KnowledgeManagement;
 using SAloha.Api.Modules.ProblemManagement;
+using SAloha.Api.Modules.ServiceContinuityManagement;
 
 namespace SAloha.Api.Core.Features;
 
-/// <summary>RED-01 : les tâches de la rédaction assistée, leur libellé, l'enregistrement visé et le champ proposé.</summary>
+/// <summary>
+/// RED-01, SCM-50 : les tâches de la rédaction assistée, leur libellé, l'enregistrement visé et le champ proposé.
+/// </summary>
 public static class AssistedDraftingTasks
 {
     public const string Article = "article", Review = "review";
+    /// <summary>SCM-50 : les trois tâches de la continuité des services, sur un exercice.</summary>
+    public const string ExerciseScenario = "exercise-scenario", SituationReport = "situation-report", ExerciseFeedback = "exercise-feedback";
 
-    public static readonly Dictionary<string, string> Labels = new() { [Article] = "Article", [Review] = "Revue d'incident majeur" };
+    public static readonly Dictionary<string, string> Labels = new()
+    {
+        [Article] = "Article", [Review] = "Revue d'incident majeur",
+        [ExerciseScenario] = "Scénario d'exercice", [SituationReport] = "Point de situation", [ExerciseFeedback] = "Retour d'expérience",
+    };
 
-    /// <summary>Article : un incident, champ <c>article</c> ; revue : un problème, sa description.</summary>
+    /// <summary>
+    /// Article : un incident, champ <c>article</c> ; revue : un problème, sa description ; continuité : un exercice, son
+    /// scénario et ses objectifs, un point de situation de son journal, son retour d'expérience.
+    /// </summary>
     public static readonly Dictionary<string, (string TargetType, string Field)> Targets = new()
     {
         [Article] = ("incident", "article"), [Review] = ("problem", "description"),
+        [ExerciseScenario] = ("exercise", ExerciseDrafts.ScenarioField), [SituationReport] = ("exercise", ExerciseDrafts.SituationField),
+        [ExerciseFeedback] = ("exercise", ExerciseDrafts.FeedbackField),
     };
 }
 
@@ -85,7 +99,8 @@ public record AssistedDraftingRequestView(int Id, string Task, string TargetType
 
 /// <summary>
 /// RED-13 : réglages de la rédaction assistée, par l'Admin (OPT-02) : tâches proposées, bornes des sources, demandes par
-/// utilisateur et par heure, délai d'une demande. Une tâche retirée ne se demande plus.
+/// utilisateur et par heure, délai d'une demande. Une tâche retirée ne se demande plus. SCM-51 : les trois tâches de la
+/// continuité, pas encore calibrées, ne sont pas proposées par défaut.
 /// </summary>
 public record AssistedDraftingSettings : IFeatureSettings
 {
@@ -282,6 +297,15 @@ public class AssistedDraftingController(AppDbContext db, PerimeterAccess access)
             if (string.IsNullOrWhiteSpace(incident.Resolution))
                 return BadRequest(new { message = "La résolution de l'incident n'est pas renseignée." });
             perimeter = incident.PerimeterId;
+        }
+        else if (ExerciseDrafts.Tasks.Contains(task))
+        {
+            // SCM-50 : l'organisateur ou un gestionnaire du périmètre de l'exercice, dans l'état que la tâche demande.
+            var exercise = await db.ContinuityExercises.AsNoTracking().FirstOrDefaultAsync(e => e.Id == input.TargetId);
+            if (exercise is null || !scope.Sees(exercise.PerimeterId)) return NotFound();
+            if (!scope.ManagerOn(exercise.PerimeterId) && !User.Designates(exercise.OwnerType, exercise.OwnerId)) return Forbid();
+            if (ExerciseDrafts.Ineligible(task, exercise) is { } refused) return BadRequest(new { message = refused });
+            perimeter = exercise.PerimeterId;
         }
         else
         {
