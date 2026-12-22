@@ -6,6 +6,8 @@ const defaults = { durationGapPercent: 25, offlineKitDays: 90, feedbackDays: 30,
 const settings = vi.fn(() => Promise.resolve(defaults))
 const saveSettings = vi.fn(dto => Promise.resolve({ ...defaults, ...dto, updatedAt: '2026-12-21T10:00:00Z', updatedBy: 'Hery Rakoto' }))
 vi.mock('../../../api', () => ({ api: { exercises: { settings: (...a) => settings(...a), saveSettings: (...a) => saveSettings(...a) } } }))
+// Le référentiel des points de préparation a ses propres tests.
+vi.mock('../components/PreparationPointsSettings', () => ({ default: () => null }))
 
 import ContinuitySettings from './ContinuitySettings'
 

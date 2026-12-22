@@ -119,6 +119,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Modules.ServiceContinuityManagement.ProofConfirmation> ProofConfirmations => Set<Modules.ServiceContinuityManagement.ProofConfirmation>();
     // SCM-27 : réglages de la pratique, une seule ligne.
     public DbSet<Modules.ServiceContinuityManagement.ContinuitySettings> ContinuitySettings => Set<Modules.ServiceContinuityManagement.ContinuitySettings>();
+    /// <summary>SCM-40 : points de préparation, les 27 du guide de l'ANSSI semés à la migration.</summary>
+    public DbSet<Modules.ServiceContinuityManagement.PreparationPoint> PreparationPoints => Set<Modules.ServiceContinuityManagement.PreparationPoint>();
     // SCM-15 : journal d'une opération.
     public DbSet<Modules.ServiceContinuityManagement.ExerciseLogEntry> ExerciseLogEntries => Set<Modules.ServiceContinuityManagement.ExerciseLogEntry>();
     // SCM-07 : constats d'un exercice et leurs suites.
@@ -221,6 +223,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // SCM-37 : les attestations partent avec le service.
         b.Entity<Modules.ServiceContinuityManagement.ProofConfirmation>().HasOne<ItService>().WithMany().HasForeignKey(c => c.ServiceId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<Modules.ServiceContinuityManagement.ProofConfirmation>().HasIndex(c => new { c.ServiceId, c.ConfirmedAt });
+        // SCM-40 : la structure des 27 points du guide « Préparer la remédiation » (ANSSI), sans son texte.
+        b.Entity<Modules.ServiceContinuityManagement.PreparationPoint>().HasData(Modules.ServiceContinuityManagement.PreparationPoints.Seed());
         // SCM-15 : le journal part avec l'exercice.
         b.Entity<Modules.ServiceContinuityManagement.ExerciseLogEntry>().HasOne<Modules.ServiceContinuityManagement.ContinuityExercise>().WithMany().HasForeignKey(l => l.ExerciseId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<Modules.ServiceContinuityManagement.ExerciseLogEntry>().HasIndex(l => new { l.ExerciseId, l.At });

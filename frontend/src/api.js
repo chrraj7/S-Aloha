@@ -493,6 +493,9 @@ export const api = {
       request('/continuity/capacity/simulation' + query({ perimeter }), { method: 'POST', body: JSON.stringify({ levels }) }),
     setTarget: (perimeter, dto) => request('/continuity/capacity/target' + query({ perimeter }), { method: 'PUT', body: JSON.stringify(dto) }),
     removeTarget: perimeter => request('/continuity/capacity/target' + query({ perimeter }), { method: 'DELETE' }),
+    // SCM-40 : référentiel des points de préparation (Admin).
+    preparationPoints: () => request('/settings/preparation-points'),
+    savePreparationPoints: points => request('/settings/preparation-points', { method: 'PUT', body: JSON.stringify({ points }) }),
   },
   perimeters: {
     mine: () => request('/perimeters'),

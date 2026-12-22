@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221211431_ProofConfirmations";
+    public override string LastMigrationId => "20261221223219_PreparationPoints";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -4848,6 +4848,379 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ExerciseId", "Wave", "Position");
 
                 b.ToTable("ExerciseSteps");
+            });
+
+        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.PreparationPoint", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<bool>("Active")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Description")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)");
+
+                b.Property<string>("Origin")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<int>("Position")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Reference")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<bool>("Sensitive")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Theme")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.HasKey("Id");
+
+                b.ToTable("PreparationPoints");
+
+                b.HasData(
+                    new
+                    {
+                        Id = 1,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 1,
+                        Reference = "II.c",
+                        Sensitive = false,
+                        Theme = "La situation",
+                        Title = "Pilotage"
+                    },
+                    new
+                    {
+                        Id = 2,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 2,
+                        Reference = "II.d",
+                        Sensitive = false,
+                        Theme = "La situation",
+                        Title = "Moyens de supervision"
+                    },
+                    new
+                    {
+                        Id = 3,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 3,
+                        Reference = "III.a",
+                        Sensitive = false,
+                        Theme = "Les plans",
+                        Title = "Plans de continuité et de reprise d'activité"
+                    },
+                    new
+                    {
+                        Id = 4,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 4,
+                        Reference = "III.b",
+                        Sensitive = false,
+                        Theme = "Les plans",
+                        Title = "Plans de restauration de données"
+                    },
+                    new
+                    {
+                        Id = 5,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 5,
+                        Reference = "III.c",
+                        Sensitive = false,
+                        Theme = "Les plans",
+                        Title = "Kits de continuité"
+                    },
+                    new
+                    {
+                        Id = 6,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 6,
+                        Reference = "IV.a",
+                        Sensitive = true,
+                        Theme = "Communication",
+                        Title = "Posture de discrétion"
+                    },
+                    new
+                    {
+                        Id = 7,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 7,
+                        Reference = "IV.b",
+                        Sensitive = false,
+                        Theme = "Communication",
+                        Title = "La communication avec l'écosystème de l'organisation"
+                    },
+                    new
+                    {
+                        Id = 8,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 8,
+                        Reference = "V.a",
+                        Sensitive = false,
+                        Theme = "La connaissance du SI et des actifs métier",
+                        Title = "Cartographies métiers"
+                    },
+                    new
+                    {
+                        Id = 9,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 9,
+                        Reference = "V.b",
+                        Sensitive = false,
+                        Theme = "La connaissance du SI et des actifs métier",
+                        Title = "Cartographies techniques"
+                    },
+                    new
+                    {
+                        Id = 10,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 10,
+                        Reference = "V.c",
+                        Sensitive = false,
+                        Theme = "La connaissance du SI et des actifs métier",
+                        Title = "Localisation"
+                    },
+                    new
+                    {
+                        Id = 11,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 11,
+                        Reference = "V.d",
+                        Sensitive = false,
+                        Theme = "La connaissance du SI et des actifs métier",
+                        Title = "Interconnexions et accès partenaires"
+                    },
+                    new
+                    {
+                        Id = 12,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 12,
+                        Reference = "VI.a",
+                        Sensitive = false,
+                        Theme = "Les moyens de coordination dans la crise",
+                        Title = "Moyens de communication"
+                    },
+                    new
+                    {
+                        Id = 13,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 13,
+                        Reference = "VI.b",
+                        Sensitive = true,
+                        Theme = "Les moyens de coordination dans la crise",
+                        Title = "Moyens de chiffrement"
+                    },
+                    new
+                    {
+                        Id = 14,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 14,
+                        Reference = "VI.c",
+                        Sensitive = false,
+                        Theme = "Les moyens de coordination dans la crise",
+                        Title = "Accès Internet"
+                    },
+                    new
+                    {
+                        Id = 15,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 15,
+                        Reference = "VI.d",
+                        Sensitive = false,
+                        Theme = "Les moyens de coordination dans la crise",
+                        Title = "Carnet d'adresses des intervenants de crise"
+                    },
+                    new
+                    {
+                        Id = 16,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 16,
+                        Reference = "VII.a",
+                        Sensitive = false,
+                        Theme = "Les parties prenantes externes à l'organisation",
+                        Title = "Assurance"
+                    },
+                    new
+                    {
+                        Id = 17,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 17,
+                        Reference = "VII.b",
+                        Sensitive = false,
+                        Theme = "Les parties prenantes externes à l'organisation",
+                        Title = "Prestataires"
+                    },
+                    new
+                    {
+                        Id = 18,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 18,
+                        Reference = "VII.c",
+                        Sensitive = false,
+                        Theme = "Les parties prenantes externes à l'organisation",
+                        Title = "Contacts externes"
+                    },
+                    new
+                    {
+                        Id = 19,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 19,
+                        Reference = "VIII.a",
+                        Sensitive = false,
+                        Theme = "Les moyens d'accès",
+                        Title = "Accès physiques"
+                    },
+                    new
+                    {
+                        Id = 20,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 20,
+                        Reference = "VIII.b",
+                        Sensitive = true,
+                        Theme = "Les moyens d'accès",
+                        Title = "Accès logiques"
+                    },
+                    new
+                    {
+                        Id = 21,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 21,
+                        Reference = "VIII.c",
+                        Sensitive = true,
+                        Theme = "Les moyens d'accès",
+                        Title = "Cas des identifiants « bris de glace »"
+                    },
+                    new
+                    {
+                        Id = 22,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 22,
+                        Reference = "IX.a",
+                        Sensitive = false,
+                        Theme = "Les indispensables techniques",
+                        Title = "Médias d'installation"
+                    },
+                    new
+                    {
+                        Id = 23,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 23,
+                        Reference = "IX.b",
+                        Sensitive = false,
+                        Theme = "Les indispensables techniques",
+                        Title = "Licences"
+                    },
+                    new
+                    {
+                        Id = 24,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 24,
+                        Reference = "IX.c",
+                        Sensitive = false,
+                        Theme = "Les indispensables techniques",
+                        Title = "Matériel informatique"
+                    },
+                    new
+                    {
+                        Id = 25,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 25,
+                        Reference = "X.a",
+                        Sensitive = false,
+                        Theme = "La dimension humaine",
+                        Title = "Identification des acteurs"
+                    },
+                    new
+                    {
+                        Id = 26,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 26,
+                        Reference = "X.b",
+                        Sensitive = false,
+                        Theme = "La dimension humaine",
+                        Title = "Préparation des ressources humaines"
+                    },
+                    new
+                    {
+                        Id = 27,
+                        Active = true,
+                        Description = "",
+                        Origin = "Guide de l'ANSSI",
+                        Position = 27,
+                        Reference = "X.c",
+                        Sensitive = false,
+                        Theme = "La dimension humaine",
+                        Title = "Logistique des personnes"
+                    });
             });
 
         modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ProofConfirmation", b =>
