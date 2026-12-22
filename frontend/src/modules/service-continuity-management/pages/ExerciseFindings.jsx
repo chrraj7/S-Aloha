@@ -67,8 +67,15 @@ export default function ExerciseFindings({ exercise, config, onChanged }) {
   const add = e => { e.preventDefault(); act(() => api.exercises.addFinding(exercise.id, draft)).then(() => setDraft({ text: '', severity: 'Mineur' })) }
   const close = e => {
     e.preventDefault()
-    setBusy(true); setMsg(null)
-    api.exercises.close(exercise.id, feedback).then(onChanged).catch(x => setMsg({ ok: false, text: x.message })).finally(() => setBusy(false))
+    // La clôture fige l'exercice : elle se confirme.
+    confirmAction({
+      title: 'Clore l’exercice ?', confirmLabel: 'Clore l’exercice',
+      body: 'Un exercice clos ne se modifie plus : ni ses informations, ni ses constats, ni son retour d’expérience.',
+    }).then(ok => {
+      if (!ok) return
+      setBusy(true); setMsg(null)
+      api.exercises.close(exercise.id, feedback).then(onChanged).catch(x => setMsg({ ok: false, text: x.message })).finally(() => setBusy(false))
+    })
   }
 
   return (

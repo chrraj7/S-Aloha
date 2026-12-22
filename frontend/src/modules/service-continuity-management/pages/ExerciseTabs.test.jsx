@@ -196,7 +196,13 @@ it('SCM-08 : la clôture attend une suite à chaque constat et le retour d\'exp�
   expect(items[0].textContent).toContain('Accepté Liste refaite.')
   expect(within(items[1]).getByRole('link', { name: 'AMI-2026-0041' }).getAttribute('href')).toBe('/improvements/41')
   fireEvent.change(screen.getByLabelText('Retour d’expérience *'), { target: { value: 'La cellule est désignée.' } })
+  // La clôture se confirme : annulée, rien ne part.
   fireEvent.click(screen.getByRole('button', { name: 'Clore l’exercice' }))
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Annuler' }))
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  expect(ex.close).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Clore l’exercice' }))
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Clore l’exercice' }))
   await waitFor(() => expect(ex.close).toHaveBeenCalledWith(12, 'La cellule est désignée.'))
   await waitFor(() => expect(onChanged).toHaveBeenCalled())
   cleanup()
