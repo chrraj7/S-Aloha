@@ -12,7 +12,7 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 namespace SAloha.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>
-/// Pilotage de la capacité de reconstruction (SCM-30, étapes 1a à 1c : SCM-31, SCM-34 et SCM-35) : gestionnaires, sur leurs
+/// Pilotage de la capacité de reconstruction (SCM-30, étapes 1a à 1d : SCM-31, SCM-34 à SCM-36) : gestionnaires, sur leurs
 /// périmètres ; Admin, sur tous ou sur l'un d'eux. Calculé à chaque lecture.
 /// </summary>
 [ApiController]
@@ -26,16 +26,16 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
     private string MyDisplay => User.FindFirst("displayName")?.Value ?? Me;
 
     /// <summary>
-    /// Niveau de chaque service En service du champ : ceux qui sont rattachés à l'un des périmètres ou que supporte l'un de
+    /// Niveau de chaque service En service du champ, avec le gain d'indice de son prochain niveau (SCM-36) : ceux qui sont rattachés à l'un des périmètres ou que supporte l'un de
     /// leurs CI (comme CAR-19) ; tous quand <paramref name="perimeters"/> est null.
     /// </summary>
     private async Task<List<ServiceReadiness>> RowsAsync(PerimeterScope scope, List<int>? perimeters)
     {
         var services = await db.Services.AsNoTracking().Where(s => s.Status == "En service").OrderBy(s => s.Title).ToListAsync();
         var preparations = await Resilience.PreparationAsync(db, scope, services, clock.Today);
-        return services.Zip(preparations)
+        return ReconstructionCapacity.WithGains(services.Zip(preparations)
             .Where(x => perimeters is null || perimeters.Contains(x.First.PerimeterId) || x.Second.Perimeters.Overlaps(perimeters))
-            .Select(x => ReconstructionCapacity.Of(x.First, x.Second)).ToList();
+            .Select(x => ReconstructionCapacity.Of(x.First, x.Second)).ToList());
     }
 
     /// <summary>
@@ -107,15 +107,53 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
             return v.IndexOfAny([';', '"', '\n', '\r']) >= 0 ? $"\"{v.Replace("\"", "\"\"")}\"" : v;
         }
         static string Number(int? v) => v?.ToString(CultureInfo.InvariantCulture) ?? "";
-        var csv = new StringBuilder("Référence;Service;Criticité;Niveau;Nom du niveau;RTO cible (heures);RPO cible (heures);Durée estimée (heures);Ce qui manque pour le niveau suivant\r\n");
+        var csv = new StringBuilder("Référence;Service;Criticité;Niveau;Nom du niveau;RTO cible (heures);RPO cible (heures);Durée estimée (heures);Ce qui manque pour le niveau suivant;Gain d'indice du niveau suivant\r\n");
         foreach (var r in rows)
             csv.Append(string.Join(';', new[]
             {
                 Cell(r.Reference), Cell(r.Title), Cell(r.Criticality), Number(r.Level), Cell(r.LevelName), Number(r.RtoHours), Number(r.RpoHours),
                 r.EstimatedHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "", Cell(string.Join(" ", r.Missing)),
+                r.NextLevelGain?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "",
             })).Append("\r\n");
         return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(),
             "text/csv; charset=utf-8", "s-aloha-capacite-de-reconstruction.csv");
+    }
+
+    /// <summary>
+    /// SCM-36 : l'indice qu'on obtiendrait en portant un ou plusieurs services du champ à un niveau choisi, et l'écart à
+    /// l'objectif du périmètre s'il en a un. Un calcul : rien n'est enregistré.
+    /// </summary>
+    [HttpPost("simulation")]
+    public async Task<IActionResult> Simulate([FromQuery] int? perimeter, CapacitySimulationDto dto)
+    {
+        var scope = await access.GetAsync();
+        var managed = Field(scope, perimeter);
+        if (managed is { Count: 0 }) return Forbid();
+        if (dto.Levels is not { Count: > 0 } asked) return BadRequest(new { message = "Donner au moins un service et son niveau simulé." });
+        if (asked.Any(l => l.ServiceId is null || l.Level is not (>= 0 and <= 5)))
+            return BadRequest(new { message = "Chaque ligne donne un service et un niveau de 0 à 5." });
+        if (asked.GroupBy(l => l.ServiceId).Any(g => g.Count() > 1)) return BadRequest(new { message = "Un service ne se simule qu'à un seul niveau." });
+
+        var rows = await RowsAsync(scope, managed);
+        var levels = asked.ToDictionary(l => l.ServiceId!.Value, l => l.Level!.Value);
+        if (levels.Keys.Except(rows.Select(r => r.Id)).Any())
+            return BadRequest(new { message = "Un service simulé n'est pas En service dans ce champ." });
+
+        var index = ReconstructionCapacity.Index(rows);
+        var simulated = ReconstructionCapacity.Simulate(rows, levels);
+        var simulatedIndex = ReconstructionCapacity.Index(simulated);
+        var target = managed is [var one]
+            ? await db.ReconstructionCapacityTargets.AsNoTracking().FirstOrDefaultAsync(t => t.PerimeterId == one) : null;
+        return Ok(new
+        {
+            Index = index,
+            SimulatedIndex = simulatedIndex,
+            Gain = simulatedIndex - index,
+            SimulatedWeightedLevel = ReconstructionCapacity.WeightedLevel(simulated),
+            Target = target is null ? null : new { target.Index, target.DueOn, Gap = index - target.Index, SimulatedGap = simulatedIndex - target.Index },
+            Services = rows.Where(r => levels.ContainsKey(r.Id))
+                .Select(r => new { r.Id, r.Reference, r.Title, r.Criticality, r.Level, SimulatedLevel = levels[r.Id] }),
+        });
     }
 
     /// <summary>

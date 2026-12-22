@@ -3,13 +3,15 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using SAloha.Api.Core.Organisation;
 using SAloha.Api.Core.Perimeters;
+using SAloha.Api.Modules.ServiceContinuityManagement;
 
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Gestion de la continuité des services, étapes 1a à 1c (F20) : niveau de préparation d'un service (SCM-34, niveaux 0 à 4) et
+/// Gestion de la continuité des services, étapes 1a à 1d (F20) : niveau de préparation d'un service (SCM-34, niveaux 0 à 4) et
 /// indice de capacité de reconstruction (SCM-35), calculés sur la cartographie en place, sans rien saisir ; objectif d'un
-/// périmètre, fixé par son gestionnaire (SCM-35) ; tableau par service, filtré et exporté (SCM-31).
+/// périmètre, fixé par son gestionnaire (SCM-35) ; tableau par service, filtré et exporté (SCM-31) ; gain d'indice et
+/// simulation (SCM-36).
 /// </summary>
 [Collection("api-cmdb")]
 public class ReconstructionCapacityTests(ApiFixture api)
@@ -335,5 +337,82 @@ public class ReconstructionCapacityTests(ApiFixture api)
         Assert.StartsWith("Référence;Service;Criticité;Niveau;Nom du niveau;RTO cible (heures);RPO cible (heures);Durée estimée (heures);", lines[0]);
         Assert.StartsWith($"{Ref(b)};\"'=1+41;archives {tag}\";Faible;2;Cadré;8;2;;", lines[1]);
         Assert.Contains($"srv-b-{tag}", lines[1]);
+    }
+
+    [Fact]
+    public async Task SCM_36_priorites_avec_leur_gain_et_simulation_sans_rien_enregistrer()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var url = $"/api/continuity/capacity?perimeter={site}";
+        var simulationUrl = $"/api/continuity/capacity/simulation?perimeter={site}";
+        // A, Élevée, niveau 1 ; B, Moyenne, niveau 2 (serveur sans durée) ; C, Faible, sans CI, niveau 0 : indice 100 × (3 + 4) / 30 = 23.
+        var a = await Service(admin, $"A {tag}", "Élevée", site, null, null, await Ci(admin, $"srv-a-{tag}", site));
+        var b = await Service(admin, $"B {tag}", "Moyenne", site, 8, 2, await Ci(admin, $"srv-b-{tag}", site));
+        var c = await Json(await admin.PostAsJsonAsync("/api/services", new
+        {
+            title = $"C {tag}", status = "En service", criticality = "Faible", serviceHours = "24/7", perimeterId = site,
+            ownerType = "User", ownerId = "svc.owner", ownerDisplayName = "Responsable",
+        }));
+        await Json(await manager.PutAsJsonAsync($"/api/continuity/capacity/target?perimeter={site}", new { index = 60, dueOn = DateTime.UtcNow.Date.AddDays(90) }));
+
+        // Les priorités : par criticité, chacune avec le gain d'indice de son prochain niveau (10, 6,7 et 3,3).
+        var capacity = await Json(await manager.GetAsync(url));
+        Assert.Equal(23, capacity.GetProperty("index").GetInt32());
+        Assert.Equal(new[] { Id(a), Id(b), Id(c) }, capacity.GetProperty("services").EnumerateArray().Select(Id));
+        Assert.Equal(new[] { 10m, 6.7m, 3.3m }, capacity.GetProperty("services").EnumerateArray().Select(s => s.GetProperty("nextLevelGain").GetDecimal()));
+
+        // B porté au niveau 4 et C au niveau 1 : 100 × (3 + 8 + 1) / 30 = 40, soit 17 points de mieux, à 20 points de l'objectif.
+        var simulation = await Json(await manager.PostAsJsonAsync(simulationUrl, new
+        {
+            levels = new[] { new { serviceId = Id(b), level = 4 }, new { serviceId = Id(c), level = 1 } },
+        }));
+        Assert.Equal(23, simulation.GetProperty("index").GetInt32());
+        Assert.Equal(40, simulation.GetProperty("simulatedIndex").GetInt32());
+        Assert.Equal(17, simulation.GetProperty("gain").GetInt32());
+        Assert.Equal(-37, simulation.GetProperty("target").GetProperty("gap").GetInt32());
+        Assert.Equal(-20, simulation.GetProperty("target").GetProperty("simulatedGap").GetInt32());
+        Assert.Equal(new[] { 2, 0 }, simulation.GetProperty("services").EnumerateArray().Select(s => s.GetProperty("level").GetInt32()));
+
+        // Rien n'est enregistré : la lecture suivante rend les mêmes niveaux et le même indice.
+        var after = await Json(await manager.GetAsync(url));
+        Assert.Equal(23, after.GetProperty("index").GetInt32());
+        Assert.Equal(2, Level(after, b));
+
+        // Refus : aucune ligne, niveau hors de 0 à 5, service en double, service hors du champ ; simple utilisateur.
+        var other = await Service(admin, $"Ailleurs {tag}", "Faible", Perimeter.DefaultId, null, null, await Ci(admin, $"srv-x-{tag}", Perimeter.DefaultId));
+        foreach (var body in new object[]
+                 {
+                     new { levels = Array.Empty<object>() }, new { levels = new[] { new { serviceId = Id(b), level = 6 } } },
+                     new { levels = new[] { new { serviceId = Id(b), level = 3 }, new { serviceId = Id(b), level = 4 } } },
+                     new { levels = new[] { new { serviceId = Id(other), level = 3 } } },
+                 })
+            Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsJsonAsync(simulationUrl, body)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", $"agent.{tag}").PostAsJsonAsync(simulationUrl,
+            new { levels = new[] { new { serviceId = Id(b), level = 4 } } })).StatusCode);
+    }
+}
+
+/// <summary>SCM-36 : les calculs du gain et de la simulation, sans base ni API, sur l'exemple de la référence.</summary>
+public class ReconstructionCapacityCalculationTests
+{
+    [Fact]
+    public void SCM_36_gain_du_prochain_niveau_et_indice_simule_sur_l_exemple_de_la_reference()
+    {
+        // A, Élevée, niveau 5 ; B, Moyenne, niveau 3 ; C, Faible, niveau 1 : indice 73 (SCM-35).
+        static ServiceReadiness Svc(int id, string criticality, int level) => new(id, $"SVC-{id}", $"Service {id}", criticality, 1, 4, 1, null,
+            level, ReconstructionCapacity.LevelNames[level], []);
+        var rows = ReconstructionCapacity.WithGains([Svc(1, "Élevée", 5), Svc(2, "Moyenne", 3), Svc(3, "Faible", 1)]);
+        Assert.Equal(73, ReconstructionCapacity.Index(rows));
+
+        // Gain du prochain niveau : 100 × poids / (5 × 6), soit 6,7 pour B et 3,3 pour C ; A, au niveau 5, n'a pas de suivant.
+        Assert.Equal(new decimal?[] { null, 6.7m, 3.3m }, rows.Select(r => r.NextLevelGain));
+
+        // B simulé au niveau 4 : 100 × (15 + 8 + 1) / 30 = 80 ; les services d'origine ne changent pas.
+        var simulated = ReconstructionCapacity.Simulate(rows, new Dictionary<int, int> { [2] = 4 });
+        Assert.Equal(80, ReconstructionCapacity.Index(simulated));
+        Assert.Equal("Testé", simulated[1].LevelName);
+        Assert.Equal(3, rows[1].Level);
     }
 }
