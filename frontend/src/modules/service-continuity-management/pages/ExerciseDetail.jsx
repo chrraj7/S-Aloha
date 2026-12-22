@@ -13,6 +13,7 @@ import ExercisePlan from './ExercisePlan'
 import ExerciseRealization from './ExerciseRealization'
 import ExerciseFindings from './ExerciseFindings'
 import ExerciseConduct from './ExerciseConduct'
+import ExerciseDraft from '../components/ExerciseDraft'
 
 /**
  * Participants d'un exercice (SCM-04) : des utilisateurs ou des groupes de l'annuaire. L'organisateur ou un gestionnaire
@@ -64,13 +65,14 @@ export default function ExerciseDetail() {
   const tabs = r => [
     ...(measured(r) ? [{ label: 'Plan d’exécution', render: (e, reload) => <ExercisePlan exercise={e} onChanged={reload} /> }] : []),
     // SCM-13 : la conduite s'ouvre quand l'exercice est préparé, et reste lisible ensuite si l'opération a été conduite.
-    ...(r.status === 'Préparé' || r.startedAt ? [{ label: 'Conduite', render: (e, reload) => <ExerciseConduct exercise={e} onChanged={reload} /> }] : []),
+    ...(r.status === 'Préparé' || r.startedAt ? [{ label: 'Conduite', render: (e, reload) => <ExerciseConduct exercise={e} config={config} onChanged={reload} /> }] : []),
     { label: 'Réalisation', render: (e, reload) => <ExerciseRealization exercise={e} onChanged={reload} /> },
-    { label: 'Constats et clôture', render: (e, reload) => <ExerciseFindings exercise={e} onChanged={reload} /> },
+    { label: 'Constats et clôture', render: (e, reload) => <ExerciseFindings exercise={e} config={config} onChanged={reload} /> },
   ]
   return (
     <RecordDetail config={config} tab={tabs}>{(r, reload) => <>
       <Participants config={config} exercise={r} onChanged={reload} />
+      <ExerciseDraft task="exercise-scenario" exercise={r} config={config} onChanged={reload} />
       <p className="gap-above"><Link to={`/continuity/exercises/${r.id}/report`}>Rapport d’exercice, à imprimer</Link></p>
     </>}</RecordDetail>)
 }

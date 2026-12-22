@@ -6,7 +6,13 @@ import DataTable from '../../components/DataTable'
 const KEY = 'assisted-drafting'
 
 /** RED-01 : les tâches, dans l'ordre de la règle. */
-const TASKS = [{ key: 'article', label: 'Article (incident résolu)' }, { key: 'review', label: 'Revue d’incident majeur (problème relié)' }]
+const TASKS = [
+  { key: 'article', label: 'Article (incident résolu)' }, { key: 'review', label: 'Revue d’incident majeur (problème relié)' },
+  // SCM-50, SCM-51 : les trois tâches de la continuité des services, à proposer une fois calibrées.
+  { key: 'exercise-scenario', label: 'Scénario d’exercice (exercice planifié)' },
+  { key: 'situation-report', label: 'Point de situation (opération en cours)' },
+  { key: 'exercise-feedback', label: 'Retour d’expérience (exercice réalisé)' },
+]
 /** RED-13 : réglages numériques et leurs bornes (celles de l'API). */
 const NUMBERS = [
   { key: 'comments', label: 'Commentaires envoyés au plus', min: 1, max: 50 },

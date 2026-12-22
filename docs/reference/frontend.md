@@ -461,7 +461,7 @@ Espace visible dès qu'une fonctionnalité assistée est activée (OPT-04), rep�
 |---|---|---|---|---|
 | Tri assisté des tickets | Déclarer un incident (`/incidents?nouveau=1`, suggestions à la saisie) ; Réglages et mesure (`/admin/features#assisted-ticket-triage`, Admin) | Tous ; Admin | [TRI-01 à TRI-14](tri-assiste-des-tickets.md) | ✅ |
 | CMDB assistée | Propositions à décider (`/configuration/assisted`, avec compteur) ; Convention de nommage ; Réglages et mesure (Admin) | Gestionnaires ; Admin | [CMA-01 à CMA-12](cmdb-assistee.md#3-règles) | ✅ |
-| Rédaction assistée | Réglages (`/admin/features#assisted-drafting`, Admin) ; les brouillons se demandent depuis les fiches (incident résolu : encadré « Connaissance » ; problème relié à un incident majeur : revue), `core/components/AssistedDraft.jsx` | Admin ; demandeur | [RED-02, RED-09, RED-13](redaction-assistee.md#3-règles) | ✅ |
+| Rédaction assistée | Réglages (`/admin/features#assisted-drafting`, Admin) ; les brouillons se demandent depuis les fiches (exercice de continuité : scénario, point de situation, retour d'expérience, `ExerciseDraft` ; incident résolu : encadré « Connaissance » ; problème relié à un incident majeur : revue), `core/components/AssistedDraft.jsx` | Admin ; demandeur | [RED-02, RED-09, RED-13](redaction-assistee.md#3-règles) | ✅ |
 | Serveur MCP | Mes jetons d'accès (`/preferences/tokens`) ; Jetons de tous les comptes (`/admin/features#mcp-server`, Admin) | Tous ; Admin | [MCP-03, MCP-09](serveur-mcp.md) | ✅ |
 
 ### Mon compte

@@ -58,7 +58,7 @@ essai, puis l'échec avec son motif.
 
 Trois tâches de plus sont spécifiées avec la [gestion de la continuité des services](processus/gestion-de-la-continuite-des-services.md#55-assistance) :
 scénario d'exercice, point de situation d'une opération en cours, retour d'expérience (🔜 SCM-50, SCM-51 ; leur API
-et leur préparation par le conteneur sont faites, l'interface suit). Elles suivent les règles ci-dessous ; tant qu'elles ne sont pas
+leur préparation par le conteneur et leur interface sont faites ; reste leur calibrage). Elles suivent les règles ci-dessous ; tant qu'elles ne sont pas
 calibrées, l'Admin ne les trouve pas proposées par défaut.
 
 | ID | Règle | Statut | Lot |
@@ -87,6 +87,7 @@ défilent chacun dans le sien.
 |---|---|---|
 | Fiche incident (Résolu, Clos) | Encadré « Connaissance » : l'invite de RED-02, ou les articles reliés ; « Préparer un brouillon » (pastille « Assisté ») | ✅ (la tâche proposée par l'Admin, la rédaction assistée activée) |
 | Fiche problème relié à un incident majeur | « Préparer la revue de l'incident majeur » (pastille « Assisté »), pour qui peut modifier le problème | ✅ (incidents reliés lus pour savoir si l'un est majeur, 10 au plus) |
+| Fiche d'un exercice de continuité | « Préparer le scénario » (exercice Planifié), « Préparer un point de situation » (onglet Conduite, opération En cours), « Préparer le retour d'expérience » (onglet Constats et clôture, exercice Réalisé) ; pastille « Assisté », pour l'organisateur et les gestionnaires du périmètre | ✅ (`modules/service-continuity-management/components/ExerciseDraft.jsx` ; la relecture retouche le brouillon, puis l'accepte, le refait ou l'écarte) |
 | Demande en cours (les deux fiches) | « En préparation… », avec la durée habituelle ; on peut quitter la page, le brouillon attend sur la fiche ; En échec : le motif et « Réessayer » | ✅ (demande relue toutes les 3 secondes ; durée habituelle : médiane des demandes terminées sur 30 jours, étape 4) |
 | Relecture (le demandeur seul) | Sources à gauche (lecture), brouillon à droite (modifiable, aperçu Markdown), avertissements de RED-08 et « La fiche a changé depuis ce brouillon » au-dessus ; « Créer le brouillon d'article » ou « Remplir la description », « Refaire », « Écarter » | ✅ (ouverte par « Relire le brouillon » ; deux volets qui défilent chacun, l'un sous l'autre sur un écran étroit) |
 | Assistance › Rédaction assistée | Réglages et mesure (`/admin/features#assisted-drafting`, Admin) | ✅ (réglages ; mesure, étape 4) |
