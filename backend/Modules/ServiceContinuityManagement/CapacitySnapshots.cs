@@ -59,9 +59,10 @@ public static class CapacitySnapshots
         // Le relevé porte sur tout : il se lit ensuite par périmètre, selon les droits du lecteur.
         var everything = new PerimeterScope(true, new Dictionary<int, string>());
         var preparations = await Resilience.PreparationAsync(db, everything, services, today);
+        var proofs = await ExerciseProofs.LastAsync(db, services.Select(s => s.Id).ToList());
         foreach (var (service, preparation) in services.Zip(preparations))
         {
-            var readiness = ReconstructionCapacity.Of(service, preparation);
+            var readiness = ReconstructionCapacity.Of(service, preparation, proofs.GetValueOrDefault(service.Id), today);
             db.ReconstructionCapacitySnapshots.Add(new ReconstructionCapacitySnapshot
             {
                 WeekOf = week, ServiceId = service.Id, ServiceReference = service.Reference, ServiceTitle = service.Title,

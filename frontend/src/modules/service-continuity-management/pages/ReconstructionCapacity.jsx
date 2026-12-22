@@ -197,10 +197,14 @@ export default function ReconstructionCapacity() {
               empty={services.length ? 'Aucun service ne répond à ces filtres.' : 'Aucun service En service dans ce champ.'} columns={[
                 { h: 'Service', cell: 'title', v: s => <Link to={'/services/' + s.id}><b>{s.reference}</b> {s.title}</Link> },
                 { h: 'Criticité', v: s => <span className={'badge ' + CRITICALITY_TONE[s.criticality]}>{s.criticality}</span> },
-                { h: 'Niveau', cell: 'status', v: s => <Level level={s.level} name={s.levelName} /> },
+                { h: 'Niveau', cell: 'status', v: s => <><Level level={s.level} name={s.levelName} />{s.proofToConfirm && <span className="badge t-wait trailing">preuve à confirmer</span>}</> },
                 { h: 'Ce qui manque pour le niveau suivant', cell: 'wide', v: s => s.missing.length > 0 && <ul className="issue-list">{s.missing.map((m, k) => <li key={k}>{m}</li>)}</ul> },
                 { h: 'RTO cible', fold: true, v: s => hours(s.rtoHours) },
                 { h: 'Durée estimée', fold: true, v: s => hours(s.estimatedHours) },
+                // SCM-31 : la dernière épreuve du service, son temps de reprise mesuré et ses écarts.
+                { h: 'Dernière épreuve', fold: true, v: s => s.lastProofOn && <span title={(s.gaps ?? []).join('\n')}>
+                  {calendarFr(s.lastProofOn)}{s.lastRecoveryHours != null && `, ${hours(s.lastRecoveryHours)}`}
+                  {s.gaps?.length > 0 && <span className="badge t-wait trailing">{plural(s.gaps.length, 'écart', 'écarts')}</span>}</span> },
                 { h: 'Gain d’indice', v: s => s.nextLevelGain != null && signed(s.nextLevelGain) },
                 { h: 'Simuler', cell: 'actions', v: s => (
                   <select aria-label={`Simuler le niveau de ${s.title}`} value={choices[s.id] ?? ''} onChange={e => choose(s.id, e.target.value)}>

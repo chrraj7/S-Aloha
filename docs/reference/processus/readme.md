@@ -37,8 +37,8 @@
 | [Organisation](../organisation.md) | ORG | 16 | 0 | 0 | 0 |
 | [Rédaction assistée](../redaction-assistee.md) | RED | 13 | 0 | 0 | 1 |
 | [Cartographie et résilience](../cartographie-et-resilience.md) | CAR | 21 | 0 | 0 | 0 |
-| [Gestion de la continuité des services](gestion-de-la-continuite-des-services.md) | SCM | 24 | 0 | 0 | 16 |
-| **Total** | | **531** | **0** | **0** | **17** |
+| [Gestion de la continuité des services](gestion-de-la-continuite-des-services.md) | SCM | 26 | 0 | 0 | 14 |
+| **Total** | | **533** | **0** | **0** | **15** |
 
 <!-- site:hors -->
 *Comptes au 2026-12-14 (main `02f0d93`), sur les tableaux de règles (hors indicateurs du § 8
@@ -82,7 +82,7 @@ sont faites. Le 2026-12-11, PRJ-35 (le portefeuille des projets, `/projects/port
 pilotage de la capacité de reconstruction ; [ADR-0032](../../decisions/adr-0032-gestion-de-la-continuite-des-services.md), proposé, chantier F20) sont
 spécifiées, toutes en lot 3 ; révisée le même jour après une passe en profondeur (niveau de préparation par service et
 indice, conduite en direct d'un exercice ou d'une activation réelle, preuve à confirmer, préparation, assistance
-optionnelle, seuils réglables), la pratique compte 40 règles. Le 2026-12-19, SCM-34 (niveaux 0 à 4) et SCM-35 (sans l'objectif) sont faites (étape 1a de F20). Le 2026-12-21, l'objectif de SCM-35 (étape 1b) et SCM-36, priorités et simulation, API puis poste de pilotage (étapes 1d et 1e), sont faits, ainsi que SCM-32, le relevé hebdomadaire et l'évolution (étape 1f) : l'étape 1 de F20 est finie. Le même jour, SCM-01 (registre et fiche des exercices) et SCM-09 (annulation) sont faites (étape 2a), puis SCM-03 (services visés et champ) et SCM-12 (plan d'exécution) (étape 2b), enfin SCM-05 (réalisation sans conduite) et SCM-06 (tests de restauration) (étape 2c), SCM-07 (constats et suites) et SCM-08 (clôture) (étape 2d) : l'étape 2 de F20 est finie. SCM-10, le programme annuel, est faite le même jour (étape 3c), puis SCM-13 (départ et étapes) et SCM-15 (journal) (étape 4a) et SCM-18 (saisie après coup) (étape 4b), enfin SCM-16 (activation réelle) et SCM-25 (tableau de conduite), et avec elles SCM-02 et SCM-04 (étape 4c), et SCM-26, la relecture en direct (étape 4d) : l'étape 4 de F20 est finie. SCM-27 (réglages), et avec eux SCM-14 (quatre yeux) et SCM-17 (durées à revoir), sont faites le même jour (étape 5a).*
+optionnelle, seuils réglables), la pratique compte 40 règles. Le 2026-12-19, SCM-34 (niveaux 0 à 4) et SCM-35 (sans l'objectif) sont faites (étape 1a de F20). Le 2026-12-21, l'objectif de SCM-35 (étape 1b) et SCM-36, priorités et simulation, API puis poste de pilotage (étapes 1d et 1e), sont faits, ainsi que SCM-32, le relevé hebdomadaire et l'évolution (étape 1f) : l'étape 1 de F20 est finie. Le même jour, SCM-01 (registre et fiche des exercices) et SCM-09 (annulation) sont faites (étape 2a), puis SCM-03 (services visés et champ) et SCM-12 (plan d'exécution) (étape 2b), enfin SCM-05 (réalisation sans conduite) et SCM-06 (tests de restauration) (étape 2c), SCM-07 (constats et suites) et SCM-08 (clôture) (étape 2d) : l'étape 2 de F20 est finie. SCM-10, le programme annuel, est faite le même jour (étape 3c), puis SCM-13 (départ et étapes) et SCM-15 (journal) (étape 4a) et SCM-18 (saisie après coup) (étape 4b), enfin SCM-16 (activation réelle) et SCM-25 (tableau de conduite), et avec elles SCM-02 et SCM-04 (étape 4c), et SCM-26, la relecture en direct (étape 4d) : l'étape 4 de F20 est finie. SCM-27 (réglages), et avec eux SCM-14 (quatre yeux) et SCM-17 (durées à revoir), sont faites le même jour (étape 5a), puis SCM-20 (écarts) et SCM-31 (tableau par service), avec le niveau 5 de SCM-34 (étape 5b).*
 <!-- /site:hors -->
 
 ## Interface et navigation

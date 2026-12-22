@@ -357,6 +357,9 @@ export const api = {
     // CAR-16, CAR-18 : ordre et durée de reconstruction ; export CSV.
     reconstruction: id => request(`/services/${id}/reconstruction`),
     reconstructionCsv: id => download(`/services/${id}/reconstruction?format=csv`),
+    // SCM-20, SCM-34, SCM-37 : niveau, dernière épreuve et preuve à confirmer d'un service.
+    continuityProof: id => request(`/services/${id}/continuity-proof`),
+    confirmProof: (id, reason) => request(`/services/${id}/proof-confirmation`, { method: 'POST', body: JSON.stringify({ reason }) }),
     // CAR-13, CAR-18 : continuité des services en service (page Résilience).
     continuity: () => request('/services/continuity')
   },

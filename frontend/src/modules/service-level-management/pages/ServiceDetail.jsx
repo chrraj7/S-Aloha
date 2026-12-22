@@ -7,6 +7,7 @@ import { serviceConfig } from '../config'
 import CmdbMapPanel from '../../service-configuration-management/map/CmdbMapPanel'
 import ServiceReconstruction from '../../service-configuration-management/components/ServiceReconstruction'
 import DataTable from '../../../core/components/DataTable'
+import ServiceProof from '../../service-continuity-management/components/ServiceProof'
 
 /** Accords de niveau de service rattachés au service. */
 function Agreements({ service }) {
@@ -55,6 +56,6 @@ export default function ServiceDetail() {
     label: 'Reconstruction',
     render: r => <ServiceReconstruction service={r} />,
   }]}>
-    {r => <Degradation service={r} />}
+    {r => <><Degradation service={r} /><ServiceProof service={r} /></>}
   </RecordDetail>
 }

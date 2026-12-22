@@ -12,6 +12,13 @@ public record ServiceReadiness(int Id, string Reference, string Title, string Cr
 {
     /// <summary>SCM-36 : gain d'indice du prochain niveau, à une décimale ; null au niveau 5, qui n'a pas de suivant.</summary>
     public decimal? NextLevelGain { get; init; }
+    /// <summary>SCM-31 : la dernière épreuve du service — sa date, son format, le temps de reprise mesuré et ses écarts.</summary>
+    public DateTime? LastProofOn { get; init; }
+    public string? LastProofFormat { get; init; }
+    public decimal? LastRecoveryHours { get; init; }
+    public IReadOnlyList<string> Gaps { get; init; } = [];
+    /// <summary>SCM-37 : le service est éprouvé, mais un changement ou un incident majeur est survenu depuis : preuve à confirmer.</summary>
+    public bool ProofToConfirm { get; init; }
 }
 
 /// <summary>SCM-36 : niveau simulé d'un service.</summary>
@@ -54,8 +61,8 @@ public record CapacityTargetView(int Index, DateTime DueOn, int? Gap, bool Reach
 
 /// <summary>
 /// Pilotage de la capacité de reconstruction (F20, étapes 1a à 1d) : niveau de préparation de chaque service (SCM-34) et indice de
-/// capacité de reconstruction (SCM-35). Tout se calcule sur la cartographie, sans rien saisir. Le niveau 5 (Éprouvé) attend
-/// les exercices : aucun service ne l'atteint encore.
+/// capacité de reconstruction (SCM-35). Tout se calcule sur la cartographie, sans rien saisir ; le niveau 5 (Éprouvé) se lit
+/// de la dernière épreuve du service.
 /// </summary>
 public static class ReconstructionCapacity
 {
@@ -70,10 +77,14 @@ public static class ReconstructionCapacity
     /// SCM-34 : les niveaux sont cumulatifs, le premier manque arrête le calcul. Un CI d'un autre périmètre compte comme les
     /// autres (CAR-08), nommé « CI d'un autre périmètre » ; une carte tronquée plafonne le service au niveau 2.
     /// </summary>
-    public static ServiceReadiness Of(ItService s, Resilience.Preparation p)
+    public static ServiceReadiness Of(ItService s, Resilience.Preparation p, LastProof? proof = null, DateTime? today = null, bool toConfirm = false)
     {
         ServiceReadiness At(int level, IReadOnlyList<string> missing) => new(s.Id, s.Reference, s.Title, s.Criticality, s.PerimeterId,
-            s.RtoHours, s.RpoHours, p.Plan.EstimatedHours, level, LevelNames[level], missing);
+            s.RtoHours, s.RpoHours, p.Plan.EstimatedHours, level, LevelNames[level], missing)
+        {
+            LastProofOn = proof?.PerformedOn, LastProofFormat = proof?.Format, LastRecoveryHours = proof?.RecoveryHours, Gaps = proof?.Gaps ?? [],
+            ProofToConfirm = level == 5 && toConfirm,
+        };
 
         if (p.Count == 0) return At(0, ["Aucun CI sur la carte du service (CAR-05)."]);
         if (s.RtoHours is null || s.RpoHours is null) return At(1, ["RTO et RPO cibles du service à fixer (CAR-04)."]);
@@ -92,7 +103,17 @@ public static class ReconstructionCapacity
 
         if (p.Untested.Count > 0)
             return At(3, [$"Sans test de restauration réussi depuis moins de 12 mois : {string.Join(", ", p.Untested)}."]);
-        return At(4, ["Une épreuve de moins de 12 mois, reprise complète, dans le RTO et le RPO cibles (exercices à venir)."]);
+        // Niveau 5 : la dernière épreuve fait foi — de moins de 12 mois, reprise complète, dans le RTO et le RPO cibles.
+        if (proof is null) return At(4, ["Aucune épreuve : une Reprise à un format mesuré, de moins de 12 mois, dont la reprise du service est complète."]);
+        var day = $"{proof.PerformedOn:dd/MM/yyyy}";
+        if (proof.PerformedOn <= (today ?? DateTime.UtcNow.Date).AddMonths(-12)) return At(4, [$"Dernière épreuve trop ancienne ({day}, {proof.Reference}) : plus de 12 mois."]);
+        if (proof.NotRecovered) return At(4, [$"Dernière épreuve ({day}, {proof.Reference}) : le service n'a pas été repris."]);
+        if (!proof.Complete) return At(4, [$"Dernière épreuve ({day}, {proof.Reference}) : reprise partielle, elle ne vaut pas preuve."]);
+        var offTarget = new List<string>();
+        if (proof.RecoveryHours > s.RtoHours) offTarget.Add($"temps de reprise mesuré de {Hours(proof.RecoveryHours!.Value)} h, au-delà du RTO cible ({s.RtoHours} h)");
+        if (proof.DataLossHours > s.RpoHours) offTarget.Add($"perte de données constatée de {Hours(proof.DataLossHours!.Value)} h, au-delà du RPO cible ({s.RpoHours} h)");
+        if (offTarget.Count > 0) return At(4, [$"Dernière épreuve hors cible ({day}, {proof.Reference}) : {string.Join(" ; ", offTarget)}."]);
+        return At(5, []);
     }
 
     /// <summary>

@@ -939,6 +939,103 @@ public class ContinuityExercisesTests(ApiFixture api)
         Assert.Contains("pas de durée mesurée à revoir", await Refusal(await manager.PostAsJsonAsync(review, new { retain = false })));
         Assert.Contains("pas de durée mesurée à revoir", await Refusal(await manager.PostAsJsonAsync($"{Url}/{id}/steps/{steps[1]}/duration-review", new { retain = true })));
     }
+
+    [Fact]
+    public async Task SCM_34_SCM_37_niveau_5_par_la_derniere_epreuve_et_preuve_a_confirmer()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        // Un service de niveau 4 : son serveur a une durée, une procédure et un test de restauration réussi de moins de 12 mois.
+        var article = await Json(await admin.PostAsJsonAsync("/api/knowledge", new
+        {
+            title = $"Reconstruire {tag}", description = "Procédure", articleType = "Solution", content = "1. Restaurer", keywords = "pra", perimeterId = site,
+        }));
+        var srv = await Ci(admin, $"srv-{tag}", site);
+        await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(srv)}/reconstruction", new { rebuildHours = 2, procedureArticleId = Id(article) }));
+        await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(srv)}/restoration-tests", new { testedOn = (await TodayAsync()).AddDays(-5), result = "Réussi" }));
+        var svc = await Service(admin, $"Messagerie {tag}", site);   // RTO cible de 4 heures, RPO de 1 heure
+        await Supports(admin, srv, svc);
+        var proofUrl = $"/api/services/{Id(svc)}/continuity-proof";
+        var before = await Json(await manager.GetAsync(proofUrl));
+        Assert.Equal((4, JsonValueKind.Null, false), (before.GetProperty("level").GetInt32(), before.GetProperty("lastProof").ValueKind, before.GetProperty("toConfirm").GetBoolean()));
+        Assert.Contains("Aucune épreuve", before.GetProperty("missing")[0].GetString());
+
+        // Une épreuve : une Simulation réalisée, la reprise du service en `hours` heures, sa seule étape `outcome`.
+        async Task<int> Proof(decimal hours, string outcome = "Faite")
+        {
+            var id = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Simulation {tag} {hours}", site, new[] { Id(svc) }, format: "Simulation"))));
+            var step = Id((await Json(await manager.PostAsync($"{Url}/{id}/plan", null))).GetProperty("steps").EnumerateArray().Single());
+            await Json(await manager.PutAsJsonAsync($"{Url}/{id}", Exercise($"Simulation {tag} {hours}", site, format: "Simulation", status: "Préparé",
+                scenario: "S", objectives: "O", participants: new[] { new { principalType = "User", principalId = memberName } })));
+            await Json(await manager.PostAsJsonAsync($"{Url}/{id}/realization", new
+            {
+                performedOn = await TodayAsync(), durationHours = hours, result = "Atteint",
+                services = new[] { new { serviceId = Id(svc), recoveryHours = hours, dataLossHours = 0.5 } }, steps = new[] { new { stepId = step, outcome } },
+            }));
+            return id;
+        }
+        // Reprise en 3 heures, complète, dans le RTO et le RPO cibles : le service est Éprouvé, et l'indice de son périmètre vaut 100.
+        var first = await Proof(3);
+        var proven = await Json(await manager.GetAsync(proofUrl));
+        Assert.Equal((5, "Éprouvé", first, 3m, true), (proven.GetProperty("level").GetInt32(), proven.GetProperty("levelName").GetString(),
+            proven.GetProperty("lastProof").GetProperty("exerciseId").GetInt32(), proven.GetProperty("lastProof").GetProperty("recoveryHours").GetDecimal(),
+            proven.GetProperty("lastProof").GetProperty("complete").GetBoolean()));
+        var capacity = await Json(await manager.GetAsync($"/api/continuity/capacity?perimeter={site}"));
+        var row = capacity.GetProperty("services").EnumerateArray().Single();
+        Assert.Equal((100, 5, 3m, false), (capacity.GetProperty("index").GetInt32(), row.GetProperty("level").GetInt32(), row.GetProperty("lastRecoveryHours").GetDecimal(),
+            row.GetProperty("proofToConfirm").GetBoolean()));
+        Assert.Equal(JsonValueKind.Null, row.GetProperty("nextLevelGain").ValueKind);
+        // Qui ne voit pas le périmètre de l'exercice lit la dernière épreuve du service, sans son exercice.
+        Assert.Equal(JsonValueKind.Null, (await Json(await api.Client("User", $"ailleurs.{tag}").GetAsync(proofUrl))).GetProperty("lastProof").GetProperty("exerciseId").ValueKind);
+
+        // SCM-37 : un changement Normal mis en œuvre depuis sur un CI de sa carte — le service garde son niveau, signalé « preuve à confirmer ».
+        var confirm = $"/api/services/{Id(svc)}/proof-confirmation";
+        Assert.Contains("pas de preuve à confirmer", await Refusal(await manager.PostAsJsonAsync(confirm, new { reason = "Rien à dire." })));
+        await using (var db = api.Database())
+        {
+            var change = new SAloha.Api.Modules.ChangeEnablement.Change
+            {
+                Reference = $"CHG-T-{tag}", Title = $"Mise à jour du serveur {tag}", Status = "Mis en œuvre", ChangeType = "Normal", PerimeterId = site,
+                ImplementedAt = DateTime.UtcNow, CreatedBy = managerName,
+            };
+            db.Changes.Add(change);
+            await db.SaveChangesAsync();
+            db.ItemLinks.Add(new SAloha.Api.Core.Links.ItemLink { FromType = "change", FromId = change.Id, ToType = "ci", ToId = Id(srv), CreatedBy = managerName });
+            await db.SaveChangesAsync();
+        }
+        var flagged = await Json(await manager.GetAsync(proofUrl));
+        Assert.Equal((5, true), (flagged.GetProperty("level").GetInt32(), flagged.GetProperty("toConfirm").GetBoolean()));
+        var cause = flagged.GetProperty("causes").EnumerateArray().Single();
+        Assert.Equal(("change", $"CHG-T-{tag}"), (cause.GetProperty("type").GetString(), cause.GetProperty("reference").GetString()));
+        Assert.True((await Json(await manager.GetAsync($"/api/continuity/capacity?perimeter={site}"))).GetProperty("services")[0].GetProperty("proofToConfirm").GetBoolean());
+        // Un gestionnaire du périmètre du service atteste « preuve maintenue », avec un motif : le signal tombe.
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", memberName).PostAsJsonAsync(confirm, new { reason = "Vu." })).StatusCode);
+        Assert.Contains("motif", await Refusal(await manager.PostAsJsonAsync(confirm, new { reason = " " })));
+        var kept = await Json(await manager.PostAsJsonAsync(confirm, new { reason = "Mise à jour mineure, sans effet sur la reprise." }));
+        Assert.Equal((false, "Mise à jour mineure, sans effet sur la reprise."), (kept.GetProperty("toConfirm").GetBoolean(), kept.GetProperty("confirmation").GetProperty("reason").GetString()));
+        // Un nouvel événement le relance : un incident majeur touche le service.
+        await using (var db = api.Database())
+        {
+            db.Incidents.Add(new SAloha.Api.Modules.IncidentManagement.Incident
+            {
+                Reference = $"INC-T-{tag}", Title = $"Messagerie arrêtée {tag}", Status = "En cours", IsMajor = true, ServiceId = Id(svc), PerimeterId = site,
+                CreatedBy = managerName, CreatedAt = DateTime.UtcNow,
+            });
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal("incident", (await Json(await manager.GetAsync(proofUrl))).GetProperty("causes").EnumerateArray().Single().GetProperty("type").GetString());
+
+        // La dernière épreuve fait foi : une reprise en 6 heures, hors du RTO cible, ramène le service sous le niveau 5 ; plus rien à confirmer.
+        var second = await Proof(6);
+        var back = await Json(await manager.GetAsync(proofUrl));
+        Assert.Equal((4, second, false), (back.GetProperty("level").GetInt32(), back.GetProperty("lastProof").GetProperty("exerciseId").GetInt32(), back.GetProperty("toConfirm").GetBoolean()));
+        Assert.Contains("hors cible", back.GetProperty("missing")[0].GetString());
+        Assert.Contains("au-delà du RTO cible (4 h)", back.GetProperty("lastProof").GetProperty("gaps")[0].GetString());
+        // Une étape En échec : la reprise est partielle, elle ne vaut pas preuve.
+        await Proof(2, "En échec");
+        Assert.Contains("reprise partielle", (await Json(await manager.GetAsync(proofUrl))).GetProperty("missing")[0].GetString());
+    }
 }
 
 
@@ -1021,6 +1118,33 @@ public class ExerciseConductTableTests
 /// <summary>SCM-20 : les écarts d'un service mesuré se disent sans base.</summary>
 public class ExerciseMeasuresTests
 {
+    [Fact]
+    public void SCM_34_niveau_5_la_derniere_epreuve_fait_foi()
+    {
+        var today = new DateTime(2027, 6, 1, 0, 0, 0, DateTimeKind.Utc);
+        var service = new ItService { Id = 7, Reference = "SVC-2027-0007", Title = "Messagerie", Criticality = "Élevée", RtoHours = 4, RpoHours = 1 };
+        // Une carte complète et testée : niveau 4 sans épreuve.
+        var plan = new SAloha.Api.Modules.ServiceConfigurationManagement.ReconstructionPlan([], 3, [], [], [], 4, false, 1);
+        var ready = new SAloha.Api.Modules.ServiceConfigurationManagement.Resilience.Preparation(1, false, plan, [], [], new HashSet<int> { 1 });
+        LastProof Proof(DateTime on, decimal? hours = 3, decimal? loss = 0.5m, bool complete = true, bool notRecovered = false) =>
+            new(12, "EXE-2027-0012", 1, "Simulation", on, hours, loss, complete, notRecovered, []);
+        int LevelWith(LastProof? proof) => ReconstructionCapacity.Of(service, ready, proof, today).Level;
+
+        Assert.Equal(4, LevelWith(null));
+        Assert.Equal(5, LevelWith(Proof(today.AddMonths(-11))));
+        // À la borne : 12 mois jour pour jour, l'épreuve est trop ancienne ; aux cibles exactes, elle tient.
+        Assert.Equal(4, LevelWith(Proof(today.AddMonths(-12))));
+        Assert.Equal(5, LevelWith(Proof(today.AddDays(-1), hours: 4, loss: 1)));
+        Assert.Equal(4, LevelWith(Proof(today.AddDays(-1), hours: 4.5m)));
+        Assert.Equal(4, LevelWith(Proof(today.AddDays(-1), loss: 1.5m)));
+        Assert.Equal(4, LevelWith(Proof(today.AddDays(-1), complete: false)));
+        Assert.Equal(4, LevelWith(Proof(today.AddDays(-1), hours: null, complete: false, notRecovered: true)));
+        // Éprouvé, le service n'a plus rien à gagner ; « à confirmer » ne se dit que d'un service éprouvé.
+        var proven = ReconstructionCapacity.Of(service, ready, Proof(today.AddDays(-1)), today, toConfirm: true);
+        Assert.Equal((5, true, 0), (proven.Level, proven.ProofToConfirm, proven.Missing.Count));
+        Assert.False(ReconstructionCapacity.Of(service, ready, Proof(today.AddDays(-1), hours: 6), today, toConfirm: true).ProofToConfirm);
+    }
+
     private static ExerciseService Aimed(decimal? recovery, decimal? loss, decimal? estimated, bool incomplete = false) => new()
     {
         ServiceId = 7, RecoveryHours = recovery, DataLossHours = loss, EstimatedHours = estimated, EstimateIncomplete = incomplete,

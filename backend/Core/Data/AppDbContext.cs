@@ -115,6 +115,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Modules.ServiceContinuityManagement.ExerciseService> ExerciseServices => Set<Modules.ServiceContinuityManagement.ExerciseService>();
     // SCM-12 : étapes du plan d'exécution d'une Reprise mesurée.
     public DbSet<Modules.ServiceContinuityManagement.ExerciseStep> ExerciseSteps => Set<Modules.ServiceContinuityManagement.ExerciseStep>();
+    // SCM-37 : attestations « preuve maintenue » d'un service éprouvé.
+    public DbSet<Modules.ServiceContinuityManagement.ProofConfirmation> ProofConfirmations => Set<Modules.ServiceContinuityManagement.ProofConfirmation>();
     // SCM-27 : réglages de la pratique, une seule ligne.
     public DbSet<Modules.ServiceContinuityManagement.ContinuitySettings> ContinuitySettings => Set<Modules.ServiceContinuityManagement.ContinuitySettings>();
     // SCM-15 : journal d'une opération.
@@ -216,6 +218,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<Modules.ServiceContinuityManagement.ExerciseStep>().Property(s => s.PlannedHours).HasPrecision(7, 1);
         // SCM-16 : une activation réelle garde son incident d'origine ; l'incident supprimé, elle reste, sans lui.
         b.Entity<Modules.ServiceContinuityManagement.ContinuityExercise>().HasOne<Incident>().WithMany().HasForeignKey(x => x.IncidentId).OnDelete(DeleteBehavior.SetNull);
+        // SCM-37 : les attestations partent avec le service.
+        b.Entity<Modules.ServiceContinuityManagement.ProofConfirmation>().HasOne<ItService>().WithMany().HasForeignKey(c => c.ServiceId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<Modules.ServiceContinuityManagement.ProofConfirmation>().HasIndex(c => new { c.ServiceId, c.ConfirmedAt });
         // SCM-15 : le journal part avec l'exercice.
         b.Entity<Modules.ServiceContinuityManagement.ExerciseLogEntry>().HasOne<Modules.ServiceContinuityManagement.ContinuityExercise>().WithMany().HasForeignKey(l => l.ExerciseId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<Modules.ServiceContinuityManagement.ExerciseLogEntry>().HasIndex(l => new { l.ExerciseId, l.At });

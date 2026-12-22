@@ -33,9 +33,13 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
     {
         var services = await db.Services.AsNoTracking().Where(s => s.Status == "En service").OrderBy(s => s.Title).ToListAsync();
         var preparations = await Resilience.PreparationAsync(db, scope, services, clock.Today);
-        return ReconstructionCapacity.WithGains(services.Zip(preparations)
-            .Where(x => perimeters is null || perimeters.Contains(x.First.PerimeterId) || x.Second.Perimeters.Overlaps(perimeters))
-            .Select(x => ReconstructionCapacity.Of(x.First, x.Second)).ToList());
+        var inField = services.Zip(preparations)
+            .Where(x => perimeters is null || perimeters.Contains(x.First.PerimeterId) || x.Second.Perimeters.Overlaps(perimeters)).ToList();
+        // SCM-34, SCM-37 : la dernière épreuve de chaque service, et ce qui est survenu depuis.
+        var proofs = await ExerciseProofs.LastAsync(db, inField.Select(x => x.First.Id).ToList());
+        var causes = await ExerciseProofs.CausesAsync(db, proofs);
+        return ReconstructionCapacity.WithGains(inField.Select(x => ReconstructionCapacity.Of(x.First, x.Second, proofs.GetValueOrDefault(x.First.Id),
+            clock.Today, causes.GetValueOrDefault(x.First.Id) is { Count: > 0 })).ToList());
     }
 
     /// <summary>
@@ -101,11 +105,14 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
 
         static string Number(int? v) => v?.ToString(CultureInfo.InvariantCulture) ?? "";
         var csv = new StringBuilder().Line("Référence", "Service", "Criticité", "Niveau", "Nom du niveau", "RTO cible (heures)", "RPO cible (heures)",
-            "Durée estimée (heures)", "Ce qui manque pour le niveau suivant", "Gain d'indice du niveau suivant");
+            "Durée estimée (heures)", "Ce qui manque pour le niveau suivant", "Gain d'indice du niveau suivant", "Dernière épreuve",
+            "Temps de reprise mesuré (heures)", "Écarts", "Preuve à confirmer");
         foreach (var r in rows)
             csv.Line(CsvExport.Cell(r.Reference), CsvExport.Cell(r.Title), CsvExport.Cell(r.Criticality), Number(r.Level), CsvExport.Cell(r.LevelName),
                 Number(r.RtoHours), Number(r.RpoHours), r.EstimatedHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "",
-                CsvExport.Cell(string.Join(" ", r.Missing)), r.NextLevelGain?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "");
+                CsvExport.Cell(string.Join(" ", r.Missing)), r.NextLevelGain?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "",
+                r.LastProofOn is { } on ? $"{on:dd/MM/yyyy} ({r.LastProofFormat})" : "", r.LastRecoveryHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "",
+                CsvExport.Cell(string.Join(" ", r.Gaps)), r.ProofToConfirm ? "oui" : "");
         return File(CsvExport.Bytes(csv), CsvExport.ContentType, "s-aloha-capacite-de-reconstruction.csv");
     }
 
