@@ -30,6 +30,8 @@ public class ContinuitySettings
     [MaxLength(30)] public string ProofCriticality { get; set; } = "Élevée";
     /// <summary>Quatre yeux sur la reprise d'un service (SCM-14).</summary>
     public bool FourEyes { get; set; }
+    /// <summary>SCM-41 : les périmètres qui tiennent leur propre état de préparation ; les autres suivent celui de l'organisation.</summary>
+    public int[] OwnPreparationPerimeters { get; set; } = [];
     public DateTime? UpdatedAt { get; set; }
     [MaxLength(250)] public string? UpdatedBy { get; set; }
 
@@ -37,10 +39,10 @@ public class ContinuitySettings
     public static async Task<ContinuitySettings> ReadAsync(AppDbContext db) => await db.ContinuitySettings.AsNoTracking().FirstOrDefaultAsync() ?? new ContinuitySettings();
 }
 
-public record ContinuitySettingsDto(int? DurationGapPercent, int? OfflineKitDays, int? FeedbackDays, string? ProofCriticality, bool? FourEyes);
-public record ContinuitySettingsView(int DurationGapPercent, int OfflineKitDays, int FeedbackDays, string ProofCriticality, bool FourEyes, DateTime? UpdatedAt, string? UpdatedBy)
+public record ContinuitySettingsDto(int? DurationGapPercent, int? OfflineKitDays, int? FeedbackDays, string? ProofCriticality, bool? FourEyes, int[]? OwnPreparationPerimeters = null);
+public record ContinuitySettingsView(int DurationGapPercent, int OfflineKitDays, int FeedbackDays, string ProofCriticality, bool FourEyes, int[] OwnPreparationPerimeters, DateTime? UpdatedAt, string? UpdatedBy)
 {
-    public static ContinuitySettingsView From(ContinuitySettings s) => new(s.DurationGapPercent, s.OfflineKitDays, s.FeedbackDays, s.ProofCriticality, s.FourEyes, s.UpdatedAt, s.UpdatedBy);
+    public static ContinuitySettingsView From(ContinuitySettings s) => new(s.DurationGapPercent, s.OfflineKitDays, s.FeedbackDays, s.ProofCriticality, s.FourEyes, s.OwnPreparationPerimeters, s.UpdatedAt, s.UpdatedBy);
 }
 
 /// <summary>SCM-27 : Réglages › Paramétrage › Continuité. Chacun les lit ; l'Admin les règle, chaque changement tracé au journal d'audit.</summary>
@@ -65,6 +67,10 @@ public class ContinuitySettingsController(AppDbContext db) : ControllerBase
                     ?? Range("Délai du retour d'expérience, en jours", dto.FeedbackDays, 7, 90)
                     ?? Allowed.Check("Criticité exigeant une épreuve", dto.ProofCriticality, ContinuitySettings.ProofCriticalities, optional: true);
         if (error is not null) return BadRequest(new { message = error });
+        // SCM-41 : des périmètres qui existent ; l'organisation tient toujours le sien, elle ne se désigne pas.
+        var own = dto.OwnPreparationPerimeters?.Where(p => p != Perimeter.DefaultId).Distinct().Order().ToArray();
+        if (own is { Length: > 0 } && await db.Perimeters.CountAsync(p => own.Contains(p.Id) && p.DeletedAt == null) != own.Length)
+            return BadRequest(new { message = "Un des périmètres désignés n'existe pas." });
 
         var s = await db.ContinuitySettings.FirstOrDefaultAsync();
         if (s is null) db.ContinuitySettings.Add(s = new ContinuitySettings());
@@ -83,6 +89,11 @@ public class ContinuitySettingsController(AppDbContext db) : ControllerBase
         {
             Audit("proofCriticality", s.ProofCriticality, dto.ProofCriticality, now);
             s.ProofCriticality = dto.ProofCriticality;
+        }
+        if (own is not null && !own.SequenceEqual(s.OwnPreparationPerimeters))
+        {
+            Audit("ownPreparationPerimeters", string.Join(", ", s.OwnPreparationPerimeters), string.Join(", ", own), now);
+            s.OwnPreparationPerimeters = own;
         }
         (s.UpdatedAt, s.UpdatedBy) = (now, MyDisplay);
         await db.SaveChangesAsync();
