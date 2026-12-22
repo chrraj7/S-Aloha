@@ -4,10 +4,14 @@
 
 # S-Aloha
 
-La plateforme ITIL libre qui **aide à trier les tickets**, **à tenir la CMDB à jour**<br/>
-et **s'ouvre à vos assistants**, et montre à chacun **ce qui requiert son intervention, maintenant**.
+La plateforme ITIL libre : **de la CMDB à la reconstruction du SI**.
 
-**Tri assisté des tickets** · **CMDB assistée** · **Serveur MCP** · **Cartographie et résilience** · **10 pratiques ITIL** reliées entre elles · **NIS 2** intégré · **on-prem** et libre
+**Sauriez-vous reconstruire votre SI ? S-Aloha vous le dit en un chiffre, et vous aide à le prouver.**
+
+Au cœur de S-Aloha, la CMDB : elle se tient à jour avec vous, se dessine du métier à<br/>
+l'infrastructure, et dit en combien de temps chaque service se reconstruit.
+
+**Continuité et reconstruction du SI** · **CMDB assistée** · **Tri assisté des tickets** · **NIS 2** intégré · **10 pratiques ITIL** reliées entre elles · **Serveur MCP** · **on-prem** et libre
 
 [![CI](https://github.com/chrraj7/S-Aloha/actions/workflows/ci.yml/badge.svg)](https://github.com/chrraj7/S-Aloha/actions/workflows/ci.yml)
 ![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)
@@ -17,11 +21,11 @@ et **s'ouvre à vos assistants**, et montre à chacun **ce qui requiert son inte
 [![Licence AGPLv3](https://img.shields.io/badge/Licence-AGPLv3-A42E2B)](LICENSE)
 [![Étoiles](https://img.shields.io/github/stars/chrraj7/S-Aloha?style=flat&logo=github&label=%C3%A9toiles)](https://github.com/chrraj7/S-Aloha/stargazers)
 
-[Fonctionnalités assistées](#-fonctionnalités-assistées) · [Cartographie et résilience](#-cartographie-et-résilience-pilier-nis-2) · [Fonctionnalités](#fonctionnalités) · [Mobile](#-application-mobile) · [Aperçu](#aperçu) · [Essayer](#essayer-en-5-minutes) · [Feuille de route](#feuille-de-route) · [Contribuer](#contribuer-et-soutenir) · [English](#english)
+**[Essayer en 5 minutes](#essayer-en-5-minutes)** · [Continuité et reconstruction](#-continuité-et-reconstruction-du-si) · [Fonctionnalités assistées](#-fonctionnalités-assistées) · [Fonctionnalités](#fonctionnalités) · [Mobile](#-application-mobile) · [Aperçu](#aperçu) · [Feuille de route](#feuille-de-route) · [Contribuer](#contribuer-et-soutenir) · [English](#english)
 
 <br/>
 
-<img src="docs/screenshots/02-console-admin.png" alt="Console S-Aloha" width="900" />
+<img src="docs/screenshots/35-conduite-d-une-operation.png" alt="Conduite d'une opération de reprise : étapes faites, service en risque, reprise projetée face au RTO cible" width="900" />
 
 </div>
 
@@ -29,57 +33,41 @@ et **s'ouvre à vos assistants**, et montre à chacun **ce qui requiert son inte
 
 ## Pourquoi S-Aloha
 
-**🔀 Des tickets triés dès la saisie**
-Pendant qu'un agent saisit un incident, S-Aloha suggère sa catégorie, son service, son
-groupe et son impact, d'après les incidents déjà résolus qui lui ressemblent, et dit
-pourquoi. Plusieurs incidents ouverts sur le même service, ou qui décrivent la même panne :
-la **panne probable** est signalée, et le rattachement à un incident parent proposé.
-L'agent décide ; rien n'est appliqué seul.
+**🧭 Continuité et reconstruction du SI**
+Chaque service a sa carte, du métier à l'infrastructure, son ordre de reconstruction et une
+durée estimée, comparée à son RTO. Un niveau de préparation par service et un indice de 0 à
+100 disent où vous en êtes et ce qui manque pour progresser. Les exercices de reprise et de
+crise se planifient sur l'année et se conduisent en direct, étape par étape, comme une
+reconstruction réelle après un incident majeur. Tout se calcule à partir de la CMDB, sans
+modèle de langage.
 
-**🧹 Une CMDB qui se tient à jour avec vous**
-Un modèle de langage, dans votre SI ou hébergé selon le choix de votre organisation,
-propose de renommer, normaliser, reclasser, fusionner les doublons et relier les CI, et
-aide au rapprochement de ce que la découverte trouve. Chaque proposition s'affiche avant et
-après ; un gestionnaire la décide. Les données envoyées sont pseudonymisées.
+▶ **[Essayer en 5 minutes](#essayer-en-5-minutes)** : la démonstration s'ouvre sur un indice, un
+exercice clos et un exercice prêt à démarrer.
 
-**🔌 S-Aloha dans vos assistants**
-Par le serveur MCP, l'assistant que chacun emploie déjà interroge ses tickets, la
-connaissance et l'impact d'un CI, sans copier-coller : en **lecture seule**, avec les
-droits de l'utilisateur, par des jetons personnels révocables.
+**🧹 Une CMDB qui se tient à jour**
+La découverte interroge le réseau, l'annuaire, les serveurs et les hyperviseurs ; un agent
+couvre les postes. Ce qu'elle trouve attend dans un sas, rapproché des éléments connus. Un
+modèle de langage, dans votre SI ou hébergé selon votre choix, propose de renommer,
+normaliser, fusionner les doublons et relier les éléments. Un gestionnaire décide chaque
+proposition, avant et après côte à côte.
 
-**🎯 Une console qui dit quoi faire**
-Chacun arrive sur ce qui l'attend, classé par criticité : incidents majeurs, SLA en risque,
-changements à autoriser, demandes à approuver, actions en retard, revues échues. Une
-**cloche** prévient des affectations, des décisions et des échéances. La navigation tient en
-cinq **espaces** (pilotage, pratiques, projets, conformité, assistance) ; la palette
-**« Aller à »** (Ctrl K) ouvre une page, ou une fiche par sa référence, et « + Nouveau »
-lance les créations courantes.
+**🔀 Un support qui trie et qui relie**
+Pendant la saisie d'un incident, S-Aloha suggère sa catégorie, son service, son groupe et son
+impact, d'après les incidents déjà résolus, et dit pourquoi. Plusieurs incidents sur la même
+panne : la panne probable est signalée. Un incident ouvre un problème, un problème appelle un
+changement, une erreur connue devient un article. Chacun arrive sur ce qui l'attend, classé
+par criticité.
 
-**🔗 Des pratiques qui se parlent**
-Un incident ouvre un problème, un problème appelle un changement, un changement touche des
-CI et des services, une erreur connue devient un article, un SLA sous la cible propose une
-amélioration. Tout se relie par référence, sur un socle commun.
+**🛡️ NIS 2 au même endroit**
+L'évaluation au référentiel de l'ANSSI se note, se compare d'une année à l'autre et relie ses
+écarts à des actions. Un incident de sécurité ouvre ses déclarations, aux échéances légales
+calculées et rappelées. L'état de la découverte et celui de la résilience se joignent en
+preuve, figés à leur date.
 
-**🧾 Un cycle de vie tenu, une trace de tout**
-Chaque pratique suit son cycle de vie ITIL, avec ses garde-fous : un changement s'évalue
-avant d'être autorisé, une demande s'approuve avant d'être traitée, un incident se résout
-avec un code. Chaque fiche garde ses **commentaires** et son **historique** complet.
-
-**🔎 La bonne solution avant le ticket**
-Recherche **hybride** (mots et sens) dans la connaissance, les problèmes et les incidents
-résolus : « Chercher d'abord » avant d'ouvrir un ticket, « Cas similaires » sur chaque
-fiche. Le modèle tourne chez vous ; sans lui, la recherche reste plein texte.
-
-**🏠 Chez vous, en une commande, et libre**
-On-prem, quatre containers (dont la recherche sémantique, facultative) : vos données restent
-dans votre SI. Les fonctionnalités assistées tournent dans un conteneur à part, que l'Admin
-active ou coupe. Logiciel libre sous AGPLv3 : pas de licence par utilisateur, pas de
-dépendance à un éditeur.
-
-**🏢 Intégré à l'entreprise**
-Connexion par l'Active Directory de l'organisation, rôles tirés de ses groupes, aucun
-compte à créer ; décisions et visibilité limitées au **périmètre** de chacun : direction,
-site ou entité.
+**🏠 Chez vous, libre, ouvert à vos assistants**
+On-prem, en une commande, sous AGPLv3 : vos données restent dans votre SI, sans licence par
+utilisateur. La connexion passe par votre Active Directory, les droits suivent vos périmètres.
+Par le serveur MCP, l'assistant de chacun interroge S-Aloha en lecture seule, avec ses droits.
 
 ## Pour qui
 
@@ -91,6 +79,42 @@ site ou entité.
   changements.
 - Les **équipes support et exploitation**, les **gestionnaires de processus** et les
   **chefs de projet** de la DSI : un rôle applicatif chacun, tiré des groupes AD.
+
+## 🧭 Continuité et reconstruction du SI
+
+La CMDB ne se lit plus seulement comme un inventaire : elle se **dessine**, du métier à
+l'infrastructure, dit dans quel ordre **reconstruire** chaque service, et l'organisation
+**éprouve** cette capacité par des exercices. Tout se calcule à partir de la CMDB, sans modèle
+de langage ([cartographie et résilience](docs/reference/cartographie-et-resilience.md),
+[gestion de la continuité des services](docs/reference/processus/gestion-de-la-continuite-des-services.md)).
+
+- **Carte en trois tiers** — Tier 2 Métier (les services), Tier 1 Applications et données,
+  Tier 0 Infrastructure et composants techniques : la carte d'un service, d'un CI ou de toute
+  la CMDB, dans les périmètres de chacun ; une panne simulée montre ce qu'elle touche, jusqu'aux
+  services.
+- **Plan de reconstruction** — une fiche par composant (durée, site de secours, procédure,
+  automatisation), l'ordre de reconstruction d'un service en vagues et sa durée estimée par le
+  chemin critique, comparée à son RTO ; RTO et RPO cibles, écarts signalés ; tests de
+  restauration suivis et relancés au bout de 12 mois.
+- **Capacité de reconstruction** — un niveau de préparation par service, de 0 à 5, et un
+  indice de 0 à 100 à la formule affichée ; ce qui manque à chaque service pour le niveau
+  suivant, le gain d'indice attendu, une simulation ; un objectif et l'évolution dans le temps.
+- **Exercices de reprise et de crise** — un programme annuel, un plan d'exécution dressé depuis
+  la carte, des constats qui ont tous leur suite, dont une amélioration au registre ; un rapport
+  imprimable.
+- **Conduite en direct** — les étapes lancées et terminées une à une, la reprise de chaque
+  service prononcée par qui en a l'autorité, la reprise projetée face au RTO, un journal
+  horodaté ; la même conduite s'ouvre depuis un incident majeur, en activation réelle.
+- **Préparation et dossier hors ligne** — les points à préparer à froid, tenus et prouvés ; le
+  plan de chaque service et ses procédures à garder hors du système d'information, pour le jour
+  où S-Aloha lui-même ne répond plus.
+- **Preuve NIS 2** — l'état de la résilience, calculé et figé à sa date, se joint aux
+  exigences de cartographie, de continuité et reprise d'activité, d'exercices et de tests ;
+  indicateurs au reporting, carte et capacité lisibles depuis le serveur MCP.
+
+S-Aloha conduit la reconstruction, pas la crise : l'analyse d'impact sur l'activité et la
+cellule de crise restent hors de son périmètre, et les sauvegardes ne sont pas décrites dans la
+CMDB.
 
 ## ✨ Fonctionnalités assistées
 
@@ -115,27 +139,6 @@ règle par règle, avec ce qu'elle demande pour tourner
   interrogent S-Aloha en **lecture seule** (recherche, fiches, cas similaires, « Mon
   travail », impact d'un CI, suggestions du tri), avec les droits de chacun, par des jetons
   personnels révocables ; rien ne s'y écrit.
-
-## 🧭 Cartographie et résilience, pilier NIS 2
-
-La CMDB ne se lit plus seulement comme un inventaire : elle se **dessine**, du métier à
-l'infrastructure, et prépare la **reconstruction** des services après un incident majeur ou
-une cyberattaque. Tout se calcule à partir de la CMDB, sans modèle de langage
-([cartographie et résilience](docs/reference/cartographie-et-resilience.md)).
-
-- **Carte en trois tiers** — Tier 2 Métier (les services), Tier 1 Applications et données,
-  Tier 0 Infrastructure et composants techniques : la carte d'un service, d'un CI ou de toute
-  la CMDB, dans les périmètres de chacun ; une panne simulée montre ce qu'elle touche, jusqu'aux
-  services.
-- **Continuité** — RTO et RPO cibles des services, écarts signalés (une application plus lente
-  à rétablir que son service, des données au RPO trop long), composants critiques classés.
-- **Reconstruction** — une fiche par composant (durée, site de secours, procédure,
-  automatisation), l'ordre de reconstruction d'un service en vagues et sa durée estimée par le
-  chemin critique, comparée à son RTO ; tests de restauration suivis et relancés au bout de
-  12 mois.
-- **Preuve NIS 2** — l'état de la résilience, calculé et figé à sa date, se joint aux
-  exigences de cartographie, de continuité et reprise d'activité, d'exercices et de tests ;
-  indicateurs au reporting, carte lisible depuis le serveur MCP.
 
 ## Fonctionnalités
 
@@ -234,24 +237,28 @@ tient à l'API existante. Mode hors ligne et essais sur appareil sont à [sa feu
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/26-tri-assiste-saisie.png" alt="Suggestions du tri assisté à la saisie" /><br/><b>Tri assisté à la saisie</b> — catégorie, service et impact suggérés avec leurs motifs, en face des champs ; les cas déjà résolus à côté</td>
-    <td width="50%"><img src="docs/screenshots/27-tri-assiste-panne-probable.png" alt="Panne probable" /><br/><b>Panne probable</b> — incidents ouverts rapprochés par leur sens ; rattachement et incident majeur proposés</td>
+    <td width="50%"><img src="docs/screenshots/35-conduite-d-une-operation.png" alt="Conduite d'une opération de reprise" /><br/><b>Conduite d'une opération</b> — les étapes du plan en direct, le service en risque, sa reprise projetée face au RTO cible</td>
+    <td width="50%"><img src="docs/screenshots/34-capacite-de-reconstruction.png" alt="Capacité de reconstruction" /><br/><b>Capacité de reconstruction</b> — un indice de 0 à 100, son objectif, et le niveau de préparation de chaque service, calculés sur la cartographie</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/36-programme-annuel.png" alt="Programme annuel des exercices" /><br/><b>Programme des exercices</b> — reprises et crises de l'année, réalisation, participation, services jamais exercés</td>
+    <td><img src="docs/screenshots/37-preparation.png" alt="Points de préparation" /><br/><b>Préparation</b> — ce qui se prépare à froid : chaque point tenu, son responsable, sa preuve et sa prochaine revue</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/38-dossier-hors-ligne.png" alt="Dossier de reconstruction hors ligne" /><br/><b>Dossier hors ligne</b> — le plan de chaque service et ses procédures, à garder hors du système d'information</td>
+    <td><img src="docs/screenshots/32-plan-de-reconstruction.png" alt="Plan de reconstruction d'un service" /><br/><b>Plan de reconstruction</b> — les vagues, la durée estimée par le chemin critique, comparée au RTO cible</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/31-cartographie-service.png" alt="Carte d'un service en trois tiers" /><br/><b>Cartographie</b> — un service en trois tiers, la panne de sa baie de stockage simulée, les écarts de continuité au-dessus</td>
+    <td><img src="docs/screenshots/33-resilience.png" alt="Composants critiques" /><br/><b>Résilience</b> — les composants dont la perte touche un service critique, et ce qui manque à leur reconstruction</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/26-tri-assiste-saisie.png" alt="Suggestions du tri assisté à la saisie" /><br/><b>Tri assisté à la saisie</b> — catégorie, service et impact suggérés avec leurs motifs, en face des champs ; les cas déjà résolus à côté</td>
+    <td><img src="docs/screenshots/27-tri-assiste-panne-probable.png" alt="Panne probable" /><br/><b>Panne probable</b> — incidents ouverts rapprochés par leur sens ; rattachement et incident majeur proposés</td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/28-cmdb-assistee.png" alt="CMDB assistée" /><br/><b>CMDB assistée</b> — noms remis à la convention, types corrigés : un gestionnaire décide chaque proposition</td>
     <td><img src="docs/screenshots/29-serveur-mcp-jetons.png" alt="Jetons d'accès du serveur MCP" /><br/><b>Serveur MCP</b> — un jeton personnel et l'adresse à donner à son assistant, en lecture seule</td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/31-cartographie-service.png" alt="Carte d'un service en trois tiers" /><br/><b>Cartographie</b> — un service en trois tiers, la panne de sa baie de stockage simulée, les écarts de continuité au-dessus</td>
-    <td><img src="docs/screenshots/32-plan-de-reconstruction.png" alt="Plan de reconstruction d'un service" /><br/><b>Plan de reconstruction</b> — les vagues, la durée estimée par le chemin critique, comparée au RTO cible</td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/34-capacite-de-reconstruction.png" alt="Capacité de reconstruction" /><br/><b>Capacité de reconstruction</b> — un indice de 0 à 100, son objectif, et le niveau de préparation de chaque service, calculés sur la cartographie</td>
-    <td><img src="docs/screenshots/35-conduite-d-une-operation.png" alt="Conduite d'une opération de reprise" /><br/><b>Conduite d'une opération</b> — les étapes du plan en direct, les services repris, la reprise projetée face au RTO cible</td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/36-programme-annuel.png" alt="Programme annuel des exercices" /><br/><b>Programme des exercices</b> — reprises et crises de l'année, réalisation, participation, services jamais exercés</td>
-    <td><img src="docs/screenshots/33-resilience.png" alt="Composants critiques" /><br/><b>Résilience</b> — les composants dont la perte touche un service critique, et ce qui manque à leur reconstruction</td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/09-incidents.png" alt="Registre des incidents" /><br/><b>Registre des incidents</b> — priorité, service, état du SLA</td>
@@ -302,8 +309,9 @@ tient à l'API existante. Mode hors ligne et essais sur appareil sont à [sa feu
 ## Essayer en 5 minutes
 
 Pas besoin d'Active Directory : le **mode démonstration** démarre son propre annuaire et
-charge des données d'exemple fictives, cartographie et résilience, auto-évaluation NIS 2 et
-déclaration réglementaire comprises. Seul Docker est requis. Le **tri assisté des
+charge des données d'exemple fictives : continuité des services (un indice, un exercice clos, un
+exercice prêt à démarrer, la préparation, le dossier hors ligne), cartographie et résilience,
+auto-évaluation NIS 2 et déclaration réglementaire. Seul Docker est requis. Le **tri assisté des
 tickets** y est activé, avec des incidents qui forment une panne probable ; la CMDB assistée,
 qui demande un modèle de langage, et le serveur MCP y restent coupés, prêts à être activés
 par l'Admin.
@@ -347,8 +355,9 @@ assistée, en cours. Les prochains chantiers :
   ses faits sont vérifiés par calcul, et une personne le relit, le décide et en reste l'auteur.
   L'API, le conteneur, l'interface et la mesure sont faits ; reste le calibrage sur un modèle du
   SI, avant de l'activer.
-- 🧭 **Suite de la cartographie et résilience** : le suivi des exercices de reprise et de crise,
-  puis le pilotage de la capacité de reconstruction de l'organisation.
+- 🧭 **Suite de la continuité** : les brouillons assistés d'un exercice (scénario, point de
+  situation, retour d'expérience) sont faits et attendent le même calibrage ; à décider avec un
+  besoin réel, la description des sauvegardes dans la CMDB et l'analyse d'impact sur l'activité.
 - 📱 **[Application mobile](https://github.com/chrraj7/S-Aloha-mobile)** : incidents, demandes, problèmes et changements déjà
   traités en mobilité ; à venir, pièces jointes, mode hors ligne, essais sur iOS et Android.
 
@@ -434,14 +443,59 @@ S-Aloha est un logiciel libre sous **AGPLv3**, sans version propriétaire ni fon
 | 📚 [Tout le reste](docs/readme.md) | Base de données, frontend, décisions, plan d'action |
 | 🌐 [Site de S-Aloha](https://chrraj7.github.io/S-Aloha/) | Le produit en images et sa documentation d'usage, à parcourir et à chercher en ligne ; l'édition anglaise sous [`/en/`](https://chrraj7.github.io/S-Aloha/en/) |
 
+▶ **[Essayer en 5 minutes](#essayer-en-5-minutes)** : seul Docker est requis.
+
 ## English
 
-**S-Aloha** is a free (AGPLv3), self-hosted **ITIL service-management platform** that
-helps IT teams **triage tickets**, **keep their CMDB accurate** and **query it from their
-own assistants**, and lands each user on an action-oriented console showing what needs
-their attention, ranked by severity. **Assisted ticket triage, assisted CMDB, MCP server,
-service mapping and resilience, 10 linked ITIL practices, NIS 2 built in.**
+**S-Aloha** is the free (AGPLv3), self-hosted **ITIL service-management platform** that takes
+you **from the CMDB to rebuilding your IT**.
 
+**Could you rebuild your IT? S-Aloha tells you in one number, and helps you prove it.**
+
+At the heart of S-Aloha is the CMDB: it stays accurate with your help, maps your estate from
+business services down to infrastructure, and tells you how long each service takes to rebuild.
+
+**Why S-Aloha**
+
+- **Continuity and rebuilding your IT.** Every service has its map, its rebuild order and an
+  estimated rebuild time, compared with its RTO. A readiness level per service and an index from
+  0 to 100 show where you stand and what is missing to move up. Recovery and crisis exercises are
+  planned over the year and run live, step by step, just like a real rebuild after a major
+  incident. Everything is computed from the CMDB, with no language model.
+- **A CMDB that stays accurate.** Discovery queries the network, the directory, servers and
+  hypervisors; an agent covers workstations. What it finds waits in a staging area, matched
+  against known items. A language model, on-premises or hosted as you choose, proposes renaming,
+  normalising, merging duplicates and linking items. A manager decides each proposal, shown
+  before and after.
+- **Support that triages and connects.** While an incident is being typed, S-Aloha suggests its
+  category, service, group and impact from resolved incidents, and says why. Several incidents on
+  the same failure are flagged as a probable outage. An incident opens a problem, a problem calls
+  for a change, a known error becomes an article. Each user lands on what needs their attention,
+  ranked by severity.
+- **NIS 2 in the same place.** The self-assessment against the French ANSSI framework is scored,
+  compared year on year, and links its gaps to actions. A security incident opens its regulatory
+  notifications, with legal deadlines computed and reminded. Discovery and resilience snapshots
+  are attached as evidence, frozen at their date.
+- **On your premises, free, open to your assistants.** Self-hosted with one command, under
+  AGPLv3: your data stays in your systems, with no per-user licence. Sign-in goes through your
+  Active Directory, and permissions follow your perimeters. Through the MCP server, each user's
+  assistant queries S-Aloha read-only, with that user's permissions.
+
+**In detail**
+
+- **Continuity and rebuilding**: the CMDB drawn in three tiers (business services, applications
+  and data, infrastructure and technical components) for a service, a CI or the whole CMDB; a
+  simulated failure shows what it reaches; RTO and RPO targets per service with gaps flagged; a
+  rebuild sheet per component, a service's rebuild order in waves and its estimated duration
+  along the critical path, compared with its RTO; restoration tests tracked. On top of it, service
+  continuity management: a readiness level per service (0 to 5) and a rebuild-capability index
+  (0 to 100) with a target, priorities and a what-if simulation; recovery and crisis exercises
+  with a yearly programme, findings that all get a follow-up and a printable report; live conduct
+  of an operation (steps, recovery pronounced by whoever has authority over the service, projected
+  recovery against the RTO, timestamped log), also opened from a major incident as a real
+  activation; preparation points and an offline rebuild kit to keep outside the information
+  system; a frozen resilience snapshot joined as NIS 2 evidence. All computed from the CMDB, with
+  no language model. Out of scope: business impact analysis and crisis-cell management.
 - **Assisted features** (switched on or off by the administrator, run outside the API in
   a separate container; they only propose, a person decides; assisted triage is on in the
   demo mode): **assisted ticket triage** (category, service,
@@ -452,14 +506,6 @@ service mapping and resilience, 10 linked ITIL practices, NIS 2 built in.**
   decided by a manager, with pseudonymised data); a read-only **MCP server** so that
   users' assistants can search tickets, knowledge and CI impact with each user's own
   permissions, through revocable personal tokens.
-- **Service mapping and resilience**, the NIS 2 pillar: the CMDB drawn in three tiers
-  (business services, applications and data, infrastructure and technical components) for a
-  service, a CI or the whole CMDB; a simulated failure shows what it reaches; RTO and RPO
-  targets per service with gaps flagged, critical components ranked; a rebuild sheet per
-  component, a service's rebuild order in waves and its estimated duration along the critical
-  path, compared with its RTO; restoration tests tracked; a frozen resilience snapshot joined as
-  NIS 2 evidence. All computed from the CMDB, with no language model.
-
 - **User support**: incidents (P1–P4, major incidents, response and resolution targets in
   service hours, SLA-at-risk warnings), service requests (catalogue, pre-approved
   templates, approval, fulfilment group), knowledge base (Markdown, review cycle,
@@ -502,8 +548,9 @@ service mapping and resilience, 10 linked ITIL practices, NIS 2 built in.**
   tablets, filters kept between sessions, pinned and recent records, the lists of the web console. It keeps to the existing API; offline mode and
   device tests are on its roadmap.
 - **Roadmap**: assisted drafting (on-demand drafts of a knowledge article or a major-incident
-  review, facts checked against the sources, a person reviews and decides), recovery exercise
-  tracking and the organisation's rebuild-capability steering, then the mobile app; every specified rule is implemented except those of assisted drafting.
+  review, facts checked against the sources, a person reviews and decides) and the assisted drafts
+  of an exercise, both awaiting calibration on an on-premises model, then the mobile app; every
+  other specified rule is implemented.
 - **Stack**: ASP.NET Core 11, EF Core, PostgreSQL 16, React 19 + Vite, Docker Compose.
 - **Try it**: `docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d`,
   then sign in at http://localhost as `demo.admin` / `Demo-Admin-2026` (a demo directory
