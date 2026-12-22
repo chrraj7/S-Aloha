@@ -102,7 +102,31 @@ prises, étapes suivies, temps de rétablissement final. La conduite le produit 
 | 4.3.3 | Gérer et utiliser les informations reçues des CSIRT et des autorités | Hors périmètre | — | — |
 | 4.3.4 | Tester, réexaminer et mettre à jour le plan de gestion des crises | En partie | Exercices de type Crise au registre et au programme, constats suivis ; la thématique de gestion de crise n'a pas de preuve calculée | SCM-01, SCM-07, SCM-10 |
 
-## 4. Ce qui se prépare à froid
+## 4. Les guides de l'ANSSI sur la remédiation
+
+La collection « Cyberattaques et remédiation » de l'ANSSI traite de la reprise de contrôle d'un
+système d'information compromis. S-Aloha n'outille pas la remédiation dans son ensemble : il outille
+la **reconstruction** et sa préparation. Les tableaux ci-dessous reformulent ce que deux guides
+recommandent, avec la section et la page où le lire ; ils ne les citent pas.
+
+### 4.1. *Piloter la remédiation* (décembre 2023)
+
+| Ce que le guide recommande | Où | Niveau | Ce que S-Aloha apporte | Règles |
+|---|---|---|---|---|
+| Un ou plusieurs pilotes établissent le plan et en suivent l'exécution | II.3.a, p. 43 | Outillé | Un organisateur par opération, un plan d'exécution, des étapes suivies une à une | SCM-02, SCM-12, SCM-13 |
+| Des documents de suivi d'actions pour les équipes | II.3.b, p. 44 | Outillé | Chaque étape a son intervenant, son statut et ses instants | SCM-12, SCM-13 |
+| Un format synthétique pour les décideurs, souvent remis à jour | II.3.b, p. 43 | En partie | Le tableau de conduite, relu toutes les 15 secondes, et les entrées « Point de situation » du journal ; le calendrier et le suivi des risques de la remédiation ne s'y tiennent pas | SCM-15, SCM-25, SCM-26 |
+| Planifier l'ordre de redémarrage des services, avec les métiers | I.3.d, p. 29 ; II.4.e, p. 49 | Outillé | Ordre en vagues calculé sur les dépendances de la CMDB ; les services classés par criticité | CAR-16, SCM-12, SCM-36 |
+| Valider chaque étape et prévoir des points de décision avant de poursuivre | II.4.e, p. 49 | En partie | Chaque étape se termine Faite ou En échec, une étape en échec se reprend ; les tests de validation eux-mêmes ne sont pas décrits | SCM-13 |
+| Reprendre une activité après validation par les métiers | I.3.d, p. 29 ; II.4.e, p. 52 | Outillé | La reprise d'un service est prononcée par son responsable, ou par un gestionnaire de son périmètre | SCM-14 |
+| Définir les conditions de sortie et les niveaux de service attendus | II.4.a, p. 46-47 | En partie | L'opération se termine quand aucune étape n'est en cours et que chaque service est repris ou non repris ; les objectifs stratégiques de la remédiation ne sont pas modélisés | SCM-17 |
+| Recueillir les retours d'expérience, à chaud de préférence | II.4.d, p. 49 | Outillé | Le retour d'expérience est exigé à la clôture ; chaque constat a sa suite, dont une amélioration au registre | SCM-07, SCM-08 |
+| Tracer les actions prises, par une main courante | II.2.a, p. 35 | Outillé | Journal horodaté et signé de l'opération. Le guide le dit des mesures d'endiguement ; S-Aloha tient ce journal pour la reconstruction | SCM-15 |
+| Mener la remédiation hors du système compromis | II.6.d, p. 67 | Limite | S-Aloha vit dans le système d'information : le dossier hors ligne et la saisie après coup prennent le relais | SCM-18, SCM-42 |
+| Prévoir une procédure de retour à l'état antérieur | II.4.e, p. 52 | Hors périmètre | — | — |
+| Endiguer, évincer, éradiquer ; comprendre l'attaque ; sélectionner et piloter des prestataires | II.2.a à c, II.6, partie III | Hors périmètre | S-Aloha conduit la reconstruction, pas l'investigation ni la réponse à l'attaque | — |
+
+### 4.2. *Préparer la remédiation* (janvier 2026)
 
 Reconstruire demande plus que des fiches techniques. S-Aloha tient **vingt-sept points de
 préparation**, dont il embarque la structure — référence, thème, intitulé — du guide de l'ANSSI
@@ -112,6 +136,18 @@ annuelle. L'organisation rédige ses propres descriptions ; elle peut ajouter se
 ceux qui ne la concernent pas (SCM-40, SCM-41).
 
 ![Préparation : taux, points à revoir, état et preuve de chaque point](../screenshots/37-preparation.png)
+
+Les vingt-sept points sont les sous-sections II.c à X.c du guide, sous leurs intitulés. Ses deux
+premières, sur la qualification initiale d'un incident et les actions déjà entreprises (II.a,
+II.b), ne sont pas reprises : elles relèvent de la réponse à l'incident.
+
+| Ce que le guide recommande | Où | Ce que S-Aloha apporte | Règles |
+|---|---|---|---|
+| Garder une copie du kit de continuité hors du système d'information | III.c, p. 18 | Dossier de reconstruction hors ligne, en archive ou à imprimer ; chaque production est tracée, et relancée au-delà d'un âge que règle l'Admin (90 jours par défaut) | SCM-27, SCM-42 |
+| Traiter sur papier les informations d'un incident, quand c'est le plus sûr | I.f, p. 10 | Feuille de conduite et dossier imprimables ; l'opération se saisit après coup | SCM-12, SCM-18, SCM-42 |
+| Maintenir ces éléments dans la durée | III.c, p. 18 | Chaque point se revoit 12 mois après avoir été dit prêt. Le guide ne fixe pas de périodicité : celle-ci est un choix de S-Aloha | SCM-41 |
+| Employer des exercices pour trouver les limites des plans | X.b, p. 44 ; III.a, p. 16 | Programme annuel d'exercices de reprise et de crise, constats suivis | SCM-07, SCM-10 |
+| Intégrer ces éléments à la gestion de la continuité et de la reprise d'activité | I.a, p. 6 | Les points se tiennent dans la pratique de la continuité, et leur taux s'affiche au poste de pilotage | SCM-30, SCM-41 |
 
 ## 5. Ce que S-Aloha ne fait pas
 
@@ -144,4 +180,5 @@ leur part. Le détail des sources de la pratique est au
 |---|---|---|
 | **Commission européenne**, règlement d'exécution (UE) 2024/2690 du 17 octobre 2024, annexe, point 4 — <http://data.europa.eu/eli/reg_impl/2024/2690/oj> | Texte officiel de l'Union européenne ; seule la version publiée au Journal officiel fait foi | Le numéro et l'objet de chaque exigence, résumés dans les termes de la version française |
 | **ENISA**, *NIS2 Technical Implementation Guidance*, version 1.0, juin 2025 — <https://www.enisa.europa.eu/publications/nis2-technical-implementation-guidance> | © ENISA, 2025 ; Creative Commons Attribution 4.0 (CC BY 4.0) | La recommandation d'un journal d'activation et d'exécution du plan, reformulée |
-| **ANSSI**, *Préparer la remédiation*, collection « Cyberattaques et remédiation », version 1.0, janvier 2026 — <https://cyber.gouv.fr/piloter-la-remediation-dun-incident-cyber> | Licence Ouverte / Open Licence 2.0 (Etalab) | La mention de la structure des points de préparation, que la pratique embarque |
+| **ANSSI**, *Préparer la remédiation*, collection « Cyberattaques et remédiation », version 1.0, janvier 2026 — <https://cyber.gouv.fr/piloter-la-remediation-dun-incident-cyber> | Licence Ouverte / Open Licence 2.0 (Etalab) | La structure des points de préparation, que la pratique embarque, et cinq recommandations, reformulées, avec leur section et leur page |
+| **ANSSI**, *Cyberattaques et remédiation : piloter la remédiation*, version 1.0, décembre 2023 — même adresse | Licence Ouverte / Open Licence 1.0 (Etalab) | Douze recommandations, reformulées, avec leur section et leur page ; aucun passage n'est recopié |
