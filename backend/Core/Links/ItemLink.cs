@@ -70,6 +70,7 @@ public static class ItemLinks
         new("assessment", "EVA", db => Of(db.Assessments)),
         new("project", "PRJ", db => Of(db.Projects)),
         new("notification", "DRG", db => Of(db.RegulatoryNotifications)),
+        new("exercise", "EXE", db => Of(db.ContinuityExercises)),
     ];
 
     public static Kind? ByType(string type) => Kinds.FirstOrDefault(k => k.Type == type);
@@ -89,6 +90,7 @@ public static class ItemLinks
         "assessment" => db.Assessments,
         "project" => db.Projects,
         "notification" => db.RegulatoryNotifications,
+        "exercise" => db.ContinuityExercises,
         _ => null
     };
 
