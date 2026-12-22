@@ -12,6 +12,7 @@ import { measured } from '../config'
 import ExercisePlan from './ExercisePlan'
 import ExerciseRealization from './ExerciseRealization'
 import ExerciseFindings from './ExerciseFindings'
+import ExerciseConduct from './ExerciseConduct'
 
 /**
  * Participants d'un exercice (SCM-04) : des utilisateurs ou des groupes de l'annuaire. L'organisateur ou un gestionnaire
@@ -62,6 +63,8 @@ export default function ExerciseDetail() {
   if (!config) return <Loading />
   const tabs = r => [
     ...(measured(r) ? [{ label: 'Plan d’exécution', render: (e, reload) => <ExercisePlan exercise={e} onChanged={reload} /> }] : []),
+    // SCM-13 : la conduite s'ouvre quand l'exercice est préparé, et reste lisible ensuite si l'opération a été conduite.
+    ...(r.status === 'Préparé' || r.startedAt ? [{ label: 'Conduite', render: (e, reload) => <ExerciseConduct exercise={e} onChanged={reload} /> }] : []),
     { label: 'Réalisation', render: (e, reload) => <ExerciseRealization exercise={e} onChanged={reload} /> },
     { label: 'Constats et clôture', render: (e, reload) => <ExerciseFindings exercise={e} onChanged={reload} /> },
   ]

@@ -6,6 +6,8 @@ import { toForm, toPayload } from '../../core/components/RecordForm'
 export const TYPES = ['Reprise', 'Crise']
 /** Formats qui se planifient ; une activation réelle s'ouvre depuis un incident majeur. */
 export const FORMATS = ['Sur table', 'Simulation', 'Grandeur réelle']
+/** SCM-16 : format d'une Reprise ouverte depuis un incident majeur. */
+export const ACTIVATION = 'Activation réelle'
 export const SCENARIO_KINDS = [
   'Rançongiciel ou destruction logique', 'Perte d\'un site', 'Panne matérielle majeure',
   'Défaillance d\'un fournisseur ou d\'un opérateur', 'Perte de l\'annuaire ou des moyens d\'administration',
@@ -40,10 +42,12 @@ export const exerciseConfig = (services = []) => ({
     titleField('Titre', 'Ex. : Perte du site principal, reprise de la messagerie'),
     { key: 'type', label: 'Type', type: 'select', required: true, default: 'Reprise', options: TYPES,
       hint: 'Reprise : des services sont remis en marche. Crise : l’organisation est mise en situation.' },
-    { key: 'format', label: 'Format', type: 'select', required: true, default: 'Sur table', options: FORMATS,
+    // SCM-16 : une activation réelle garde son format, qui ne se choisit pas ailleurs.
+    { key: 'format', label: 'Format', type: 'select', required: true, default: 'Sur table',
+      options: (form, record) => (record?.format === ACTIVATION ? [ACTIVATION] : FORMATS),
       hint: 'Sur table : le plan se discute, rien n’est exécuté. Simulation et grandeur réelle : il s’exécute, et se mesure.' },
     { key: 'scenarioKind', label: 'Nature du scénario', type: 'select', required: true, default: 'Autre', options: SCENARIO_KINDS },
-    { key: 'plannedOn', label: 'Date prévue', type: 'date', required: true },
+    { key: 'plannedOn', label: 'Date prévue', type: 'date', required: true, when: (form, record) => record?.format !== ACTIVATION },
     ownerField('Organisateur'),
     { key: 'serviceIds', label: 'Services visés', type: 'checklist', numeric: true, read: r => r.services?.map(s => s.id),
       options: services.filter(s => s.status !== 'En conception').map(s => ({ value: s.id, label: serviceLabel(s) })),

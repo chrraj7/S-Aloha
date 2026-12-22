@@ -14,6 +14,8 @@ import Proposals from '../../../core/components/Proposals'
 import { DRAFTING, IncidentKnowledge } from '../../../core/components/AssistedDraft'
 import { toForm, toPayload } from '../../../core/components/RecordForm'
 import Notice from '../../../core/components/Notice'
+import useManagerOn from '../../../core/useManagerOn'
+import { confirmAction } from '../../../core/components/ConfirmDialog'
 import Loading from '../../../core/components/Loading'
 import DataTable from '../../../core/components/DataTable'
 import StatusBadge from '../../../core/components/StatusBadge'
@@ -200,6 +202,34 @@ export function Regulatory({ incident, config, reload }) {
   )
 }
 
+/**
+ * SCM-16 : devant un incident majeur, un gestionnaire de son périmètre ouvre une activation réelle — une Reprise En cours
+ * d'emblée, reliée à l'incident, qui vise son service et part de sa création. Elle s'ouvre sur sa conduite.
+ */
+export function Activation({ incident }) {
+  const isManager = useManagerOn(incident.perimeterId)
+  const navigate = useNavigate()
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  if (!incident.isMajor || !isManager || ['Résolu', 'Clos'].includes(incident.status)) return null
+  const open = () => confirmAction({
+    title: 'Ouvrir une activation réelle ?', confirmLabel: 'Ouvrir l’activation',
+    body: 'Une reprise est ouverte, en cours dès maintenant, à partir de la création de l’incident. Son plan est dressé depuis la cartographie du service.',
+  }).then(ok => {
+    if (!ok) return
+    setBusy(true); setError('')
+    api.exercises.activate(incident.id).then(e => navigate(`/continuity/exercises/${e.id}?tab=conduite`)).catch(x => { setError(x.message); setBusy(false) })
+  })
+  return (
+    <section className="card gap-above" aria-label="Activation réelle">
+      <h3 className="card-title">Reconstruction</h3>
+      <p className="small">L’interruption est réelle : conduire la reprise du service, étape par étape, et en garder la trace.</p>
+      {error && <div className="error" role="alert">{error}</div>}
+      <button className="btn ghost" disabled={busy} onClick={open}>Ouvrir une activation réelle</button>
+    </section>
+  )
+}
+
 export default function IncidentDetail() {
   const config = useCategoryConfig(useServiceConfig(incidentConfig), 'incident')
   // OPT-04 : le tri coupé, ni bandeau ni encadré.
@@ -219,6 +249,7 @@ export default function IncidentDetail() {
       <Family incident={r} reload={reload} /><OpenProblem incident={r} /><SimilarCases type="incident" id={r.id} />
     </>}>
     {(r, reload) => <>
+      <Activation incident={r} />
       <Regulatory incident={r} config={config} reload={reload} />
       {drafting && <IncidentKnowledge incident={r} config={config} reload={reload} />}
     </>}
