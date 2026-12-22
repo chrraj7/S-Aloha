@@ -9,7 +9,7 @@ namespace SAloha.Api.Tests;
 /// Gestion de la continuité des services, étapes 2a à 2d et 3c (F20) : registre et fiche des exercices de reprise et de crise,
 /// services visés, participants, préparation et annulation (SCM-01 à SCM-04, SCM-09) ; plan d'exécution (SCM-12) ; réalisation sans conduite et tests de
 /// restauration (SCM-05, SCM-06) ; constats, suites et clôture (SCM-07, SCM-08) ;
-/// programme annuel (SCM-10).
+/// programme annuel (SCM-10) ; conduite en direct : départ, étapes, journal (SCM-13, SCM-15).
 /// </summary>
 [Collection("api-pratiques")]
 public class ContinuityExercisesTests(ApiFixture api)
@@ -558,5 +558,102 @@ public class ContinuityExercisesTests(ApiFixture api)
         Assert.Equal("Référence;Titre;Type;Format;Nature du scénario;Date prévue;Statut;Réalisé le;En retard", lines[1]);
         Assert.Contains(lines, l => l.Contains($"Crise {tag};Crise;") && l.EndsWith(";Planifié;;oui"));
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", $"ailleurs.{tag}").GetAsync(url)).StatusCode);
+    }
+
+    [Fact]
+    public async Task SCM_13_SCM_15_conduite_en_direct_depart_etapes_et_journal()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var member = api.Client("User", memberName);
+        var outsider = $"autre.{tag}";   // membre du périmètre : ni intervenant, ni participant
+        await using (var db = api.Database())
+        {
+            db.PerimeterAssignments.Add(new PerimeterAssignment { PerimeterId = site, PrincipalType = "User", PrincipalId = outsider, PrincipalDisplayName = outsider, Role = "User" });
+            await db.SaveChangesAsync();
+        }
+        // Application ← VM ← hôte, tout dans le site ; un CI de plus, hors des cartes.
+        var host = await Ci(admin, $"hote-{tag}", site);
+        var vm = await Ci(admin, $"vm-{tag}", site);
+        var app = await Ci(admin, $"appli-{tag}", site);
+        var spare = await Ci(admin, $"pare-feu-{tag}", site);
+        await Hosts(admin, host, vm); await Hosts(admin, vm, app);
+        var svc = await Service(admin, $"Sinistres {tag}", site);
+        await Supports(admin, app, svc);
+        var id = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Simulation {tag}", site, new[] { Id(svc) }, format: "Simulation"))));
+        var steps = (await Json(await manager.PostAsync($"{Url}/{id}/plan", null))).GetProperty("steps").EnumerateArray().Select(Id).ToList();   // hôte, VM, application
+        var (hostStep, vmStep, appStep) = (steps[0], steps[1], steps[2]);
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}/steps/{appStep}", new { assigneeId = memberName }));
+        Task<HttpResponseMessage> Do(HttpClient who, int step, string gesture) => who.PostAsync($"{Url}/{id}/steps/{step}/{gesture}", null);
+        static string State(JsonElement s) => s.GetProperty("status").GetString()!;
+
+        // Avant le départ : ni étape, ni journal ; seul qui mène l'exercice le démarre, une fois préparé.
+        Assert.Contains("pendant l'opération", await Refusal(await Do(manager, hostStep, "start")));
+        Assert.Contains("exercice Préparé", await Refusal(await manager.PostAsync($"{Url}/{id}/start", null)));
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}", Exercise($"Simulation {tag}", site, format: "Simulation", status: "Préparé",
+            scenario: "Le site est perdu.", objectives: "Tenir le RTO.", participants: new[] { new { principalType = "User", principalId = memberName } })));
+        Assert.Contains("une fois l'opération démarrée", await Refusal(await member.PostAsJsonAsync($"{Url}/{id}/log", new { kind = "Décision", text = "Trop tôt." })));
+        Assert.Equal(HttpStatusCode.Forbidden, (await member.PostAsync($"{Url}/{id}/start", null)).StatusCode);
+        var started = await Json(await manager.PostAsync($"{Url}/{id}/start", null));
+        Assert.Equal("En cours", State(started));
+        Assert.Equal(JsonValueKind.String, started.GetProperty("startedAt").ValueKind);
+        // Le plan est figé : ni redressé, ni étape écartée ; l'intervenant se désigne encore.
+        Assert.Contains("figé au démarrage", await Refusal(await manager.PostAsync($"{Url}/{id}/plan", null)));
+        Assert.Contains("figé au démarrage", await Refusal(await manager.PutAsJsonAsync($"{Url}/{id}/steps/{vmStep}", new { excluded = true, exclusionReason = "Non." })));
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}/steps/{vmStep}", new { assigneeId = managerName }));
+
+        // L'intervenant lance l'application avant que sa VM soit Faite : acceptée, signalée, notée au journal.
+        var early = await Json(await Do(member, appStep, "start"));
+        Assert.Equal(("En cours", true, 1), (State(early), early.GetProperty("beforePrerequisites").GetBoolean(), early.GetProperty("attempts").GetInt32()));
+        // Qui n'est ni l'intervenant, ni l'organisateur, ni gestionnaire ne la termine pas ; l'intervenant n'agit que sur la sienne.
+        Assert.Equal(HttpStatusCode.Forbidden, (await Do(api.Client("User", outsider), appStep, "finish")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Do(member, hostStep, "start")).StatusCode);
+        Assert.Contains("Seule une étape En cours", await Refusal(await Do(manager, hostStep, "finish")));
+
+        // L'hôte : lancé, en échec, repris (deuxième tentative), fait. L'échec de la VM se signale sur l'application.
+        await Json(await Do(manager, hostStep, "start"));
+        Assert.Equal("En échec", State(await Json(await Do(manager, hostStep, "fail"))));
+        var retried = await Json(await Do(manager, hostStep, "start"));
+        Assert.Equal(("En cours", 2, false), (State(retried), retried.GetProperty("attempts").GetInt32(), retried.GetProperty("beforePrerequisites").GetBoolean()));
+        var done = await Json(await Do(manager, hostStep, "finish"));
+        Assert.Equal("Faite", State(done));
+        Assert.True(done.GetProperty("endedAt").GetDateTime() >= done.GetProperty("startedAt").GetDateTime());
+        Assert.Contains("se lance quand elle est À faire", await Refusal(await Do(manager, hostStep, "start")));
+        await Json(await Do(manager, vmStep, "start"));
+        await Json(await Do(manager, vmStep, "fail"));
+        var plan = (await Json(await member.GetAsync($"{Url}/{id}/plan"))).GetProperty("steps").EnumerateArray().ToList();
+        Assert.EndsWith($"vm-{tag}", plan.Single(s => Id(s) == appStep).GetProperty("failedPrerequisites").EnumerateArray().Single().GetString());
+
+        // Une dépendance découverte : un CI absent du plan, ajouté en cours d'opération, une seule fois ; une action libre aussi.
+        var found = await Json(await manager.PostAsJsonAsync($"{Url}/{id}/steps", new { configurationItemId = Id(spare), wave = 1 }));
+        Assert.EndsWith($"pare-feu-{tag}", found.GetProperty("title").GetString());
+        Assert.Equal((true, false), (found.GetProperty("addedDuringOperation").GetBoolean(), found.GetProperty("free").GetBoolean()));
+        Assert.Equal(HttpStatusCode.Conflict, (await manager.PostAsJsonAsync($"{Url}/{id}/steps", new { configurationItemId = Id(spare) })).StatusCode);
+        Assert.Contains("n'existe pas", await Refusal(await manager.PostAsJsonAsync($"{Url}/{id}/steps", new { configurationItemId = 2147483000 })));
+        Assert.True((await Json(await manager.PostAsJsonAsync($"{Url}/{id}/steps", new { title = "Prévenir la direction" }))).GetProperty("addedDuringOperation").GetBoolean());
+
+        // Le journal : ce que S-Aloha y inscrit de lui-même, puis les entrées des participants ; il ne se modifie pas.
+        var written = await Json(await member.PostAsJsonAsync($"{Url}/{id}/log", new { kind = "Décision", text = "On bascule sur le site de secours." }));
+        Assert.Equal((memberName, false), (written.GetProperty("author").GetString(), written.GetProperty("automatic").GetBoolean()));
+        Assert.Contains("Nature invalide", await Refusal(await member.PostAsJsonAsync($"{Url}/{id}/log", new { kind = "Rumeur", text = "x" })));
+        Assert.Contains("Écrire l'entrée", await Refusal(await member.PostAsJsonAsync($"{Url}/{id}/log", new { kind = "Décision", text = " " })));
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", outsider).PostAsJsonAsync($"{Url}/{id}/log", new { kind = "Décision", text = "Vu de loin." })).StatusCode);
+        var log = (await Json(await api.Client("User", outsider).GetAsync($"{Url}/{id}/log"))).EnumerateArray().ToList();
+        var texts = log.Select(l => l.GetProperty("text").GetString()!).ToList();
+        Assert.Equal("Départ de l'opération.", texts[0]);
+        Assert.Contains(texts, t => t.StartsWith("Étape lancée avant ses prérequis") && t.Contains($"appli-{tag}") && t.Contains($"vm-{tag}"));
+        Assert.Equal(2, texts.Count(t => t.StartsWith("Étape en échec")));
+        Assert.Equal("On bascule sur le site de secours.", texts[^1]);
+        Assert.Equal(log.Count - 1, log.Count(l => l.GetProperty("automatic").GetBoolean()));
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await manager.DeleteAsync($"{Url}/{id}/log")).StatusCode);
+
+        // La fiche relue porte T0 ; un exercice Sur table se démarre aussi, sans plan.
+        Assert.Equal(JsonValueKind.String, (await Json(await member.GetAsync($"{Url}/{id}"))).GetProperty("startedAt").ValueKind);
+        var table = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Crise {tag}", site, type: "Crise"))));
+        await Json(await manager.PutAsJsonAsync($"{Url}/{table}", Exercise($"Crise {tag}", site, type: "Crise", status: "Préparé", scenario: "S", objectives: "O",
+            participants: new[] { new { principalType = "User", principalId = memberName } })));
+        Assert.Equal("En cours", State(await Json(await manager.PostAsync($"{Url}/{table}/start", null))));
+        await Json(await member.PostAsJsonAsync($"{Url}/{table}/log", new { kind = "Point de situation", text = "Cellule de crise réunie." }));
     }
 }

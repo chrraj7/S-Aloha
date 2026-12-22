@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221185919_ExerciseFindings";
+    public override string LastMigrationId => "20261221200601_ExerciseConduct";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -4389,6 +4389,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(7, 1)
                     .HasColumnType("numeric(7,1)");
 
+                b.Property<DateTime?>("EndedAt")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<string>("Feedback")
                     .HasColumnType("text");
 
@@ -4435,6 +4438,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(60)
                     .HasColumnType("character varying(60)");
+
+                b.Property<DateTime?>("StartedAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("Status")
                     .IsRequired()
@@ -4524,6 +4530,50 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ExerciseFindings");
             });
 
+        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseLogEntry", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime>("At")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Author")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("AuthorDisplayName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<bool>("Automatic")
+                    .HasColumnType("boolean");
+
+                b.Property<int>("ExerciseId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("Text")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ExerciseId", "At");
+
+                b.ToTable("ExerciseLogEntries");
+            });
+
         modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseParticipant", b =>
             {
                 var id = b.Property<int>("Id")
@@ -4601,6 +4651,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
+                b.Property<bool>("AddedDuringOperation")
+                    .HasColumnType("boolean");
+
                 b.Property<string>("AssigneeDisplayName")
                     .HasMaxLength(250)
                     .HasColumnType("character varying(250)");
@@ -4609,11 +4662,20 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)");
 
+                b.Property<int>("Attempts")
+                    .HasColumnType("integer");
+
+                b.Property<bool>("BeforePrerequisites")
+                    .HasColumnType("boolean");
+
                 b.Property<int?>("CiPerimeterId")
                     .HasColumnType("integer");
 
                 b.Property<int?>("ConfigurationItemId")
                     .HasColumnType("integer");
+
+                b.Property<DateTime?>("EndedAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("ExclusionReason")
                     .HasMaxLength(500)
@@ -4621,6 +4683,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("ExerciseId")
                     .HasColumnType("integer");
+
+                b.Property<string>("FinishedBy")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
 
                 b.Property<bool>("InCycle")
                     .HasColumnType("boolean");
@@ -4650,6 +4716,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.PrimitiveCollection<int[]>("ServiceIds")
                     .IsRequired()
                     .HasColumnType("integer[]");
+
+                b.Property<DateTime?>("StartedAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("Status")
                     .IsRequired()
@@ -5808,6 +5877,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseFinding", b =>
+            {
+                b.HasOne("SAloha.Api.Modules.ServiceContinuityManagement.ContinuityExercise", null)
+                    .WithMany()
+                    .HasForeignKey("ExerciseId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseLogEntry", b =>
             {
                 b.HasOne("SAloha.Api.Modules.ServiceContinuityManagement.ContinuityExercise", null)
                     .WithMany()
