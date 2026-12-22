@@ -70,6 +70,7 @@ où son interface existe ([ADR-0003](../decisions/adr-0003-plateforme-modulaire-
 | **Changements** | Changements et mises en production | Actif | `Modules/ChangeEnablement`, `modules/change-enablement` |
 | **Configuration** | Actifs et dépendances (CMDB) | Actif | `Modules/ServiceConfigurationManagement`, `modules/service-configuration-management` |
 | **Niveaux de service** | Catalogue, SLA et engagements | Actif | `Modules/ServiceLevelManagement`, `modules/service-level-management` |
+| **Continuité** | Exercices de reprise et de crise, capacité de reconstruction | Actif | `Modules/ServiceContinuityManagement`, `modules/service-continuity-management` |
 | **Connaissances** | Capitalisation et formation | Actif | `Modules/KnowledgeManagement`, `modules/knowledge-management` |
 | **Amélioration continue** | Amélioration continue des services | Actif | `Modules/ContinualImprovement`, `modules/continual-improvement` |
 | **Conformité NIS 2** | Évaluer la conformité au Référentiel Cyber France (ANSSI) | Actif | `Modules/ComplianceAssessment`, `modules/compliance-assessment` |
