@@ -8,12 +8,13 @@ const exercise = (extra = {}) => ({
   plannedOn: '2026-12-10T00:00:00Z', performedOn: '2026-12-12T00:00:00Z', durationHours: 6, result: 'Partiellement atteint',
   scenario: 'Le site principal est perdu.', objectives: 'Tenir le RTO.', feedback: 'La VM est à refaire.', ownerId: 'lova.rabe', ownerDisplayName: 'Lova Rabe',
   services: [
-    { id: 3, reference: 'SVC-2026-0003', title: 'Messagerie', criticality: 'Élevée', rtoHours: 4, recoveryHours: 5.5, dataLossHours: 0.5 },
+    { id: 3, reference: 'SVC-2026-0003', title: 'Messagerie', criticality: 'Élevée', rtoHours: 4, recoveryHours: 5.5, dataLossHours: 0.5,
+      gaps: ['Temps de reprise mesuré de 5,5 h, au-delà du RTO cible (4 h).', 'Durée estimée incomplète : elle ne se compare pas au temps de reprise mesuré.'] },
     { id: 4, reference: 'SVC-2026-0004', title: 'Paie', criticality: 'Moyenne', rtoHours: 8, recoveryHours: 3, dataLossHours: 0 }],
   participants: [{ principalType: 'User', principalId: 'fara.rasoa', principalDisplayName: 'Fara Rasoa', present: true },
     { principalType: 'Group', principalId: 'Astreinte', principalDisplayName: 'Astreinte', present: false }], ...extra })
 const plan = { steps: [
-  { id: 1, title: 'CI d\'un autre périmètre', wave: 1, plannedHours: null, assigneeDisplayName: null, status: 'Faite', exclusionReason: null, testRecorded: false },
+  { id: 1, title: 'CI d\'un autre périmètre', wave: 1, plannedHours: null, assigneeDisplayName: null, status: 'Faite', exclusionReason: null, testRecorded: false, measuredHours: 3, durationReview: 'À revoir' },
   { id: 2, title: 'CI-2026-0007 vm-mail', wave: 2, plannedHours: 2, assigneeDisplayName: 'Fara Rasoa', status: 'En échec', exclusionReason: null, testRecorded: true }] }
 const findings = [
   { id: 1, text: 'Numéros d\'astreinte périmés.', severity: 'Mineur', followUp: 'Accepté', acceptanceReason: 'Liste refaite.', createdBy: 'fara.rasoa', createdByDisplayName: 'Fara Rasoa' },
@@ -48,11 +49,11 @@ it('SCM-11 : le rapport réunit le déroulé, les mesures, les constats et le re
   expect(report.textContent).toContain('La VM est à refaire.')
   expect(rows('Participants')).toEqual([['Fara Rasoa', 'Présent'], ['Astreinte', 'Absent']])
   expect(rows('Services visés')).toEqual([
-    ['SVC-2026-0003 Messagerie', 'Élevée', '4 h', '5,5 h', '0,5 h', 'RTO cible dépassé de 1,5 h'],
+    ['SVC-2026-0003 Messagerie', 'Élevée', '4 h', '5,5 h', '0,5 h', 'Temps de reprise mesuré de 5,5 h, au-delà du RTO cible (4 h).Durée estimée incomplète : elle ne se compare pas au temps de reprise mesuré.'],
     ['SVC-2026-0004 Paie', 'Moyenne', '8 h', '3 h', '0 h', 'Dans le RTO cible']])
   expect(rows('Plan d’exécution')).toEqual([
-    ['1', 'CI d\'un autre périmètre', '—', '—', 'Faite — test de restauration non enregistré'],
-    ['2', 'CI-2026-0007 vm-mail', '2 h', 'Fara Rasoa', 'En échec']])
+    ['1', 'CI d\'un autre périmètre', '—', '—', '3 h (à revoir)', 'Faite — test de restauration non enregistré'],
+    ['2', 'CI-2026-0007 vm-mail', '2 h', 'Fara Rasoa', '—', 'En échec']])
   expect(rows('Constats et suites')).toEqual([
     ['Numéros d\'astreinte périmés.', 'Mineur', 'Accepté : Liste refaite.', 'Fara Rasoa'],
     ['La VM ne redémarre pas.', 'Majeur', 'Amélioration AMI-2026-0041', 'lova.rabe']])

@@ -100,6 +100,12 @@ public class ExerciseService
     [MaxLength(500)] public string? NotRecoveredReason { get; set; }
     /// <summary>SCM-18 : instant de reprise saisi après coup.</summary>
     public bool EnteredAfterwards { get; set; }
+    /// <summary>
+    /// SCM-20 : durée estimée de reconstruction du service (CAR-18) relevée à la réalisation, pour s'y comparer ; incomplète
+    /// quand une durée manquait alors sur sa carte.
+    /// </summary>
+    public decimal? EstimatedHours { get; set; }
+    public bool EstimateIncomplete { get; set; }
 }
 
 public record ExerciseParticipantDto(string? PrincipalType, string? PrincipalId, string? PrincipalDisplayName);
@@ -116,7 +122,8 @@ public record ContinuityExerciseDto(
     string? IRecordDto.Description => Scenario;
 }
 
-public record ExerciseServiceView(int Id, string Reference, string Title, string Criticality, int? RtoHours, decimal? RecoveryHours, decimal? DataLossHours,
+public record ExerciseServiceView(int Id, string Reference, string Title, string Criticality, int? RtoHours, int? RpoHours, decimal? RecoveryHours, decimal? DataLossHours,
+    decimal? EstimatedHours, IReadOnlyList<string> Gaps,
     DateTime? RecoveredAt, string? RecoveredByDisplayName, string? RecoveredAs, bool Partial, string? RecoveryComment, DateTime? RestoredAt,
     int? ValidationMinutes, bool NotRecovered, string? NotRecoveredReason, bool EnteredAfterwards);
 public record ExerciseParticipantView(string PrincipalType, string PrincipalId, string PrincipalDisplayName, bool? Present);
@@ -135,7 +142,8 @@ public record ContinuityExerciseView(
         e.PerformedOn, e.DurationHours, e.Result, e.Feedback, e.StartedAt, e.EndedAt, e.StartEnteredAfterwards,
         e.IncidentId,
         e.Services.Where(s => s.Service is not null).OrderBy(s => s.Service!.Title)
-            .Select(s => new ExerciseServiceView(s.ServiceId, s.Service!.Reference, s.Service.Title, s.Service.Criticality, s.Service.RtoHours, s.RecoveryHours, s.DataLossHours,
+            .Select(s => new ExerciseServiceView(s.ServiceId, s.Service!.Reference, s.Service.Title, s.Service.Criticality, s.Service.RtoHours, s.Service.RpoHours, s.RecoveryHours, s.DataLossHours,
+                s.EstimatedHours, ExerciseMeasures.Gaps(s),
                 s.RecoveredAt, s.RecoveredByDisplayName ?? s.RecoveredBy, s.RecoveredAs, s.Partial, s.RecoveryComment, s.RestoredAt,
                 s.RecoveredAt is { } at && s.RestoredAt is { } ready ? (int)Math.Round((at - ready).TotalMinutes) : null,
                 s.NotRecovered, s.NotRecoveredReason, s.EnteredAfterwards)).ToList(),
@@ -198,7 +206,18 @@ public class ExerciseStep
     public bool BeforePrerequisites { get; set; }
     /// <summary>SCM-18 : instants saisis ou corrigés après coup.</summary>
     public bool EnteredAfterwards { get; set; }
+    /// <summary>
+    /// SCM-17 : durée réelle d'une étape Faite, relevée à la fin de l'opération ; au-delà du seuil réglé (SCM-27), elle est
+    /// « À revoir » sur la fiche de reconstruction du CI, jusqu'à ce que qui peut modifier le CI la retienne ou l'écarte.
+    /// </summary>
+    public decimal? MeasuredHours { get; set; }
+    [MaxLength(20)] public string? DurationReview { get; set; }
+    [MaxLength(200)] public string? DurationReviewedBy { get; set; }
+    public const string ToReview = "À revoir";
 }
+
+/// <summary>SCM-17 : durée mesurée retenue comme durée de reconstruction du CI (<c>Retain</c>), ou écartée.</summary>
+public record DurationReviewDto(bool Retain);
 
 /// <summary>SCM-14 : reprise d'un service prononcée (instant facultatif : maintenant), ou « non repris » avec son motif.</summary>
 public record ServiceRecoveryDto(DateTime? RecoveredAt, decimal? DataLossHours, string? Comment, bool? NotRecovered, string? Reason);
@@ -261,7 +280,8 @@ public record ExerciseStepUpdateDto(string? AssigneeId, string? AssigneeDisplayN
 public record ExerciseStepView(int Id, int? ConfigurationItemId, string Title, bool Hidden, bool Free, int Wave, bool InCycle, decimal? PlannedHours,
     int? ProcedureArticleId, string? ProcedureTitle, string? RecoverySite, string? AssigneeId, string? AssigneeDisplayName, string Status,
     string? ExclusionReason, IReadOnlyList<int> ServiceIds, bool? TestRecorded, DateTime? StartedAt, DateTime? EndedAt, int Attempts,
-    bool AddedDuringOperation, bool BeforePrerequisites, IReadOnlyList<string> FailedPrerequisites, bool EnteredAfterwards);
+    bool AddedDuringOperation, bool BeforePrerequisites, IReadOnlyList<string> FailedPrerequisites, bool EnteredAfterwards, decimal? MeasuredHours,
+    string? DurationReview);
 
 /// <summary>
 /// SCM-07 : constat d'un exercice et sa suite — une amélioration, un problème ou un changement relié, ou accepté avec un

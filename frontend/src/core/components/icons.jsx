@@ -45,6 +45,7 @@ export const IconConfig = (p) => <Svg {...p}><circle cx="6" cy="6" r="2.5" /><ci
 export const IconSla = (p) => <Svg {...p}><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2.5M9 2.5h6" /></Svg>
 export const IconKnowledge = (p) => <Svg {...p}><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5V5.5Z" /><path d="M12 6v13.5" /></Svg>
 export const IconContinuity = (p) => <Svg {...p}><path d="M12 3 4.5 6v5.5c0 4.4 3 7.6 7.5 9.5 4.5-1.9 7.5-5.1 7.5-9.5V6L12 3Z" /><path d="m9 12 2.2 2.2L15.5 10" /></Svg>
+export const IconThresholds = (p) => <Svg {...p}><path d="M4 7h9M19 7h1M4 17h3M13 17h7" /><circle cx="16" cy="7" r="2.5" /><circle cx="10" cy="17" r="2.5" /></Svg>
 export const IconCsi = (p) => <Svg {...p}><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4" /></Svg>
 export const IconCompliance = (p) => <Svg {...p}><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8 7.5 9.5 4.4-1.5 7.5-4.9 7.5-9.5V6L12 3Z" /><path d="m8.8 12.2 2.2 2.2 4.2-4.6" /></Svg>
 export const IconDeclaration = (p) => <Svg {...p}><path d="M6 3h9l4 4v14H6V3Z" /><path d="M15 3v4h4M12.5 10v4M12.5 17v.01" /></Svg>
@@ -116,6 +117,7 @@ export const SECTION_ICONS = {
   naming: IconNaming,
   discovery: IconRadar,
   'nis2-framework': IconFramework,
+  'continuity-settings': IconThresholds,
   users: IconUsers,
   perimeters: IconPerimeter,
   'search-index': IconIndex,

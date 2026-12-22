@@ -39,6 +39,7 @@ import Exercises from './modules/service-continuity-management/pages/Exercises'
 import ExerciseDetail from './modules/service-continuity-management/pages/ExerciseDetail'
 import Programme from './modules/service-continuity-management/pages/Programme'
 import ExerciseReport from './modules/service-continuity-management/pages/ExerciseReport'
+import ContinuitySettings from './modules/service-continuity-management/pages/ContinuitySettings'
 import Staging from './modules/service-configuration-management/pages/Staging'
 import StagingAsset from './modules/service-configuration-management/pages/StagingAsset'
 import DiscoverySettings from './modules/service-configuration-management/pages/DiscoverySettings'
@@ -154,6 +155,7 @@ export default function App() {
         <Route path="settings/naming" element={<FeatureGate feature="assisted-cmdb" title="Convention de nommage" name="La CMDB assistée, qui l’utilise,"><NamingConventions /></FeatureGate>} />
         <Route path="settings/discovery" element={<DiscoverySettings />} />
         <Route path="settings/nis2" element={<ReferentialSettings />} />
+        <Route path="settings/continuity" element={<ContinuitySettings />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -115,6 +115,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Modules.ServiceContinuityManagement.ExerciseService> ExerciseServices => Set<Modules.ServiceContinuityManagement.ExerciseService>();
     // SCM-12 : étapes du plan d'exécution d'une Reprise mesurée.
     public DbSet<Modules.ServiceContinuityManagement.ExerciseStep> ExerciseSteps => Set<Modules.ServiceContinuityManagement.ExerciseStep>();
+    // SCM-27 : réglages de la pratique, une seule ligne.
+    public DbSet<Modules.ServiceContinuityManagement.ContinuitySettings> ContinuitySettings => Set<Modules.ServiceContinuityManagement.ContinuitySettings>();
     // SCM-15 : journal d'une opération.
     public DbSet<Modules.ServiceContinuityManagement.ExerciseLogEntry> ExerciseLogEntries => Set<Modules.ServiceContinuityManagement.ExerciseLogEntry>();
     // SCM-07 : constats d'un exercice et leurs suites.
@@ -221,6 +223,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<Modules.ServiceContinuityManagement.ExerciseFinding>().HasOne<Modules.ServiceContinuityManagement.ContinuityExercise>().WithMany().HasForeignKey(f => f.ExerciseId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<Modules.ServiceContinuityManagement.ExerciseFinding>().HasIndex(f => f.ExerciseId);
         // SCM-05 : durées en heures, une décimale.
+        b.Entity<Modules.ServiceContinuityManagement.ExerciseStep>().Property(s => s.MeasuredHours).HasPrecision(7, 1);
+        b.Entity<Modules.ServiceContinuityManagement.ExerciseService>().Property(s => s.EstimatedHours).HasPrecision(9, 1);
         b.Entity<Modules.ServiceContinuityManagement.ContinuityExercise>().Property(x => x.DurationHours).HasPrecision(7, 1);
         b.Entity<Modules.ServiceContinuityManagement.ExerciseService>().Property(s => s.RecoveryHours).HasPrecision(7, 1);
         b.Entity<Modules.ServiceContinuityManagement.ExerciseService>().Property(s => s.DataLossHours).HasPrecision(7, 1);

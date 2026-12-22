@@ -77,7 +77,7 @@ export default function ExerciseReport() {
           { h: 'RTO cible', v: s => hours(s.rtoHours) },
           { h: 'Temps de reprise mesuré', v: s => hours(s.recoveryHours) },
           { h: 'Perte de données constatée', v: s => hours(s.dataLossHours) },
-          { h: 'Écart', v: s => gapToRto(s) },
+          { h: 'Écarts', v: s => (s.gaps?.length ? <ul className="issue-list">{s.gaps.map(g => <li key={g}>{g}</li>)}</ul> : gapToRto(s)) },
           conducted && { h: 'Reprise prononcée', v: s => recoveryOf(s) },
           conducted && { h: 'Validation', v: s => s.validationMinutes != null && `${s.validationMinutes} min` },
         ]} />
@@ -90,6 +90,7 @@ export default function ExerciseReport() {
           { h: 'Étape', rowHeader: true, v: s => s.title },
           { h: 'Durée prévue', v: s => hours(s.plannedHours) },
           { h: 'Intervenant', v: s => s.assigneeDisplayName },
+          { h: 'Durée mesurée', v: s => s.measuredHours != null && <>{hours(s.measuredHours)}{s.durationReview && ` (${s.durationReview.toLowerCase()})`}</> },
           { h: 'Issue', v: s => <>{s.status}{s.exclusionReason && ` (${s.exclusionReason})`}{s.testRecorded === false && ' — test de restauration non enregistré'}</> },
         ]} />
       </>}

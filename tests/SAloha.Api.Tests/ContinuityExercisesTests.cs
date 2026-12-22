@@ -843,7 +843,104 @@ public class ContinuityExercisesTests(ApiFixture api)
         // Terminée, l'incident peut en rouvrir une.
         Assert.Equal("En cours", Status(await Json(await manager.PostAsJsonAsync(Activation(major), new { startedAt = DateTime.UtcNow.AddMinutes(-20), reason = "Seconde interruption." }))));
     }
+
+    [Fact]
+    public async Task SCM_27_reglages_de_la_pratique_lus_de_tous_regles_par_l_Admin_et_traces()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var admin = api.Client("Admin", $"admin.{tag}");
+        var user = api.Client("User", $"agent.{tag}");
+        const string url = "/api/settings/continuity";
+        // Chacun lit les réglages ; seul l'Admin les change, dans leurs bornes.
+        var read = await Json(await user.GetAsync(url));
+        Assert.Equal("Élevée", read.GetProperty("proofCriticality").GetString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await user.PutAsJsonAsync(url, new { feedbackDays = 45 })).StatusCode);
+        foreach (var body in new object[] { new { durationGapPercent = 4 }, new { durationGapPercent = 101 }, new { offlineKitDays = 29 }, new { feedbackDays = 91 }, new { proofCriticality = "Vitale" } })
+            Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(url, body)).StatusCode);
+        var before = read.GetProperty("feedbackDays").GetInt32();
+        try
+        {
+            var set = await Json(await admin.PutAsJsonAsync(url, new { feedbackDays = 45, proofCriticality = "Toutes" }));
+            Assert.Equal((45, "Toutes"), (set.GetProperty("feedbackDays").GetInt32(), set.GetProperty("proofCriticality").GetString()));
+            // Un champ absent ne change pas ; chaque changement est au journal d'audit.
+            Assert.Equal(read.GetProperty("durationGapPercent").GetInt32(), set.GetProperty("durationGapPercent").GetInt32());
+            await using var db = api.Database();
+            Assert.True(db.AuditEntries.Any(a => a.Reference == "Continuité" && a.Field == "feedbackDays" && a.NewValue == "45" && a.Author == $"admin.{tag}"));
+            Assert.True(db.AuditEntries.Any(a => a.Reference == "Continuité" && a.Field == "proofCriticality" && a.NewValue == "Toutes"));
+        }
+        finally { await admin.PutAsJsonAsync(url, new { feedbackDays = before, proofCriticality = "Élevée" }); }
+    }
+
+    [Fact]
+    public async Task SCM_14_SCM_17_SCM_20_quatre_yeux_durees_a_revoir_et_ecarts_mesures()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, secondName, memberName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        // Hôte (2 h) puis application (1 h) : durée estimée de 3 heures, pour un service au RTO cible de 4 heures et au RPO de 1 heure.
+        var host = await Ci(admin, $"hote-{tag}", site);
+        var app = await Ci(admin, $"appli-{tag}", site);
+        await Hosts(admin, host, app);
+        await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(host)}/reconstruction", new { rebuildHours = 2 }));
+        await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(app)}/reconstruction", new { rebuildHours = 1 }));
+        var svc = await Service(admin, $"Messagerie {tag}", site);
+        await Supports(admin, app, svc);
+        var id = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Simulation {tag}", site, new[] { Id(svc) }, format: "Simulation"))));
+        var steps = (await Json(await manager.PostAsync($"{Url}/{id}/plan", null))).GetProperty("steps").EnumerateArray().Select(Id).ToList();   // hôte, application
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}", Exercise($"Simulation {tag}", site, format: "Simulation", status: "Préparé",
+            scenario: "S", objectives: "O", participants: new[] { new { principalType = "User", principalId = memberName } })));
+        await Json(await manager.PostAsync($"{Url}/{id}/start", null));
+        var now = DateTime.UtcNow;
+        var t0 = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, DateTimeKind.Utc).AddHours(-6);
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}/start", new { startedAt = t0, reason = "Sur le papier." }));
+        // L'hôte, prévu pour 2 heures, est Fait en 3 ; l'application, prévue pour 1 heure, en 1.
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}/steps/{steps[0]}/times", new { startedAt = t0, endedAt = t0.AddHours(3), outcome = "Faite" }));
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}/steps/{steps[1]}/times", new { startedAt = t0.AddHours(3), endedAt = t0.AddHours(4), outcome = "Faite" }));
+
+        // SCM-14 : les quatre yeux réglés, l'organisateur ne prononce plus la reprise ; un autre gestionnaire du périmètre, si.
+        var recovery = new { recoveredAt = t0.AddHours(5), dataLossHours = 2 };
+        await Json(await admin.PutAsJsonAsync("/api/settings/continuity", new { fourEyes = true }));
+        try
+        {
+            Assert.Contains("quatre yeux", await Refusal(await manager.PostAsJsonAsync($"{Url}/{id}/services/{Id(svc)}/recovery", recovery), HttpStatusCode.Forbidden));
+            // Renoncer reste possible à l'organisateur : ce n'est pas une validation.
+            await Json(await manager.PostAsJsonAsync($"{Url}/{id}/services/{Id(svc)}/recovery", new { notRecovered = true, reason = "En attente du second regard." }));
+            var bySecond = await Json(await api.Client("User", secondName).PostAsJsonAsync($"{Url}/{id}/services/{Id(svc)}/recovery", recovery));
+            Assert.Equal((5m, false), (bySecond.GetProperty("recoveryHours").GetDecimal(), bySecond.GetProperty("notRecovered").GetBoolean()));
+        }
+        finally { await admin.PutAsJsonAsync("/api/settings/continuity", new { fourEyes = false }); }
+
+        // SCM-17 : à la fin, la durée réelle de chaque étape Faite ; au-delà de 25 % d'écart, elle est à revoir.
+        var finished = await Json(await manager.PostAsJsonAsync($"{Url}/{id}/finish", new { result = "Partiellement atteint" }));
+        var after = finished.GetProperty("steps").EnumerateArray().ToList();
+        Assert.Equal((3m, "À revoir"), (after[0].GetProperty("measuredHours").GetDecimal(), after[0].GetProperty("durationReview").GetString()));
+        Assert.Equal((1m, JsonValueKind.Null), (after[1].GetProperty("measuredHours").GetDecimal(), after[1].GetProperty("durationReview").ValueKind));
+        // SCM-20 : 5 heures mesurées pour un RTO cible de 4 ; 2 heures de données perdues pour un RPO de 1 ; 3 heures estimées, à revoir.
+        var aimed = finished.GetProperty("exercise").GetProperty("services")[0];
+        Assert.Equal(3m, aimed.GetProperty("estimatedHours").GetDecimal());
+        var gaps = aimed.GetProperty("gaps").EnumerateArray().Select(g => g.GetString()!).ToList();
+        Assert.Equal(3, gaps.Count);
+        Assert.Contains(gaps, g => g.Contains("au-delà du RTO cible (4 h)"));
+        Assert.Contains(gaps, g => g.Contains("au-delà du RPO cible (1 h)"));
+        Assert.Contains(gaps, g => g.Contains("au-delà de la durée estimée (3 h) : estimation à revoir"));
+
+        // La fiche de reconstruction de l'hôte affiche la durée mesurée, à revoir ; qui peut modifier le CI la retient d'un geste.
+        var card = await Json(await manager.GetAsync($"/api/configuration-items/{Id(host)}/reconstruction"));
+        var due = card.GetProperty("durationsToReview").EnumerateArray().Single();
+        Assert.Equal((steps[0], 3m, 2m, id), (due.GetProperty("stepId").GetInt32(), due.GetProperty("measuredHours").GetDecimal(), due.GetProperty("plannedHours").GetDecimal(),
+            due.GetProperty("exerciseId").GetInt32()));
+        Assert.Equal(0, (await Json(await manager.GetAsync($"/api/configuration-items/{Id(app)}/reconstruction"))).GetProperty("durationsToReview").GetArrayLength());
+        var review = $"{Url}/{id}/steps/{steps[0]}/duration-review";
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", memberName).PostAsJsonAsync(review, new { retain = true })).StatusCode);
+        var retained = await Json(await manager.PostAsJsonAsync(review, new { retain = true }));
+        Assert.Equal(("Retenue", 3m), (retained.GetProperty("durationReview").GetString(), retained.GetProperty("rebuildHours").GetDecimal()));
+        card = await Json(await manager.GetAsync($"/api/configuration-items/{Id(host)}/reconstruction"));
+        Assert.Equal((3m, 0), (card.GetProperty("rebuildHours").GetDecimal(), card.GetProperty("durationsToReview").GetArrayLength()));
+        Assert.Contains("pas de durée mesurée à revoir", await Refusal(await manager.PostAsJsonAsync(review, new { retain = false })));
+        Assert.Contains("pas de durée mesurée à revoir", await Refusal(await manager.PostAsJsonAsync($"{Url}/{id}/steps/{steps[1]}/duration-review", new { retain = true })));
+    }
 }
+
 
 /// <summary>SCM-25 : le tableau de conduite se calcule à un instant donné, sans base ni horloge réelle.</summary>
 public class ExerciseConductTableTests
@@ -918,5 +1015,34 @@ public class ExerciseConductTableTests
         Assert.Equal(new[] { new RecoveryPoint(T0, 0), new RecoveryPoint(T0.AddHours(2.5), 100) }, recovered.Curve);
         // L'étape hors champ ne compte pas à l'avancement.
         Assert.Equal((2, 2), (recovered.Done, recovered.Total));
+    }
+}
+
+/// <summary>SCM-20 : les écarts d'un service mesuré se disent sans base.</summary>
+public class ExerciseMeasuresTests
+{
+    private static ExerciseService Aimed(decimal? recovery, decimal? loss, decimal? estimated, bool incomplete = false) => new()
+    {
+        ServiceId = 7, RecoveryHours = recovery, DataLossHours = loss, EstimatedHours = estimated, EstimateIncomplete = incomplete,
+        Service = new ItService { Id = 7, Reference = "SVC-2027-0007", Title = "Messagerie", Criticality = "Élevée", RtoHours = 4, RpoHours = 1 },
+    };
+
+    [Fact]
+    public void SCM_20_ecarts_mesures_signales_sans_blocage()
+    {
+        // 5 heures mesurées pour un RTO cible de 4 et une estimation de 3 : le dépassement du RTO, et une estimation à revoir.
+        var gaps = ExerciseMeasures.Gaps(Aimed(5, 0.5m, 3));
+        Assert.Equal(2, gaps.Count);
+        Assert.Contains("au-delà du RTO cible (4 h)", gaps[0]);
+        Assert.Contains("au-delà de la durée estimée (3 h) : estimation à revoir", gaps[1]);
+        // Dans les cibles et sous l'estimation : aucun écart ; à la borne exacte non plus.
+        Assert.Empty(ExerciseMeasures.Gaps(Aimed(3.5m, 1, 4)));
+        Assert.Empty(ExerciseMeasures.Gaps(Aimed(4, 1, 4)));
+        // Une perte de données au-delà du RPO cible.
+        Assert.Contains("au-delà du RPO cible (1 h)", ExerciseMeasures.Gaps(Aimed(2, 1.5m, 4)).Single());
+        // Une estimation incomplète est dite telle, jamais comparée.
+        Assert.Contains("incomplète", ExerciseMeasures.Gaps(Aimed(2, 0, null, incomplete: true)).Single());
+        // Sans mesure (exercice Sur table, service non repris) : rien à comparer.
+        Assert.Empty(ExerciseMeasures.Gaps(Aimed(null, null, 3)));
     }
 }

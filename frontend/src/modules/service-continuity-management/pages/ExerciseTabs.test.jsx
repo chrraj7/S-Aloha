@@ -147,7 +147,7 @@ it('SCM-05 : un exercice Sur table ne porte aucune mesure ; réalisé, l\'onglet
   const report = screen.getByRole('region', { name: 'Réalisation' })
   expect(report.textContent).toContain('20/12/2026')
   expect(report.textContent).toContain('Atteint')
-  expect(within(screen.getByRole('table', { name: 'Mesures par service' })).getAllByRole('row')[1].textContent).toBe('Messagerie4 h3,5 h0,5 h')
+  expect(within(screen.getByRole('table', { name: 'Mesures par service' })).getAllByRole('row')[1].textContent).toBe('Messagerie4 h3,5 h0,5 h—')
   cleanup()
 
   wrap(<ExerciseRealization exercise={exercise({ status: 'Planifié' })} onChanged={() => {}} />)

@@ -75,7 +75,8 @@ export default function ExercisePlan({ exercise, onChanged }) {
         { h: 'Vague', v: s => <>{s.wave}{s.inCycle && <span className="badge t-wait trailing" title="Ces CI dépendent les uns des autres : aucun ordre entre eux.">cycle</span>}</> },
         { h: 'Étape', cell: 'title', v: s => s.hidden ? <span className="muted">{s.title}</span>
           : s.configurationItemId ? <Link to={'/configuration/' + s.configurationItemId}>{s.title}</Link> : <>{s.title}{s.free && <span className="muted small"> · action libre</span>}</> },
-        { h: 'Durée prévue', fold: true, v: s => hours(s.plannedHours) },
+        { h: 'Durée prévue', fold: true, v: s => <>{hours(s.plannedHours)}{s.measuredHours != null && <span className="muted small"> · mesurée : {hours(s.measuredHours)}</span>}
+          {s.durationReview === 'À revoir' && <span className="badge t-wait trailing">à revoir</span>}</> },
         { h: 'Procédure', fold: true, v: s => s.procedureArticleId ? <Link to={'/knowledge/' + s.procedureArticleId}>{s.procedureTitle}</Link> : s.procedureTitle },
         { h: 'Site de secours', fold: true, v: s => s.recoverySite },
         { h: 'Intervenant', v: s => s.assigneeDisplayName },
