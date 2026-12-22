@@ -41,8 +41,9 @@ public static class ExercisePlan
                 (step.ServiceIds, step.Prerequisites) = (item.ServiceIds.ToArray(), item.Prerequisites.ToArray());
             }
         }
-        // Ce qui reste : les étapes de CI qui ne sont plus sur les cartes.
-        db.ExerciseSteps.RemoveRange(byCi.Values);
+        // Ce qui reste : les étapes de CI qui ne sont plus sur les cartes. En cours d'opération (activation réelle dont les
+        // services changent), une étape déjà traitée ou une dépendance découverte ne disparaît pas.
+        db.ExerciseSteps.RemoveRange(byCi.Values.Where(s => !s.AddedDuringOperation && s.Status is ExerciseStep.Todo or ExerciseStep.Excluded));
     }
 
     public static IOrderedEnumerable<ExerciseStep> InOrder(IEnumerable<ExerciseStep> steps) =>

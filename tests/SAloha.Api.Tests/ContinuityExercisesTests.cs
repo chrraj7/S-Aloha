@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using SAloha.Api.Core.Perimeters;
+using SAloha.Api.Modules.ServiceContinuityManagement;
+using SAloha.Api.Modules.ServiceLevelManagement;
 
 namespace SAloha.Api.Tests;
 
@@ -10,7 +12,7 @@ namespace SAloha.Api.Tests;
 /// services visés, participants, préparation et annulation (SCM-01 à SCM-04, SCM-09) ; plan d'exécution (SCM-12) ; réalisation sans conduite et tests de
 /// restauration (SCM-05, SCM-06) ; constats, suites et clôture (SCM-07, SCM-08) ;
 /// programme annuel (SCM-10) ; conduite en direct : départ, étapes, journal (SCM-13, SCM-15),
-/// reprise des services, fin de l'opération et saisie après coup (SCM-14, SCM-17, SCM-18).
+/// reprise des services, fin de l'opération et saisie après coup (SCM-14, SCM-17, SCM-18), activation réelle (SCM-16).
 /// </summary>
 [Collection("api-pratiques")]
 public class ContinuityExercisesTests(ApiFixture api)
@@ -768,5 +770,153 @@ public class ContinuityExercisesTests(ApiFixture api)
         Assert.Contains(texts, t => t.StartsWith($"Service repris : ") && t.Contains($"Messagerie {tag}, en 3,5 h, reprise complète") && t.Contains("Gestionnaire du périmètre du service"));
         Assert.Contains(texts, t => t.StartsWith("Service non repris : ") && t.Contains("Hors de portée aujourd'hui."));
         Assert.Contains(texts, t => t.StartsWith("Fin de l'opération : Partiellement atteint"));
+    }
+
+    [Fact]
+    public async Task SCM_16_activation_reelle_ouverte_depuis_un_incident_majeur()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var app = await Ci(admin, $"appli-{tag}", site);
+        var mail = await Service(admin, $"Messagerie {tag}", site);
+        await Supports(admin, app, mail);
+        var other = await Ci(admin, $"appli-paie-{tag}", site);
+        var pay = await Service(admin, $"Paie {tag}", site);
+        await Supports(admin, other, pay);
+        object Incident(string title, bool major, int? serviceId) => new
+        {
+            title, description = "d", impact = "Élevé", urgency = "Élevée", category = "", affectedService = "", isMajor = major, perimeterId = site, serviceId,
+            ownerType = "User", ownerId = managerName, ownerDisplayName = managerName,
+        };
+        var major = await Json(await manager.PostAsJsonAsync("/api/incidents", Incident($"Messagerie arrêtée {tag}", true, Id(mail))));
+        var minor = await Json(await manager.PostAsJsonAsync("/api/incidents", Incident($"Lenteur {tag}", false, Id(mail))));
+        var bare = await Json(await manager.PostAsJsonAsync("/api/incidents", Incident($"Panne sans service {tag}", true, null)));
+        string Activation(JsonElement incident) => $"/api/incidents/{Id(incident)}/activation";
+
+        // Réservée aux gestionnaires du périmètre de l'incident, devant un incident majeur qui vise au moins un service.
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", memberName).PostAsJsonAsync(Activation(major), new { })).StatusCode);
+        Assert.Contains("incident majeur", await Refusal(await manager.PostAsJsonAsync(Activation(minor), new { })));
+        Assert.Contains("au moins un service", await Refusal(await manager.PostAsJsonAsync(Activation(bare), new { })));
+        Assert.Contains("motif", await Refusal(await manager.PostAsJsonAsync(Activation(major), new { startedAt = DateTime.UtcNow.AddHours(-3) })));
+
+        // Ouverte : En cours d'emblée, au format « Activation réelle », elle vise le service de l'incident et part de sa création.
+        var opened = await Json(await manager.PostAsJsonAsync(Activation(major), new { }));
+        var id = Id(opened);
+        Assert.Equal(("En cours", "Reprise", "Activation réelle", Id(major)), (Status(opened), opened.GetProperty("type").GetString(), opened.GetProperty("format").GetString(),
+            opened.GetProperty("incidentId").GetInt32()));
+        Assert.Equal(Id(mail), Id(opened.GetProperty("services").EnumerateArray().Single()));
+        // À la milliseconde : la base garde les instants à la microseconde, la réponse de la création à 100 nanosecondes.
+        Assert.Equal(major.GetProperty("createdAt").GetDateTime(), opened.GetProperty("startedAt").GetDateTime(), TimeSpan.FromMilliseconds(1));
+        Assert.Equal(JsonValueKind.Null, opened.GetProperty("plannedOn").ValueKind);
+        // L'incident la cite, par son lien ; son plan est dressé ; une seule activation En cours par incident.
+        await using (var db = api.Database())
+            Assert.True(db.ItemLinks.Any(l => l.FromType == "exercise" && l.FromId == id && l.ToType == "incident" && l.ToId == Id(major)));
+        Assert.EndsWith($"appli-{tag}", (await Json(await manager.GetAsync($"{Url}/{id}/plan"))).GetProperty("steps").EnumerateArray().Single().GetProperty("title").GetString());
+        Assert.Equal(HttpStatusCode.Conflict, (await manager.PostAsJsonAsync(Activation(major), new { })).StatusCode);
+
+        // Elle se complète en cours d'opération : un service ajouté, et son étape avec lui ; son format ne change pas.
+        object Update(string format, object serviceIds) => new
+        {
+            title = opened.GetProperty("title").GetString(), type = "Reprise", format, scenarioKind = "Autre", perimeterId = site, serviceIds,
+            scenario = opened.GetProperty("scenario").GetString(), objectives = opened.GetProperty("objectives").GetString(),
+        };
+        Assert.Contains("garde son format", await Refusal(await manager.PutAsJsonAsync($"{Url}/{id}", Update("Simulation", new[] { Id(mail) }))));
+        var widened = await Json(await manager.PutAsJsonAsync($"{Url}/{id}", Update("Activation réelle", new[] { Id(mail), Id(pay) })));
+        Assert.Equal(2, widened.GetProperty("services").GetArrayLength());
+        Assert.Equal(2, (await Json(await manager.GetAsync($"{Url}/{id}/plan"))).GetProperty("steps").GetArrayLength());
+
+        // Le tableau de conduite se lit de qui voit l'exercice : deux étapes prêtes, deux services à l'état calculé.
+        var conduct = await Json(await api.Client("User", memberName).GetAsync($"{Url}/{id}/conduct"));
+        var table = conduct.GetProperty("table");
+        Assert.Equal((0, 2, 2), (table.GetProperty("done").GetInt32(), table.GetProperty("total").GetInt32(), table.GetProperty("ready").GetArrayLength()));
+        Assert.Equal(2, table.GetProperty("services").GetArrayLength());
+        Assert.Contains("Activation réelle ouverte", conduct.GetProperty("log").EnumerateArray().Single().GetProperty("text").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await api.Client("User", $"ailleurs.{tag}").GetAsync($"{Url}/{id}/conduct")).StatusCode);
+
+        // Elle ne figure pas au programme parmi les exercices prévus, mais à part ; elle suit ensuite le cycle commun.
+        var programme = await Json(await manager.GetAsync($"{Url}/programme?perimeter={site}&year={major.GetProperty("createdAt").GetDateTime().Year}"));
+        Assert.Equal((0, id), (programme.GetProperty("counts").GetProperty("total").GetInt32(), Id(programme.GetProperty("activations").EnumerateArray().Single())));
+        foreach (var svc in new[] { mail, pay })
+            await Json(await manager.PostAsJsonAsync($"{Url}/{id}/services/{Id(svc)}/recovery", new { notRecovered = true, reason = "Reprise manuelle hors plan." }));
+        Assert.Equal("Réalisé", Status((await Json(await manager.PostAsJsonAsync($"{Url}/{id}/finish", new { result = "Non atteint" }))).GetProperty("exercise")));
+        // Terminée, l'incident peut en rouvrir une.
+        Assert.Equal("En cours", Status(await Json(await manager.PostAsJsonAsync(Activation(major), new { startedAt = DateTime.UtcNow.AddMinutes(-20), reason = "Seconde interruption." }))));
+    }
+}
+
+/// <summary>SCM-25 : le tableau de conduite se calcule à un instant donné, sans base ni horloge réelle.</summary>
+public class ExerciseConductTableTests
+{
+    private static readonly DateTime T0 = new(2027, 3, 10, 9, 0, 0, DateTimeKind.Utc);
+    private static readonly PerimeterScope Everything = new(true, new Dictionary<int, string>());
+
+    private static ExerciseStep Step(int ci, string title, decimal? planned, string status, int[] prerequisites, double? startedAfter = null, double? endedAfter = null) => new()
+    {
+        Id = ci, ExerciseId = 1, ConfigurationItemId = ci, CiPerimeterId = 1, Title = title, Wave = ci, Position = 1, PlannedHours = planned, Status = status,
+        ServiceIds = [7], Prerequisites = prerequisites, StartedAt = startedAfter is { } s ? T0.AddHours(s) : null, EndedAt = endedAfter is { } e ? T0.AddHours(e) : null,
+    };
+
+    private static ContinuityExercise Operation(DateTime? recoveredAt = null) => new()
+    {
+        Id = 1, Type = "Reprise", Format = "Simulation", Status = "En cours", StartedAt = T0,
+        Services = [new ExerciseService { ServiceId = 7, RecoveredAt = recoveredAt, Service = new ItService { Id = 7, Reference = "SVC-2027-0007", Title = "Messagerie", Criticality = "Élevée", RtoHours = 4 } }],
+    };
+
+    [Fact]
+    public void SCM_25_reprise_projetee_par_la_plus_longue_chaine_de_durees_restantes()
+    {
+        // Un serveur (2 h) Fait, sa VM (1 h) En cours depuis 30 minutes, l'application (3 h) À faire ; RTO cible de 4 heures.
+        List<ExerciseStep> steps =
+        [
+            Step(1, "serveur", 2, "Faite", [], 0, 2), Step(2, "vm", 1, "En cours", [1], 2), Step(3, "application", 3, "À faire", [2]),
+        ];
+        // Deux heures et demie après T0 : il reste 0,5 h à la VM puis 3 h à l'application, la reprise est projetée à T0 + 6 heures.
+        var table = ExerciseConductTable.Of(Operation(), steps, T0.AddHours(2.5), Everything);
+        var service = table.Services.Single();
+        Assert.Equal((T0.AddHours(6), "en risque", false, 2.5m), (service.ProjectedAt, service.State, service.Incomplete, service.ElapsedHours));
+        Assert.Equal((1, 3), (table.Done, table.Total));
+        Assert.Equal(new[] { new WaveProgress(1, 1, 1), new WaveProgress(2, 0, 1), new WaveProgress(3, 0, 1) }, table.Waves);
+        // L'application attend sa VM : rien n'est prêt ; la VM est En cours, dans sa durée prévue.
+        Assert.Empty(table.Ready);
+        Assert.Equal("vm", table.Running.Single().Title);
+        Assert.Empty(table.Late);
+        Assert.Equal(new[] { new RecoveryPoint(T0, 0) }, table.Curve);
+
+        // Une heure plus tard, la VM dépasse sa durée prévue : elle est en retard, et ne compte plus que pour zéro dans la projection.
+        var later = ExerciseConductTable.Of(Operation(), steps, T0.AddHours(3.5), Everything);
+        Assert.Equal("vm", later.Late.Single().Title);
+        Assert.Equal(T0.AddHours(6.5), later.Services.Single().ProjectedAt);
+        // À T0 + 4 heures sans reprise, le RTO cible est passé : le service est dépassé.
+        Assert.Equal("dépassé", ExerciseConductTable.Of(Operation(), steps, T0.AddHours(4), Everything).Services.Single().State);
+    }
+
+    [Fact]
+    public void SCM_25_etats_d_un_service_tenable_a_valider_repris_et_projection_incomplete()
+    {
+        // Le serveur Fait en une heure, la VM et l'application d'une heure chacune : à T0 + 1 h, la reprise tient dans le RTO cible.
+        List<ExerciseStep> steps = [Step(1, "serveur", 2, "Faite", [], 0, 1), Step(2, "vm", 1, "À faire", [1]), Step(3, "application", 1, "À faire", [2])];
+        var table = ExerciseConductTable.Of(Operation(), steps, T0.AddHours(1), Everything);
+        Assert.Equal(("tenable", T0.AddHours(3)), (table.Services.Single().State, table.Services.Single().ProjectedAt));
+        // La VM est prête : son prérequis est Fait ; l'application ne l'est pas encore.
+        Assert.Equal("vm", table.Ready.Single().Title);
+
+        // Une étape restante sans durée : la projection est dite incomplète.
+        steps[2].PlannedHours = null;
+        Assert.True(ExerciseConductTable.Of(Operation(), steps, T0.AddHours(1), Everything).Services.Single().Incomplete);
+        // Une étape En échec figure à part, et bloque celles qui en dépendent.
+        steps[1].Status = "En échec";
+        var failed = ExerciseConductTable.Of(Operation(), steps, T0.AddHours(1), Everything);
+        Assert.Equal("vm", failed.Failed.Single().Title);
+        Assert.Empty(failed.Ready);
+
+        // Toutes les étapes Faites ou hors champ, la reprise pas encore prononcée : à valider ; prononcée : repris, et la courbe monte à 100 %.
+        (steps[1].Status, steps[2].Status) = ("Faite", "Sans objet");
+        Assert.Equal("à valider", ExerciseConductTable.Of(Operation(), steps, T0.AddHours(2), Everything).Services.Single().State);
+        var recovered = ExerciseConductTable.Of(Operation(T0.AddHours(2.5)), steps, T0.AddHours(3), Everything);
+        Assert.Equal(("repris", (DateTime?)null), (recovered.Services.Single().State, recovered.Services.Single().ProjectedAt));
+        Assert.Equal(new[] { new RecoveryPoint(T0, 0), new RecoveryPoint(T0.AddHours(2.5), 100) }, recovered.Curve);
+        // L'étape hors champ ne compte pas à l'avancement.
+        Assert.Equal((2, 2), (recovered.Done, recovered.Total));
     }
 }

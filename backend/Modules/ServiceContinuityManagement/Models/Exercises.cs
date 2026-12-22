@@ -50,6 +50,8 @@ public class ContinuityExercise : Record
     public DateTime? EndedAt { get; set; }
     /// <summary>SCM-18 : T0 saisi ou corrigé après coup.</summary>
     public bool StartEnteredAfterwards { get; set; }
+    /// <summary>SCM-16 : incident majeur d'origine d'une activation réelle.</summary>
+    public int? IncidentId { get; set; }
     /// <summary>SCM-08 : retour d'expérience, exigé à la clôture.</summary>
     public string? Feedback { get; set; }
 
@@ -123,6 +125,7 @@ public record ExerciseParticipantView(string PrincipalType, string PrincipalId, 
 public record ContinuityExerciseView(
     string Type, string Format, string ScenarioKind, DateTime? PlannedOn, string Scenario, string Objectives, string? CancellationReason,
     DateTime? PerformedOn, decimal? DurationHours, string? Result, string? Feedback, DateTime? StartedAt, DateTime? EndedAt, bool StartEnteredAfterwards,
+    int? IncidentId,
     IReadOnlyList<ExerciseServiceView> Services, IReadOnlyList<ExerciseParticipantView> Participants,
     int Id, int PerimeterId, string Reference, string Title, string Status, string? OwnerType, string? OwnerId, string? OwnerDisplayName,
     string CreatedBy, string CreatedByDisplayName, DateTime CreatedAt, DateTime UpdatedAt)
@@ -130,6 +133,7 @@ public record ContinuityExerciseView(
     public static ContinuityExerciseView From(ContinuityExercise e) => new(
         e.Type, e.Format, e.ScenarioKind, e.PlannedOn, e.Description, e.Objectives, e.CancellationReason,
         e.PerformedOn, e.DurationHours, e.Result, e.Feedback, e.StartedAt, e.EndedAt, e.StartEnteredAfterwards,
+        e.IncidentId,
         e.Services.Where(s => s.Service is not null).OrderBy(s => s.Service!.Title)
             .Select(s => new ExerciseServiceView(s.ServiceId, s.Service!.Reference, s.Service.Title, s.Service.Criticality, s.Service.RtoHours, s.RecoveryHours, s.DataLossHours,
                 s.RecoveredAt, s.RecoveredByDisplayName ?? s.RecoveredBy, s.RecoveredAs, s.Partial, s.RecoveryComment, s.RestoredAt,
@@ -198,6 +202,11 @@ public class ExerciseStep
 
 /// <summary>SCM-14 : reprise d'un service prononcée (instant facultatif : maintenant), ou « non repris » avec son motif.</summary>
 public record ServiceRecoveryDto(DateTime? RecoveredAt, decimal? DataLossHours, string? Comment, bool? NotRecovered, string? Reason);
+/// <summary>
+/// SCM-16 : activation réelle ouverte depuis un incident majeur. Services visés : par défaut, celui de l'incident. T0 : par
+/// défaut, la création de l'incident ; autre, avec un motif.
+/// </summary>
+public record ExerciseActivationDto(List<int>? ServiceIds, DateTime? StartedAt, string? Reason, string? ScenarioKind);
 /// <summary>SCM-17 : fin de l'opération, avec son résultat.</summary>
 public record ExerciseFinishDto(string? Result);
 /// <summary>SCM-18 : T0 corrigé, avec son motif.</summary>

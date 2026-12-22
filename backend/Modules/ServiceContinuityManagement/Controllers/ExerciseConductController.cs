@@ -10,7 +10,7 @@ using SAloha.Api.Core.Records;
 namespace SAloha.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>
-/// Conduite en direct d'une opération (F20, étapes 4a et 4b : SCM-13, SCM-15, journal de SCM-18) : le départ, chaque geste sur une étape, le journal.
+/// Conduite en direct d'une opération (F20, étapes 4a à 4c : SCM-13, SCM-15, journal de SCM-18, tableau de conduite de SCM-25) : le départ, chaque geste sur une étape, le journal.
 /// Chaque geste est une requête à part, qui n'écrit que son étape : deux intervenants ne s'écrasent pas.
 /// </summary>
 [ApiController]
@@ -113,6 +113,28 @@ public class ExerciseConductController(AppDbContext db, PerimeterAccess access, 
         e!.UpdatedAt = now;
         await db.SaveChangesAsync();
         return await StepViewAsync(step, scope);
+    }
+
+    /// <summary>
+    /// SCM-25 : le tableau de conduite — avancement par vague, étapes prêtes, en cours, en retard et en échec, reprise
+    /// projetée et état de chaque service visé, courbe de rétablissement, dernières entrées du journal. Il se lit de qui voit
+    /// l'exercice, à tout moment : avant le départ et après la fin, il dit où en est le plan.
+    /// </summary>
+    [HttpGet("conduct")]
+    public async Task<IActionResult> Conduct(int id)
+    {
+        var scope = await access.GetAsync();
+        var e = await db.ContinuityExercises.AsNoTracking().Include(x => x.Services).ThenInclude(s => s.Service).FirstOrDefaultAsync(x => x.Id == id);
+        if (e is null || !scope.Sees(e.PerimeterId)) return NotFound();
+        var steps = await db.ExerciseSteps.AsNoTracking().Where(s => s.ExerciseId == id).ToListAsync();
+        // Une opération terminée se lit à l'instant de sa fin : rien n'y court plus.
+        var table = ExerciseConductTable.Of(e, steps, e.EndedAt ?? clock.UtcNow, scope);
+        var log = await db.ExerciseLogEntries.AsNoTracking().Where(l => l.ExerciseId == id).OrderByDescending(l => l.At).ThenByDescending(l => l.Id).Take(10).ToListAsync();
+        return Ok(new
+        {
+            Exercise = new { e.Id, e.Reference, e.Title, e.Status, e.Format, e.StartedAt, e.EndedAt, e.Measured, e.IncidentId },
+            Table = table, Log = log.Select(ExerciseLogEntryView.From),
+        });
     }
 
     /// <summary>SCM-15 : le journal de l'opération, du plus ancien au plus récent ; il se lit de qui voit l'exercice.</summary>
