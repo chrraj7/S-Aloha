@@ -103,7 +103,35 @@ SCM-17).
 | 4.3.3 | Manage and make use of information received from the CSIRTs and the authorities | Out of scope | — | — |
 | 4.3.4 | Test, review and update the crisis management plan | In part | Crisis-type exercises in the register and the programme, findings followed up; the crisis management theme has no computed evidence | SCM-01, SCM-07, SCM-10 |
 
-## 4. What is prepared in advance
+## 4. ANSSI's guides on remediation
+
+The “Cyberattaques et remédiation” collection of ANSSI, the French cybersecurity agency, deals with
+taking back control of a compromised information system. S-Aloha does not tool remediation as a
+whole: it tools the **rebuild** and its preparation. The tables below reword what two guides
+recommend, with the section and the page where to read it in the French edition; they do not quote
+them.
+
+### 4.1. *Piloter la remédiation* (December 2023)
+
+ANSSI publishes an English edition of this guide, *Managing the remediation*; the sections and
+pages below are those of the French edition.
+
+| What the guide recommends | Where | Level | What S-Aloha brings | Rules |
+|---|---|---|---|---|
+| One or more pilots draw up the plan and follow its execution | II.3.a, p. 43 | Tooled | An organiser per operation, an execution plan, steps followed one by one | SCM-02, SCM-12, SCM-13 |
+| Action-tracking documents for the teams | II.3.b, p. 44 | Tooled | Every step has its person in charge, its status and its timestamps | SCM-12, SCM-13 |
+| A concise format for decision-makers, frequently updated | II.3.b, p. 43 | In part | The conduct board, re-read every 15 seconds, and the log entries of the “Point de situation” kind (situation report); the remediation schedule and its risk tracking are not kept there | SCM-15, SCM-25, SCM-26 |
+| Plan the order in which services restart, with the business | I.3.d, p. 29; II.4.e, p. 49 | Tooled | Order in waves computed from the CMDB's dependencies; services ranked by criticality | CAR-16, SCM-12, SCM-36 |
+| Validate each step and set decision points before going on | II.4.e, p. 49 | In part | Each step ends Done or Failed, a failed step is retried; the validation tests themselves are not described | SCM-13 |
+| Resume an activity after validation by the business | I.3.d, p. 29; II.4.e, p. 52 | Tooled | The recovery of a service is declared by its owner, or by a manager of its perimeter | SCM-14 |
+| Define the exit conditions and the service levels expected | II.4.a, p. 46-47 | In part | The operation ends when no step is running and every service is recovered or not recovered; the strategic objectives of the remediation are not modelled | SCM-17 |
+| Collect lessons learnt, preferably while still fresh | II.4.d, p. 49 | Tooled | The debrief is required at closure; every finding has its follow-up, including an improvement in the register | SCM-07, SCM-08 |
+| Trace the actions taken, in a running log | II.2.a, p. 35 | Tooled | Timestamped and signed log of the operation. The guide says it of containment measures; S-Aloha keeps this log for the rebuild | SCM-15 |
+| Carry out the remediation outside the compromised system | II.6.d, p. 67 | Limit | S-Aloha lives inside the information system: the offline kit and after-the-fact entry take over | SCM-18, SCM-42 |
+| Provide a procedure for going back to the previous state | II.4.e, p. 52 | Out of scope | — | — |
+| Contain, evict, eradicate; understand the attack; select and steer providers | II.2.a to c, II.6, part III | Out of scope | S-Aloha conducts the rebuild, not the investigation nor the response to the attack | — |
+
+### 4.2. *Préparer la remédiation* (January 2026)
 
 Rebuilding takes more than technical sheets. S-Aloha keeps **twenty-seven preparation points**,
 whose structure — reference, theme, title — it takes from the French cybersecurity agency ANSSI's
@@ -113,6 +141,18 @@ organisation writes its own descriptions; it can add its own points and remove t
 concern it (SCM-40, SCM-41).
 
 ![Preparation: rate, points to review, state and proof of each point](../screenshots/37-preparation.png)
+
+The twenty-seven points are sub-sections II.c to X.c of the guide, under their titles. Its first
+two, on the initial qualification of an incident and the actions already taken (II.a, II.b), are
+not taken up: they belong to incident response.
+
+| What the guide recommends | Where | What S-Aloha brings | Rules |
+|---|---|---|---|
+| Keep a copy of the continuity kit outside the information system | III.c, p. 18 | Offline rebuild kit, as an archive or to print; each production is traced, and reminded beyond an age set by the Admin (90 days by default) | SCM-27, SCM-42 |
+| Handle the information of an incident on paper, when that is safest | I.f, p. 10 | Printable conduct sheet and kit; the operation is entered after the fact | SCM-12, SCM-18, SCM-42 |
+| Maintain these elements over time | III.c, p. 18 | Each point is reviewed 12 months after being declared ready. The guide sets no period: this one is S-Aloha's choice | SCM-41 |
+| Use exercises to find the limits of the plans | X.b, p. 44; III.a, p. 16 | Yearly programme of recovery and crisis exercises, findings followed up | SCM-07, SCM-10 |
+| Integrate these elements into continuity and recovery management | I.a, p. 6 | The points are kept within the continuity practice, and their rate shows on the steering page | SCM-30, SCM-41 |
 
 ## 5. What S-Aloha does not do
 
@@ -141,4 +181,5 @@ on their part.
 |---|---|---|
 | **European Commission**, Implementing Regulation (EU) 2024/2690 of 17 October 2024, annex, point 4 — <http://data.europa.eu/eli/reg_impl/2024/2690/oj> | Official text of the European Union; only the version published in the Official Journal is authentic | The number and the subject of each requirement, summarised in the terms of the English version |
 | **ENISA**, *NIS2 Technical Implementation Guidance*, version 1.0, June 2025 — <https://www.enisa.europa.eu/publications/nis2-technical-implementation-guidance> | © ENISA, 2025; Creative Commons Attribution 4.0 (CC BY 4.0) | The recommendation of an activation and execution log, reworded |
-| **ANSSI**, *Préparer la remédiation*, “Cyberattaques et remédiation” collection, version 1.0, January 2026 — <https://cyber.gouv.fr/piloter-la-remediation-dun-incident-cyber> | Licence Ouverte / Open Licence 2.0 (Etalab) | The mention of the structure of the preparation points, which the practice embeds |
+| **ANSSI**, *Préparer la remédiation*, “Cyberattaques et remédiation” collection, version 1.0, January 2026 — <https://cyber.gouv.fr/piloter-la-remediation-dun-incident-cyber> | Licence Ouverte / Open Licence 2.0 (Etalab) | The structure of the preparation points, which the practice embeds, and five recommendations, reworded, with their section and page |
+| **ANSSI**, *Cyberattaques et remédiation : piloter la remédiation*, version 1.0, December 2023 — same address | Licence Ouverte / Open Licence 1.0 (Etalab) | Twelve recommendations, reworded, with their section and page; no passage is copied |
