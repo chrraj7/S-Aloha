@@ -61,6 +61,13 @@ public class Notifier(AppDbContext db, IHttpContextAccessor http)
     public void ToManagers(int perimeterId, string type, int id, string reference, string title, string ev) =>
         Add(Notification.ToManagers, "", perimeterId, type, id, reference, title, ev);
 
+    /// <summary>Un utilisateur ou un groupe AD désigné, pour un objet dont on n'a que la référence : une relance calculée (SCM-23).</summary>
+    public void ToPrincipal(int perimeterId, string type, int id, string reference, string title, string? principalType, string? principalId, string ev)
+    {
+        if (string.IsNullOrWhiteSpace(principalId)) return;
+        Add(principalType == "Group" ? Notification.ToGroup : Notification.ToUser, principalId, perimeterId, type, id, reference, title, ev);
+    }
+
     public async Task SaveAsync()
     {
         if (_pending.Count == 0) return;

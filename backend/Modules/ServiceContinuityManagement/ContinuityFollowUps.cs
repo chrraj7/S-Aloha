@@ -13,7 +13,8 @@ public record ContinuityFollowUp(string Type, int Id, string Reference, string T
 
 /// <summary>Ce que la continuité apporte à la console, avant le tri par lecteur : Urgent, Mon travail, Relances.</summary>
 public record ContinuityFollowUpSet(List<ContinuityFollowUp> Urgent, List<ContinuityFollowUp> Preparing, List<ContinuityFollowUp> LateExercises,
-    List<ContinuityFollowUp> Services, List<ContinuityFollowUp> Perimeters, List<ContinuityFollowUp> Steps, List<ContinuityFollowUp> Durations);
+    List<ContinuityFollowUp> Services, List<ContinuityFollowUp> Perimeters, List<ContinuityFollowUp> Steps, List<ContinuityFollowUp> Durations,
+    List<ContinuityFollowUp> Projected);
 
 /// <summary>SCM-21, SCM-22, SCM-37 et console de la pratique : ce qui est à exercer, à préparer, en retard, à confirmer.</summary>
 public static class ContinuityFollowUps
@@ -67,11 +68,14 @@ public static class ContinuityFollowUps
         var steps = runningIds.Count == 0 ? [] : await db.ExerciseSteps.AsNoTracking().Where(s => runningIds.Contains(s.ExerciseId)).ToListAsync();
         var everything = new PerimeterScope(true, new Dictionary<int, string>());
         var urgent = new List<ContinuityFollowUp>();
+        var projected = new List<ContinuityFollowUp>();
         foreach (var e in running)
         {
             var atRisk = !e.Measured ? [] : ExerciseConductTable.Of(e, steps.Where(s => s.ExerciseId == e.Id).ToList(), now, everything).Services
-                .Where(s => s.State is "en risque" or "dépassé").Select(s => $"{s.Title} {s.State}").ToList();
-            if (atRisk.Count > 0) urgent.Add(Of(e, $"Opération en cours : {string.Join(", ", atRisk)}"));
+                .Where(s => s.State is "en risque" or "dépassé").ToList();
+            // SCM-23 : une ligne par service, pour le notifier une fois.
+            projected.AddRange(atRisk.Select(s => Of(e, $"Reprise projetée au-delà du RTO cible : {s.Reference} {s.Title}")));
+            if (atRisk.Count > 0) urgent.Add(Of(e, $"Opération en cours : {string.Join(", ", atRisk.Select(s => $"{s.Title} {s.State}"))}"));
             else if (e.Format == ContinuityExercise.RealActivation) urgent.Add(Of(e, "Activation réelle en cours"));
         }
         var mySteps = steps.Where(s => s.AssigneeId is not null && s.Status is ExerciseStep.Todo or "En cours" or "En échec").Select(s =>
@@ -112,6 +116,6 @@ public static class ContinuityFollowUps
             .ToListAsync();
         return new ContinuityFollowUpSet(urgent, preparing, late, followed, perimeters, mySteps,
             durations.Select(d => new ContinuityFollowUp("ci", d.Id, d.Reference, d.Title,
-                $"Durée de reconstruction : {d.MeasuredHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR"))} h mesurées, à revoir", d.PerimeterId, d.OwnerType, d.OwnerId)).ToList());
+                $"Durée de reconstruction : {d.MeasuredHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR"))} h mesurées, à revoir", d.PerimeterId, d.OwnerType, d.OwnerId)).ToList(), projected);
     }
 }

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using SAloha.Api.Core.Perimeters;
 using SAloha.Api.Modules.ServiceContinuityManagement;
 using SAloha.Api.Modules.ServiceLevelManagement;
@@ -658,6 +659,78 @@ public class ContinuityExercisesTests(ApiFixture api)
             participants: new[] { new { principalType = "User", principalId = memberName } })));
         Assert.Equal("En cours", State(await Json(await manager.PostAsync($"{Url}/{table}/start", null))));
         await Json(await member.PostAsJsonAsync($"{Url}/{table}/log", new { kind = "Point de situation", text = "Cellule de crise réunie." }));
+    }
+
+    [Fact]
+    public async Task SCM_23_notifications_de_l_exercice_de_l_operation_et_des_echeances()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var (manager, member, owner) = (api.Client("User", managerName), api.Client("User", memberName), api.Client("User", $"resp.{tag}"));
+        async Task<List<string>> Events(HttpClient c, string reference) => (await Json(await c.GetAsync("/api/notifications"))).GetProperty("items").EnumerateArray()
+            .Where(n => n.GetProperty("reference").GetString() == reference).Select(n => n.GetProperty("event").GetString()!).ToList();
+        async Task Run() => await Json(await api.Client().PostAsync("/api/notifications/run", null));
+
+        // Le responsable du service est membre du périmètre : une notification ne se lit que de qui voit son périmètre.
+        await using (var db = api.Database())
+        {
+            db.PerimeterAssignments.Add(new PerimeterAssignment { PerimeterId = site, PrincipalType = "User", PrincipalId = $"resp.{tag}", PrincipalDisplayName = "Responsable", Role = "User" });
+            await db.SaveChangesAsync();
+        }
+        var app = await Ci(admin, $"appli-{tag}", site);
+        var mail = await Json(await admin.PostAsJsonAsync("/api/services", new
+        {
+            title = $"Messagerie {tag}", status = "En service", criticality = "Élevée", serviceHours = "24/7", perimeterId = site,
+            ownerType = "User", ownerId = $"resp.{tag}", ownerDisplayName = "Responsable", rtoHours = 4, rpoHours = 1,
+        }));
+        await Supports(admin, app, mail);
+        var mailRef = mail.GetProperty("reference").GetString()!;
+        // SCM-21 : le service, jamais exercé, est signalé une fois à son responsable.
+        await Run();
+        await Run();
+        Assert.Single(await Events(owner, mailRef), e => e == "À exercer : aucune Reprise depuis 12 mois");
+
+        var created = await Json(await manager.PostAsJsonAsync(Url, Exercise($"Simulation {tag}", site, new[] { Id(mail) }, format: "Simulation", ownerId: managerName)));
+        var (id, reference) = (Id(created), created.GetProperty("reference").GetString()!);
+        var step = Id((await Json(await admin.PostAsync($"{Url}/{id}/plan", null))).GetProperty("steps").EnumerateArray().Single());
+        // Étape confiée → son intervenant ; la même désignation répétée ne le notifie pas deux fois.
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}/steps/{step}", new { assigneeId = memberName, assigneeDisplayName = "Membre" }));
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}/steps/{step}", new { assigneeId = memberName, assigneeDisplayName = "Membre" }));
+        Assert.Single(await Events(member, reference), e => e.StartsWith("Étape confiée"));
+        // Exercice Préparé → participants.
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}", Exercise($"Simulation {tag}", site, format: "Simulation", status: "Préparé", ownerId: managerName,
+            scenario: "Le site est perdu.", objectives: "Tenir le RTO.", participants: new[] { new { principalType = "User", principalId = memberName } })));
+        Assert.Contains("Exercice préparé : vous y participez", await Events(member, reference));
+        // J-7 d'un exercice Préparé → participants et organisateur, une fois.
+        await using (var db = api.Database())
+            await db.ContinuityExercises.Where(e => e.Id == id).ExecuteUpdateAsync(u => u.SetProperty(e => e.PlannedOn, DateTime.UtcNow.Date.AddDays(3)));
+        await Run();
+        await Run();
+        Assert.Single(await Events(member, reference), e => e.StartsWith("Exercice à 7 jours ou moins"));
+        Assert.Single(await Events(manager, reference), e => e.StartsWith("Exercice à 7 jours ou moins"));
+
+        // Départ → participants ; étape En échec → organisateur et gestionnaires.
+        await Json(await manager.PostAsync($"{Url}/{id}/start", null));
+        Assert.Contains("Opération démarrée", await Events(member, reference));
+        await Json(await member.PostAsync($"{Url}/{id}/steps/{step}/start", null));
+        await Json(await member.PostAsync($"{Url}/{id}/steps/{step}/fail", null));
+        Assert.Contains(await Events(manager, reference), e => e.StartsWith("Étape en échec : ") && e.EndsWith($"appli-{tag}"));
+        // Dernière étape de la carte Faite : reprise à prononcer → responsable du service ; service repris → lui aussi.
+        await Json(await member.PostAsync($"{Url}/{id}/steps/{step}/start", null));
+        await Json(await member.PostAsync($"{Url}/{id}/steps/{step}/finish", null));
+        Assert.Contains($"Service remis en état, reprise à prononcer ({reference})", await Events(owner, mailRef));
+        await Json(await manager.PostAsJsonAsync($"{Url}/{id}/services/{Id(mail)}/recovery", new { dataLossHours = 0 }));
+        Assert.Contains(await Events(owner, mailRef), e => e.StartsWith("Service repris en ") && e.EndsWith($"reprise complète ({reference})"));
+        // Fin → participants.
+        await Json(await manager.PostAsJsonAsync($"{Url}/{id}/finish", new { result = "Atteint" }));
+        Assert.Contains("Opération terminée : Atteint", await Events(member, reference));
+
+        // SCM-22 : retour d'expérience en retard → organisateur, une fois.
+        await using (var db = api.Database())
+            await db.ContinuityExercises.Where(e => e.Id == id).ExecuteUpdateAsync(u => u.SetProperty(e => e.PerformedOn, DateTime.UtcNow.Date.AddDays(-40)));
+        await Run();
+        await Run();
+        Assert.Single(await Events(manager, reference), e => e.StartsWith("Retour d'expérience en retard"));
     }
 
     [Fact]

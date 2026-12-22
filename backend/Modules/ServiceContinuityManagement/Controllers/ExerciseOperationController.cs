@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SAloha.Api.Core.Auth;
 using SAloha.Api.Core.Data;
+using SAloha.Api.Core.Notifications;
 using SAloha.Api.Core.Organisation;
 using SAloha.Api.Core.Perimeters;
 using SAloha.Api.Core.Records;
@@ -17,7 +18,7 @@ namespace SAloha.Api.Modules.ServiceContinuityManagement;
 [ApiController]
 [Route("api/continuity-exercises/{id:int}")]
 [Authorize(Policy = "User")]
-public class ExerciseOperationController(AppDbContext db, PerimeterAccess access, OrganisationClock clock, IUserDirectory directory) : ControllerBase
+public class ExerciseOperationController(AppDbContext db, PerimeterAccess access, OrganisationClock clock, IUserDirectory directory, Notifier notify) : ControllerBase
 {
     private string Me => User.Identity?.Name ?? "";
     private string MyDisplay => User.FindFirst("displayName")?.Value ?? Me;
@@ -104,6 +105,10 @@ public class ExerciseOperationController(AppDbContext db, PerimeterAccess access
         }
         e.UpdatedAt = now;
         await db.SaveChangesAsync();
+        // SCM-23 : service repris → son responsable et les gestionnaires de son périmètre.
+        if (!renounce)
+            ExerciseNotifications.Service(notify, aimed.Service!, $"Service repris en {Hours(aimed.RecoveryHours!.Value)} h, reprise {(aimed.Partial ? "partielle" : "complète")} ({e.Reference})");
+        await notify.SaveAsync();
         return Ok(ContinuityExerciseView.From(e).Services.First(s => s.Id == serviceId));
     }
 
@@ -161,6 +166,9 @@ public class ExerciseOperationController(AppDbContext db, PerimeterAccess access
         }
         Log(id, now, "Fait marquant", $"Fin de l'opération : {dto.Result}, en {Hours(e.DurationHours!.Value)} h.");
         await db.SaveChangesAsync();
+        // SCM-23 : fin d'une opération → participants.
+        ExerciseNotifications.Participants(notify, e, $"Opération terminée : {dto.Result}");
+        await notify.SaveAsync();
         return Ok(new { Exercise = ContinuityExerciseView.From(e), Steps = ExercisePlan.InOrder(steps).Select(s => ExercisePlan.View(s, scope, steps)) });
     }
 

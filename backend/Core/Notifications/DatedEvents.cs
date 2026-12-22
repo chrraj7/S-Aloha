@@ -213,6 +213,10 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
         // SLM-23, CSI-20 : mois précédent sous la cible → gestionnaires, amélioration proposée.
         count += await SAloha.Api.Core.Itil.SlaCompliance.AlertAsync(db, notify, now, (t, id, ev) => done.Add((t, id, ev)));
 
+        // SCM-23 : J-7 d'un exercice Préparé, exercices et retours d'expérience en retard, services à exercer, preuves à
+        // confirmer, reprise projetée au-delà du RTO cible.
+        count += await Modules.ServiceContinuityManagement.ExerciseNotifications.DatedAsync(db, notify, today, now, (t, id, ev) => done.Add((t, id, ev)));
+
         await notify.SaveAsync();
         // SOC-22 : les notifications du relevé, et celles des actions depuis le précédent, partent par courriel.
         await mail.RunAsync(now);
