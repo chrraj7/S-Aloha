@@ -97,6 +97,13 @@ public class ResilienceEvidenceTests(ApiFixture api)
         Assert.Contains("Services en service : 1, dont 1 cartographié(s) (au moins un CI), 1 avec RTO et RPO cibles, 1 dont la durée estimée de reconstruction tient le RTO cible", content);
         Assert.Contains("Composants critiques : 2, dont 0 à fiche de reconstruction complète", content);   // aucune procédure
         Assert.Contains("Tests de restauration des CI cartographiés (2) : 1 réussi(s) depuis moins de 12 mois, 1 dont le dernier a échoué, 0 jamais testé(s)", content);
+        // SCM-24 : l'état de la capacité de reconstruction du même périmètre.
+        Assert.Contains("Indice de capacité de reconstruction : ", content);
+        Assert.Contains("services par niveau : 0 Non cartographié : 0, ", content);
+        Assert.Contains("Reprises réalisées depuis 12 mois : 0", content);
+        Assert.Contains("Crises réalisées depuis 12 mois : 0", content);
+        Assert.Contains("Services éprouvés depuis 12 mois : 0, dont 0 dont le temps de reprise mesuré tient le RTO cible ; preuves à confirmer : 0", content);
+        Assert.EndsWith("Constats d'exercice sans suite : 0 ; suites en retard : 0", content);
 
         // Une seule par réponse, à côté de celle de la découverte ; l'export la cite par son titre daté.
         await Json(await user.PostAsync($"/api/assessments/{id}/responses/{Id(cartographie)}/discovery-evidence", null));

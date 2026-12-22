@@ -43,6 +43,7 @@ ligne du titre.
 | Changements & projets | `GET /api/reports/dashboard/changes-projects` | REP-30 à REP-35 |
 | Conformité & métriques | `GET /api/reports/dashboard/compliance` | REP-40 à REP-45 |
 | Configuration & inventaire | `GET /api/reports/dashboard/configuration` | REP-50 à REP-54 |
+| Continuité (gestionnaires) | `GET /api/reports/dashboard/continuity` | [SCM-33](processus/gestion-de-la-continuite-des-services.md#8-console-et-indicateurs) |
 | Fonctionnalités assistées (gestionnaires) | `GET /api/reports/dashboard/assisted` | REP-70 |
 
 Paramètres : `from`, `to` (dates, incluses), `service` (facultatif, sans tenir compte de la

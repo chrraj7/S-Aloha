@@ -634,6 +634,22 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
     }
 
     /// <summary>Périmètres dont l'utilisateur est gestionnaire (sas de staging, PER-06) : null = tous.</summary>
+    /// <summary>
+    /// Onglet Continuité (SCM-33), gestionnaires seulement (PER-09), sur leurs périmètres ou celui qu'ils nomment : les
+    /// indicateurs de la gestion de la continuité des services. La période compte en jours du calendrier, par date de
+    /// réalisation des exercices.
+    /// </summary>
+    [HttpGet("continuity")]
+    public async Task<IActionResult> ContinuityTab([FromQuery] DateTime? from, [FromQuery] DateTime? to, [FromQuery] int? perimeter)
+    {
+        var managed = await ManagedAsync(perimeter);
+        if (managed is { Count: 0 }) return Forbid();
+        var last = (to?.Date ?? clock.Today).AddDays(1);
+        var first = from?.Date ?? last.AddDays(-30);
+        return Ok(await Modules.ServiceContinuityManagement.ContinuityIndicators.ComputeAsync(db, await access.GetAsync(), managed,
+            DateTime.SpecifyKind(first, DateTimeKind.Utc), DateTime.SpecifyKind(last, DateTimeKind.Utc), clock.Today));
+    }
+
     private async Task<List<int>?> ManagedAsync(int? perimeter)
     {
         var scope = await access.GetAsync();

@@ -5,6 +5,7 @@ using SAloha.Api.Core.Data;
 using SAloha.Api.Core.Organisation;
 using SAloha.Api.Core.Perimeters;
 using SAloha.Api.Modules.ServiceConfigurationManagement;
+using SAloha.Api.Modules.ServiceContinuityManagement;
 
 namespace SAloha.Api.Modules.ComplianceAssessment;
 
@@ -81,7 +82,25 @@ public static class ResilienceEvidence
         sb.AppendLine($"Composants critiques : {critical.Count}, dont {critical.Count(c => c.Complete)} à fiche de reconstruction complète");
         sb.AppendLine($"Tests de restauration des CI cartographiés ({onMaps.Count}) : {upToDate} réussi(s) depuis moins de 12 mois, "
             + $"{failed} dont le dernier a échoué, {never} jamais testé(s)");
-        sb.Append($"Services aux écarts de continuité : {incoherent}");
+        sb.AppendLine($"Services aux écarts de continuité : {incoherent}");
+
+        // SCM-24 : l'état de la capacité de reconstruction, dans le même périmètre.
+        var rows = await ReconstructionCapacity.RowsAsync(db, scope, [perimeterId], today);
+        sb.AppendLine($"Indice de capacité de reconstruction : {ReconstructionCapacity.Index(rows)?.ToString(Fr) ?? "sans objet"} sur 100 ; services par niveau : "
+            + string.Join(", ", Enumerable.Range(0, 6).Select(l => $"{l} {ReconstructionCapacity.LevelNames[l]} : {rows.Count(r => r.Level == l)}")));
+        var exercises = await db.ContinuityExercises.AsNoTracking()
+            .Where(x => x.PerimeterId == perimeterId && (x.Status == "Réalisé" || x.Status == "Clos") && x.PerformedOn > limit).Select(x => new { x.Id, x.Type, x.Format }).ToListAsync();
+        foreach (var (type, label) in new[] { ("Reprise", "Reprises"), ("Crise", "Crises") })
+        {
+            var ofType = exercises.Where(x => x.Type == type).ToList();
+            var formats = ContinuityExercise.Formats.Select(f => (Format: f, Count: ofType.Count(x => x.Format == f))).Where(x => x.Count > 0).Select(x => $"{x.Format} : {x.Count}");
+            sb.AppendLine($"{label} réalisées depuis 12 mois : {ofType.Count}" + (ofType.Count > 0 ? $" ({string.Join(", ", formats)})" : ""));
+        }
+        var proven = rows.Where(r => r.LastProofOn > limit).ToList();
+        sb.AppendLine($"Services éprouvés depuis 12 mois : {proven.Count}, dont {proven.Count(r => r.LastRecoveryHours is { } h && r.RtoHours is { } rto && h <= rto)} "
+            + $"dont le temps de reprise mesuré tient le RTO cible ; preuves à confirmer : {rows.Count(r => r.ProofToConfirm)}");
+        var indicators = await ContinuityIndicators.ComputeAsync(db, scope, [perimeterId], today, today.AddDays(1), today);
+        sb.Append($"Constats d'exercice sans suite : {indicators.OpenFindings} ; suites en retard : {indicators.LateFollowUps}");
 
         var title = $"État de la résilience du {Date(now)} : {mapped}/{considered.Count} service(s) cartographié(s), "
             + $"{critical.Count(c => !c.Complete)} composant(s) critique(s) à fiche incomplète";

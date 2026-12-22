@@ -10,6 +10,7 @@ import ChangesProjectsTab, { changesProjectsCsv } from './reporting/ChangesProje
 import ComplianceTab, { complianceCsv } from './reporting/ComplianceTab'
 import ConfigurationTab, { configurationCsv } from './reporting/ConfigurationTab'
 import AssistedTab, { assistedCsv } from './reporting/AssistedTab'
+import ContinuityTab, { continuityCsv } from './reporting/ContinuityTab'
 import { useFeatures } from '../features'
 import useManagesPerimeter from '../useManagesPerimeter'
 import { day, downloadCsv } from './reporting/exportCsv'
@@ -31,6 +32,8 @@ export const TABS = [
   { id: 'changes', label: 'Changements & projets', load: 'changes-projects', View: ChangesProjectsTab, csv: changesProjectsCsv, badge: 'changesProjects', service: false },
   { id: 'compliance', label: 'Conformité & métriques', short: 'Conformité', load: 'compliance', View: ComplianceTab, csv: complianceCsv, badge: 'compliance', service: true },
   { id: 'configuration', label: 'Configuration & inventaire', short: 'Configuration', load: 'configuration', View: ConfigurationTab, csv: configurationCsv, badge: 'configuration', service: false },
+  // SCM-33 : gestionnaires, sur leurs périmètres.
+  { id: 'continuity', label: 'Continuité', load: 'continuity', View: ContinuityTab, csv: continuityCsv, service: false, when: ({ manages }) => manages },
   // REP-70 : gestionnaires, une fonctionnalité assistée activée.
   { id: 'assisted', label: 'Fonctionnalités assistées', short: 'Assisté', load: 'assisted', View: AssistedTab, csv: assistedCsv, service: false,
     when: ({ features, manages }) => manages && ['assisted-ticket-triage', 'assisted-cmdb', 'assisted-drafting'].some(k => features.has(k)) },

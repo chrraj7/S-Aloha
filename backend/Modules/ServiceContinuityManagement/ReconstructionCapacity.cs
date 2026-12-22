@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using Microsoft.EntityFrameworkCore;
+using SAloha.Api.Core.Data;
 using SAloha.Api.Core.Perimeters;
 using SAloha.Api.Modules.ServiceConfigurationManagement;
 using SAloha.Api.Modules.ServiceLevelManagement;
@@ -114,6 +116,23 @@ public static class ReconstructionCapacity
         if (proof.DataLossHours > s.RpoHours) offTarget.Add($"perte de données constatée de {Hours(proof.DataLossHours!.Value)} h, au-delà du RPO cible ({s.RpoHours} h)");
         if (offTarget.Count > 0) return At(4, [$"Dernière épreuve hors cible ({day}, {proof.Reference}) : {string.Join(" ; ", offTarget)}."]);
         return At(5, []);
+    }
+
+    /// <summary>
+    /// Niveau de chaque service En service du champ, avec le gain d'indice de son prochain niveau (SCM-36) : ceux qui sont
+    /// rattachés à l'un des périmètres ou que supporte l'un de leurs CI (comme CAR-19) ; tous quand
+    /// <paramref name="perimeters"/> est null.
+    /// </summary>
+    public static async Task<List<ServiceReadiness>> RowsAsync(AppDbContext db, PerimeterScope scope, List<int>? perimeters, DateTime today)
+    {
+        var services = await db.Services.AsNoTracking().Where(s => s.Status == "En service").OrderBy(s => s.Title).ToListAsync();
+        var preparations = await Resilience.PreparationAsync(db, scope, services, today);
+        var inField = services.Zip(preparations)
+            .Where(x => perimeters is null || perimeters.Contains(x.First.PerimeterId) || x.Second.Perimeters.Overlaps(perimeters)).ToList();
+        // SCM-34, SCM-37 : la dernière épreuve de chaque service, et ce qui est survenu depuis.
+        var proofs = await ExerciseProofs.LastAsync(db, inField.Select(x => x.First.Id).ToList());
+        var causes = await ExerciseProofs.CausesAsync(db, proofs);
+        return WithGains(inField.Select(x => Of(x.First, x.Second, proofs.GetValueOrDefault(x.First.Id), today, causes.GetValueOrDefault(x.First.Id) is { Count: > 0 })).ToList());
     }
 
     /// <summary>
