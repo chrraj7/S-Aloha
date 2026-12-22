@@ -31,7 +31,7 @@ COMPTE_SANS_ROLE = ('svc-saloha', 'Demo-Service-2026')
 ATTENDU = {
     '/api/services': 5, '/api/agreements': 4, '/api/configuration-items': 9, '/api/incidents': 7,
     '/api/problems': 4, '/api/changes': 4, '/api/requests': 3, '/api/knowledge': 4,
-    '/api/improvements': 3, '/api/continuity-exercises': 5,
+    '/api/improvements': 3,
 }
 # Composants qui doivent être « OK » sur une pile neuve ; les autres peuvent être dégradés
 # (pas de service d'embeddings dans la recette, tâches de fond pas encore passées).

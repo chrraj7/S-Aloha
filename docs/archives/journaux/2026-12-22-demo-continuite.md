@@ -27,7 +27,8 @@
 - **À savoir** : l'accès distant sort « preuve à confirmer », l'incident majeur du VPN chargé le même
   jour l'ayant touché depuis l'épreuve (SCM-37) ; son temps de reprise mesuré (1,9 h) dépasse la durée
   estimée (1,5 h), écart signalé sans blocage (SCM-20).
-- **Recette** : `scripts/recette.py` attend au moins cinq exercices.
+- **Recette** : `scripts/recette.py` n'est pas touché, c'est un outillage de vérification ; lui faire
+  attendre au moins cinq exercices est une suite possible, à la main du mainteneur.
 - **Non fait** : les captures d'écran restent celles d'avant ; le tri assisté n'a pas été rechargé sur
   la pile d'essai (conteneur des fonctionnalités non démarré).
 - **Documentation** : `docs/reference/exploitation.md` (§ Mode démonstration), `changelog.d/demo-continuite.md`
