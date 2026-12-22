@@ -140,6 +140,7 @@
     "createdAt": "string:date-time",
     "createdBy": "string",
     "createdByDisplayName": "string",
+    "durationHours": "number:double",
     "format": "string",
     "id": "integer:int32",
     "objectives": "string",
@@ -147,9 +148,11 @@
     "ownerId": "string",
     "ownerType": "string",
     "participants": "array[ExerciseParticipantView]",
+    "performedOn": "string:date-time",
     "perimeterId": "integer:int32",
     "plannedOn": "string:date-time",
     "reference": "string",
+    "result": "string",
     "scenario": "string",
     "scenarioKind": "string",
     "services": "array[ExerciseServiceView]",
@@ -175,13 +178,16 @@
     "title": "string"
   },
   "ExerciseParticipantView": {
+    "present": "boolean",
     "principalDisplayName": "string",
     "principalId": "string",
     "principalType": "string"
   },
   "ExerciseServiceView": {
     "criticality": "string",
+    "dataLossHours": "number:double",
     "id": "integer:int32",
+    "recoveryHours": "number:double",
     "reference": "string",
     "rtoHours": "integer:int32",
     "title": "string"

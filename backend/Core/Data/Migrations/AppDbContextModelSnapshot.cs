@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221183931_ExerciseSteps";
+    public override string LastMigrationId => "20261221184850_ExerciseRealization";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -4385,6 +4385,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text");
 
+                b.Property<decimal?>("DurationHours")
+                    .HasPrecision(7, 1)
+                    .HasColumnType("numeric(7,1)");
+
                 b.Property<string>("Format")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -4406,6 +4410,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(10)
                     .HasColumnType("character varying(10)");
 
+                b.Property<DateTime?>("PerformedOn")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<int>("PerimeterId")
                     .HasColumnType("integer");
 
@@ -4416,6 +4423,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)");
+
+                b.Property<string>("Result")
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)");
 
                 b.Property<string>("ScenarioKind")
                     .IsRequired()
@@ -4461,6 +4472,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("ExerciseId")
                     .HasColumnType("integer");
 
+                b.Property<bool?>("Present")
+                    .HasColumnType("boolean");
+
                 b.Property<string>("PrincipalDisplayName")
                     .IsRequired()
                     .HasMaxLength(250)
@@ -4492,8 +4506,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
+                b.Property<decimal?>("DataLossHours")
+                    .HasPrecision(7, 1)
+                    .HasColumnType("numeric(7,1)");
+
                 b.Property<int>("ExerciseId")
                     .HasColumnType("integer");
+
+                b.Property<decimal?>("RecoveryHours")
+                    .HasPrecision(7, 1)
+                    .HasColumnType("numeric(7,1)");
 
                 b.Property<int>("ServiceId")
                     .HasColumnType("integer");
@@ -4570,6 +4592,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)");
+
+                b.Property<bool?>("TestRecorded")
+                    .HasColumnType("boolean");
 
                 b.Property<string>("Title")
                     .IsRequired()
