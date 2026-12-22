@@ -56,6 +56,9 @@ it('montre l\'indice, sa formule, la répartition par niveau et les priorités a
   expect(within(tile('Indice de capacité de reconstruction')).getByText('3 services En service')).toBeTruthy()
   expect(within(tile('Niveau moyen pondéré')).getByText('1,2')).toBeTruthy()
   expect(within(tile('Indice des services de criticité Élevée')).getByText('20')).toBeTruthy()
+  // Le tableau par criticité et par niveau tient dans sa carte : ses colonnes sont titrées en court.
+  const byCriticality = screen.getByRole('table', { name: 'Nombre de services par criticité et par niveau de préparation' })
+  expect(within(byCriticality).getAllByRole('columnheader').map(h => h.textContent)).toEqual(['Criticité', 'Niv. 0', 'Niv. 1', 'Niv. 2', 'Niv. 3', 'Niv. 4', 'Niv. 5'])
   // L'ensemble n'a pas d'objectif : il se fixe par périmètre, et aucun formulaire ne s'offre.
   expect(within(tile('Objectif')).getByText('Se fixe par périmètre')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Fixer l’objectif' })).toBeNull()

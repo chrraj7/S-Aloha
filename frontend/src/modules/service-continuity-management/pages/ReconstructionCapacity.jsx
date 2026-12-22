@@ -184,7 +184,7 @@ export default function ReconstructionCapacity() {
               <DataTable compact cards={false} caption="Nombre de services par criticité et par niveau de préparation" rows={data.byCriticality}
                 rowKey={r => r.criticality} columns={[
                   { h: 'Criticité', rowHeader: true, v: r => r.criticality },
-                  ...levels.map(l => ({ key: 'n' + l.level, h: `Niveau ${l.level}`, v: r => r.counts[l.level] || <span className="muted">0</span> })),
+                  ...levels.map(l => ({ key: 'n' + l.level, h: `Niv. ${l.level}`, v: r => r.counts[l.level] || <span className="muted">0</span> })),
                 ]} />
             </section>
           </div>

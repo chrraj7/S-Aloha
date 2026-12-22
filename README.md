@@ -246,6 +246,14 @@ tient à l'API existante. Mode hors ligne et essais sur appareil sont à [sa feu
     <td><img src="docs/screenshots/32-plan-de-reconstruction.png" alt="Plan de reconstruction d'un service" /><br/><b>Plan de reconstruction</b> — les vagues, la durée estimée par le chemin critique, comparée au RTO cible</td>
   </tr>
   <tr>
+    <td><img src="docs/screenshots/34-capacite-de-reconstruction.png" alt="Capacité de reconstruction" /><br/><b>Capacité de reconstruction</b> — un indice de 0 à 100, son objectif, et le niveau de préparation de chaque service, calculés sur la cartographie</td>
+    <td><img src="docs/screenshots/35-conduite-d-une-operation.png" alt="Conduite d'une opération de reprise" /><br/><b>Conduite d'une opération</b> — les étapes du plan en direct, les services repris, la reprise projetée face au RTO cible</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/36-programme-annuel.png" alt="Programme annuel des exercices" /><br/><b>Programme des exercices</b> — reprises et crises de l'année, réalisation, participation, services jamais exercés</td>
+    <td><img src="docs/screenshots/33-resilience.png" alt="Composants critiques" /><br/><b>Résilience</b> — les composants dont la perte touche un service critique, et ce qui manque à leur reconstruction</td>
+  </tr>
+  <tr>
     <td><img src="docs/screenshots/09-incidents.png" alt="Registre des incidents" /><br/><b>Registre des incidents</b> — priorité, service, état du SLA</td>
     <td><img src="docs/screenshots/12-configuration-relations.png" alt="CI et relations" /><br/><b>Configuration</b> — éléments de configuration et leurs dépendances</td>
   </tr>
