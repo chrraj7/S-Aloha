@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { api } from '../../../api'
 import Markdown from '../../../core/components/Markdown'
 import Notice from '../../../core/components/Notice'
+import { useFeatures } from '../../../core/features'
 import { exercisePayload } from '../config'
 import useLeads from '../pages/useLeads'
 
@@ -104,20 +105,22 @@ function Review({ task, draft, exercise, config, onDone, onRedo }) {
 export default function ExerciseDraft({ task, exercise, config, onChanged }) {
   const spec = EXERCISE_TASKS[task]
   const leads = useLeads(exercise)
+  // OPT-04 : coupée, la rédaction assistée n'a pas de routes (404) ; seules les propositions déjà là se lisent encore.
+  const drafting = useFeatures().has(DRAFTING)
   const [state, setState] = useState({ draft: undefined, request: null, offered: false, usual: null })
   const [error, setError] = useState('')
   const [open, setOpen] = useState(false)
 
   const load = useCallback(() => Promise.all([
     Promise.resolve().then(() => config.api.proposals(exercise.id)).catch(() => []),
-    Promise.resolve().then(() => api.assistedDrafting.list('exercise', exercise.id)).catch(() => []),
-    Promise.resolve().then(() => api.assistedDrafting.settings()).catch(() => null),
+    drafting ? Promise.resolve().then(() => api.assistedDrafting.list('exercise', exercise.id)).catch(() => []) : [],
+    drafting ? Promise.resolve().then(() => api.assistedDrafting.settings()).catch(() => null) : null,
   ]).then(([proposals, requests, settings]) => setState({
     draft: (proposals ?? []).find(p => p.feature === DRAFTING && p.field === spec.field) ?? null,
     request: (requests ?? []).find(r => r.task === task) ?? null,
     offered: (settings?.tasks ?? []).includes(task),
     usual: settings?.usualSeconds?.[task] ?? null,
-  })), [config, exercise.id, spec.field, task])
+  })), [config, exercise.id, spec.field, task, drafting])
 
   useEffect(() => { if (leads) load() }, [leads, load, exercise.updatedAt])
   const waiting = ACTIVE.includes(state.request?.status) && !state.draft
