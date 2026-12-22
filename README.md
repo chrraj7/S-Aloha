@@ -115,6 +115,8 @@ de langage ([cartographie et résilience](docs/reference/cartographie-et-resilie
 S-Aloha conduit la reconstruction, pas la crise : l'analyse d'impact sur l'activité et la
 cellule de crise restent hors de son périmètre, et les sauvegardes ne sont pas décrites dans la
 CMDB.
+Pour qui porte la sécurité ou la continuité : [Résilience et NIS 2](docs/reference/resilience-et-nis2.md),
+le règlement d'exécution (UE) 2024/2690 exigence par exigence.
 
 ## ✨ Fonctionnalités assistées
 

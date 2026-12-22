@@ -33,6 +33,7 @@ nav:
       - Tri assisté des tickets: reference/tri-assiste-des-tickets.md
       - CMDB assistée: reference/cmdb-assistee.md
       - Serveur MCP: reference/serveur-mcp.md
+      - Résilience et NIS 2: reference/resilience-et-nis2.md
       - Cartographie et résilience: reference/cartographie-et-resilience.md
       - Rédaction assistée: reference/redaction-assistee.md
       - Recherche: reference/recherche.md
