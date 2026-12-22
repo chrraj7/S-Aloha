@@ -9,7 +9,7 @@ jeu de données complet lu par l'API, santé de la plateforme vue par l'Admin. A
 --fonctionnalites (pile lancée avec le profil « fonctionnalites ») : le conteneur « features »
 doit être joignable par l'API, jeton reconnu. Avec --mcp (profil « mcp ») : /mcp répond 404
 tant que l'Admin n'a pas activé le serveur MCP ; activé, un jeton personnel liste par nginx les
-sept outils de lecture et en appelle un ; coupé de nouveau, 404. Code 1 au premier écart. Lancé
+huit outils de lecture et en appelle un ; coupé de nouveau, 404. Code 1 au premier écart. Lancé
 par le job Recette de la CI (docs/reference/architecture.md § Intégration continue).
 """
 import json
@@ -38,8 +38,8 @@ ATTENDU = {
 ESSENTIELS = ('Base de données', 'Annuaire')
 CONTENEUR = 'Conteneur « features »'
 CONTENEUR_MCP = 'Conteneur « mcp »'
-# MCP-05 ; CAR-21 : la carte d'un service ou d'un CI (cartographie, F19).
-OUTILS_MCP = {'search', 'get_record', 'similar_cases', 'my_work', 'ci_impact', 'triage_suggestions', 'service_map'}
+# MCP-05 ; CAR-21 : la carte d'un service ou d'un CI (cartographie, F19) ; SCM-52 : la capacité de reconstruction (F20).
+OUTILS_MCP = {'search', 'get_record', 'similar_cases', 'my_work', 'ci_impact', 'triage_suggestions', 'service_map', 'reconstruction_capacity'}
 ecarts = []
 
 
@@ -75,7 +75,7 @@ def code_mcp(jeton=None):
 
 
 def recette_mcp(jetons):
-    """MCP-01, MCP-03, MCP-05 : coupé, 404 ; activé, les sept outils par un jeton personnel ; recoupé, 404."""
+    """MCP-01, MCP-03, MCP-05 : coupé, 404 ; activé, les huit outils par un jeton personnel ; recoupé, 404."""
     controle('/mcp absent tant que le serveur MCP est coupé', code_mcp() == 404)
     try:
         appel('/api/admin/features/mcp-server', jetons['admin'], {'enabled': True}, methode='PUT')

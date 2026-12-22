@@ -37,8 +37,8 @@
 | [Organisation](../organisation.md) | ORG | 16 | 0 | 0 | 0 |
 | [Rédaction assistée](../redaction-assistee.md) | RED | 13 | 0 | 0 | 1 |
 | [Cartographie et résilience](../cartographie-et-resilience.md) | CAR | 21 | 0 | 0 | 0 |
-| [Gestion de la continuité des services](gestion-de-la-continuite-des-services.md) | SCM | 36 | 0 | 0 | 4 |
-| **Total** | | **543** | **0** | **0** | **5** |
+| [Gestion de la continuité des services](gestion-de-la-continuite-des-services.md) | SCM | 37 | 0 | 0 | 3 |
+| **Total** | | **544** | **0** | **0** | **4** |
 
 <!-- site:hors -->
 *Comptes au 2026-12-14 (main `02f0d93`), sur les tableaux de règles (hors indicateurs du § 8
