@@ -1084,6 +1084,8 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .subsection-title.spaced { margin-top: 12px; }
 .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .card-head .card-title { margin-bottom: 0; }
+/* Filtres d'un en-tête de carte : côte à côte, à leur largeur ; un `select` prend sinon toute la ligne (#801). */
+.card-head .toolbar select { width: auto; }
 .sub-title { font-size: var(--fs-sm); font-weight: 600; margin: 16px 0 8px; color: var(--text-secondary); }
 .chart-card figcaption { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .chart-note { margin-top: 10px; }
@@ -1837,6 +1839,11 @@ label.choice-option > input { width: auto; margin-top: 3px; }
 .pre-line { white-space: pre-line; }
 .registry-create.with-actions { display: flex; gap: 8px; }
 .reconstruction-actions { margin-top: 12px; display: flex; gap: 8px; }
+/* Capacité de reconstruction (#801) : la matrice par criticité et par niveau tient dans sa carte en 1 024 px (colonnes de
+   chiffres resserrées) ; la colonne Service des priorités garde de quoi lire son nom quand le tableau a la place. */
+table.matrix :is(th, td) { padding-left: 6px; padding-right: 6px; text-align: center; }
+table.matrix :is(th, td):first-child { padding-left: 12px; text-align: left; }
+@container (min-width: 861px) { table.capacity-priorities [data-cell="title"] { min-width: 11rem; } }
 /* Analyses de cause racine : consigne de la méthode, ajout d'une cause, saisie d'un nœud de l'arbre. */
 .analysis-intro { color: var(--text-secondary); font-size: var(--fs-sm); margin-bottom: 14px; }
 .fish-add { display: flex; gap: 6px; }

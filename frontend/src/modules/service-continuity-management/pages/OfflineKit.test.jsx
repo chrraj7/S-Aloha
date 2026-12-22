@@ -48,6 +48,10 @@ it('SCM-42 : le dossier à imprimer — plan, procédure, points de préparation
   expect(screen.queryByText('Mention')).toBeNull()
   expect(screen.getByText(/n'engage pas l'ANSSI/)).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Imprimer' })).toBeTruthy()
+  // #801 : les durées s'écrivent comme au plan d'exécution et au rapport, « 3 h », jamais « 3,0 h ».
+  expect(screen.getByText(/durée estimée : 3 h/)).toBeTruthy()
+  expect(screen.getByRole('cell', { name: '2 h' })).toBeTruthy()
+  expect(screen.queryByText(/\d,0 h/)).toBeNull()
 })
 
 it('SCM-42 : jamais produit, et le refus de l\'API se lit', async () => {

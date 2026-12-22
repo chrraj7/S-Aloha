@@ -4,12 +4,13 @@ import React, { useEffect, useState } from 'react'
 import { ago } from '../config'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../../../api'
-import { dateTimeFr, numberFr } from '../../../core/fields'
+import { dateTimeFr } from '../../../core/fields'
 import usePerimeters from '../../../core/usePerimeters'
 import DataTable from '../../../core/components/DataTable'
 import Loading from '../../../core/components/Loading'
 import Notice from '../../../core/components/Notice'
 import { PreparationSource } from '../components/PreparationPointsSettings'
+import { hours } from './ExercisePlan'
 
 /** Le dossier, tel qu'il s'imprime. */
 function Kit({ kit }) {
@@ -22,13 +23,13 @@ function Kit({ kit }) {
         <section className="card" key={s.reference}>
           <h3 className="card-title">{s.reference} · {s.title}</h3>
           <p className="muted small">Criticité {s.criticality} · RTO cible : {s.rtoHours ?? '—'} h · RPO cible : {s.rpoHours ?? '—'} h · responsable : {s.owner ?? '—'} ·
-            durée estimée : {s.estimatedHours == null ? 'incomplète' : `${numberFr(s.estimatedHours, 1)} h`}</p>
+            durée estimée : {s.estimatedHours == null ? 'incomplète' : hours(s.estimatedHours)}</p>
           {s.cycle.length > 0 && <p>Cycle de dépendances, aucun ordre : {s.cycle.join(', ')}</p>}
           <DataTable compact caption={`Plan de reconstruction de ${s.title}`} rows={s.items} rowKey={i => i.reference + i.wave} columns={[
             { h: 'Vague', className: 'c-num', v: i => i.wave },
             { h: 'CI', rowHeader: true, v: i => `${i.reference} ${i.title}` },
             { h: 'Type', v: i => i.ciType },
-            { h: 'Durée', v: i => i.rebuildHours == null ? '—' : `${numberFr(i.rebuildHours, 1)} h` },
+            { h: 'Durée', v: i => hours(i.rebuildHours) ?? '—' },
             { h: 'Procédure', v: i => i.procedure ?? '—' },
             { h: 'Site de secours', v: i => i.recoverySite ?? '—' },
             { h: 'Propriétaire', v: i => i.owner ?? '—' },

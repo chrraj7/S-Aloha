@@ -133,17 +133,18 @@ export default function Preparation() {
           </div>
           {edited && !data.follows && <PointForm key={edited.pointId} point={edited} busy={busy} onSave={save} onCancel={() => setOpen(null)} />}
           <DataTable caption="Points de préparation" rows={data.points} rowKey={p => p.pointId} rowClass={p => (p.pointId === open ? 'is-open' : undefined)} columns={[
+            // #801 : en 1024 px, le responsable et l'échéance passent sous le thème (`fold`) : le tableau tient dans sa carte.
             { h: 'Thème', v: p => p.theme },
             { h: 'Point', rowHeader: true, v: p => <>{name(p)}{p.sensitive && <> <span className="badge t-wait">Sensible</span></>}
               {p.description && <div className="muted small">{p.description}</div>}</> },
             { h: 'État', v: p => <><span className={'badge ' + TONES[p.effective]}>{p.effective}</span>
               {p.toReviewWhy && <div className="muted small">{p.toReviewWhy}</div>}{p.reason && <div className="muted small">{p.reason}</div>}</> },
-            { h: 'Responsable', v: p => p.ownerDisplayName ?? '—' },
+            { h: 'Responsable', fold: true, v: p => p.ownerDisplayName ?? '—' },
             { h: 'Preuve', v: p => <>
               {p.articles.map(a => <div key={a.id}><Link to={`/knowledge/${a.id}`}>{a.reference}</Link> {a.title}{!a.usable && <span className="muted small"> — {a.status === 'Publié' ? 'revue échue' : a.status}</span>}</div>)}
               {p.note ? <div>{p.note}</div> : p.hasNote && <div className="muted small">Mention lue des gestionnaires de « {data.holder.name} »</div>}
               {p.articles.length === 0 && !p.hasNote && '—'}</> },
-            { h: 'À revoir le', v: p => p.reviewDueOn ? calendarFr(p.reviewDueOn) : '—' },
+            { h: 'À revoir le', fold: true, v: p => p.reviewDueOn ? calendarFr(p.reviewDueOn) : '—' },
             { h: 'Action', hidden: true, cell: 'actions', v: p => data.canEdit && !data.follows && (
               <button type="button" className="btn ghost small" aria-label={`Tenir ${p.title}`} onClick={() => setOpen(p.pointId)}>Tenir</button>) },
           ]} />

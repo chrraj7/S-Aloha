@@ -56,6 +56,18 @@ it('SCM-13 : préparé, l\'exercice se démarre par qui le mène, après confirm
   expect(screen.queryByRole('button', { name: 'Démarrer l’opération' })).toBeNull()
 })
 
+it('#801 : une reprise projetée un autre jour que la lecture porte sa date ; le détail des vagues ne se coupe qu’entre deux vagues', async () => {
+  const services = table().services.map(x => (x.id === 7 ? { ...x, projectedAt: '2027-03-12T15:00:00Z' } : x))
+  ex.conduct.mockImplementation(() => Promise.resolve(conduct({ services })))
+  wrap()
+  await screen.findByText('Étapes faites')
+  const cell = rowOf('Services visés', 'Messagerie').querySelector('td[data-label="Reprise projetée"]')
+  expect(cell.textContent).toMatch(/^12\/03\/2027 \d{2}:\d{2}/)
+  // Une vague se lit d'un seul tenant : espaces insécables dans la vague, l'espace ordinaire seulement autour de « · ».
+  const sub = screen.getByText(/^vague 1/)
+  expect(sub.textContent.split(' · ')).toEqual(['vague\u00a01\u00a0:\u00a01/1', 'vague\u00a02\u00a0:\u00a00/3'])
+})
+
 it('SCM-25 : le tableau de conduite — avancement, états des services, étapes en retard, en échec, avant leurs prérequis', async () => {
   wrap()
   expect(await screen.findByText('Étapes faites')).toBeTruthy()

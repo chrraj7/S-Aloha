@@ -4,7 +4,7 @@
 import React, { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, getUser } from '../../../api'
-import { dateTimeFr, fromZonedInput, numberFr, timeFr, toZonedInput, zoneLabel } from '../../../core/fields'
+import { dateTimeFr, dayOf, fromZonedInput, numberFr, timeFr, toZonedInput, zoneLabel } from '../../../core/fields'
 import useLive from '../../../core/useLive'
 import DataTable from '../../../core/components/DataTable'
 import Loading from '../../../core/components/Loading'
@@ -172,7 +172,7 @@ export default function ExerciseConduct({ exercise, config, onChanged }) {
         <button type="button" className="btn ghost small" onClick={read} disabled={reading}>{reading ? 'Lecture…' : 'Relire maintenant'}</button>
       </p>
       <div className="kpi-row">
-        <Kpi value={t.total ? `${t.done} / ${t.total}` : null} label="Étapes faites" sub={t.waves.map(w => `vague ${w.wave} : ${w.done}/${w.total}`).join(' · ') || 'Sans plan d’exécution'} />
+        <Kpi value={t.total ? `${t.done} / ${t.total}` : null} label="Étapes faites" sub={t.waves.map(w => `vague\u00a0${w.wave}\u00a0:\u00a0${w.done}/${w.total}`).join(' · ') || 'Sans plan d’exécution'} />
         <Kpi value={t.running.length} label="En cours" alert={t.late.length ? plural(t.late.length, 'en retard', 'en retard') : null} sub={plural(t.ready.length, 'étape prête', 'étapes prêtes')} />
         <Kpi value={t.failed.length} label="En échec" alert={t.failed.length ? 'À reprendre' : null} sub="Une étape en échec se reprend" />
         <Kpi value={t.curve.length ? t.curve[t.curve.length - 1].share : 0} suffix=" %" label="Services repris" sub="Pondérés par leur criticité" />
@@ -184,7 +184,8 @@ export default function ExerciseConduct({ exercise, config, onChanged }) {
             { h: 'Service', cell: 'title', v: s => <Link to={'/services/' + s.id}><b>{s.reference}</b> {s.title}</Link> },
             { h: 'RTO cible', fold: true, v: s => hours(s.rtoHours) },
             { h: 'Écoulé', fold: true, v: s => (s.recoveryHours != null ? `repris en ${numberFr(s.recoveryHours)} h` : hours(s.elapsedHours)) },
-            { h: 'Reprise projetée', v: s => s.projectedAt && <>{timeFr(s.projectedAt)}{s.incomplete && <span className="muted small"> · incomplète : une étape sans durée</span>}</> },
+            // Une reprise projetée un autre jour que la lecture (départ ancien, activation réelle) porte sa date.
+            { h: 'Reprise projetée', v: s => s.projectedAt && <>{(dayOf(s.projectedAt) === dayOf(t.now ?? readAt ?? new Date()) ? timeFr : dateTimeFr)(s.projectedAt)}{s.incomplete && <span className="muted small"> · incomplète : une étape sans durée</span>}</> },
             { h: 'État', cell: 'status', v: s => <><span className={'badge ' + (STATE_TONE[s.state] ?? 't-closed')}>{s.state}</span>{s.partial && <span className="badge t-wait trailing">partielle</span>}</> },
             open && data.exercise.measured && { h: 'Reprise', hidden: true, cell: 'actions', v: s => !['repris', 'non repris'].includes(s.state) && <Recovery exercise={exercise} service={s} busy={busy} act={act} /> },
           ]} />
