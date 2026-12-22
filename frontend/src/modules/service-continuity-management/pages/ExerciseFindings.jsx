@@ -11,6 +11,7 @@ import Notice from '../../../core/components/Notice'
 import { confirmAction } from '../../../core/components/ConfirmDialog'
 import { frozen } from '../config'
 import useLeads from './useLeads'
+import ExerciseDraft from '../components/ExerciseDraft'
 
 /** La suite d'un constat, telle qu'elle se lit. */
 function FollowUp({ finding: f }) {
@@ -43,13 +44,15 @@ function Decide({ exercise, finding: f, busy, act }) {
     </div>)
 }
 
-export default function ExerciseFindings({ exercise, onChanged }) {
+export default function ExerciseFindings({ exercise, config, onChanged }) {
   const leads = useLeads(exercise)
   const [findings, setFindings] = useState(null)
   const [msg, setMsg] = useState(null)
   const [busy, setBusy] = useState(false)
   const [draft, setDraft] = useState({ text: '', severity: 'Mineur' })
-  const [feedback, setFeedback] = useState('')
+  const [feedback, setFeedback] = useState(exercise.feedback ?? '')
+  // SCM-51 : le retour d'expérience gardé avant la clôture (un brouillon accepté) remplit le formulaire de clôture.
+  useEffect(() => { setFeedback(exercise.feedback ?? '') }, [exercise.feedback])
   const load = () => api.exercises.findings(exercise.id).then(setFindings).catch(e => setMsg({ ok: false, text: e.message }))
   useEffect(() => { load() }, [exercise.id])   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -92,6 +95,7 @@ export default function ExerciseFindings({ exercise, onChanged }) {
         </form>)}
       {exercise.status === 'Clos' && (
         <div className="card gap-above"><h3 className="card-title">Retour d’expérience</h3><p className="pre-line">{exercise.feedback}</p></div>)}
+      {config && <ExerciseDraft task="exercise-feedback" exercise={exercise} config={config} onChanged={onChanged} />}
       {exercise.status === 'Réalisé' && leads && (
         <form className="card gap-above" onSubmit={close} aria-label="Clôture">
           <h3 className="card-title">Clore l’exercice</h3>

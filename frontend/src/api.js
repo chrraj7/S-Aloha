@@ -465,7 +465,9 @@ export const api = {
     recover: (id, serviceId, dto) => request(`/continuity-exercises/${id}/services/${serviceId}/recovery`, { method: 'POST', body: JSON.stringify(dto) }),
     finish: (id, result) => request(`/continuity-exercises/${id}/finish`, { method: 'POST', body: JSON.stringify({ result }) }),
     log: id => request(`/continuity-exercises/${id}/log`),
-    addLog: (id, dto) => request(`/continuity-exercises/${id}/log`, { method: 'POST', body: JSON.stringify(dto) }),
+    // SCM-51 : avec une proposition, l'entrée accepte un point de situation préparé par la rédaction assistée.
+    addLog: (id, dto, proposal) => request(`/continuity-exercises/${id}/log`, { method: 'POST', body: JSON.stringify(dto),
+      ...(proposal ? { headers: { 'X-S-Aloha-Proposal': String(proposal) } } : {}) }),
     // SCM-17 : durée mesurée d'une étape, retenue comme durée de reconstruction du CI ou écartée.
     reviewDuration: (id, stepId, retain) => request(`/continuity-exercises/${id}/steps/${stepId}/duration-review`, { method: 'POST', body: JSON.stringify({ retain }) }),
     // SCM-27 : réglages de la pratique.
@@ -482,6 +484,9 @@ export const api = {
     removeFinding: (id, findingId) => request(`/continuity-exercises/${id}/findings/${findingId}`, { method: 'DELETE' }),
     proposeImprovement: (id, findingId) => request(`/continuity-exercises/${id}/findings/${findingId}/improvement`, { method: 'POST' }),
     close: (id, feedback) => request(`/continuity-exercises/${id}/closure`, { method: 'POST', body: JSON.stringify({ feedback }) }),
+    // SCM-08, SCM-51 : le retour d'expérience, gardé avant la clôture ; avec une proposition, il accepte le brouillon assisté.
+    saveFeedback: (id, feedback, proposal) => request(`/continuity-exercises/${id}/feedback`, { method: 'PUT', body: JSON.stringify({ feedback }),
+      ...(proposal ? { headers: { 'X-S-Aloha-Proposal': String(proposal) } } : {}) }),
   },
   // Continuité des services : poste de pilotage de la capacité de reconstruction (SCM-30 à SCM-36).
   continuity: {

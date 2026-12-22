@@ -15,6 +15,7 @@ import { frozen } from '../config'
 import useLeads from './useLeads'
 import { hours } from './ExercisePlan'
 import { RESULTS } from './ExerciseRealization'
+import ExerciseDraft from '../components/ExerciseDraft'
 
 export const PERIOD_MS = 15_000
 const STATE_TONE = { tenable: 't-done', 'en risque': 't-wait', 'dépassé': 't-bad', 'à valider': 't-progress', repris: 't-done', 'non repris': 't-closed', 'sans RTO cible': 't-closed' }
@@ -108,7 +109,7 @@ function Afterwards({ exercise, steps, busy, act }) {
     </details>)
 }
 
-export default function ExerciseConduct({ exercise, onChanged }) {
+export default function ExerciseConduct({ exercise, config, onChanged }) {
   const leads = useLeads(exercise)
   const me = (getUser()?.username ?? '').toLowerCase()
   const load = useCallback(() => (exercise.startedAt ? api.exercises.conduct(exercise.id) : Promise.resolve(null)), [exercise.id, exercise.startedAt])
@@ -206,6 +207,7 @@ export default function ExerciseConduct({ exercise, onChanged }) {
             <button className="btn ghost small" disabled={busy}>Inscrire au journal</button>
           </form>)}
       </section>
+      {config && <ExerciseDraft task="situation-report" exercise={exercise} config={config} onChanged={read} />}
       {open && leads && <Afterwards exercise={exercise} steps={all} busy={busy} act={act} />}
       {running && leads && (
         <form className="card" aria-label="Fin de l’opération" onSubmit={e => { e.preventDefault(); act(() => api.exercises.finish(exercise.id, result), null, true) }}>
