@@ -276,6 +276,10 @@ comme celle du score de santé ([REP-01](../reporting.md#3-synthèse-globale)).
 
 ### 5.4. Préparation
 
+![Préparation : taux, points à revoir, état et preuve de chaque point](../../screenshots/37-preparation.png)
+
+![Dossier de reconstruction hors ligne : production tracée, archive, contenu à imprimer](../../screenshots/38-dossier-hors-ligne.png)
+
 Reconstruire demande plus que des fiches techniques : savoir joindre les bonnes personnes sans la
 messagerie, retrouver un média d'installation, ouvrir un compte de secours. Ces points se préparent
 à froid.
