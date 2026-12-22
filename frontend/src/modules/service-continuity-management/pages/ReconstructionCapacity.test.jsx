@@ -215,3 +215,22 @@ it('à la première lecture en échec, dit l\'erreur sans rien afficher d\'autre
   expect((await screen.findByRole('alert')).textContent).toBe('Accès réservé')
   expect(screen.queryByText('Priorités')).toBeNull()
 })
+
+it('#801 : les filtres des priorités côte à côte, la matrice qui tient en 1 024 px, la colonne Service lisible', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { resolve } = await import('node:path')
+  const css = readFileSync(resolve(process.cwd(), 'src/styles.css'), 'utf8')
+  renderAt()
+  await screen.findByText('Indice de capacité de reconstruction')
+  // Un `select` prend toute la ligne par défaut : dans l'en-tête d'une carte, il garde sa largeur.
+  expect(screen.getByRole('combobox', { name: 'Criticité' }).closest('.card-head .toolbar')).toBeTruthy()
+  expect(css).toMatch(/^\.card-head \.toolbar select \{ width: auto; \}$/m)
+  // La matrice : colonnes de chiffres resserrées, dans la plus large des deux colonnes.
+  const matrix = screen.getByRole('table', { name: 'Nombre de services par criticité et par niveau de préparation' })
+  expect(matrix.classList.contains('matrix')).toBe(true)
+  expect(matrix.closest('.report-grid').classList.contains('split')).toBe(true)
+  expect(css).toMatch(/^table\.matrix :is\(th, td\) \{ padding-left: 6px; padding-right: 6px; text-align: center; \}$/m)
+  // Les priorités : la colonne Service garde une largeur minimale quand le tableau a la place.
+  expect(screen.getByRole('table', { name: 'Priorités' }).classList.contains('capacity-priorities')).toBe(true)
+  expect(css).toMatch(/^@container \(min-width: 861px\) \{ table\.capacity-priorities \[data-cell="title"\] \{ min-width: 11rem; \} \}$/m)
+})

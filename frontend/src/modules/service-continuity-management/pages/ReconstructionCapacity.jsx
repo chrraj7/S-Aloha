@@ -177,12 +177,13 @@ export default function ReconstructionCapacity() {
           {targetPerimeter
             ? <Target perimeter={targetPerimeter} name={perimeterName(perimeters, targetPerimeter)} target={target} onChanged={read} />
             : managed.length > 1 && <p className="muted">L’objectif se fixe par périmètre : choisissez un périmètre pour le lire ou le fixer.</p>}
-          <div className="report-grid">
+          {/* #801 : la matrice reçoit la plus large des deux colonnes (`split`), pour tenir en 1 024 px. */}
+          <div className="report-grid split">
             <HBars title="Services par niveau de préparation" empty="Aucun service En service."
               data={services.length ? levels.map(l => ({ label: `${l.level} · ${l.name}`, count: l.count })) : []} />
             <section className="card" aria-label="Services par criticité et par niveau">
               <h2 className="card-title">Par criticité et par niveau</h2>
-              <DataTable compact cards={false} caption="Nombre de services par criticité et par niveau de préparation" rows={data.byCriticality}
+              <DataTable compact cards={false} className="matrix" caption="Nombre de services par criticité et par niveau de préparation" rows={data.byCriticality}
                 rowKey={r => r.criticality} columns={[
                   { h: 'Criticité', rowHeader: true, v: r => r.criticality },
                   ...levels.map(l => ({ key: 'n' + l.level, h: `Niv. ${l.level}`, v: r => r.counts[l.level] || <span className="muted">0</span> })),
@@ -207,7 +208,7 @@ export default function ReconstructionCapacity() {
               </div>
             </div>
             {asked.length > 0 && <Simulation {...simulation} count={asked.length} onClear={() => setChoices({})} />}
-            <DataTable label="Priorités" rows={shown}
+            <DataTable label="Priorités" className="capacity-priorities" rows={shown}
               empty={services.length ? 'Aucun service ne répond à ces filtres.' : 'Aucun service En service dans ce champ.'} columns={[
                 { h: 'Service', cell: 'title', v: s => <Link to={'/services/' + s.id}><b>{s.reference}</b> {s.title}</Link> },
                 { h: 'Criticité', v: s => <span className={'badge ' + CRITICALITY_TONE[s.criticality]}>{s.criticality}</span> },
