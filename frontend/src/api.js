@@ -438,6 +438,8 @@ export const api = {
     // NIS-27 : niveau d'une exigence (2 à 5, ou null).
     setLevel: (id, level) => request(`/compliance/referential/requirements/${id}/level`, { method: 'PUT', body: JSON.stringify({ level }) })
   },
+  // Continuité des services : exercices de reprise et de crise (SCM-01 à SCM-09).
+  exercises: { ...records('/continuity-exercises') },
   // Continuité des services : poste de pilotage de la capacité de reconstruction (SCM-30 à SCM-36).
   continuity: {
     capacity: perimeter => request('/continuity/capacity' + query({ perimeter })),

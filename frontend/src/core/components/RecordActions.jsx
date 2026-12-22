@@ -24,9 +24,12 @@ export const stepLabel = (config, from, to) => config.stepLabel?.(from, to) ?? V
  */
 export const mainStep = (config, from, steps) => steps.find(s => !config.stepIntent?.(from, s))
 
-/** Étapes permises depuis le statut courant (graphe de l'API), sans les statuts de gestionnaire pour un User. */
+/**
+ * Étapes permises depuis le statut courant (graphe de l'API), sans les statuts de gestionnaire pour un User, ni ceux
+ * qu'une action propre à la pratique pose avec ses données (`ownAction` : réalisation, clôture d'un exercice).
+ */
 export const nextSteps = (config, graph, record, isManager) => (graph?.[record.status] ?? [])
-  .filter(s => s !== record.status && config.statuses.some(x => x.value === s && (!x.manager || isManager)))
+  .filter(s => s !== record.status && config.statuses.some(x => x.value === s && !x.ownAction && (!x.manager || isManager)))
 
 /** Valeurs de formulaire d'un enregistrement, au statut donné. */
 const formAt = (config, record, status) => ({ ...toForm(config.fields, record), status })

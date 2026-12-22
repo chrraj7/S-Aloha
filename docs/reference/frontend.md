@@ -78,7 +78,7 @@ frontend/
         ├── change-enablement/            # config.jsx + pages Changes, ChangeDetail, ChangeSchedule, StandardChanges
         ├── service-configuration-management/ # config.jsx + pages ConfigurationItems, ConfigurationItemDetail, Inventory, Cartography, Staging, StagingAsset, DiscoverySettings ; map/ (cartographie F19 : layout.js en trois tiers, CmdbMapPanel, CmdbFlow chargé à part avec React Flow) ; components/Reconstruction
         ├── service-level-management/     # config.jsx + pages Services, ServiceDetail, Agreements, AgreementDetail
-        ├── service-continuity-management/ # pages ReconstructionCapacity (poste de pilotage de la capacité de reconstruction, SCM-30) et CapacityHistory (son évolution, SCM-32)
+        ├── service-continuity-management/ # config.jsx (exercices) + pages Exercises, ExerciseDetail (participants) ; ReconstructionCapacity (poste de pilotage de la capacité de reconstruction, SCM-30) et CapacityHistory (son évolution, SCM-32)
         ├── knowledge-management/         # config.jsx + pages Articles, ArticleDetail (onglet Lecture, cycle de l'article)
         ├── continual-improvement/        # config.jsx + pages Improvements, ImprovementDetail
         ├── compliance-assessment/        # config.jsx + pages Assessments, AssessmentDetail, ReferentialSettings
@@ -92,8 +92,10 @@ frontend/
 Chaque module tient dans un `config.jsx` lu par les composants génériques
 du socle (`RecordList`, `RecordDetail`) : client d'API (`api.js` › `records(path)`),
 `basePath`, `linkType`, statuts avec tonalité (`tone` : `new`, `progress`, `wait`, `done`,
-`bad`, `closed` — classes `.badge.t-*`) et marque `manager` des statuts réservés, champs du
-formulaire (`text`, `textarea`, `select`, `date`, `datetime`, `number`, `checkbox`, `person`),
+`bad`, `closed` — classes `.badge.t-*`), marque `manager` des statuts réservés et marque `ownAction` des statuts
+qu'une action propre à la pratique pose avec ses données (ils ne sont pas des boutons d'en-tête), champs du
+formulaire (`text`, `textarea`, `select`, `date`, `datetime`, `number`, `checkbox`, `person`, `checklist` : plusieurs
+choix parmi des options, envoyés en tableau, comme les services visés d'un exercice),
 colonnes du registre, badges et mentions de l'en-tête. Un champ peut dépendre des autres
 valeurs et de l'enregistrement (`when(form, record)` : le portefeuille applicatif ne s'affiche
 que pour une application, l'identification matérielle que pour un équipement ; sur un incident,
@@ -178,6 +180,7 @@ sauf le registre `modules/registry.js` (lu par `Layout`).
 | `/configuration/staging`, `/configuration/staging/:id` | `modules/service-configuration-management/pages/Staging`, `StagingAsset` | Pratiques › Configuration › Sas de staging (gestionnaires) |
 | `/configuration/assisted` | `modules/service-configuration-management/pages/AssistedCmdb` | Pratiques › Configuration › CMDB assistée (gestionnaires, fonctionnalité activée) ; aussi Assistance › CMDB assistée |
 | `/services`, `/services/:id`, `/agreements`, `/agreements/:id` | `modules/service-level-management/pages/*` | Pratiques › Niveaux de service |
+| `/continuity/exercises`, `/continuity/exercises/:id` | `modules/service-continuity-management/pages/Exercises`, `ExerciseDetail` | Pratiques › Continuité |
 | `/knowledge`, `/knowledge/:id` | `modules/knowledge-management/pages/*` | Pratiques › Connaissances |
 | `/improvements`, `/improvements/:id` | `modules/continual-improvement/pages/*` | Pratiques › Amélioration continue |
 | `/assessments`, `/assessments/:id` | `modules/compliance-assessment/pages/Assessments`, `AssessmentDetail` | Conformité › Évaluations |
@@ -402,7 +405,7 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 | | Accords (SLA) | Tous | SLM-02 | ✅ |
 | | Respect des SLA (tableau mensuel) : tableau de bord, onglet Conformité, « Respect des SLA, par service » ; disponibilité sur la fiche du SLA | Tous | SLM-20, SLM-21 | ✅ |
 | | SLA expirant : liste de la console (Relances, SLA en vigueur dont la fin de validité tombe dans les 30 jours) | Manager | SLM-24 | ✅ |
-| [Continuité](processus/gestion-de-la-continuite-des-services.md) | Registre des exercices de reprise et de crise, et des activations réelles | Tous | SCM-01 | 🔜 |
+| [Continuité](processus/gestion-de-la-continuite-des-services.md) | Registre des exercices de reprise et de crise, et des activations réelles ; fiche : services visés, participants, préparation, annulation (création et modification : gestionnaires) | Tous | SCM-01 à SCM-04, SCM-09 | ✅ (2026-12-21) ; 🔜 activations réelles, plan d'exécution, réalisation, constats et clôture dans la fiche |
 | | Programme annuel : exercices prévus, réalisés, annulés, en retard ; services et périmètres à exercer ; natures de scénario jouées ; export CSV | Tous | SCM-10 | 🔜 |
 | | Conduite en direct d'une opération En cours, ouverte depuis sa fiche : étapes par vague, étapes prêtes, en retard, en échec ; reprise projetée de chaque service face à son RTO ; journal ; relue toutes les 15 secondes | Tous (gestes : intervenant, organisateur, responsable du service, Manager) | SCM-13 à SCM-15, SCM-25, SCM-26 | 🔜 |
 | | Préparation : points de préparation du périmètre, leurs preuves et leur revue ; dossier de reconstruction hors ligne | Manager | SCM-41, SCM-42 | 🔜 |

@@ -35,6 +35,8 @@ import Inventory from './modules/service-configuration-management/pages/Inventor
 import Cartography from './modules/service-configuration-management/pages/Cartography'
 import Resilience from './modules/service-configuration-management/pages/Resilience'
 import ReconstructionCapacity from './modules/service-continuity-management/pages/ReconstructionCapacity'
+import Exercises from './modules/service-continuity-management/pages/Exercises'
+import ExerciseDetail from './modules/service-continuity-management/pages/ExerciseDetail'
 import Staging from './modules/service-configuration-management/pages/Staging'
 import StagingAsset from './modules/service-configuration-management/pages/StagingAsset'
 import DiscoverySettings from './modules/service-configuration-management/pages/DiscoverySettings'
@@ -83,6 +85,8 @@ export default function App() {
         <Route index element={<Console />} />
         <Route path="reports" element={<Reporting />} />
         <Route path="continuity/capacity" element={<ReconstructionCapacity />} />
+        <Route path="continuity/exercises" element={<Exercises />} />
+        <Route path="continuity/exercises/:id" element={<ExerciseDetail />} />
         {/* Administration */}
         <Route path="admin/search" element={<SearchIndexAdmin />} />
         <Route path="admin/perimeters" element={<Perimeters />} />

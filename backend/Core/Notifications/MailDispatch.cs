@@ -69,6 +69,7 @@ public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch
         ["incident"] = "incidents", ["request"] = "requests", ["problem"] = "problems", ["change"] = "changes", ["ci"] = "configuration",
         ["agreement"] = "agreements", ["article"] = "knowledge", ["improvement"] = "improvements", ["assessment"] = "assessments",
         ["project"] = "projects", ["notification"] = "regulatory-notifications", ["service"] = "services",
+        ["exercise"] = "continuity/exercises",
     };
 
     /// <summary>
