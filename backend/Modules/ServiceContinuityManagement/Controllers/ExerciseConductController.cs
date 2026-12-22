@@ -10,7 +10,7 @@ using SAloha.Api.Core.Records;
 namespace SAloha.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>
-/// Conduite en direct d'une opération (F20, étape 4a : SCM-13, SCM-15) : le départ, chaque geste sur une étape, le journal.
+/// Conduite en direct d'une opération (F20, étapes 4a et 4b : SCM-13, SCM-15, journal de SCM-18) : le départ, chaque geste sur une étape, le journal.
 /// Chaque geste est une requête à part, qui n'écrit que son étape : deux intervenants ne s'écrasent pas.
 /// </summary>
 [ApiController]
@@ -128,7 +128,8 @@ public class ExerciseConductController(AppDbContext db, PerimeterAccess access, 
     /// <summary>
     /// SCM-15 : une entrée au journal, écrite par l'organisateur, un participant ou un gestionnaire du périmètre, une fois
     /// l'opération démarrée et tant que l'exercice n'est pas Clos. Une entrée ne se modifie ni ne se retire : une correction
-    /// est une nouvelle entrée.
+    /// est une nouvelle entrée. SCM-18 : l'organisateur ou un gestionnaire date une entrée après coup (<c>At</c>), entre T0 et
+    /// maintenant ; elle est marquée telle.
     /// </summary>
     [HttpPost("log")]
     public async Task<IActionResult> AddLog(int id, ExerciseLogEntryDto dto)
@@ -140,7 +141,18 @@ public class ExerciseConductController(AppDbContext db, PerimeterAccess access, 
         if (Allowed.Check("Nature", dto.Kind, ExerciseLogEntry.Kinds) is { } bad) return Refuse(bad);
         if (string.IsNullOrWhiteSpace(dto.Text)) return Refuse("Écrire l'entrée du journal.");
         if (dto.Text.Trim().Length > 2000) return Refuse("Une entrée du journal tient en 2 000 caractères.");
-        var entry = new ExerciseLogEntry { ExerciseId = id, At = clock.UtcNow, Kind = dto.Kind!, Text = dto.Text.Trim(), Author = Me, AuthorDisplayName = MyDisplay };
+        var at = clock.UtcNow;
+        if (dto.At is { } given)
+        {
+            if (!leads) return Forbid();
+            var asked = Dates.Utc(given)!.Value;
+            if (asked < e.StartedAt || asked > at.AddMinutes(1)) return Refuse("Une entrée saisie après coup se date entre le départ de l'opération (T0) et maintenant.");
+            at = asked;
+        }
+        var entry = new ExerciseLogEntry
+        {
+            ExerciseId = id, At = at, Kind = dto.Kind!, Text = dto.Text.Trim(), Author = Me, AuthorDisplayName = MyDisplay, EnteredAfterwards = dto.At is not null,
+        };
         db.ExerciseLogEntries.Add(entry);
         await db.SaveChangesAsync();
         return Ok(ExerciseLogEntryView.From(entry));

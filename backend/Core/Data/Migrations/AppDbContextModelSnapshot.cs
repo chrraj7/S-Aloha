@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221200601_ExerciseConduct";
+    public override string LastMigrationId => "20261221201506_ExerciseOperation";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -4439,6 +4439,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(60)
                     .HasColumnType("character varying(60)");
 
+                b.Property<bool>("StartEnteredAfterwards")
+                    .HasColumnType("boolean");
+
                 b.Property<DateTime?>("StartedAt")
                     .HasColumnType("timestamp with time zone");
 
@@ -4554,6 +4557,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("Automatic")
                     .HasColumnType("boolean");
 
+                b.Property<bool>("EnteredAfterwards")
+                    .HasColumnType("boolean");
+
                 b.Property<int>("ExerciseId")
                     .HasColumnType("integer");
 
@@ -4623,12 +4629,47 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(7, 1)
                     .HasColumnType("numeric(7,1)");
 
+                b.Property<bool>("EnteredAfterwards")
+                    .HasColumnType("boolean");
+
                 b.Property<int>("ExerciseId")
                     .HasColumnType("integer");
+
+                b.Property<bool>("NotRecovered")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("NotRecoveredReason")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<bool>("Partial")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("RecoveredAs")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)");
+
+                b.Property<DateTime?>("RecoveredAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("RecoveredBy")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("RecoveredByDisplayName")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("RecoveryComment")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
 
                 b.Property<decimal?>("RecoveryHours")
                     .HasPrecision(7, 1)
                     .HasColumnType("numeric(7,1)");
+
+                b.Property<DateTime?>("RestoredAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<int>("ServiceId")
                     .HasColumnType("integer");
@@ -4676,6 +4717,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTime?>("EndedAt")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("EnteredAfterwards")
+                    .HasColumnType("boolean");
 
                 b.Property<string>("ExclusionReason")
                     .HasMaxLength(500)

@@ -9,7 +9,8 @@ namespace SAloha.Api.Tests;
 /// Gestion de la continuité des services, étapes 2a à 2d et 3c (F20) : registre et fiche des exercices de reprise et de crise,
 /// services visés, participants, préparation et annulation (SCM-01 à SCM-04, SCM-09) ; plan d'exécution (SCM-12) ; réalisation sans conduite et tests de
 /// restauration (SCM-05, SCM-06) ; constats, suites et clôture (SCM-07, SCM-08) ;
-/// programme annuel (SCM-10) ; conduite en direct : départ, étapes, journal (SCM-13, SCM-15).
+/// programme annuel (SCM-10) ; conduite en direct : départ, étapes, journal (SCM-13, SCM-15),
+/// reprise des services, fin de l'opération et saisie après coup (SCM-14, SCM-17, SCM-18).
 /// </summary>
 [Collection("api-pratiques")]
 public class ContinuityExercisesTests(ApiFixture api)
@@ -655,5 +656,117 @@ public class ContinuityExercisesTests(ApiFixture api)
             participants: new[] { new { principalType = "User", principalId = memberName } })));
         Assert.Equal("En cours", State(await Json(await manager.PostAsync($"{Url}/{table}/start", null))));
         await Json(await member.PostAsJsonAsync($"{Url}/{table}/log", new { kind = "Point de situation", text = "Cellule de crise réunie." }));
+    }
+
+    [Fact]
+    public async Task SCM_14_SCM_17_SCM_18_reprise_des_services_fin_de_l_operation_et_saisie_apres_coup()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var rh = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = $"RH {tag}" })));
+        // « Messagerie » (Siège) ← application ← VM ← hôte ; « Paie » (périmètre RH, responsable svc.owner) ← son application.
+        var host = await Ci(admin, $"hote-{tag}", site);
+        var vm = await Ci(admin, $"vm-{tag}", site);
+        var app = await Ci(admin, $"appli-{tag}", site);
+        var payroll = await Ci(admin, $"paie-{tag}", rh);
+        await Hosts(admin, host, vm); await Hosts(admin, vm, app);
+        var mail = await Service(admin, $"Messagerie {tag}", site);
+        var pay = await Service(admin, $"Paie {tag}", rh);
+        await Supports(admin, app, mail); await Supports(admin, payroll, pay);
+
+        var id = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Simulation {tag}", site, new[] { Id(mail), Id(pay) }, format: "Simulation"))));
+        var plan = (await Json(await admin.PostAsync($"{Url}/{id}/plan", null))).GetProperty("steps").EnumerateArray().ToList();
+        int StepOf(string name) => Id(plan.Single(s => s.GetProperty("title").GetString()!.EndsWith($"{name}-{tag}")));
+        var (hostStep, vmStep, appStep, payStep) = (StepOf("hote"), StepOf("vm"), StepOf("appli"), StepOf("paie"));
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}", Exercise($"Simulation {tag}", site, format: "Simulation", status: "Préparé",
+            scenario: "Le site est perdu.", objectives: "Tenir le RTO.", participants: new[] { new { principalType = "User", principalId = memberName } })));
+        var recoveryOf = (JsonElement svc) => $"{Url}/{id}/services/{Id(svc)}/recovery";
+        // Avant le départ, aucune reprise ne se prononce.
+        Assert.Contains("pendant l'opération", await Refusal(await manager.PostAsJsonAsync(recoveryOf(mail), new { dataLossHours = 0 })));
+        await Json(await manager.PostAsync($"{Url}/{id}/start", null));
+
+        // SCM-18 : l'opération a été menée sur le papier, partie il y a cinq heures. T0 se corrige avec un motif, jamais dans le futur.
+        var now = DateTime.UtcNow;
+        var t0 = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, DateTimeKind.Utc).AddHours(-5);
+        Assert.Contains("motif", await Refusal(await manager.PutAsJsonAsync($"{Url}/{id}/start", new { startedAt = t0 })));
+        Assert.Contains("futur", await Refusal(await manager.PutAsJsonAsync($"{Url}/{id}/start", new { startedAt = now.AddHours(2), reason = "Erreur." })));
+        var corrected = await Json(await manager.PutAsJsonAsync($"{Url}/{id}/start", new { startedAt = t0, reason = "Opération menée sur le papier." }));
+        Assert.Equal((t0, true), (corrected.GetProperty("startedAt").GetDateTime(), corrected.GetProperty("startEnteredAfterwards").GetBoolean()));
+        // Les instants de chaque étape se saisissent après coup, entre T0 et maintenant ; ils sont marqués tels.
+        Task<HttpResponseMessage> Times(int step, double from, double to, string? outcome = "Faite") =>
+            manager.PutAsJsonAsync($"{Url}/{id}/steps/{step}/times", new { startedAt = t0.AddMinutes(from), endedAt = t0.AddMinutes(to), outcome });
+        Assert.Contains("précéder le départ", await Refusal(await Times(hostStep, -30, 60)));
+        Assert.Contains("futur", await Refusal(await Times(hostStep, 10, 60 * 9)));
+        Assert.Contains("précéder son début", await Refusal(await Times(hostStep, 60, 10)));
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", memberName).PutAsJsonAsync($"{Url}/{id}/steps/{hostStep}/times",
+            new { startedAt = t0.AddMinutes(10), endedAt = t0.AddMinutes(60), outcome = "Faite" })).StatusCode);
+        var reported = await Json(await Times(hostStep, 10, 60));
+        Assert.Equal(("Faite", true, 1), (reported.GetProperty("status").GetString(), reported.GetProperty("enteredAfterwards").GetBoolean(), reported.GetProperty("attempts").GetInt32()));
+        await Json(await Times(vmStep, 60, 120));
+
+        // SCM-14 : une étape de la carte encore À faire — la reprise n'est acceptée qu'avec un commentaire, et elle est partielle.
+        Assert.Contains("partielle", await Refusal(await manager.PostAsJsonAsync(recoveryOf(mail), new { recoveredAt = t0.AddMinutes(210), dataLossHours = 0.5 })));
+        var partial = await Json(await manager.PostAsJsonAsync(recoveryOf(mail), new { recoveredAt = t0.AddMinutes(210), dataLossHours = 0.5, comment = "Reste l'application." }));
+        Assert.Equal((true, JsonValueKind.Null), (partial.GetProperty("partial").GetBoolean(), partial.GetProperty("restoredAt").ValueKind));
+        // La dernière étape Faite à T0 + 3 h 10, la reprise prononcée à T0 + 3 h 30 : 3,5 heures, complète, validée en 20 minutes.
+        await Json(await Times(appStep, 120, 190));
+        Assert.Contains("perte de données", await Refusal(await manager.PostAsJsonAsync(recoveryOf(mail), new { recoveredAt = t0.AddMinutes(210) })));
+        Assert.Contains("précéder le départ", await Refusal(await manager.PostAsJsonAsync(recoveryOf(mail), new { recoveredAt = t0.AddMinutes(-5), dataLossHours = 0 })));
+        var recovered = await Json(await manager.PostAsJsonAsync(recoveryOf(mail), new { recoveredAt = t0.AddMinutes(210), dataLossHours = 0.5 }));
+        Assert.Equal((3.5m, 0.5m, false, 20, true), (recovered.GetProperty("recoveryHours").GetDecimal(), recovered.GetProperty("dataLossHours").GetDecimal(),
+            recovered.GetProperty("partial").GetBoolean(), recovered.GetProperty("validationMinutes").GetInt32(), recovered.GetProperty("enteredAfterwards").GetBoolean()));
+        Assert.Equal("Gestionnaire du périmètre du service", recovered.GetProperty("recoveredAs").GetString());
+
+        // « Paie » est d'un autre périmètre : l'organisateur ne prononce pas sa reprise ; il peut y renoncer, avec un motif.
+        Assert.Equal(HttpStatusCode.Forbidden, (await manager.PostAsJsonAsync(recoveryOf(pay), new { dataLossHours = 0 })).StatusCode);
+        // SCM-17 : tant qu'un service visé n'est ni repris ni non repris, la fin est refusée.
+        Assert.Contains("ni repris ni non repris", await Refusal(await manager.PostAsJsonAsync($"{Url}/{id}/finish", new { result = "Atteint" })));
+        Assert.Contains("motif", await Refusal(await manager.PostAsJsonAsync(recoveryOf(pay), new { notRecovered = true })));
+        Assert.True((await Json(await manager.PostAsJsonAsync(recoveryOf(pay), new { notRecovered = true, reason = "Hors de portée aujourd'hui." }))).GetProperty("notRecovered").GetBoolean());
+        // Son responsable, lui, la prononce, sans voir l'exercice par ailleurs : partielle, son étape n'étant pas faite.
+        var owner = api.Client("User", "svc.owner");
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"{Url}/{id}")).StatusCode);
+        var byOwner = await Json(await owner.PostAsJsonAsync(recoveryOf(pay), new { dataLossHours = 4, comment = "Paie rejouée à la main." }));
+        Assert.Equal(("Responsable du service", true, false, false), (byOwner.GetProperty("recoveredAs").GetString(), byOwner.GetProperty("partial").GetBoolean(),
+            byOwner.GetProperty("notRecovered").GetBoolean(), byOwner.GetProperty("enteredAfterwards").GetBoolean()));
+        Assert.InRange(byOwner.GetProperty("recoveryHours").GetDecimal(), 5m, 5.2m);
+
+        // La fin : refusée tant qu'une étape est En cours ; réservée à qui mène l'exercice ; avec son résultat.
+        await Json(await manager.PostAsJsonAsync($"{Url}/{id}/steps", new { title = "Prévenir la direction" }));
+        await Json(await manager.PostAsync($"{Url}/{id}/steps/{payStep}/start", null));
+        Assert.Contains("est En cours", await Refusal(await manager.PostAsJsonAsync($"{Url}/{id}/finish", new { result = "Atteint" })));
+        await Json(await manager.PostAsync($"{Url}/{id}/steps/{payStep}/fail", null));
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", memberName).PostAsJsonAsync($"{Url}/{id}/finish", new { result = "Atteint" })).StatusCode);
+        Assert.Contains("Résultat invalide", await Refusal(await manager.PostAsJsonAsync($"{Url}/{id}/finish", new { result = "Bien" })));
+        var finished = await Json(await manager.PostAsJsonAsync($"{Url}/{id}/finish", new { result = "Partiellement atteint" }));
+        var exercise = finished.GetProperty("exercise");
+        Assert.Equal(("Réalisé", "Partiellement atteint", await TodayAsync()), (Status(exercise), exercise.GetProperty("result").GetString(), exercise.GetProperty("performedOn").GetDateTime().Date));
+        // La durée est celle de l'opération, fin − T0 ; les étapes restées À faire sont « Non réalisée ».
+        Assert.InRange(exercise.GetProperty("durationHours").GetDecimal(), 5m, 5.2m);
+        var after = finished.GetProperty("steps").EnumerateArray().ToList();
+        Assert.Equal("Non réalisée", after.Single(s => s.GetProperty("title").GetString() == "Prévenir la direction").GetProperty("status").GetString());
+        // SCM-06 : un test par étape Faite, daté de la fin de l'étape ; celui du CI de l'autre périmètre n'est pas enregistré.
+        Assert.Equal(new bool?[] { true, true, true, false }, new[] { hostStep, vmStep, appStep, payStep }.Select(step => (bool?)after.Single(s => Id(s) == step).GetProperty("testRecorded").GetBoolean()));
+        await using (var db = api.Database())
+        {
+            var zone = await SAloha.Api.Core.Organisation.OrganisationClock.ZoneAsync(db);
+            var test = db.RestorationTests.Single(t => t.ConfigurationItemId == Id(app));
+            Assert.Equal(("Réussi", SAloha.Api.Core.Organisation.OrganisationClock.TodayIn(zone, t0.AddMinutes(190))), (test.Result, test.TestedOn));
+            Assert.False(db.RestorationTests.Any(t => t.ConfigurationItemId == Id(payroll)));
+        }
+        Assert.Contains("Seule une opération En cours", await Refusal(await manager.PostAsJsonAsync($"{Url}/{id}/finish", new { result = "Atteint" })));
+
+        // Le journal a tout noté ; une entrée se date après coup par qui mène l'exercice, entre T0 et maintenant.
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", memberName).PostAsJsonAsync($"{Url}/{id}/log", new { kind = "Décision", text = "x", at = t0.AddMinutes(30) })).StatusCode);
+        Assert.Contains("entre le départ", await Refusal(await manager.PostAsJsonAsync($"{Url}/{id}/log", new { kind = "Décision", text = "x", at = t0.AddMinutes(-30) })));
+        var late = await Json(await manager.PostAsJsonAsync($"{Url}/{id}/log", new { kind = "Décision", text = "Bascule décidée.", at = t0.AddMinutes(30) }));
+        Assert.Equal((t0.AddMinutes(30), true), (late.GetProperty("at").GetDateTime(), late.GetProperty("enteredAfterwards").GetBoolean()));
+        var texts = (await Json(await manager.GetAsync($"{Url}/{id}/log"))).EnumerateArray().Select(l => l.GetProperty("text").GetString()!).ToList();
+        Assert.Equal("Bascule décidée.", texts[0]);   // la plus ancienne par son instant
+        Assert.Contains(texts, t => t.StartsWith("Départ de l'opération (T0) corrigé") && t.EndsWith("Opération menée sur le papier."));
+        Assert.Contains(texts, t => t.StartsWith($"Service repris : ") && t.Contains($"Messagerie {tag}, en 3,5 h, reprise complète") && t.Contains("Gestionnaire du périmètre du service"));
+        Assert.Contains(texts, t => t.StartsWith("Service non repris : ") && t.Contains("Hors de portée aujourd'hui."));
+        Assert.Contains(texts, t => t.StartsWith("Fin de l'opération : Partiellement atteint"));
     }
 }

@@ -67,6 +67,6 @@ public static class ExercisePlan
         return new ExerciseStepView(s.Id, hidden ? null : s.ConfigurationItemId, hidden ? CmdbMap.Hidden : s.Title, hidden,
             s.CiPerimeterId is null, s.Wave, s.InCycle, s.PlannedHours, hidden ? null : s.ProcedureArticleId, hidden ? null : s.ProcedureTitle,
             hidden ? null : s.RecoverySite, s.AssigneeId, s.AssigneeDisplayName, s.Status, s.ExclusionReason, s.ServiceIds, s.TestRecorded,
-            s.StartedAt, s.EndedAt, s.Attempts, s.AddedDuringOperation, s.BeforePrerequisites, failed);
+            s.StartedAt, s.EndedAt, s.Attempts, s.AddedDuringOperation, s.BeforePrerequisites, failed, s.EnteredAfterwards);
     }
 }

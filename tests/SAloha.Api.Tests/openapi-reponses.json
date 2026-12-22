@@ -158,6 +158,7 @@
     "scenario": "string",
     "scenarioKind": "string",
     "services": "array[ExerciseServiceView]",
+    "startEnteredAfterwards": "boolean",
     "startedAt": "string:date-time",
     "status": "string",
     "title": "string",
@@ -189,11 +190,21 @@
   "ExerciseServiceView": {
     "criticality": "string",
     "dataLossHours": "number:double",
+    "enteredAfterwards": "boolean",
     "id": "integer:int32",
+    "notRecovered": "boolean",
+    "notRecoveredReason": "string",
+    "partial": "boolean",
+    "recoveredAs": "string",
+    "recoveredAt": "string:date-time",
+    "recoveredByDisplayName": "string",
+    "recoveryComment": "string",
     "recoveryHours": "number:double",
     "reference": "string",
+    "restoredAt": "string:date-time",
     "rtoHours": "integer:int32",
-    "title": "string"
+    "title": "string",
+    "validationMinutes": "integer:int32"
   },
   "FeatureView": {
     "available": "boolean",
