@@ -7,13 +7,20 @@ const drafting = vi.hoisted(() => ({ settings: vi.fn(), request: vi.fn(), list: 
 const exercises = vi.hoisted(() => ({ addLog: vi.fn(() => Promise.resolve({})), saveFeedback: vi.fn(() => Promise.resolve({})) }))
 let user = { username: 'lova.rabe', role: 'User' }
 let managed = true
-vi.mock('../../../api', () => ({ api: { assistedDrafting: drafting, exercises }, getUser: () => user }))
+// OPT-04 : la rédaction assistée active, sauf dans le test qui la coupe.
+let enabled = ['assisted-drafting']
+const features = vi.hoisted(() => vi.fn())
+vi.mock('../../../api', () => ({ api: { assistedDrafting: drafting, exercises, features }, getUser: () => user }))
 vi.mock('../../../core/useManagerOn', () => ({ default: () => managed }))
 
 const { default: ExerciseDraft } = await import('./ExerciseDraft')
 const { exerciseConfig } = await import('../config')
+const { resetFeatures } = await import('../../../core/features')
 
-afterEach(() => { cleanup(); vi.clearAllMocks(); user = { username: 'lova.rabe', role: 'User' }; managed = true })
+afterEach(() => {
+  cleanup(); vi.clearAllMocks(); resetFeatures()
+  user = { username: 'lova.rabe', role: 'User' }; managed = true; enabled = ['assisted-drafting']
+})
 
 const exercise = (extra = {}) => ({
   id: 12, perimeterId: 2, reference: 'EXE-2027-0003', title: 'Reprise de la messagerie', status: 'Planifié', type: 'Reprise', format: 'Simulation',
@@ -23,6 +30,7 @@ const exercise = (extra = {}) => ({
 })
 
 const setup = ({ task = 'exercise-scenario', record = exercise(), proposals = [], requests = [], tasks = ['exercise-scenario', 'situation-report', 'exercise-feedback'] } = {}) => {
+  features.mockResolvedValue(enabled)
   drafting.settings.mockResolvedValue({ tasks, usualSeconds: { [task]: 45 } })
   drafting.list.mockResolvedValue(requests)
   drafting.request.mockResolvedValue({ id: 51, task, status: 'Demandée' })
@@ -62,6 +70,23 @@ it('rien ne s’affiche à qui ne mène pas l’exercice, ni hors de l’état v
   setup({ tasks: ['article', 'review'] })
   await waitFor(() => expect(drafting.settings).toHaveBeenCalledTimes(2))
   expect(screen.queryByRole('button', { name: 'Préparer le scénario' })).toBeNull()
+})
+
+it('la rédaction assistée coupée, ni demande ni réglages ne se lisent ; un brouillon déjà là reste à décider (#802)', async () => {
+  enabled = ['mcp-server']
+  const first = setup()
+  await waitFor(() => expect(first.config.api.proposals).toHaveBeenCalled())
+  await new Promise(r => setTimeout(r, 20))
+  expect(drafting.list).not.toHaveBeenCalled()
+  expect(drafting.settings).not.toHaveBeenCalled()
+  expect(screen.queryByRole('button', { name: 'Préparer le scénario' })).toBeNull()
+  cleanup()
+
+  resetFeatures()
+  setup({ proposals: [draft('scenario', JSON.stringify({ scenario: 'Le site est perdu.', objectives: '' }))] })
+  expect(await screen.findByRole('button', { name: 'Relire le brouillon' })).toBeTruthy()
+  expect(drafting.list).not.toHaveBeenCalled()
+  expect(drafting.settings).not.toHaveBeenCalled()
 })
 
 it('une préparation en échec montre son motif et se réessaie ; la demande d’une autre tâche ne compte pas', async () => {
