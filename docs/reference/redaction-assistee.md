@@ -57,7 +57,7 @@ essai, puis l'échec avec son motif.
 ## 3. Règles
 
 Trois tâches de plus sont spécifiées avec la [gestion de la continuité des services](processus/gestion-de-la-continuite-des-services.md#55-assistance) :
-scénario d'exercice, point de situation d'une opération en cours, retour d'expérience (🔜 SCM-50, SCM-51 ; leur API
+scénario d'exercice, point de situation d'une opération en cours, retour d'expérience (SCM-50 ✅ ; SCM-51 🔜 en partie ; leur API
 leur préparation par le conteneur et leur interface sont faites ; leur jeu fictif, `demo/donnees/redaction-continuite.json`, et leur mesure sont prêts, la mesure sur un modèle reste à faire). Elles suivent les règles ci-dessous ; tant qu'elles ne sont pas
 calibrées, l'Admin ne les trouve pas proposées par défaut.
 

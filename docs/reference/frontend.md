@@ -333,7 +333,7 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
   fonctionnalité assistée est activée) et, au pied, **Réglages**. Un **panneau** de 216 px
   montre l'arbre de l'espace affiché. La liste ne dépasse donc plus l'écran, pour aucun rôle.
 - **Ordre du cycle de vie du service** pour les pratiques (incidents → demandes →
-  problèmes → changements → configuration → niveaux de service → continuité (🔜) →
+  problèmes → changements → configuration → niveaux de service → continuité →
   connaissances → amélioration continue).
 - Chaque pratique ouvre sur son **registre** ; les sous-entrées sont les autres **objets**
   de la pratique (§ 3 de son document) et ses **vues** (calendrier, impact). Dans le panneau,
@@ -413,9 +413,9 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 | | SLA expirant : liste de la console (Relances, SLA en vigueur dont la fin de validité tombe dans les 30 jours) | Manager | SLM-24 | ✅ |
 | [Continuité](processus/gestion-de-la-continuite-des-services.md) | Registre des exercices de reprise et de crise, et des activations réelles ; fiche : services visés, participants, préparation, annulation (création et modification : gestionnaires) | Tous | SCM-01 à SCM-04, SCM-09 | ✅ (2026-12-21), avec les onglets de la fiche : Plan d'exécution (Reprise mesurée, SCM-12), Réalisation (SCM-05), Conduite (SCM-13 à SCM-18, SCM-25, relue toutes les 15 secondes), Constats et clôture (SCM-07, SCM-08) ; activation réelle ouverte depuis la fiche d'un incident majeur (SCM-16) |
 | | Programme annuel : exercices prévus, réalisés, annulés, en retard ; services et périmètres à exercer ; natures de scénario jouées ; export CSV | Tous | SCM-10 | ✅ (2026-12-21) |
-| | Conduite en direct d'une opération En cours, ouverte depuis sa fiche : étapes par vague, étapes prêtes, en retard, en échec ; reprise projetée de chaque service face à son RTO ; journal ; relue toutes les 15 secondes | Tous (gestes : intervenant, organisateur, responsable du service, Manager) | SCM-13 à SCM-15, SCM-25, SCM-26 | 🔜 |
-| | Préparation : points de préparation du périmètre, leurs preuves et leur revue ; dossier de reconstruction hors ligne | Manager | SCM-41, SCM-42 | 🔜 |
-| | Étapes confiées, exercices à préparer ou en retard, retour d'expérience attendu, services à exercer, preuves à confirmer, durées à revoir : listes de la console (Urgent, Mon travail, Relances) | Tous (intervenant, organisateur, responsable du service, propriétaire du CI), Manager | SCM-21, SCM-22, SCM-37 | 🔜 |
+| | Conduite en direct d'une opération En cours, ouverte depuis sa fiche : étapes par vague, étapes prêtes, en retard, en échec ; reprise projetée de chaque service face à son RTO ; journal ; relue toutes les 15 secondes | Tous (gestes : intervenant, organisateur, responsable du service, Manager) | SCM-13 à SCM-15, SCM-25, SCM-26 | ✅ (2026-12-21) |
+| | Préparation : points de préparation du périmètre, leurs preuves et leur revue ; dossier de reconstruction hors ligne | Manager | SCM-41, SCM-42 | ✅ (2026-12-21) |
+| | Étapes confiées, exercices à préparer ou en retard, retour d'expérience attendu, services à exercer, preuves à confirmer, durées à revoir : listes de la console (Urgent, Mon travail, Relances) | Tous (intervenant, organisateur, responsable du service, propriétaire du CI), Manager | SCM-21, SCM-22, SCM-37 | ✅ (2026-12-21) |
 | [Connaissances](processus/gestion-des-connaissances.md) | Base de connaissances, avec le bloc « Chercher d'abord » (recherche hybride) en tête du registre | Tous | KB-04, RAG-05 | ✅ |
 | | Brouillons à publier : bloc « Décisions » de la console (KB-21) ; fiche : onglet **Lecture** (Markdown, KB-10) ; « Cycle de l'article » (soumission, revue, archivage demandé, utilisation) et versions publiées dans la colonne de contexte | Manager, Admin (soumission : tous) | KB-21, KB-10, KB-17 | ✅ (console, fiche) / 🔜 (sous-entrée de menu) |
 | [Amélioration continue](processus/amelioration-continue.md) | Registre d'amélioration | Tous | CSI-01 | ✅ |
