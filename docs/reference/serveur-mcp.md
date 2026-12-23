@@ -98,8 +98,6 @@ rend une erreur d'outil (« Introuvable : … », « … est un incident : cet o
 
 ## 6. Hors de cette version
 
-- **Outil `reconstruction_capacity`** (indice de capacité de reconstruction, niveau des services, opérations en
-  cours) : spécifié avec la gestion de la continuité des services, 🔜 [SCM-52](processus/gestion-de-la-continuite-des-services.md#55-assistance).
 - **Écriture**, même proposée et confirmée : nouvelle décision ([ADR-0024](../decisions/adr-0024-serveur-mcp-conteneur-separe-lecture-seule.md)).
 - **OAuth 2.1** et clients MCP distants hors du réseau de l'organisation.
 - **Serveur local par utilisateur** (transport stdio).

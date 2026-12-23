@@ -69,7 +69,7 @@ site de secours, procédure, automatisation, confiance, tests de restauration. D
 des relations se calculent l'ordre de reconstruction (CAR-16) et la durée estimée d'un service
 (CAR-18). Toute dépendance est **nécessaire** : la redondance (un groupe qui tient tant que *k*
 de ses *n* membres tiennent) n'est pas modélisée dans ce chantier (ADR-0031). Éprouver ces données par des exercices, conduire une reconstruction
-en direct et piloter la capacité de reconstruction (niveau par service, indice) relèvent de la [gestion de la continuité des services](processus/gestion-de-la-continuite-des-services.md) (🔜).
+en direct et piloter la capacité de reconstruction (niveau par service, indice) relèvent de la [gestion de la continuité des services](processus/gestion-de-la-continuite-des-services.md).
 
 La carte du service Messagerie des données de démonstration, la panne de sa baie de stockage simulée, avec les écarts de
 continuité au-dessus ; son plan de reconstruction ; les composants critiques.
