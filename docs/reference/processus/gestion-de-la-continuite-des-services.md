@@ -358,12 +358,12 @@ Tout ce qui précède fonctionne sans modèle de langage. Quand l'Admin active l
 
 | Lien | Sens | Règle | Statut |
 |---|---|---|---|
-| Exercice → Service | Services visés, reprise prononcée, temps de reprise mesuré, écarts sur la fiche du service | SCM-03, SCM-14, SCM-20 | 🔜 |
-| Exercice → CI | Étapes du plan, tests de restauration enregistrés, durées à revoir sur la fiche de reconstruction | SCM-06, SCM-12, SCM-17, [CAR-15, CAR-17](../cartographie-et-resilience.md#33-reconstruction) | 🔜 |
-| Incident majeur → Activation réelle | Reconstruction conduite et mesurée, reliée à l'incident | SCM-16, [INC-12](gestion-des-incidents.md#5-règles-de-gestion) | 🔜 |
+| Exercice → Service | Services visés, reprise prononcée, temps de reprise mesuré, écarts sur la fiche du service | SCM-03, SCM-14, SCM-20 | ✅ (2026-12-21) |
+| Exercice → CI | Étapes du plan, tests de restauration enregistrés, durées à revoir sur la fiche de reconstruction | SCM-06, SCM-12, SCM-17, [CAR-15, CAR-17](../cartographie-et-resilience.md#33-reconstruction) | ✅ (2026-12-21) |
+| Incident majeur → Activation réelle | Reconstruction conduite et mesurée, reliée à l'incident | SCM-16, [INC-12](gestion-des-incidents.md#5-règles-de-gestion) | ✅ (2026-12-21) |
 | Changement, incident majeur → Service | Preuve à confirmer après un changement sur la carte du service, ou un incident majeur | SCM-37, [CHG-16](habilitation-des-changements.md#5-règles-de-gestion) | ✅ (2026-12-21) |
-| Exercice → Amélioration | Constat suivi (source « Exercice », origine reliée) | SCM-07, [CSI-10](amelioration-continue.md#5-règles-de-gestion) | 🔜 |
-| Exercice → Problème, Changement | Constat suivi | SCM-07 | 🔜 |
+| Exercice → Amélioration | Constat suivi (source « Exercice », origine reliée) | SCM-07, [CSI-10](amelioration-continue.md#5-règles-de-gestion) | ✅ (2026-12-21) |
+| Exercice → Problème, Changement | Constat suivi | SCM-07 | ✅ (2026-12-21) |
 | Article → Préparation, Reconstruction | Article Publié, preuve d'un point de préparation ; procédure d'une étape | SCM-41, [KB-17](gestion-des-connaissances.md#5-règles-de-gestion), CAR-15 | ✅ (2026-12-21) |
 | Continuité → Évaluation NIS 2 | État de la capacité de reconstruction dans la preuve de la résilience ; scores déclarés au poste de pilotage | SCM-24, SCM-30, [CAR-19](../cartographie-et-resilience.md#34-nis-2-et-pilotage) | ✅ la preuve de la résilience porte l'état de la capacité (2026-12-21) ; 🔜 scores déclarés (SCM-30) |
 | Continuité → Rédaction assistée, Serveur MCP | Trois brouillons à la demande ; un outil en lecture seule | SCM-50 à SCM-52 | ✅ (2026-12-22 ; le calibrage des trois tâches reste à mesurer, SCM-51) |

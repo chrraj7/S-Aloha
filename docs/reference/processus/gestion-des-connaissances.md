@@ -113,7 +113,7 @@ stateDiagram-v2
 | Incident → Article | Solution utilisée (lien, compté par KB-14) ; suggestion | INC-19, KB-14 | ✅ (lien, utilisation ; suggestion par les cas similaires, [RAG-06, RAG-09](../recherche.md)) |
 | Demande → Article | Procédure d'exécution | Lien manuel | ✅ |
 | Changement → Article | Procédure de mise en œuvre | Lien manuel | ✅ |
-| Article → Préparation | Un article Publié prouve un point de préparation à la reconstruction ; sa revue échue fait repasser le point « À revoir » | [SCM-41](gestion-de-la-continuite-des-services.md#54-préparation), KB-17 | 🔜 |
+| Article → Préparation | Un article Publié prouve un point de préparation à la reconstruction ; sa revue échue fait repasser le point « À revoir » | [SCM-41](gestion-de-la-continuite-des-services.md#54-préparation), KB-17 | ✅ (2026-12-21) |
 
 ## 8. Console et indicateurs
 

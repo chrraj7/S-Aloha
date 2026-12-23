@@ -167,7 +167,7 @@ résolution par priorité, mesurés en échéances et en état SLA (INC-21, INC-
 | Incident → Article | Solution utilisée, cas similaires | INC-19, RAG-06, RAG-09 | ✅ (suggestion, lien en un clic) |
 | Incident → Changement | Changement à l'origine de l'incident | Lien manuel ; indicateur CHG-33 | ✅ |
 | Incident → Déclaration réglementaire | Incident cyber à déclarer (NIS 2, RGPD) | INC-40 à INC-44, [DRG-01](declarations-reglementaires.md) | ✅ |
-| Incident majeur → [Activation réelle](gestion-de-la-continuite-des-services.md) | Reconstruction conduite en direct et mesurée, ouverte depuis la fiche de l'incident et reliée à lui | [SCM-16](gestion-de-la-continuite-des-services.md#52-conduite-en-direct) | 🔜 |
+| Incident majeur → [Activation réelle](gestion-de-la-continuite-des-services.md) | Reconstruction conduite en direct et mesurée, ouverte depuis la fiche de l'incident et reliée à lui | [SCM-16](gestion-de-la-continuite-des-services.md#52-conduite-en-direct) | ✅ (2026-12-21) |
 
 ## 8. Console et indicateurs
 
