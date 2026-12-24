@@ -11,6 +11,7 @@
   gestionnaire » ; un autre gestionnaire du même périmètre valide, l'Admin quand il n'y en a pas d'autre.
 - **Limite** : l'API ne sait pas si le périmètre a un autre gestionnaire (les rôles viennent de l'annuaire) ; l'Admin
   qui ne pilote pas le projet peut donc toujours le valider.
-- **Vérifié** : test `PRJ_08_le_chef_de_projet_gestionnaire_ne_valide_pas_son_projet`, rouge avant la correction
-  (200 au lieu de 403), vert après.
+- **Vérifié** : test `PRJ_08_le_chef_de_projet_gestionnaire_ne_valide_pas_son_projet`, vert dans la CI avec la
+  correction. Sur `main`, l'audit avait obtenu 200 là où le test attend 403 (#817) ; le test lui-même n'a pas été
+  lancé sur `main` hors du contrôle « Preuve » de la PR.
 - **Commit** : correction de #817.
