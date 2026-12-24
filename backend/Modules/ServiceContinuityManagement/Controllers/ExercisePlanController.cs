@@ -180,7 +180,9 @@ public class ExercisePlanController(AppDbContext db, PerimeterAccess access, Not
     private async Task EntrustedAsync(ContinuityExercise e, ExerciseStep step, string? before)
     {
         if (step.AssigneeId is null || string.Equals(step.AssigneeId, before, StringComparison.OrdinalIgnoreCase)) return;
-        notify.ToUser(e, "exercise", step.AssigneeId, $"Étape confiée : {(step.Title.Length > 180 ? step.Title[..180] : step.Title)}");
+        // Le titre d'une étape de CI porte sa référence et son nom : masqués hors du périmètre de l'exercice, comme l'écran du plan (CAR-08).
+        var name = ExerciseNotifications.StepName(e, step);
+        notify.ToUser(e, "exercise", step.AssigneeId, $"Étape confiée : {(name.Length > 180 ? name[..180] : name)}");
         await notify.SaveAsync();
     }
 

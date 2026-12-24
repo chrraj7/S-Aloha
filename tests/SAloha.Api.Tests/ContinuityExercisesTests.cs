@@ -912,6 +912,40 @@ public class ContinuityExercisesTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SCM_23_l_etape_confiee_ne_nomme_pas_un_ci_d_un_autre_perimetre()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var (manager, member) = (api.Client("User", managerName), api.Client("User", memberName));
+        var other = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = $"Hébergeur {tag}" })));
+        // Service du site ← application du site ← hôte tenu par un autre périmètre, que ni le gestionnaire ni le membre ne voient.
+        var host = await Ci(admin, $"hote-secret-{tag}", other);
+        var app = await Ci(admin, $"appli-{tag}", site);
+        await Hosts(admin, host, app);
+        var svc = await Service(admin, $"Messagerie {tag}", site);
+        await Supports(admin, app, svc);
+
+        var created = await Json(await manager.PostAsJsonAsync(Url, Exercise($"Simulation {tag}", site, new[] { Id(svc) }, format: "Simulation")));
+        var (id, reference) = (Id(created), created.GetProperty("reference").GetString()!);
+        var steps = (await Json(await manager.PostAsync($"{Url}/{id}/plan", null))).GetProperty("steps").EnumerateArray().ToList();
+        var hidden = steps.Single(s => s.GetProperty("hidden").GetBoolean());
+        var visible = steps.Single(s => !s.GetProperty("hidden").GetBoolean());
+        Assert.Equal("CI d'un autre périmètre", hidden.GetProperty("title").GetString());
+
+        // L'étape masquée confiée au membre : la notification ne livre ni la référence ni le nom du CI (CAR-08).
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}/steps/{Id(hidden)}", new { assigneeId = memberName, assigneeDisplayName = "Membre" }));
+        // Témoin : l'étape d'un CI du périmètre de l'exercice garde son nom.
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}/steps/{Id(visible)}", new { assigneeId = memberName, assigneeDisplayName = "Membre" }));
+        var events = (await Json(await member.GetAsync("/api/notifications"))).GetProperty("items").EnumerateArray()
+            .Where(n => n.GetProperty("reference").GetString() == reference).Select(n => n.GetProperty("event").GetString()!)
+            .Where(e => e.StartsWith("Étape confiée")).ToList();
+        Assert.Equal(2, events.Count);
+        Assert.DoesNotContain(events, e => e.Contains("hote-secret"));
+        Assert.Contains("Étape confiée : un CI d'un autre périmètre", events);
+        Assert.Contains(events, e => e.EndsWith($"appli-{tag}"));
+    }
+
+    [Fact]
     public async Task SCM_14_SCM_17_SCM_18_reprise_des_services_fin_de_l_operation_et_saisie_apres_coup()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
