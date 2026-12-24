@@ -5,6 +5,7 @@
 
 Passe par l'interface (nginx, port 80) comme un navigateur : page d'accueil servie,
 connexion de chaque rôle de démonstration, refus de l'annuaire et lecture de ses comptes,
+scan de ses comptes d'ordinateur par une tâche de découverte,
 jeu de données complet lu par l'API, santé de la plateforme vue par l'Admin. Avec
 --fonctionnalites (pile lancée avec le profil « fonctionnalites ») : le conteneur « features »
 doit être joignable par l'API, jeton reconnu. Avec --mcp (profil « mcp ») : /mcp répond 404
@@ -14,6 +15,7 @@ par le job Recette de la CI (docs/reference/architecture.md § Intégration cont
 """
 import json
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -27,6 +29,8 @@ COMPTES = {
 }
 # Compte de service de l'annuaire (docker-compose.demo.yml) : mot de passe juste, aucun groupe de rôle.
 COMPTE_SANS_ROLE = ('svc-saloha', 'Demo-Service-2026')
+# Nom du contrôleur de domaine de la démonstration (docker-compose.demo.yml, « hostname »).
+CONTROLEUR = 'dc01'
 # Au moins ce que charge demo/donnees/charger.py (docs/reference/exploitation.md § Mode démonstration).
 ATTENDU = {
     '/api/services': 5, '/api/agreements': 4, '/api/configuration-items': 9, '/api/incidents': 7,
@@ -131,6 +135,44 @@ def recette_annuaire(jetons):
     controle(f'Recherche de groupes : {len(groupes)}', len(groupes) == 3)
 
 
+def scan_annuaire(admin, nom, base):
+    """Crée une tâche de découverte Active Directory, la lance et rend son état final ; la tâche est supprimée."""
+    tache = appel('/api/discovery/jobs', admin, corps={
+        'name': nom, 'scanType': 'ActiveDirectory', 'targetRange': base, 'frequencyHours': 0,
+        'windowStart': '', 'windowEnd': ''})
+    try:
+        appel(f"/api/discovery/jobs/{tache['id']}/run", admin, corps={})
+        for _ in range(60):
+            etat = appel(f"/api/discovery/jobs/{tache['id']}", admin)
+            if etat['lastStatus'] not in ('En file', 'En cours'):
+                break
+            time.sleep(1)
+        return etat
+    finally:
+        try:
+            appel(f"/api/discovery/jobs/{tache['id']}", admin, methode='DELETE')
+        except urllib.error.HTTPError:
+            pass   # encore en cours après une minute : l'état rendu le dit déjà
+
+
+def recette_decouverte_annuaire(jetons):
+    """Le collecteur Active Directory n'a aucun test dans l'API (il lui faut un annuaire) : ici il
+    lit les comptes d'ordinateur du vrai contrôleur, et un scan sur une base absente échoue en le disant."""
+    admin = jetons['admin']
+    etat = scan_annuaire(admin, 'Recette : ordinateurs de l\'annuaire', '')
+    controle('Scan de l\'annuaire : tâche réussie', etat['lastStatus'] == 'Réussie',
+             f"{etat['lastStatus']} {etat.get('lastError') or ''}".strip())
+    controle(f"Scan de l'annuaire : {etat.get('lastFoundCount')} ordinateur(s)", (etat.get('lastFoundCount') or 0) >= 1)
+    vus = [a for a in appel('/api/discovery/staging?source=ActiveDirectory', admin)
+           if (a.get('hostname') or '').startswith(CONTROLEUR + '.')]
+    controle('Contrôleur de domaine au sas, connu de l\'annuaire', len(vus) == 1 and vus[0]['inDirectory'] is True,
+             ', '.join(f"{a.get('hostname')} ({a.get('sources')})" for a in vus) or 'absent')
+
+    etat = scan_annuaire(admin, 'Recette : base absente de l\'annuaire', 'OU=Absente,DC=saloha,DC=lan')
+    controle('Scan d\'une base absente : échec dit', etat['lastStatus'] == 'En échec' and bool(etat.get('lastError')),
+             f"{etat['lastStatus']} {etat.get('lastError') or ''}".strip())
+
+
 def controle(libelle, ok, detail=''):
     print(('✔ ' if ok else '✖ ') + libelle + (f' — {detail}' if detail else ''))
     if not ok:
@@ -158,6 +200,7 @@ def main():
         sys.exit(1)
 
     recette_annuaire(jetons)
+    recette_decouverte_annuaire(jetons)
 
     for chemin, minimum in ATTENDU.items():
         liste = appel(chemin, jetons['manager'])
