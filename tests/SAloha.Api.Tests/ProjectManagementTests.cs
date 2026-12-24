@@ -204,7 +204,8 @@ public class ProjectManagementTests(ApiFixture api)
 
         // PRJ-05/07 : clôturé, le projet est définitif et ses éléments figés.
         object Status(string s) => Project("Refonte réseau", "Cycle en V", status: s, start: today.AddMonths(-3), end: today.AddDays(-5), budget: 100, cost: 115, tolDays: 10, tolCost: 10, ownerId: "lova.rabe");
-        await Json(await m.PutAsJsonAsync($"/api/projects/{id}", Status("En cours")));
+        // PRJ-08 : Lova Rabe pilote ce projet, un autre gestionnaire le valide.
+        await Json(await api.Client("Manager", "haja.valide").PutAsJsonAsync($"/api/projects/{id}", Status("En cours")));
         await Json(await m.PutAsJsonAsync($"/api/projects/{id}", Status("Clôturé")));
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync($"/api/projects/{id}", Status("En cours"))).StatusCode);
         var frozen = await m.PostAsJsonAsync($"/api/projects/{id}/deliverables", new { name = "Tardif", description = "", phaseId = (int?)null, dueDate = (DateTime?)null, status = "À produire" });
@@ -249,6 +250,42 @@ public class ProjectManagementTests(ApiFixture api)
         var refused = await m.PostAsync($"/api/projects/{kanban}/phases/1/approve", null);
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Contains("Composant non activé", await refused.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task PRJ_08_le_chef_de_projet_gestionnaire_ne_valide_pas_son_projet()
+    {
+        // #817 : sur un projet, on est chef de projet ou gestionnaire.
+        var lead = api.Client("Manager", "prj08.chef");
+        var start = DateTime.UtcNow.Date; var end = start.AddMonths(2);
+        object Dto(string? status, string owner = "prj08.chef") => Project("PRJ-08 séparation", "Kanban", status: status, ownerId: owner, start: start, end: end);
+        // PRJ-01 : sans chef désigné, le gestionnaire qui crée le projet le pilote.
+        var p = await Json(await lead.PostAsJsonAsync("/api/projects", Project("PRJ-08 séparation", "Kanban")));
+        var id = p.GetProperty("id").GetInt32();
+        Assert.Equal("prj08.chef", p.GetProperty("ownerId").GetString());
+
+        var bySelf = await lead.PutAsJsonAsync($"/api/projects/{id}", Dto("En cours"));
+        Assert.Equal(HttpStatusCode.Forbidden, bySelf.StatusCode);
+        Assert.Contains("ne valide pas son propre projet", await bySelf.Content.ReadAsStringAsync());
+        // Se décharger du projet dans la requête qui le valide ne lève pas le refus.
+        var handedOver = await lead.PutAsJsonAsync($"/api/projects/{id}", Dto("En cours", "tiana.ravelo"));
+        Assert.Equal(HttpStatusCode.Forbidden, handedOver.StatusCode);
+        // L'Admin non plus, quand il pilote le projet.
+        var admin = api.Client("Admin", "prj08.admin");
+        var own = (await Json(await admin.PostAsJsonAsync("/api/projects", Project("PRJ-08 admin", "Kanban")))).GetProperty("id").GetInt32();
+        var byAdminLead = await admin.PutAsJsonAsync($"/api/projects/{own}", Project("PRJ-08 admin", "Kanban", status: "En cours", ownerId: "prj08.admin", start: start, end: end));
+        Assert.Equal(HttpStatusCode.Forbidden, byAdminLead.StatusCode);
+        Assert.Equal("Cadrage", (await Json(await lead.GetAsync($"/api/projects/{id}"))).GetProperty("status").GetString());
+
+        // Un autre gestionnaire valide le premier, l'Admin le second quand il n'en est pas le chef.
+        var validated = await Json(await api.Client("Manager", "prj08.autre").PutAsJsonAsync($"/api/projects/{id}", Dto("En cours")));
+        Assert.Equal("prj08.autre", validated.GetProperty("validatedBy").GetString());
+        var byAdmin = await Json(await api.Client("Admin", "prj08.second").PutAsJsonAsync($"/api/projects/{own}",
+            Project("PRJ-08 admin", "Kanban", status: "En cours", ownerId: "prj08.admin", start: start, end: end)));
+        Assert.Equal("prj08.second", byAdmin.GetProperty("validatedBy").GetString());
+        // Le chef de projet suspend et reprend ensuite sans nouvelle validation.
+        await Json(await lead.PutAsJsonAsync($"/api/projects/{id}", Dto("Suspendu")));
+        await Json(await lead.PutAsJsonAsync($"/api/projects/{id}", Dto("En cours")));
     }
 
     [Fact]

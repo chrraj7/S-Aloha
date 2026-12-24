@@ -131,6 +131,11 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
     /// </summary>
     protected virtual bool RequiresManager(string from, string to) => RequiresManager(to);
     /// <summary>
+    /// Refus (403) d'une transition que la pratique interdit à cette personne, même gestionnaire :
+    /// une séparation des tâches (PRJ-08, le chef de projet ne valide pas son propre projet).
+    /// </summary>
+    protected virtual string? DecisionRefusal(T e, string from, string to) => null;
+    /// <summary>
     /// Conditions du statut <paramref name="status"/> (résolution renseignée,
     /// autorisation obtenue…) : message d'erreur (400) ou null. Vérifiées à
     /// l'entrée dans le statut ET à chaque modification ultérieure : vider la
@@ -420,6 +425,7 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
             if (forbidden) return Forbid();
             if (refused is not null) return BadRequest(new { message = refused });
             if (RequiresManager(e.Status, target) && !IsManager) return Forbid();
+            if (DecisionRefusal(e, e.Status, target) is { } denied) return StatusCode(403, new { message = denied });
         }
         error = await CheckStatusAsync(e, target);
         if (error is not null) return BadRequest(new { message = error });

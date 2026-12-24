@@ -145,7 +145,8 @@ public class DashboardTests(ApiFixture api)
             startDate = DateTime.UtcNow.Date.AddDays(-60), targetEndDate = DateTime.UtcNow.Date.AddDays(-10), toleranceDays = 2
         };
         var p = await Json(await m.PostAsJsonAsync("/api/projects", Dto(null)));
-        await Json(await m.PutAsJsonAsync($"/api/projects/{Id(p)}", Dto("En cours")));
+        // PRJ-08 : Hery Rakoto pilote ce projet, un autre gestionnaire le valide.
+        await Json(await api.Client("Manager", "valide.rep32").PutAsJsonAsync($"/api/projects/{Id(p)}", Dto("En cours")));
 
         var tab = await Json(await m.GetAsync("/api/reports/dashboard/changes-projects"));
         var row = tab.GetProperty("projects").EnumerateArray().Single(x => Id(x) == Id(p));

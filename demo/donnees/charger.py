@@ -469,7 +469,7 @@ def piliers(m, u, a):
             'status': statut, 'assigneeId': 'demo.user', 'assigneeDisplayName': 'Ursula Utilisatrice'})
     k = creer(m, '/api/projects', {**MARC, 'method': 'Kanban', 'title': 'Industrialisation du poste de travail',
         'description': 'Flux continu d’améliorations du master et du déploiement des postes.',
-        'startDate': jour(-60), 'targetEndDate': jour(120)}, 'En cours')
+        'startDate': jour(-60), 'targetEndDate': jour(120)}, 'En cours', par=a)  # PRJ-08 : Marc le pilote, l'Admin le valide
     for rang, (titre, statut, type_) in enumerate([('Master Windows 11 24H2', 'Terminé', 'Tâche'),
             ('Déploiement automatique des pilotes', 'En revue', 'Tâche'), ('Profil itinérant trop lent à l’ouverture', 'En cours', 'Bogue'),
             ('Inventaire automatique vers la CMDB', 'À faire', 'User story')]):
