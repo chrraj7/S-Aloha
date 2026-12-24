@@ -127,7 +127,7 @@ exercice au format du même nom : même registre, même fiche.
 |---|---|---|---|---|
 | `Type` | texte 20 | ✔ | **Reprise** (un ou plusieurs services remis en marche) ou **Crise** (l'organisation mise en situation : décision, communication, coordination) | ✅ |
 | `Format` | texte 20 | ✔ | Voir ci-dessous ; Activation réelle réservée à SCM-16 | ✅ |
-| `ScenarioKind` | texte 60 | ✔ | Rançongiciel ou destruction logique ; Perte d'un site ; Panne matérielle majeure ; Défaillance d'un fournisseur ou d'un opérateur ; Perte de l'annuaire ou des moyens d'administration ; Erreur humaine ou corruption de données ; Autre | ✅ ; 🔜 SCM-10 |
+| `ScenarioKind` | texte 60 | ✔ | Rançongiciel ou destruction logique ; Perte d'un site ; Panne matérielle majeure ; Défaillance d'un fournisseur ou d'un opérateur ; Perte de l'annuaire ou des moyens d'administration ; Erreur humaine ou corruption de données ; Autre | ✅ ; ✅ SCM-10 (2026-12-21) |
 | `Title` | texte 200 | ✔ | | ✅ |
 | `PerimeterId` | lien | ✔ | Périmètre de l'exercice ([PER](../perimetres.md)) | ✅ |
 | `PlannedOn` | date du calendrier | ✔ (exercice) | Date prévue ([ORG-11](../organisation.md#2-règles)) ; absente d'une activation réelle | ✅ |
@@ -139,7 +139,7 @@ exercice au format du même nom : même registre, même fiche.
 | Services visés (`ExerciseServices`) | liens | Reprise | Services En service ; par service : instant de **remise en état** (calculé), instant et auteur de la **reprise**, complète ou partielle, ou « non repris » et son motif ; **temps de reprise mesuré** et **perte de données constatée** (heures, une décimale) | ✅ SCM-03 (2026-12-21) : les services visés ; temps de reprise mesuré et perte de données saisis à la réalisation sans conduite (SCM-05) ou à la reprise prononcée (SCM-14, 2026-12-21) |
 | Étapes (`ExerciseSteps`) | liste | Reprise mesurée | Une par CI du plan, ou action libre : vague, durée prévue, procédure et site de secours recopiés de la fiche, intervenant, statut (À faire, En cours, Faite, En échec, Sans objet, Non réalisée), instants de début et de fin, tentatives, « ajoutée en cours d'opération » | ✅ SCM-12 (2026-12-21) : vague, durée prévue, procédure, site de secours, intervenant, statuts À faire et Sans objet avec son motif, services servis et prérequis ; instants de début et de fin, tentatives, « ajoutée en cours d'opération », « avant ses prérequis » (SCM-13, 2026-12-21) |
 | Journal (`ExerciseLogEntries`) | liste | | Instant, auteur, nature (Décision, Fait marquant, Difficulté, Point de situation), texte (2 000) | ✅ SCM-15 (2026-12-21) |
-| `PerformedOn`, `DurationHours` | date du calendrier, heures | à la réalisation | Date de réalisation, jamais dans le futur ([ORG-12](../organisation.md#2-règles)) ; durée, une décimale | ✅ SCM-05 (2026-12-21) ; 🔜 SCM-17 |
+| `PerformedOn`, `DurationHours` | date du calendrier, heures | à la réalisation | Date de réalisation, jamais dans le futur ([ORG-12](../organisation.md#2-règles)) ; durée, une décimale | ✅ SCM-05 (2026-12-21) ; ✅ SCM-17 (2026-12-21) |
 | `Result` | texte 20 | à la réalisation | Atteint, Partiellement atteint, Non atteint (au regard des objectifs) | ✅ |
 | Constats (`ExerciseFindings`) | liste | | Texte (500), gravité (Mineur, Majeur), suite : une amélioration, un problème ou un changement relié, ou **accepté** avec un motif | ✅ SCM-07 (2026-12-21) |
 | `Feedback` | texte | à la clôture | Retour d'expérience : ce qui a marché, ce qui a manqué, ce qui change | ✅ SCM-08 (2026-12-21) |
