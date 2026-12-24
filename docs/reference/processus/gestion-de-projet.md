@@ -48,7 +48,10 @@ la gestion des ressources et de leur charge, le diagramme de Gantt interactif.
 
 À la création, chacun peut désigner un autre chef de projet ; ensuite, seuls le chef de
 projet ou un gestionnaire modifient le projet. Le chef de projet **ne valide pas son propre
-projet** : le passage en exécution est une décision de gestionnaire (PRJ-08).
+projet** : le passage en exécution est une décision de gestionnaire (PRJ-08). Sur un projet, on
+est chef de projet ou gestionnaire : un gestionnaire, ou l'Admin, qui pilote le projet ne le
+valide pas non plus ; un autre gestionnaire du périmètre du projet le fait, ou l'Admin quand le
+périmètre n'en a pas d'autre.
 
 ## 3. Données
 
@@ -128,7 +131,7 @@ stateDiagram-v2
 | De → Vers | Qui | Conditions (400 sinon) | Effets | Statut |
 |---|---|---|---|---|
 | — → Cadrage | Tous | Titre, méthode | Référence ; composants de la méthode ; phases (V) ou étapes (PRINCE2) proposées | ✅ PRJ-01, PRJ-10, PRJ-20 |
-| Cadrage → En cours | Manager, Admin (403 pour le chef de projet) | Chef de projet désigné, début et fin cible ; business case justifié si le composant est actif | `ValidatedAt`, `ValidatedBy` | ✅ PRJ-06, PRJ-08 |
+| Cadrage → En cours | Manager, Admin (403 pour le chef de projet, même gestionnaire ou Admin) | Chef de projet désigné, début et fin cible ; business case justifié si le composant est actif | `ValidatedAt`, `ValidatedBy` | ✅ PRJ-06, PRJ-08 |
 | En cours ↔ Suspendu | Chef de projet, Manager | Pas de nouvelle validation au retour | | ✅ PRJ-05 |
 | En cours → Clôturé | Chef de projet, Manager | | | ✅ PRJ-05 |
 | Cadrage, En cours, Suspendu → Abandonné | Chef de projet, Manager | Motif | | ✅ PRJ-09 |
@@ -145,7 +148,7 @@ stateDiagram-v2
 | PRJ-05 | **Transitions contraintes** selon le § 4 (SOC-05) ; Clôturé et Abandonné sont finaux | ✅ | |
 | PRJ-06 | Pas de lancement (En cours) sans **business case justifié** quand le composant est actif | ✅ | |
 | PRJ-07 | Projet Clôturé ou Abandonné : ses objets **ne se modifient plus** (400), validation de fin d'étape comprise (PRJ-21) | ✅ | |
-| PRJ-08 | **Validation** : Cadrage → En cours par un gestionnaire seulement (403 pour le chef de projet, même sur son projet) ; exige chef de projet, début et fin cible ; pose `ValidatedAt`, `ValidatedBy`. Suspendu → En cours ne redemande pas de validation | ✅ | |
+| PRJ-08 | **Validation** : Cadrage → En cours par un gestionnaire seulement, autre que le chef de projet (403 pour le chef de projet, même gestionnaire ou Admin : un autre gestionnaire du périmètre valide, ou l'Admin) ; exige chef de projet, début et fin cible ; pose `ValidatedAt`, `ValidatedBy`. Suspendu → En cours ne redemande pas de validation | ✅ | |
 | PRJ-09 | **Abandon** motivé (`AbandonReason`) | ✅ | |
 | PRJ-10 | Projet en **Cycle en V** : 8 phases proposées à la création, modifiables (Spécifications, Conception générale, Conception détaillée, Développement, Tests unitaires, Tests d'intégration, Recette, Mise en production) | ✅ | |
 | PRJ-11 | **Livrables** : À produire → En cours → Livré → Validé ; seuls le chef de projet ou un gestionnaire valident (`ValidatedBy`, `ValidatedAt`) | ✅ | |
@@ -215,7 +218,7 @@ livrables, sprints, éléments de travail (`backlog` ou `board`), risques, incid
 - **PRJ-01** — *Quand* un User crée un projet sans chef désigné, *alors* il en est le chef de projet et le projet est en Cadrage.
 - **PRJ-03** — *Étant donné* un projet Kanban, *quand* on crée un sprint, *alors* 400 « Composant non activé pour ce projet ».
 - **PRJ-06** — *Étant donné* un projet PRINCE2 sans justification, *quand* un Manager le passe En cours, *alors* 400.
-- **PRJ-08** — *Quand* le chef de projet (User) passe son projet de Cadrage à En cours, *alors* 403 ; un Manager le peut, `ValidatedBy` est posé.
+- **PRJ-08** — *Quand* le chef de projet (User) passe son projet de Cadrage à En cours, *alors* 403 ; un Manager le peut, `ValidatedBy` est posé. *Quand* un Manager chef de projet passe le sien En cours, *alors* 403, même s'il désigne un autre chef dans la même requête ; un autre Manager du périmètre le peut.
 - **PRJ-12** — *Étant donné* un sprint Actif, *quand* on en active un second, *alors* 400 ; à la clôture, ses éléments non terminés reviennent au backlog.
 - **PRJ-15** — *Quand* un risque a probabilité 3 et impact 5, *alors* sa criticité vaut 15 et il est critique.
 - **PRJ-21** — *Quand* le chef de projet valide la fin de l'étape Initialisation, *alors* elle est Terminée et Livraison 1 passe En cours.

@@ -21,10 +21,13 @@ public class ProjectsController(AppDbContext db) : RecordController<Project, Pro
     // Statut enregistré, retenu par CanEdit (appelé avant RequiresManager) : la
     // validation se juge sur le passage Cadrage → En cours, pas sur le statut visé seul.
     private string? _savedStatus;
+    // Chef de projet enregistré : se décharger du projet dans la requête qui le valide ne lève pas le refus.
+    private bool _wasOwner;
 
     protected override bool CanEdit(Project e)
     {
         _savedStatus = e.Status;
+        _wasOwner = ProjectRights.IsOwner(e, User);
         // PRJ-04 : chef de projet, ou gestionnaire du périmètre du projet (PER-06).
         return IsManager || ProjectRights.IsOwner(e, User);
     }
@@ -33,6 +36,13 @@ public class ProjectsController(AppDbContext db) : RecordController<Project, Pro
     // (403 pour le chef de projet, même sur son projet). Reprendre un projet
     // suspendu ne demande pas de nouvelle validation.
     protected override bool RequiresManager(string status) => status == "En cours" && _savedStatus == "Cadrage";
+
+    // PRJ-08 : sur un projet, on est chef de projet ou gestionnaire. Le chef de projet ne valide pas le sien,
+    // même gestionnaire ou Admin : un autre gestionnaire du périmètre du projet, ou l'Admin, le valide.
+    protected override string? DecisionRefusal(Project e, string from, string to) =>
+        from == "Cadrage" && to == "En cours" && (_wasOwner || ProjectRights.IsOwner(e, User))
+            ? "Le chef de projet ne valide pas son propre projet : un autre gestionnaire du périmètre, ou l'Admin, le valide (PRJ-08)."
+            : null;
 
     // PRJ-05 : cycle de vie du projet.
     protected override IReadOnlyDictionary<string, string[]>? Transitions => new Dictionary<string, string[]>
