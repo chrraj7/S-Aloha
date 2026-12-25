@@ -946,6 +946,44 @@ public class ContinuityExercisesTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SCM_13_le_journal_ne_nomme_pas_un_ci_d_un_autre_perimetre()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var (manager, member) = (api.Client("User", managerName), api.Client("User", memberName));
+        var other = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = $"Hébergeur {tag}" })));
+        // Service du site ← application du site ← hôte tenu par un autre périmètre, que ni le gestionnaire ni le membre ne voient.
+        var host = await Ci(admin, $"hote-secret-{tag}", other);
+        var app = await Ci(admin, $"appli-{tag}", site);
+        await Hosts(admin, host, app);
+        var svc = await Service(admin, $"Messagerie {tag}", site);
+        await Supports(admin, app, svc);
+
+        var id = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Simulation {tag}", site, new[] { Id(svc) }, format: "Simulation"))));
+        var steps = (await Json(await manager.PostAsync($"{Url}/{id}/plan", null))).GetProperty("steps").EnumerateArray().ToList();
+        var hidden = Id(steps.Single(s => s.GetProperty("hidden").GetBoolean()));
+        var visible = Id(steps.Single(s => !s.GetProperty("hidden").GetBoolean()));
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}", Exercise($"Simulation {tag}", site, format: "Simulation", status: "Préparé",
+            scenario: "Le site est perdu.", objectives: "Tenir le RTO.", participants: new[] { new { principalType = "User", principalId = memberName } })));
+        await Json(await manager.PostAsync($"{Url}/{id}/start", null));
+
+        // L'application lancée avant l'hôte masqué, puis l'hôte lancé et dit En échec : S-Aloha l'inscrit au journal.
+        await Json(await manager.PostAsync($"{Url}/{id}/steps/{visible}/start", null));
+        await Json(await manager.PostAsync($"{Url}/{id}/steps/{hidden}/start", null));
+        await Json(await manager.PostAsync($"{Url}/{id}/steps/{hidden}/fail", null));
+
+        // Le journal, lu d'un membre du seul périmètre de l'exercice, ne livre ni la référence ni le nom de l'hôte (CAR-08).
+        var texts = (await Json(await member.GetAsync($"{Url}/{id}/log"))).EnumerateArray().Select(l => l.GetProperty("text").GetString()!).ToList();
+        Assert.DoesNotContain(texts, t => t.Contains("hote-secret"));
+        Assert.Contains("Étape en échec : un CI d'un autre périmètre.", texts);
+        // Témoin : l'étape d'un CI du périmètre de l'exercice garde son nom.
+        Assert.Contains(texts, t => t.StartsWith("Étape lancée avant ses prérequis") && t.Contains($"appli-{tag}")
+            && t.Contains("reste : un CI d'un autre périmètre"));
+        var conduct = await member.GetStringAsync($"{Url}/{id}/conduct");
+        Assert.DoesNotContain("hote-secret", conduct);
+    }
+
+    [Fact]
     public async Task SCM_14_SCM_17_SCM_18_reprise_des_services_fin_de_l_operation_et_saisie_apres_coup()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
