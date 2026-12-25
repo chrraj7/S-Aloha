@@ -94,7 +94,7 @@ public class ExerciseConductController(AppDbContext db, PerimeterAccess access, 
         (step.Status, step.StartedAt, step.EndedAt, step.Attempts) = ("En cours", step.StartedAt ?? now, null, step.Attempts + 1);
         step.BeforePrerequisites = pending.Count > 0;
         if (pending.Count > 0)
-            Log(id, now, "Fait marquant", $"Étape lancée avant ses prérequis : {step.Title} (reste : {string.Join(", ", pending.Select(p => p.Title))}).");
+            Log(id, now, "Fait marquant", $"Étape lancée avant ses prérequis : {ExerciseNotifications.StepName(e!, step)} (reste : {string.Join(", ", pending.Select(p => ExerciseNotifications.StepName(e!, p)))}).");
         e!.UpdatedAt = now;
         await db.SaveChangesAsync();
         return await StepViewAsync(step, scope);
@@ -115,7 +115,7 @@ public class ExerciseConductController(AppDbContext db, PerimeterAccess access, 
         if (step!.Status != "En cours") return Refuse($"Seule une étape En cours se termine : celle-ci est « {step.Status} ».");
         var now = clock.UtcNow;
         (step.Status, step.EndedAt, step.FinishedBy) = (status, now, Me);
-        if (status == "En échec") Log(id, now, "Difficulté", $"Étape en échec : {step.Title}.");
+        if (status == "En échec") Log(id, now, "Difficulté", $"Étape en échec : {ExerciseNotifications.StepName(e!, step)}.");
         e!.UpdatedAt = now;
         await db.SaveChangesAsync();
         // SCM-23 : étape En échec → organisateur et gestionnaires du périmètre ; dernière étape de la carte d'un service
