@@ -352,9 +352,12 @@ public static class Resilience
         // Toutes les applications Vitales comptent (CAR-08) ; celles d'un périmètre que l'utilisateur ne voit pas restent anonymes.
         var vitalByCi = new Dictionary<int, List<string>>();
         foreach (var app in vital)
+        {
+            // Un nom par application, partagé par tous les CI de son amont : pas une chaîne par couple (application, CI).
+            var name = scope.Sees(app.PerimeterId) ? $"{app.Reference} {app.Title}" : CmdbMap.Hidden;
             foreach (var id in ImpactGraph.Traverse([app.Id], graph.Up, include: id => !retired.Contains(id)).Select(n => n.Id).Append(app.Id))
-                (vitalByCi.TryGetValue(id, out var l) ? l : vitalByCi[id] = [])
-                    .Add(scope.Sees(app.PerimeterId) ? $"{app.Reference} {app.Title}" : CmdbMap.Hidden);
+                (vitalByCi.TryGetValue(id, out var l) ? l : vitalByCi[id] = []).Add(name);
+        }
 
         var candidates = byCi.Keys.Concat(vitalByCi.Keys).Distinct().ToList();
         var cis = await Cis(db, c => candidates.Contains(c.Id)).ToListAsync();
@@ -402,6 +405,27 @@ public static class Resilience
             .OrderBy(c => c.LastSuccess ?? DateTime.MinValue).ThenBy(c => c.Reference).ToList();
     }
 
+    /// <summary>
+    /// CAR-14 compté, sans la liste : les CI critiques des périmètres de l'utilisateur et ceux à fiche complète. Un parcours
+    /// depuis tous les CI des services Élevés, un autre depuis toutes les applications Vitales : l'union des amonts est celle
+    /// de <see cref="CriticalAsync"/>, sans un parcours ni une liste de noms par service et par application : sur une
+    /// grande CMDB, durée et mémoire de l'onglet Configuration croissaient bien plus vite que la CMDB.
+    /// </summary>
+    private static async Task<(int Critical, int Complete)> CriticalCountAsync(AppDbContext db, PerimeterScope scope, ImpactGraph graph,
+        IReadOnlySet<int> retired, DateTime today)
+    {
+        bool Kept(int id) => !retired.Contains(id);
+        var high = await db.Services.AsNoTracking().Where(s => s.Status != "Retiré" && s.Criticality == "Élevée").Select(s => s.Id).ToListAsync();
+        var direct = (await CmdbMap.SupportsAsync(db, high)).Select(s => s.CiId).Where(Kept).Distinct().ToList();
+        var vital = await db.ConfigurationItems.AsNoTracking().Where(c => c.CiType == "Application" && c.Criticality == "Vitale" && c.Status != "Retiré")
+            .Select(c => c.Id).ToListAsync();
+        var candidates = direct.Concat(ImpactGraph.Traverse(direct, graph.Up, include: Kept).Select(n => n.Id))
+            .Concat(vital).Concat(ImpactGraph.Traverse(vital, graph.Up, include: Kept).Select(n => n.Id)).Distinct().ToList();
+        var cis = (await Cis(db, c => candidates.Contains(c.Id) && c.Status != "Retiré").ToListAsync()).Where(c => scope.Sees(c.PerimeterId)).ToList();
+        var lastSuccess = await LastSuccessAsync(db, cis.Select(c => c.Id));
+        return (cis.Count, cis.Count(c => Complete(c.RebuildHours, c.ProcedureArticleId, lastSuccess.TryGetValue(c.Id, out var d) ? d : null, today)));
+    }
+
     /// <summary>Indicateurs de la résilience (CAR-20), sur des périmètres : services, composants critiques, tests de restauration.</summary>
     public record Indicators(int Services, int Mapped, int WithTargets, int ExceedingRto, int Critical, int CriticalComplete,
         int Components, int TestsUpToDate);
@@ -413,26 +437,32 @@ public static class Resilience
     /// </summary>
     public static async Task<Indicators> IndicatorsAsync(AppDbContext db, PerimeterScope scope, DateTime today)
     {
+        // Une lecture de la CMDB pour tous les services ; chaque carte se calcule puis se lâche, une seule à la fois en mémoire.
         var graph = await ImpactGraph.LoadAsync(db);
-        var perimeters = await db.ConfigurationItems.AsNoTracking().Where(c => c.Status != "Retiré")
-            .ToDictionaryAsync(c => c.Id, c => c.PerimeterId);
+        var retired = await CmdbMap.RetiredAsync(db);
         var services = await db.Services.AsNoTracking().Where(s => s.Status == "En service").ToListAsync();
+        var supporting = (await CmdbMap.SupportsAsync(db, services.Select(s => s.Id))).ToLookup(s => s.ServiceId, s => s.CiId);
+        var cis = (await Cis(db, c => c.Status != "Retiré").ToListAsync()).ToDictionary(c => c.Id);
+        var articleIds = cis.Values.Where(c => c.ProcedureArticleId is not null).Select(c => c.ProcedureArticleId!.Value).Distinct().ToList();
+        var articles = await db.KnowledgeArticles.AsNoTracking().Where(a => articleIds.Contains(a.Id))
+            .Select(a => new Article(a.Id, a.Reference, a.Title, a.Status, a.PerimeterId)).ToDictionaryAsync(a => a.Id);
         int considered = 0, mapped = 0, targets = 0, exceeding = 0;
         var components = new HashSet<int>();
         foreach (var s in services)
         {
-            var map = await CmdbMap.UpstreamOfServiceAsync(db, s.Id, graph);
-            var mine = map.Where(n => perimeters.TryGetValue(n.Id, out var p) && scope.Sees(p)).Select(n => n.Id).ToList();
+            var map = CmdbMap.UpstreamOfService(supporting[s.Id], retired, graph);
+            var mine = map.Where(n => cis.TryGetValue(n.Id, out var c) && scope.Sees(c.PerimeterId)).Select(n => n.Id).ToList();
             if (!scope.Global && !scope.Sees(s.PerimeterId) && mine.Count == 0) continue;
             considered++;
             if (map.Count > 0) mapped++;
             if (s.RtoHours is not null && s.RpoHours is not null) targets++;
-            if ((await PlanAsync(db, scope, s.Id, today)).ExceedsRto) exceeding++;
+            var cmdb = new Snapshot(graph, new() { [s.Id] = map }, cis, articles);
+            if (Plan(cmdb, scope, s.Id, s.RtoHours).ExceedsRto) exceeding++;
             components.UnionWith(mine);
         }
-        var critical = await CriticalAsync(db, scope, today);
+        var (critical, complete) = await CriticalCountAsync(db, scope, graph, retired, today);
         var last = await LastSuccessAsync(db, components);
-        return new Indicators(considered, mapped, targets, exceeding, critical.Count, critical.Count(c => c.Complete),
+        return new Indicators(considered, mapped, targets, exceeding, critical, complete,
             components.Count, components.Count(id => last.TryGetValue(id, out var d) && d > today.AddMonths(-12)));
     }
 }
