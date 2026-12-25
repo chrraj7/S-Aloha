@@ -248,6 +248,41 @@ public class ResilienceTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task CAR_20_les_indicateurs_de_l_onglet_lisent_la_CMDB_une_fois_pour_tous_les_services()
+    {
+        // L'onglet Configuration relisait le graphe et la carte service par service, et parcourait l'amont de chaque
+        // application Vitale une à une : sur une grande CMDB, une lecture épuisait la mémoire de l'API.
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (m, _, app, data, _, _) = await Setup(tag);
+        var admin = api.Client();
+        using var sql = new SqlCounter(api);
+        await Json(await admin.GetAsync("/api/reports/dashboard/configuration"));
+        var before = sql.Take();
+
+        // Vingt services de plus, En service, appuyés sur la même application ; dix applications Vitales qui lisent les données.
+        for (var i = 0; i < 20; i++)
+        {
+            var other = await Json(await m.PostAsJsonAsync("/api/services", new
+            {
+                title = $"Sinistres {tag} {i:00}", status = "En service", criticality = i % 2 == 0 ? "Élevée" : "Moyenne",
+                serviceHours = "24/7", ownerType = "User", ownerId = $"svc.{tag}", ownerDisplayName = "Responsable", rtoHours = 4, rpoHours = 1,
+            }));
+            await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "ci", fromId = Id(app), toReference = Ref(other) }));
+            if (i % 2 == 0) await Relate(m, await Create(m, $"vitale{i:00}", "Application", tag, rto: 8, rpo: 1, criticality: "Vitale"), "Lit", data);
+        }
+        sql.Take();
+        var tab = await Json(await admin.GetAsync("/api/reports/dashboard/configuration"));
+        var after = sql.Take();
+
+        Assert.True(after - before < 20, $"{before} commandes SQL avant, {after} avec vingt services de plus : la CMDB est relue par service.");
+        // Le décompte de l'onglet est celui de la liste des composants critiques (CAR-14), Vitales comprises.
+        var critical = await Json(await admin.GetAsync("/api/configuration-items/critical"));
+        var resilience = tab.GetProperty("resilience");
+        Assert.Equal(critical.GetArrayLength(), resilience.GetProperty("critical").GetInt32());
+        Assert.Contains(critical.EnumerateArray(), c => c.GetProperty("title").GetString() == $"vitale00-{tag}");
+    }
+
+    [Fact]
     public async Task CAR_14_composants_critiques()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
