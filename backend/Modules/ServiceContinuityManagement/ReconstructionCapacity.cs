@@ -126,13 +126,14 @@ public static class ReconstructionCapacity
     public static async Task<List<ServiceReadiness>> RowsAsync(AppDbContext db, PerimeterScope scope, List<int>? perimeters, DateTime today)
     {
         var services = await db.Services.AsNoTracking().Where(s => s.Status == "En service").OrderBy(s => s.Title).ToListAsync();
-        var preparations = await Resilience.PreparationAsync(db, scope, services, today);
-        var inField = services.Zip(preparations)
-            .Where(x => perimeters is null || perimeters.Contains(x.First.PerimeterId) || x.Second.Perimeters.Overlaps(perimeters)).ToList();
-        // SCM-34, SCM-37 : la dernière épreuve de chaque service, et ce qui est survenu depuis.
-        var proofs = await ExerciseProofs.LastAsync(db, inField.Select(x => x.First.Id).ToList());
+        // SCM-34, SCM-37 : la dernière épreuve de chaque service, et ce qui est survenu depuis. Lues avant les cartes, pour que
+        // chaque préparation devienne aussitôt une ligne : garder celles de tous les services épuisait la mémoire de l'API.
+        var proofs = await ExerciseProofs.LastAsync(db, services.Select(s => s.Id).ToList());
         var causes = await ExerciseProofs.CausesAsync(db, proofs);
-        return WithGains(inField.Select(x => Of(x.First, x.Second, proofs.GetValueOrDefault(x.First.Id), today, causes.GetValueOrDefault(x.First.Id) is { Count: > 0 })).ToList());
+        var rows = await Resilience.PreparationAsync(db, scope, services, today, (s, p) =>
+            perimeters is null || perimeters.Contains(s.PerimeterId) || p.Perimeters.Overlaps(perimeters)
+                ? Of(s, p, proofs.GetValueOrDefault(s.Id), today, causes.GetValueOrDefault(s.Id) is { Count: > 0 }) : null);
+        return WithGains(rows.OfType<ServiceReadiness>().ToList());
     }
 
     /// <summary>

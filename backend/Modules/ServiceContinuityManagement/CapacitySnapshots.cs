@@ -58,19 +58,19 @@ public static class CapacitySnapshots
         var services = await db.Services.AsNoTracking().Where(s => s.Status == "En service").OrderBy(s => s.Id).ToListAsync();
         // Le relevé porte sur tout : il se lit ensuite par périmètre, selon les droits du lecteur.
         var everything = new PerimeterScope(true, new Dictionary<int, string>());
-        var preparations = await Resilience.PreparationAsync(db, everything, services, today);
         var proofs = await ExerciseProofs.LastAsync(db, services.Select(s => s.Id).ToList());
-        foreach (var (service, preparation) in services.Zip(preparations))
+        // Chaque préparation devient aussitôt sa ligne : garder celles de tous les services épuisait la mémoire de l'API.
+        db.ReconstructionCapacitySnapshots.AddRange(await Resilience.PreparationAsync(db, everything, services, today, (service, preparation) =>
         {
             var readiness = ReconstructionCapacity.Of(service, preparation, proofs.GetValueOrDefault(service.Id), today);
-            db.ReconstructionCapacitySnapshots.Add(new ReconstructionCapacitySnapshot
+            return new ReconstructionCapacitySnapshot
             {
                 WeekOf = week, ServiceId = service.Id, ServiceReference = service.Reference, ServiceTitle = service.Title,
                 Criticality = service.Criticality, PerimeterId = service.PerimeterId,
                 Perimeters = preparation.Perimeters.Append(service.PerimeterId).Distinct().Order().ToArray(),
                 Level = readiness.Level, RtoHours = service.RtoHours, EstimatedHours = readiness.EstimatedHours, TakenAt = now,
-            });
-        }
+            };
+        }));
         try { await db.SaveChangesAsync(); }
         // Une autre instance de l'API a relevé la même semaine entre-temps : l'index unique garde un seul relevé.
         catch (DbUpdateException) { return 0; }

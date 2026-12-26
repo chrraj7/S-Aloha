@@ -119,20 +119,48 @@ public static class Resilience
         IReadOnlyList<string> Untested, IReadOnlySet<int> Perimeters);
 
     /// <summary>SCM-34 pour plusieurs services sur une seule lecture de la CMDB et des tests de restauration (#565).</summary>
-    public static async Task<List<Preparation>> PreparationAsync(AppDbContext db, PerimeterScope scope,
-        IReadOnlyList<ServiceLevelManagement.ItService> services, DateTime today)
+    public static Task<List<Preparation>> PreparationAsync(AppDbContext db, PerimeterScope scope,
+        IReadOnlyList<ServiceLevelManagement.ItService> services, DateTime today) => PreparationAsync(db, scope, services, today, (_, p) => p);
+
+    /// <summary>
+    /// SCM-34 service par service : la CMDB, les fiches et les tests de restauration lus une fois (#565), puis la carte, le plan
+    /// et les listes de noms d'un service calculés, remis à <paramref name="keep"/>, et abandonnés avant le service suivant. Sur
+    /// une grande CMDB, la carte d'un service compte des milliers de CI : garder celles de tous les services à la fois, leurs
+    /// plans et leurs noms épuisait la mémoire de l'API (onglet Continuité du reporting). <paramref name="keep"/> ne garde que
+    /// ce dont l'appelant a besoin.
+    /// </summary>
+    public static async Task<List<T>> PreparationAsync<T>(AppDbContext db, PerimeterScope scope,
+        IReadOnlyList<ServiceLevelManagement.ItService> services, DateTime today, Func<ServiceLevelManagement.ItService, Preparation, T> keep)
     {
-        var cmdb = await LoadAsync(db, services.Select(s => s.Id).ToList());
-        var lastSuccess = await LastSuccessAsync(db, cmdb.Cis.Keys);
+        var graph = await ImpactGraph.LoadAsync(db);
+        var retired = await CmdbMap.RetiredAsync(db);
+        var supporting = (await CmdbMap.SupportsAsync(db, services.Select(s => s.Id))).ToLookup(s => s.ServiceId, s => s.CiId);
+        // Un premier parcours ne garde que les identifiants, pour lire les fiches de tous les CI en une requête.
+        var idList = new HashSet<int>();
+        foreach (var id in services.Select(s => s.Id).Distinct())
+            foreach (var n in CmdbMap.UpstreamOfService(supporting[id], retired, graph)) idList.Add(n.Id);
+        var ids = idList.ToList();
+        var cis = (await Cis(db, c => ids.Contains(c.Id)).ToListAsync()).ToDictionary(c => c.Id);
+        var articleIds = cis.Values.Where(c => c.ProcedureArticleId is not null).Select(c => c.ProcedureArticleId!.Value).Distinct().ToList();
+        var articles = await db.KnowledgeArticles.AsNoTracking().Where(a => articleIds.Contains(a.Id))
+            .Select(a => new Article(a.Id, a.Reference, a.Title, a.Status, a.PerimeterId)).ToDictionaryAsync(a => a.Id);
+        var lastSuccess = await LastSuccessAsync(db, cis.Keys);
         var limit = today.AddMonths(-12);
-        return services.Select(s =>
-        {
-            var cis = cmdb.Maps[s.Id].Where(n => cmdb.Cis.ContainsKey(n.Id)).Select(n => cmdb.Cis[n.Id]).ToList();
-            List<string> Names(Func<Ci, bool> where) => cis.Where(where).Select(c => Name(c, scope)).OrderBy(x => x).ToList();
-            return new Preparation(cis.Count, CmdbMap.ServiceMapTruncated(cis.Count), Plan(cmdb, scope, s.Id, s.RtoHours),
-                Names(c => c.ProcedureArticleId is null), Names(c => !(lastSuccess.TryGetValue(c.Id, out var d) && d > limit)),
-                cis.Select(c => c.PerimeterId).ToHashSet());
-        }).ToList();
+        var result = new List<T>(services.Count);
+        foreach (var s in services)
+            result.Add(keep(s, Prepare(new Snapshot(graph, new() { [s.Id] = CmdbMap.UpstreamOfService(supporting[s.Id], retired, graph) }, cis, articles),
+                scope, s, lastSuccess, limit)));
+        return result;
+    }
+
+    private static Preparation Prepare(Snapshot cmdb, PerimeterScope scope, ServiceLevelManagement.ItService s, Dictionary<int, DateTime> lastSuccess,
+        DateTime limit)
+    {
+        var cis = cmdb.Maps[s.Id].Where(n => cmdb.Cis.ContainsKey(n.Id)).Select(n => cmdb.Cis[n.Id]).ToList();
+        List<string> Names(Func<Ci, bool> where) => cis.Where(where).Select(c => Name(c, scope)).OrderBy(x => x).ToList();
+        return new Preparation(cis.Count, CmdbMap.ServiceMapTruncated(cis.Count), Plan(cmdb, scope, s.Id, s.RtoHours),
+            Names(c => c.ProcedureArticleId is null), Names(c => !(lastSuccess.TryGetValue(c.Id, out var d) && d > limit)),
+            cis.Select(c => c.PerimeterId).ToHashSet());
     }
 
     /// <summary>
