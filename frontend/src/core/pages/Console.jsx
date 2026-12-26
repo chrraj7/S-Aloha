@@ -31,6 +31,8 @@ const Check = () => (
  * Une liste du tableau de bord : titre, aide, lignes compactes cliquables. Masquée si vide — la
  * console ne montre que ce qui demande quelque chose. F15, constat 2 : la console demande cinq
  * lignes par liste ; `total` est le nombre réel, et « Voir les N » charge les listes entières.
+ * #823 (option B) : entière, une liste s'arrête à 1 000 lignes côté serveur ; `onMore` vaut alors `null`
+ * et la liste le dit (« Les 1 000 premières sur N »). Sans `onMore` (non défini), rien ne s'affiche.
  */
 function List({ title, hint, tone, rows, render, onRow, total, onMore, pill }) {
   const n = total ?? rows.length
@@ -53,9 +55,13 @@ function List({ title, hint, tone, rows, render, onRow, total, onMore, pill }) {
       </ul>
       {n > rows.length && onMore && (
         <button type="button" className="c-more" onClick={onMore}>Voir les {n} →</button>)}
+      {n > rows.length && onMore === null && (
+        <p className="c-more c-capped">Les {count(rows.length)} premières sur {count(n)} : la suite se lit dans le registre.</p>)}
     </section>
   )
 }
+
+const count = n => n.toLocaleString('fr-FR')
 
 /** Pastille d'un bloc qu'une fonctionnalité assistée alimente. */
 const Assisted = () => <span className="c-pill" title="Fonctionnalité assistée">Assisté</span>
@@ -117,7 +123,8 @@ export default function Console() {
   const m = c.management
   const role = ROLE[c.role] ?? ROLE.User
   const firstName = (getUser()?.displayName || '').split(' ')[0]
-  const more = () => setWhole(true)
+  // #823 : la console déjà entière ne se recharge plus ; une liste coupée à 1 000 lignes le dit.
+  const more = whole ? null : () => setWhole(true)
   // Total réel d'une liste (`totals` quand la console est plafonnée), sinon sa longueur.
   const T = (k, rows) => c.totals?.[k] ?? rows?.length ?? 0
   const L = k => T(k, m?.[k])
@@ -324,7 +331,7 @@ export default function Console() {
             { h: 'Les plus anciens', className: 'row-ref', cell: 'wide', v: x => x.rows.slice(0, 3).map(x.ref).join(' · ') },
             { h: 'Détail', hidden: true, cell: 'actions', v: x => (
               <button type="button" className="btn ghost small" aria-expanded={motif === x.k}
-                onClick={() => { if (x.n > x.rows.length) more(); setMotif(motif === x.k ? null : x.k) }}>
+                onClick={() => { if (x.n > x.rows.length) more?.(); setMotif(motif === x.k ? null : x.k) }}>
                 {motif === x.k ? 'Replier' : `Voir les ${x.n}`}</button>) },
           ]} />
         {open && <List title={open.title} tone="amber" rows={open.rows} total={open.n} onMore={more} onRow={open.onRow}

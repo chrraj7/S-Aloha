@@ -53,6 +53,19 @@ it('constat 2 : la console demande cinq lignes par liste, compte les totaux, et 
   expect(await screen.findByText('srv-214')).toBeTruthy()
 })
 
+it('#823 : entière, une liste coupée à 1 000 lignes par le serveur le dit, sans proposer de la recharger', async () => {
+  get.mockResolvedValue({ ...manager, totals: { cisToVerify: 1500, probableOutages: 1 } })
+  renderConsole()
+  await screen.findByText('Relances', { selector: 'h2' })
+  const row = screen.getByText('CI à vérifier', { selector: 'th' }).closest('tr')
+  get.mockResolvedValue({ ...manager, totals: { cisToVerify: 1500, probableOutages: 1 }, management: { ...manager.management, cisToVerify: many(1000) } })
+  fireEvent.click(within(row).getByRole('button', { name: 'Voir les 1500' }))
+  await waitFor(() => expect(get).toHaveBeenLastCalledWith('', undefined))
+  expect(await screen.findByText('srv-1000')).toBeTruthy()
+  expect(screen.getByText(/^Les 1\s000 premières sur 1\s500 : la suite se lit dans le registre\.$/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /Voir les 1500 →/ })).toBeNull()
+})
+
 it('constat 1 : pannes probables dans Urgent, propositions de la CMDB assistée dans Décisions', async () => {
   get.mockResolvedValue(manager)
   renderConsole()

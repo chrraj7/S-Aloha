@@ -830,7 +830,10 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
 - Listes compactes `.c-list` (référence, titre, métadonnées, chevron) ; ton de la liste par
   classe `tone-red`, `tone-blue`, `tone-amber`, `tone-emerald`, `tone-neutral`. La page demande
   **cinq lignes par liste** (`GET /api/console?limit=5`) ; l'en-tête d'une liste donne son
-  total, et « Voir les N » recharge la console entière (chantier F15, étape 2b).
+  total, et « Voir les N » recharge la console entière (chantier F15, étape 2b). Entière, chaque
+  liste s'arrête à 1 000 lignes côté serveur ; quand la borne joue, la liste le dit (« Les 1 000
+  premières sur N : la suite se lit dans le registre », `.c-more.c-capped`) au lieu de proposer
+  de la recharger (#823, option B).
 - **Pannes probables** du tri assisté dans Urgent et **CMDB assistée : propositions à
   décider** (par tâche) dans Décisions, avec la pastille « Assisté » (`.c-pill`), les
   fonctionnalités activées.

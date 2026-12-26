@@ -892,6 +892,9 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
   color: var(--accent-blue); font-size: var(--fs-sm); font-weight: 500; text-align: left;
 }
 .c-more:hover { text-decoration: underline; }
+/* #823 : la liste entière coupée à 1 000 lignes par le serveur : une mention, pas un lien. */
+.c-more.c-capped { margin: 0; color: var(--text-secondary); font-weight: 400; }
+.c-more.c-capped:hover { text-decoration: none; }
 .c-table { position: relative; overflow-x: auto; margin-bottom: 16px; }
 /* Le motif nomme la ligne : il se lit comme une cellule, pas comme un en-tête de colonne (au-dessus de 640 px ;
    dessous, il est le titre de la carte). */

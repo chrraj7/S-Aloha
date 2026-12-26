@@ -96,10 +96,56 @@ public class ConsoleF15Tests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(5, Count(capped.GetProperty("management").GetProperty("toQualify")));
         Assert.Equal(7, capped.GetProperty("totals").GetProperty("toQualify").GetInt32());
 
-        // Sans `limit` : la réponse est entière et sans totaux (serveur MCP, application mobile).
+        // Sans `limit` : la réponse est entière (serveur MCP, application mobile), ses totaux à part (#823).
         var whole = await Json(await gest.GetAsync($"/api/console?perimeter={perimeter}"));
         Assert.Equal(7, Count(whole.GetProperty("management").GetProperty("toQualify")));
-        Assert.False(whole.TryGetProperty("totals", out _));
+        Assert.Equal(7, whole.GetProperty("totals").GetProperty("toQualify").GetInt32());
+    }
+
+    [Fact]
+    public async Task Issue_823_la_console_entiere_borne_chaque_liste_a_1000_lignes_et_rend_son_total()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var manager = $"gest.{tag}";
+        var perimeter = await ManagedPerimeter(tag, manager);
+        // 1 003 CI En service non vérifiés depuis 13 mois (CFG-15), dont le gestionnaire est propriétaire : les plus
+        // anciens d'abord. Écrits en base d'un coup : 1 003 créations par l'API prendraient plusieurs minutes.
+        var stale = DateTime.UtcNow.AddMonths(-14);
+        await using (var db = api.Database())
+        {
+            for (var i = 1; i <= 1003; i++)
+                db.ConfigurationItems.Add(new SAloha.Api.Modules.ServiceConfigurationManagement.ConfigurationItem
+                {
+                    PerimeterId = perimeter, Reference = $"CB{tag}{i:0000}", Title = $"srv-{tag}-{i}", Status = "En service",
+                    LastVerifiedAt = stale.AddMinutes(i), CreatedAt = stale, OwnerType = "User", OwnerId = manager, OwnerDisplayName = manager,
+                });
+            await db.SaveChangesAsync();
+        }
+        try
+        {
+            var gest = api.Client("User", manager);
+            var whole = await Json(await gest.GetAsync($"/api/console?perimeter={perimeter}"));
+            var totals = whole.GetProperty("totals");
+            var toVerify = whole.GetProperty("management").GetProperty("cisToVerify");
+            Assert.Equal(1000, Count(toVerify));
+            Assert.Equal(1003, totals.GetProperty("cisToVerify").GetInt32());
+            Assert.Equal($"srv-{tag}-1", toVerify[0].GetProperty("title").GetString());
+            Assert.Equal($"srv-{tag}-1000", toVerify[999].GetProperty("title").GetString());
+            Assert.Equal(1000, Count(whole.GetProperty("myCisToVerify")));
+            Assert.Equal(1003, totals.GetProperty("myCisToVerify").GetInt32());
+
+            // À l'ouverture (`limit`), le même total, compté en base.
+            var capped = await Json(await gest.GetAsync($"/api/console?perimeter={perimeter}&limit=5"));
+            Assert.Equal(5, Count(capped.GetProperty("management").GetProperty("cisToVerify")));
+            Assert.Equal(1003, capped.GetProperty("totals").GetProperty("cisToVerify").GetInt32());
+            Assert.Equal(1003, capped.GetProperty("totals").GetProperty("myCisToVerify").GetInt32());
+        }
+        finally
+        {
+            // Hors du périmètre neuf, la console de l'Admin compterait ces CI dans les autres tests.
+            await using var db = api.Database();
+            await db.ConfigurationItems.Where(c => c.PerimeterId == perimeter).ExecuteDeleteAsync();
+        }
     }
 
     [Fact]
