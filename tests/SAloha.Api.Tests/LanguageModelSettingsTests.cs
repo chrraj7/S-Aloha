@@ -156,4 +156,35 @@ public class LanguageModelSettingsTests(ApiFixture api) : IAsyncLifetime
         });
         Assert.Equal(403, refused.Response.StatusCode);
     }
+    [Fact]
+    public async Task OPT_23_la_redaction_assistee_seule_activee_lit_aussi_les_reglages()
+    {
+        // La rédaction assistée dépend du modèle comme la CMDB assistée (OPT-03) : activée seule, le conteneur doit
+        // pouvoir lire les réglages et remettre ses traces, sinon aucun brouillon ne se fait (#834).
+        await Json(await api.Client().PutAsJsonAsync(Path, Dto("http://10.0.0.5:11434/v1", key: "cle-du-conteneur")));
+        await using (var db = api.Database())
+        {
+            db.OptionalFeatures.Add(new OptionalFeature { Key = FeatureCatalog.AssistedDrafting, Enabled = true, UpdatedAt = DateTime.UtcNow });
+            await db.SaveChangesAsync();
+        }
+        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
+            .UseSetting("ConnectionStrings:Default", api.Database().Database.GetConnectionString())
+            .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "S-Aloha")
+            .UseSetting("Discovery:IntervalMinutes", "0").UseSetting("Discovery:VaultKey", "cle-du-coffre-de-test-uniquement-0123456789")
+            .UseSetting("Features:Token", FakeFeaturesContainer.Token).UseSetting("Features:InternalPort", "8081"));
+        var context = await factory.Server.SendAsync(c =>
+        {
+            c.Request.Method = "GET"; c.Request.Path = "/internal/language-model"; c.Connection.LocalPort = 8081;
+            c.Request.Headers.Authorization = $"Bearer {FakeFeaturesContainer.Token}";
+        });
+        Assert.Equal(200, context.Response.StatusCode);
+        Assert.Equal("cle-du-conteneur", JsonDocument.Parse(await new StreamReader(context.Response.Body).ReadToEndAsync())
+            .RootElement.GetProperty("key").GetString());
+
+        // Toute fonctionnalité qui exige le modèle ouvre la route interne (lecture et trace) : une fonctionnalité ajoutée
+        // au catalogue avec cette dépendance ne peut pas l'oublier.
+        var gate = (InternalFeatureAttribute)Attribute.GetCustomAttribute(typeof(InternalLanguageModelController), typeof(InternalFeatureAttribute))!;
+        foreach (var feature in FeatureCatalog.All.Where(f => f.Requires.Contains(FeatureCatalog.LanguageModel)))
+            Assert.Contains(feature.Key, gate.Keys);
+    }
 }
