@@ -46,6 +46,17 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
+describe('Coque : lien d’évitement', () => {
+  it('« Aller au contenu » est le premier lien de la page et porte le foyer sur le contenu', () => {
+    renderAt('/')
+    const skip = screen.getByRole('link', { name: 'Aller au contenu' })
+    expect(document.querySelector('a[href], button')).toBe(skip)
+    fireEvent.click(skip)
+    expect(document.activeElement).toBe(screen.getByRole('main'))
+    expect(document.activeElement.id).toBe('contenu')
+  })
+})
+
 describe('NAV-01 : le rail d’espaces', () => {
   it.each([
     ['User', ['Pilotage', 'Pratiques', 'Projets', 'Conformité', 'Réglages']],
