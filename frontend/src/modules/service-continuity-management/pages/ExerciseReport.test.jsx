@@ -23,6 +23,7 @@ const ex = {
   get: vi.fn(() => Promise.resolve(exercise())), plan: vi.fn(() => Promise.resolve(plan)), findings: vi.fn(() => Promise.resolve(findings)),
   log: vi.fn(() => Promise.resolve([{ id: 1, at: '2026-12-12T09:00:00Z', kind: 'Fait marquant', text: 'Départ de l\'opération.', author: 'lova.rabe', authorDisplayName: 'Lova Rabe', automatic: true, enteredAfterwards: false },
     { id: 2, at: '2026-12-12T09:40:00Z', kind: 'Décision', text: 'On bascule.', author: 'fara.rasoa', authorDisplayName: 'Fara Rasoa', automatic: false, enteredAfterwards: true }])),
+  conduct: vi.fn(() => Promise.resolve({ table: { curve: [{ at: '2026-12-12T09:00:00Z', share: 0 }] } })),
 }
 vi.mock('../../../api', () => ({ api: { exercises: new Proxy({}, { get: (_, k) => (...a) => ex[k](...a) }) }, getUser: () => ({ role: 'User' }) }))
 
@@ -99,4 +100,31 @@ it('dit l\'erreur quand l\'exercice ne se lit pas', async () => {
   ex.get.mockImplementationOnce(() => Promise.reject(new Error('Introuvable')))
   renderAt()
   expect((await screen.findByRole('alert')).textContent).toBe('Introuvable')
+})
+
+it('SCM-11, SCM-25 : après une conduite, le rapport porte la courbe de rétablissement, depuis T0', async () => {
+  ex.get.mockImplementationOnce(() => Promise.resolve(exercise({ startedAt: '2026-12-12T09:00:00Z', endedAt: '2026-12-12T15:00:00Z' })))
+  ex.conduct.mockImplementationOnce(() => Promise.resolve({ table: { curve: [
+    { at: '2026-12-12T09:00:00Z', share: 0 }, { at: '2026-12-12T12:00:00Z', share: 33 }, { at: '2026-12-12T14:30:00Z', share: 100 }] } }))
+  renderAt()
+  const chart = await screen.findByRole('img', { name: /Part des services visés repris/ })
+  expect(ex.conduct).toHaveBeenCalledWith('12')
+  expect(chart.getAttribute('aria-label')).toContain('Services repris 100 %')
+  const figure = chart.closest('figure')
+  fireEvent.click(within(figure).getByRole('button', { name: 'Voir les données' }))
+  const table = within(figure).getByRole('table')
+  expect(within(table).getAllByRole('row').slice(1).map(r => [...r.children].map(c => c.textContent)))
+    .toEqual([['T0', '0'], ['T0 + 3 h', '33'], ['T0 + 5,5 h', '100']])
+})
+
+it('SCM-11 : conduite sans reprise prononcée, le rapport le dit ; sans conduite, ni courbe ni lecture du tableau de conduite', async () => {
+  ex.get.mockImplementationOnce(() => Promise.resolve(exercise({ startedAt: '2026-12-12T09:00:00Z' })))
+  renderAt()
+  expect(await screen.findByText('Aucune reprise prononcée : la courbe part de T0 et n’a pas encore monté.')).toBeTruthy()
+  cleanup()
+  ex.conduct.mockClear()
+  renderAt()
+  await screen.findByRole('article', { name: 'Rapport d’exercice' })
+  expect(screen.queryByText('Courbe de rétablissement')).toBeNull()
+  expect(ex.conduct).not.toHaveBeenCalled()
 })

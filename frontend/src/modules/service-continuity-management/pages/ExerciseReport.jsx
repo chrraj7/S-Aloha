@@ -1,6 +1,7 @@
 // Rapport d'exercice, imprimable (SCM-11) : ce qu'un auditeur attend d'un exercice — scénario et objectifs, participants
 // et présences, plan d'exécution et issue de chaque étape, mesures par service, constats et suites, retour d'expérience.
-// Après une conduite : qui a prononcé chaque reprise et à quel titre, le temps de validation, le journal de l'opération.
+// Après une conduite : qui a prononcé chaque reprise et à quel titre, le temps de validation, la courbe de rétablissement
+// (SCM-25, lue du tableau de conduite, figé à la fin de l'opération) et le journal de l'opération.
 import React, { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../../../api'
@@ -8,6 +9,7 @@ import { calendarFr, dateTimeFr, numberFr } from '../../../core/fields'
 import DataTable from '../../../core/components/DataTable'
 import Loading from '../../../core/components/Loading'
 import Notice from '../../../core/components/Notice'
+import { LineChart } from '../../../core/pages/reporting/charts'
 import { measured } from '../config'
 import { hours } from './ExercisePlan'
 
@@ -20,6 +22,12 @@ export const recoveryOf = s => (s.notRecovered ? `Non repris : ${s.notRecoveredR
   : !s.recoveredAt ? null
     : `${s.recoveredByDisplayName} (${s.recoveredAs}), le ${dateTimeFr(s.recoveredAt)}${s.partial ? `, partielle : ${s.recoveryComment}` : ''}${s.enteredAfterwards ? ', saisie après coup' : ''}`)
 
+/** Instant d'un point de la courbe, en heures écoulées depuis le départ : « T0 », « T0 + 5,5 h ». */
+export const sinceStart = startedAt => at => {
+  const elapsed = Math.round((new Date(at) - new Date(startedAt)) / 360000) / 10
+  return elapsed <= 0 ? 'T0' : `T0 + ${hours(elapsed)}`
+}
+
 export default function ExerciseReport() {
   const { id } = useParams()
   const [data, setData] = useState(null)
@@ -30,12 +38,13 @@ export default function ExerciseReport() {
       .then(async e => ({
         e, findings: await api.exercises.findings(id), plan: measured(e) ? await api.exercises.plan(id) : null,
         log: e.startedAt ? await api.exercises.log(id) : [],
+        curve: e.startedAt ? (await api.exercises.conduct(id)).table.curve : [],
       }))
       .then(d => live && setData(d), x => live && setError(x.message))
     return () => { live = false }
   }, [id])
   if (!data) return error ? <Notice tone="error">{error}</Notice> : <Loading lines={6} />
-  const { e, findings, plan, log } = data
+  const { e, findings, plan, log, curve } = data
   const conducted = !!e.startedAt
   const done = ['Réalisé', 'Clos'].includes(e.status)
 
@@ -81,6 +90,15 @@ export default function ExerciseReport() {
           conducted && { h: 'Reprise prononcée', v: s => recoveryOf(s) },
           conducted && { h: 'Validation', v: s => s.validationMinutes != null && `${s.validationMinutes} min` },
         ]} />
+      </>}
+
+      {conducted && <>
+        <h2 className="card-title">Courbe de rétablissement</h2>
+        {curve.length > 1
+          ? <LineChart title="Part des services visés repris, pondérée par leur criticité" first="Depuis le départ" unit=" %"
+              label={sinceStart(e.startedAt)} days={curve.map(p => ({ date: p.at, share: p.share }))}
+              series={[{ key: 'share', label: 'Services repris', slot: 1 }]} />
+          : <p className="muted">Aucune reprise prononcée : la courbe part de T0 et n’a pas encore monté.</p>}
       </>}
 
       {plan && <>
