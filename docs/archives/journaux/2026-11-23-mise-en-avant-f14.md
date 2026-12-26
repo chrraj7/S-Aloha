@@ -2,7 +2,7 @@
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : le README (français et anglais), la présentation du produit et la page
+- **Quoi** : le README, la présentation du produit et la page
   Soutenir mettent en tête le tri assisté des tickets, la CMDB assistée et le serveur MCP,
   annoncés pour la première version stable ; une section « Fonctionnalités assistées » les
   présente. La connexion à l'Active Directory passe au rang de prérequis d'intégration

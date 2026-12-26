@@ -10,8 +10,7 @@
     et reconstruction du SI » réunit la cartographie, la résilience et la gestion de la continuité,
     avant les fonctionnalités assistées, et dit ce qui reste hors périmètre ; l'aperçu ouvre sur la
     continuité et gagne les captures 37 et 38 ; « Essayer en 5 minutes » est rappelé sous le premier
-    pilier et en bas de page ; la feuille de route ne promet plus ce qui est livré ; la section
-    anglaise suit.
+    pilier et en bas de page ; la feuille de route ne promet plus ce qui est livré.
   - **Accueil du site** (`docs/assets/site/accueil.html`) : même titre, même accroche, même image ;
     le bloc de la continuité passe en premier, avec le dossier hors ligne et un bouton d'essai, puis
     la cartographie, puis les fonctionnalités assistées.
@@ -23,7 +22,7 @@
   plan d'action garde « les dix pratiques » sorties du MVP le 2026-10-16, un fait daté.
 - **Ce qui ne change pas** : aucun fait nouveau n'est affirmé ; aucune comparaison avec un autre
   produit ; le détail des pratiques reste dans « Fonctionnalités ».
-- **Non fait** : la page « Résilience et NIS 2 » ; l'édition anglaise du site (`pub/en`) ;
+- **Non fait** : la page « Résilience et NIS 2 » ;
   `docs/reference/produit.md`, qui garde son introduction ; la description du dépôt GitHub, au
   mainteneur. Le site n'a pas été rendu ni relu
   dans un navigateur.

@@ -13,7 +13,7 @@
   `frontend/src/modules/registry.js`, listes `continuityUrgent` et `continuityFollowUps` de la console
   (`Console.continuity.test.jsx`), outil `reconstruction_capacity` de `features/SAloha.Mcp/ReadTools.cs`
   (`McpServerTests.cs`, liste des huit outils).
-- **Vérifié** : `grep` des fichiers ci-dessus ; l'édition anglaise ne porte pas encore F20 ;
+- **Vérifié** : `grep` des fichiers ci-dessus ;
   `python3 scripts/check-docs.py` sans erreur. Aucun code touché.
 - **Commit** : marques fausses de la continuité des services hors des références de pratique, F20 (plan d'action,
   point 3).

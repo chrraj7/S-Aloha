@@ -12,19 +12,11 @@ Passe du lundi. Zone vérifiée : semaine 3 du mois, frontend et routes contre `
 - **Documentation** : `frontend.md` seul ; aucun changement de route ni de page depuis le 2026-12-14 (le seul fichier de `frontend/src` touché est un test, `RecordList.f15.test.jsx`). Les lignes « Capacité de reconstruction » et « Continuité » de la table des fonctions restent 🔜 : l'interface de la continuité n'existe pas encore, seules les règles SCM-34 et SCM-35 sont livrées côté API.
 - **Commit** : contrôle de la semaine 3.
 
-## Application mobile
-
-- **Quoi** : le mobile reconnaît les valeurs de l'édition anglaise de S-Aloha (statuts, états de SLA, impact…), lues sur le graphe d'états des incidents avant le premier appel connecté ; essais unitaires seulement, pas encore sur une pile réelle ([S-Aloha Mobile#55](https://github.com/chrraj7/S-Aloha-mobile/pull/55), [#57](https://github.com/chrraj7/S-Aloha-mobile/pull/57)). Ajouté à `produit.md` § Accès et à la ligne « Mobile » du plan d'action. La PR #58 (paquets Expo alignés sur le SDK 58.1.3) ne change aucune fonction.
-- **Pourquoi** : une fonction ajoutée au mobile se reporte dans le dépôt public (consigne de la passe).
-- **Fichiers** : `docs/reference/produit.md`, `docs/plan-action.md`.
-- **Documentation** : les deux pages ; le `README.md` ne détaille pas ces fonctions, il n'est pas modifié.
-- **Commit** : S-Aloha Mobile #55, #57.
-
 ## Plan d'action recalé sur les issues
 
 - **Quoi** : aucun passage à corriger. Le plan cite #735 comme origine de la spécification de la continuité (fermée le 2026-12-18, terminée par #736) sans la présenter comme ouverte ; les trois issues ouvertes (#502, #503, #531) sont présentées comme ouvertes. Le bloc « Prochaine séance » n'a pas changé : sa date reste celle de la dernière mise à jour.
 - **Pourquoi** : décision du 2026-11-04, le plan est recalé sur l'état des issues à chaque passe.
-- **Fichiers** : `docs/plan-action.md` (ligne « Mobile » seulement, voir ci-dessus).
+- **Fichiers** : aucun.
 - **Documentation** : le plan d'action.
 - **Commit** : recalage de la semaine.
 - **Issues citées par le plan** : 117 numéros relus. Ouvertes : #502, #503, #531. Fermées, par date de clôture (PR : pull request) :

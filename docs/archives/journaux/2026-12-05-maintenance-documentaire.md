@@ -16,8 +16,7 @@
   - synthèse des règles : la console d'administration (ADM, 20 règles) et la navigation en
     espaces (NAV, 9 règles) n'y étaient pas comptées ; elles le sont, toutes faites : 442 ✅,
     23 🔜 ;
-  - README : la navigation en espaces, la palette « Aller à » et « + Nouveau », en français et
-    en anglais ;
+  - README : la navigation en espaces, la palette « Aller à » et « + Nouveau » ;
   - journal des versions : les 17 notes en attente dans `changelog.d/` versées dans « Non
     publié », rangées par rubrique.
 - **Pourquoi** : la passe du lundi 2026-11-30 n'a pas eu lieu, et les mises à jour de

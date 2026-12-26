@@ -10,6 +10,5 @@
   les corrections de #719 et #721 cherchaient l’identifiant entre crochets suivi de « (🔜 », pas « (RED-01, 🔜) », où
   l'identifiant suit le lien (#729).
 - **Vérifié** : `git grep -nE "🔜[^|]{0,40}(F17|RED-)|(F17|RED-0|RED-1[0134]|rédaction assistée|assisted drafting)[^|]{0,60}🔜" -- docs README.md CHANGELOG.md`
-  ne sort plus que les archives ; `python3 scripts/check-docs.py` sans erreur. Aucun code touché. Le même geste
-  est proposé à part pour l'édition anglaise.
+  ne sort plus que les archives ; `python3 scripts/check-docs.py` sans erreur. Aucun code touché.
 - **Commit** : correction de #729.

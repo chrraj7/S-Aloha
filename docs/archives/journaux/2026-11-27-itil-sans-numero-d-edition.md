@@ -3,7 +3,7 @@
 <sub>[← Archives](../readme.md)</sub>
 
 - **Quoi** : plus aucun numéro d'édition d'ITIL dans le dépôt : le numéro qui suivait « ITIL »
-  est retiré (98 occurrences, 52 fichiers) dans le README et sa partie anglaise, la référence, les
+  est retiré (98 occurrences, 52 fichiers) dans le README, la référence, les
   spécifications des pratiques, le glossaire, le plan d'action, les ADR, les archives, le
   journal des versions (sections publiées comprises), l'accueil du wiki, le modèle d'issue
   « Évolution », les commentaires du code et des tests. Les passages où l'édition portait le

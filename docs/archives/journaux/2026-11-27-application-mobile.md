@@ -5,7 +5,7 @@
 - **Quoi** : l'application mobile [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile)
   (iOS et Android, Expo, dépôt à part en anglais) n'était citée nulle part. Elle l'est dans le
   README (section « Application mobile », navigation, feuille de route, « Sous le capot »,
-  contribution, documentation, partie anglaise), le produit (§ Accès : navigateur et mobile),
+  contribution, documentation), le produit (§ Accès : navigateur et mobile),
   l'architecture (vue d'ensemble, § 4), la sécurité (jeton dans SecureStore, téléphone perdu,
   HTTPS), l'exploitation (`EXPO_PUBLIC_API_URL`, adresse de l'interface en production), le
   guide de contribution, la page Soutenir (chantier à sponsoriser), l'accueil de la
