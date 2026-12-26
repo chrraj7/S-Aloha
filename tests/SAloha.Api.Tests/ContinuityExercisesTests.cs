@@ -984,6 +984,48 @@ public class ContinuityExercisesTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SCM_13_un_ci_deplace_apres_le_plan_n_est_plus_nomme_au_plan_ni_au_journal()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var (manager, member) = (api.Client("User", managerName), api.Client("User", memberName));
+        var other = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = $"Autre {tag}" })));
+        // Service du site ← application du site ← hôte du site : le plan se dresse avec le nom de chaque étape.
+        var host = await Ci(admin, $"hote-deplace-{tag}", site);
+        var app = await Ci(admin, $"appli-{tag}", site);
+        await Hosts(admin, host, app);
+        var svc = await Service(admin, $"Messagerie {tag}", site);
+        await Supports(admin, app, svc);
+
+        var id = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Simulation {tag}", site, new[] { Id(svc) }, format: "Simulation"))));
+        var steps = (await Json(await manager.PostAsync($"{Url}/{id}/plan", null))).GetProperty("steps").EnumerateArray().ToList();
+        var hostStep = Id(steps.Single(s => s.GetProperty("title").GetString()!.EndsWith($"hote-deplace-{tag}")));
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}", Exercise($"Simulation {tag}", site, format: "Simulation", status: "Préparé",
+            scenario: "Le site est perdu.", objectives: "Tenir le RTO.", participants: new[] { new { principalType = "User", principalId = memberName } })));
+        await Json(await manager.PostAsync($"{Url}/{id}/start", null));
+
+        // L'opération partie (le plan ne se redresse plus), l'Admin déplace l'hôte vers un périmètre que le site ne voit pas.
+        await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(host)}", new
+        {
+            title = $"hote-deplace-{tag}", ciType = "Serveur", environment = "Production", status = "En service", perimeterId = other,
+            ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Propriétaire",
+        }));
+        Assert.Equal(HttpStatusCode.NotFound, (await member.GetAsync($"/api/configuration-items/{Id(host)}")).StatusCode);
+        await Json(await manager.PostAsync($"{Url}/{id}/steps/{hostStep}/start", null));
+        await Json(await manager.PostAsync($"{Url}/{id}/steps/{hostStep}/fail", null));
+
+        // Plan, feuille de conduite et journal, lus d'un membre du seul site, ne nomment plus l'hôte (CAR-08).
+        var plan = await member.GetStringAsync($"{Url}/{id}/plan");
+        Assert.DoesNotContain("hote-deplace", plan);
+        Assert.DoesNotContain("hote-deplace", await member.GetStringAsync($"{Url}/{id}/plan?format=csv"));
+        var texts = (await Json(await member.GetAsync($"{Url}/{id}/log"))).EnumerateArray().Select(l => l.GetProperty("text").GetString()!).ToList();
+        Assert.DoesNotContain(texts, t => t.Contains("hote-deplace"));
+        Assert.Contains("Étape en échec : un CI d'un autre périmètre.", texts);
+        // Témoin : l'application, restée dans le site, garde son nom.
+        Assert.Contains($"appli-{tag}", plan);
+    }
+
+    [Fact]
     public async Task SCM_14_SCM_17_SCM_18_reprise_des_services_fin_de_l_operation_et_saisie_apres_coup()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
