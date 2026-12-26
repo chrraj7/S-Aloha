@@ -256,7 +256,8 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
     /// <summary>
     /// Registre de la pratique. F15, constat 12 : avec <c>page</c> (et <c>size</c>, 25 par défaut, 200 au
     /// plus), une page seulement et le total dans l'en-tête <c>X-Total-Count</c> ; le corps reste un
-    /// tableau. Sans <c>page</c>, le registre entier, comme avant (serveur MCP, application mobile).
+    /// tableau. Sans <c>page</c>, au plus <see cref="RecordLimits.WithoutPage"/> lignes et le même
+    /// total (SOC-11) : un client qui veut tout (serveur MCP, script) pagine.
     /// <c>sort</c> choisit l'ordre (<c>reference</c>, <c>status</c>, clés de la pratique ; préfixe <c>-</c> :
     /// décroissant) ; absent ou inconnu, du plus récent au plus ancien.
     /// </summary>
@@ -286,16 +287,15 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
             }
         }
         var ordered = Order(query, sort);
-        var take = Math.Clamp(size ?? 25, 1, 200);
+        // SOC-11 : sans `page`, les premières lignes jusqu'au plafond, et le total comme pour une page.
+        var take = page is null ? RecordLimits.WithoutPage : Math.Clamp(size ?? 25, 1, 200);
         var skip = (Math.Max(page ?? 1, 1) - 1) * take;
         if (MemoryFilter() is { } keep)
         {
             var rows = (await ordered.ToListAsync()).Where(keep).ToList();
-            if (page is null) return Ok(rows.Select(e => (object)View(e)!));
             Response.Headers["X-Total-Count"] = rows.Count.ToString();
             return Ok(rows.Skip(skip).Take(take).Select(e => (object)View(e)!));
         }
-        if (page is null) return Ok(await ListItems(ordered));
         Response.Headers["X-Total-Count"] = (await ordered.CountAsync()).ToString();
         return Ok(await ListItems(ordered.Skip(skip).Take(take)));
     }
