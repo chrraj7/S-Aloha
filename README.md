@@ -21,7 +21,7 @@ l'infrastructure, et dit en combien de temps chaque service se reconstruit.
 [![Licence AGPLv3](https://img.shields.io/badge/Licence-AGPLv3-A42E2B)](LICENSE)
 [![Étoiles](https://img.shields.io/github/stars/chrraj7/S-Aloha?style=flat&logo=github&label=%C3%A9toiles)](https://github.com/chrraj7/S-Aloha/stargazers)
 
-**[Essayer en 5 minutes](#essayer-en-5-minutes)** · [Continuité et reconstruction](#-continuité-et-reconstruction-du-si) · [Fonctionnalités assistées](#-fonctionnalités-assistées) · [Fonctionnalités](#fonctionnalités) · [Mobile](#-application-mobile) · [Aperçu](#aperçu) · [Feuille de route](#feuille-de-route) · [Contribuer](#contribuer-et-soutenir) · [English](#english)
+**[Essayer en 5 minutes](#essayer-en-5-minutes)** · [Continuité et reconstruction](#-continuité-et-reconstruction-du-si) · [Fonctionnalités assistées](#-fonctionnalités-assistées) · [Fonctionnalités](#fonctionnalités) · [Mobile](#-application-mobile) · [Aperçu](#aperçu) · [Feuille de route](#feuille-de-route) · [Contribuer](#contribuer-et-soutenir)
 
 <br/>
 
@@ -446,126 +446,6 @@ S-Aloha est un logiciel libre sous **AGPLv3**, sans version propriétaire ni fon
 | 🌐 [Site de S-Aloha](https://chrraj7.github.io/S-Aloha/) | Le produit en images et sa documentation d'usage, à parcourir et à chercher en ligne ; l'édition anglaise sous [`/en/`](https://chrraj7.github.io/S-Aloha/en/) |
 
 ▶ **[Essayer en 5 minutes](#essayer-en-5-minutes)** : seul Docker est requis.
-
-## English
-
-**S-Aloha** is the free (AGPLv3), self-hosted **ITIL service-management platform** that takes
-you **from the CMDB to rebuilding your IT**.
-
-**Could you rebuild your IT? S-Aloha tells you in one number, and helps you prove it.**
-
-At the heart of S-Aloha is the CMDB: it stays accurate with your help, maps your estate from
-business services down to infrastructure, and tells you how long each service takes to rebuild.
-
-**Why S-Aloha**
-
-- **Continuity and rebuilding your IT.** Every service has its map, its rebuild order and an
-  estimated rebuild time, compared with its RTO. A readiness level per service and an index from
-  0 to 100 show where you stand and what is missing to move up. Recovery and crisis exercises are
-  planned over the year and run live, step by step, just like a real rebuild after a major
-  incident. Everything is computed from the CMDB, with no language model.
-- **A CMDB that stays accurate.** Discovery queries the network, the directory, servers and
-  hypervisors; an agent covers workstations. What it finds waits in a staging area, matched
-  against known items. A language model, on-premises or hosted as you choose, proposes renaming,
-  normalising, merging duplicates and linking items. A manager decides each proposal, shown
-  before and after.
-- **Support that triages and connects.** While an incident is being typed, S-Aloha suggests its
-  category, service, group and impact from resolved incidents, and says why. Several incidents on
-  the same failure are flagged as a probable outage. An incident opens a problem, a problem calls
-  for a change, a known error becomes an article. Each user lands on what needs their attention,
-  ranked by severity.
-- **NIS 2 in the same place.** The self-assessment against the French ANSSI framework is scored,
-  compared year on year, and links its gaps to actions. A security incident opens its regulatory
-  notifications, with legal deadlines computed and reminded. Discovery and resilience snapshots
-  are attached as evidence, frozen at their date.
-- **On your premises, free, open to your assistants.** Self-hosted with one command, under
-  AGPLv3: your data stays in your systems, with no per-user licence. Sign-in goes through your
-  Active Directory, and permissions follow your perimeters. Through the MCP server, each user's
-  assistant queries S-Aloha read-only, with that user's permissions.
-
-**In detail**
-
-- **Continuity and rebuilding**: the CMDB drawn in three tiers (business services, applications
-  and data, infrastructure and technical components) for a service, a CI or the whole CMDB; a
-  simulated failure shows what it reaches; RTO and RPO targets per service with gaps flagged; a
-  rebuild sheet per component, a service's rebuild order in waves and its estimated duration
-  along the critical path, compared with its RTO; restoration tests tracked. On top of it, service
-  continuity management: a readiness level per service (0 to 5) and a rebuild-capability index
-  (0 to 100) with a target, priorities and a what-if simulation; recovery and crisis exercises
-  with a yearly programme, findings that all get a follow-up and a printable report; live conduct
-  of an operation (steps, recovery pronounced by whoever has authority over the service, projected
-  recovery against the RTO, timestamped log), also opened from a major incident as a real
-  activation; preparation points and an offline rebuild kit to keep outside the information
-  system; a frozen resilience snapshot joined as NIS 2 evidence. All computed from the CMDB, with
-  no language model. Out of scope: business impact analysis and crisis-cell management.
-- **Assisted features** (switched on or off by the administrator, run outside the API in
-  a separate container; they only propose, a person decides; assisted triage is on in the
-  demo mode): **assisted ticket triage** (category, service,
-  group and impact suggested while typing, from the closest resolved incidents, with the
-  reasons; open incidents grouped by service, CI or meaning into a **probable outage**);
-  **assisted CMDB** (a language model, on-premises or hosted as the organisation chooses,
-  proposes renaming, normalising, reclassifying, merging duplicates and linking CIs, each
-  decided by a manager, with pseudonymised data); a read-only **MCP server** so that
-  users' assistants can search tickets, knowledge and CI impact with each user's own
-  permissions, through revocable personal tokens.
-- **User support**: incidents (P1–P4, major incidents, response and resolution targets in
-  service hours, SLA-at-risk warnings), service requests (catalogue, pre-approved
-  templates, approval, fulfilment group), knowledge base (Markdown, review cycle,
-  known-error articles).
-- **Control of the IT estate**: problem management with root-cause analysis (5 Whys,
-  Ishikawa, fault tree) and RACI corrective actions; change enablement (standard models,
-  risk-based authority and CAB, freeze periods, schedule, post-implementation review);
-  CMDB with relationships, impact analysis and service mapping, application portfolio and
-  hardware assets, network discovery (IP sweep and banners, SNMP v2c/v3, Active Directory,
-  SSH and WinRM inventory, Proxmox VE and vCenter hypervisors) through a staging area with
-  CI reconciliation, shadow-IT detection, and hosting and network-flow relationships
-  proposed for approval; a lightweight inventory agent (Windows and Linux service, outbound
-  HTTPS, no user data) for devices that agentless discovery cannot reach.
-- **Service quality and steering**: service catalogue and SLAs with measured compliance,
-  continual improvement (ITIL 7-step model, automatic proposals), a reporting dashboard
-  (health score, MTTR/MTTD, FCR, SLA, CSV/PDF exports) and project management (Scrum,
-  Kanban, V-model, PRINCE2 or hybrid).
-- **Security and compliance**: **NIS 2** self-assessment against the French ANSSI
-  framework (scores, gaps, evidence including frozen discovery and resilience snapshots, comparison, auditor
-  export, configurable framework imported from CSV or XLSX), regulatory notifications of
-  security incidents (NIS 2 early warning, notification and final report; GDPR 72 h) with legal
-  deadlines and reminders, perimeter-scoped
-  permissions (department, site, entity), full audit trail; an administration console
-  (users and roles from the directory, platform health, global audit log, duplicate
-  clean-up) and manager-maintained incident and problem categories; the organisation's name,
-  logo, sign-in message and support contact shown alongside S-Aloha, and one reference time
-  zone for every time displayed or entered and every day computed.
-- **On every record**: comments (public or work notes), history, in-app notifications,
-  links between records, hybrid search (keywords + semantic, local `bge-m3` model).
-- **Navigation**: five workspaces instead of one long menu, a "Go to" palette (Ctrl K) that
-  opens a page or a record by its reference, and a "+ New" button for everyday creations.
-- **Enterprise integration**: sign-in with the organisation's Active Directory, roles from
-  its groups, no accounts to create; perimeter-scoped permissions.
-- **Mobile app**: [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), an iOS and Android client (Expo, React Native,
-  TypeScript, AGPLv3) in its own repository: Active Directory sign-in, session kept in the
-  device's secure storage; incidents (register with views, filters and order, details, comments, reporting, editing, assignment,
-  status changes, major incidents, links, history) and service requests (submitting from the catalogue, for oneself or someone else,
-  approval, fulfilment, tasks, requalifying, satisfaction); problems and changes moved through their statuses; articles,
-  configuration items and services read; notifications, indicators, search, choice of server; light and dark themes,
-  tablets, filters kept between sessions, pinned and recent records, the lists of the web console. It keeps to the existing API; offline mode and
-  device tests are on its roadmap.
-- **Roadmap**: assisted drafting (on-demand drafts of a knowledge article or a major-incident
-  review, facts checked against the sources, a person reviews and decides) and the assisted drafts
-  of an exercise, both awaiting calibration on an on-premises model, then the mobile app; every
-  other specified rule is implemented.
-- **Stack**: ASP.NET Core 11, EF Core, PostgreSQL 16, React 19 + Vite, Docker Compose.
-- **Try it**: `docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d`,
-  then sign in at http://localhost as `demo.admin` / `Demo-Admin-2026` (a demo directory
-  is started for you).
-- **Contribute**: every practice is specified rule by rule, with acceptance scenarios;
-  the rules still waiting for an implementation (counted in the
-  [summary table](docs/reference/processus/readme.md#les-pratiques)) are each a well-scoped
-  pull request. Documentation is in French, code in English; issues and pull requests are
-  welcome in **English or French**. Start with a
-  [`good first issue`](https://github.com/chrraj7/S-Aloha/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
-  and read [CONTRIBUTING.md](CONTRIBUTING.md). Commits are signed off (DCO); pull requests
-  from forks are merged by rebase, commits as they are.
-- **Support**: a ⭐ on the repository helps other teams find S-Aloha.
 
 ## Licence
 
