@@ -81,6 +81,6 @@ le service, reconstruction : [exploitation § Recherche](exploitation.md#recherc
 - **RAG-12** — *Étant donné* un incident résolu dont la procédure est dans un fichier `.odt` joint, *quand* on cherche un mot de la procédure, *alors* l'incident est trouvé ; la pièce jointe d'un incident en cours ne l'est pas ; une fois la pièce retirée, le mot ne trouve plus l'incident.
 - **RAG-02** — *Étant donné* `Embeddings:Url` vide, *quand* on cherche « coupure VPN », *alors* les résultats viennent des mots seuls, sans erreur.
 - **RAG-03** — *Étant donné* un service d'embeddings en panne, *quand* on publie un article, *alors* la publication réussit ; l'article est trouvé par les mots, puis par le sens au retour du service.
-- **RAG-08** — *Étant donné* un index complet, *quand* l'Admin lance la reconstruction, *alors* chaque article publié reste trouvable pendant qu'elle avance, et le passage d'un enregistrement supprimé disparaît à la fin.
 - **RAG-05** — *Étant donné* un article « Rétablir une session VPN qui coupe », *quand* on cherche « connexion à distance qui tombe », *alors* il est trouvé **par le sens** même sans mot commun.
 - **RAG-06** — *Étant donné* l'incident en cours « VPN inaccessible », *alors* ses cas similaires listent au plus 5 éléments, sans lui-même, dont des incidents résolus et l'erreur connue liée.
+- **RAG-08** — *Étant donné* un index complet, *quand* l'Admin lance la reconstruction, *alors* chaque article publié reste trouvable pendant qu'elle avance, et le passage d'un enregistrement supprimé disparaît à la fin.
