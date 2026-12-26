@@ -121,6 +121,34 @@ public class ResilienceTests(ApiFixture api)
     }
 
     [Fact]
+    public void CAR_16_CycleNodes_trouve_uniquement_les_CI_d_un_cycle_en_temps_lineaire()
+    {
+        // Graphe mêlant un cycle de 3 (1-2-3), un cycle de 2 (10-11), une boucle directe (20), un amont (30 -> 1) et un aval
+        // (2 -> 40 -> 41) : dans `remaining`, chaque clé porte ses prérequis.
+        var mixed = new Dictionary<int, HashSet<int>>
+        {
+            [1] = [3, 30], [2] = [1], [3] = [2],
+            [10] = [11], [11] = [10],
+            [20] = [20],
+            [30] = [],
+            [40] = [2], [41] = [40],
+        };
+        Assert.Equal(new[] { 1, 2, 3, 10, 11, 20 },
+            SAloha.Api.Modules.ServiceConfigurationManagement.Resilience.CycleNodes(mixed).Order());
+
+        // Grand cycle de 10 000 CI suivi d'une chaîne aval de 2 000 CI : sans récursion ni parcours quadratique.
+        var large = new Dictionary<int, HashSet<int>>(12_000);
+        for (var i = 0; i < 10_000; i++) large[i] = [(i + 9_999) % 10_000];
+        for (var i = 10_000; i < 12_000; i++) large[i] = [i - 1];
+        var sw = Stopwatch.StartNew();
+        var found = SAloha.Api.Modules.ServiceConfigurationManagement.Resilience.CycleNodes(large);
+        sw.Stop();
+        Assert.Equal(10_000, found.Count);
+        Assert.DoesNotContain(found, id => id >= 10_000);
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(2), $"CycleNodes a pris {sw.Elapsed.TotalMilliseconds:0} ms.");
+    }
+
+    [Fact]
     public async Task CAR_16_l_export_met_chaque_valeur_de_l_en_tete_dans_sa_cellule()
     {
         // Un CI dont le titre porte des points-virgules, pris dans un cycle : son nom reste une seule cellule de texte.
