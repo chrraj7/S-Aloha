@@ -800,6 +800,9 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
   hauteur d'écran est imprimée ; impression **toujours en thème clair** (classe `dark` retirée
   à `beforeprint`, rendue à `afterprint`) ; couleurs du contenu conservées
   (`print-color-adjust: exact`) pour que barres, pastilles et badges restent sur le papier.
+  Cartes et graphiques ne se coupent pas ; un tableau, et la carte qui le porte, se coupe
+  entre deux lignes, son en-tête répété sur chaque feuille, et un titre ne reste pas seul en
+  bas de feuille (#828 : le dossier hors ligne d'essai passe de 18 à 11 feuilles A4).
 - **Garde d'erreur** (`core/components/ErrorBoundary.jsx`) : une exception au rendu affiche
   « Cette page n'a pas pu s'afficher » (recharger, retour à la console, détail technique
   replié) au lieu d'une page blanche. Une garde entoure la page ouverte dans `Layout` — la

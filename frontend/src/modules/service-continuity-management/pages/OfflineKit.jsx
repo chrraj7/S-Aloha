@@ -22,7 +22,7 @@ function Kit({ kit }) {
       {kit.services.map(s => (
         <section className="card" key={s.reference}>
           <h3 className="card-title">{s.reference} · {s.title}</h3>
-          <p className="muted small">Criticité {s.criticality} · RTO cible : {s.rtoHours ?? '—'} h · RPO cible : {s.rpoHours ?? '—'} h · responsable : {s.owner ?? '—'} ·
+          <p className="muted small">Criticité {s.criticality} · RTO cible : {hours(s.rtoHours) ?? '—'} · RPO cible : {hours(s.rpoHours) ?? '—'} · responsable : {s.owner ?? '—'} ·
             durée estimée : {s.estimatedHours == null ? 'incomplète' : hours(s.estimatedHours)}</p>
           {s.cycle.length > 0 && <p>Cycle de dépendances, aucun ordre : {s.cycle.join(', ')}</p>}
           <DataTable compact caption={`Plan de reconstruction de ${s.title}`} rows={s.items} rowKey={i => i.reference + i.wave} columns={[
