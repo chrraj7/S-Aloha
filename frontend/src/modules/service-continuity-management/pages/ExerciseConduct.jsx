@@ -22,8 +22,11 @@ const STATE_TONE = { tenable: 't-done', 'en risque': 't-wait', 'dépassé': 't-b
 const KINDS = ['Décision', 'Fait marquant', 'Difficulté', 'Point de situation']
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`
 
-/** Prononcer la reprise d'un service, ou y renoncer (SCM-14). L'API dit qui en a l'autorité. */
-function Recovery({ exercise, service, busy, act }) {
+/**
+ * Prononcer la reprise d'un service, ou y renoncer (SCM-14). L'API dit qui en a l'autorité. À quatre yeux (SCM-27, #829),
+ * l'organisateur (`barred`) le lit au lieu d'ouvrir une saisie qu'on lui refuserait ; « Non repris » lui reste.
+ */
+function Recovery({ exercise, service, busy, act, barred = false }) {
   const [mode, setMode] = useState(null)
   const [f, setF] = useState({ dataLossHours: '', comment: '', reason: '' })
   // Le bouton qui ouvre le formulaire disparaît : le foyer passe au premier champ, puis revient au bouton d'origine
@@ -38,7 +41,9 @@ function Recovery({ exercise, service, busy, act }) {
   const close = () => { last.current = mode; setMode(null) }
   if (!mode) return (
     <div className="step-actions">
-      <button type="button" className="btn small" disabled={busy} ref={openers.recover} onClick={() => setMode('recover')}>Prononcer la reprise</button>
+      {barred
+        ? <span className="muted small">À quatre yeux : la reprise se prononce par un autre que l’organisateur.</span>
+        : <button type="button" className="btn small" disabled={busy} ref={openers.recover} onClick={() => setMode('recover')}>Prononcer la reprise</button>}
       <button type="button" className="btn ghost small" disabled={busy} ref={openers.renounce} onClick={() => setMode('renounce')}>Non repris</button>
     </div>)
   const send = e => {
@@ -197,7 +202,7 @@ export default function ExerciseConduct({ exercise, config, onChanged }) {
             // Une reprise projetée un autre jour que la lecture (départ ancien, activation réelle) porte sa date.
             { h: 'Reprise projetée', v: s => s.projectedAt && <>{(dayOf(s.projectedAt) === dayOf(t.now ?? readAt ?? new Date()) ? timeFr : dateTimeFr)(s.projectedAt)}{s.incomplete && <span className="muted small"> · incomplète : une étape sans durée</span>}</> },
             { h: 'État', cell: 'status', v: s => <><span className={'badge ' + (STATE_TONE[s.state] ?? 't-closed')}>{s.state}</span>{s.partial && <span className="badge t-wait trailing">partielle</span>}</> },
-            open && data.exercise.measured && { h: 'Reprise', hidden: true, cell: 'actions', v: s => !['repris', 'non repris'].includes(s.state) && <Recovery exercise={exercise} service={s} busy={busy} act={act} /> },
+            open && data.exercise.measured && { h: 'Reprise', hidden: true, cell: 'actions', v: s => !['repris', 'non repris'].includes(s.state) && <Recovery exercise={exercise} service={s} busy={busy} act={act} barred={!!data.exercise.organizerBarredFromRecovery} /> },
           ]} />
         </section>)}
       <Steps title="Étapes en cours" steps={t.running} late={t.late} gestures={[['finish', 'Terminer'], ['fail', 'En échec', 'ghost']]} exercise={exercise} can={can} busy={busy} act={act} />
