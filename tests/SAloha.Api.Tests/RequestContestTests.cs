@@ -187,6 +187,43 @@ public class RequestContestTests(ApiFixture api)
         Assert.StartsWith("INC-", Str(incident, "reference"));
     }
 
+    /// <summary>
+    /// REQ-12, INC-05 (#766) : l'incident né d'une requalification a pour utilisateur affecté le bénéficiaire
+    /// de la demande (REQ-07 : le demandeur par défaut), qui apprend ainsi sa résolution.
+    /// </summary>
+    [Fact]
+    public async Task REQ_12_INC_05_l_incident_requalifie_a_pour_utilisateur_affecte_le_beneficiaire()
+    {
+        var requester = api.Client("User", "req12u.demandeur");
+        var manager = api.Client("Manager", "req12u.chef");
+        async Task<JsonElement> Requalified(HttpClient by, object request)
+        {
+            var r = await Json(await requester.PostAsJsonAsync("/api/requests", request));
+            var target = (await Json(await by.PostAsJsonAsync($"/api/requests/{Id(r)}/requalify",
+                new { target = "incident", reason = "C'est une panne, pas une demande" }))).GetProperty("target");
+            return await Json(await manager.GetAsync($"/api/incidents/{Id(target)}"));
+        }
+
+        var incident = await Requalified(manager, Request("Imprimante du service en panne", requestedFor: "req12u.benef"));
+        Assert.Equal(("req12u.benef", "req12u.benef", "req12u.chef"),
+            (Str(incident, "callerId"), Str(incident, "callerDisplayName"), Str(incident, "createdBy")));
+
+        // La résolution le notifie, comme pour un incident déclaré directement (INC-05) ; le formulaire renvoie l'utilisateur affecté.
+        await Json(await manager.PutAsJsonAsync($"/api/incidents/{Id(incident)}", new
+        {
+            title = Str(incident, "title"), description = Str(incident, "description"), impact = "Moyen", urgency = "Moyenne",
+            category = "", affectedService = "", status = "Résolu", ownerType = "User", ownerId = "tech.req", ownerDisplayName = "Tech",
+            callerId = "req12u.benef", callerDisplayName = "req12u.benef", resolution = "Rétabli", resolutionCode = "Correctif appliqué",
+        }));
+        await using (var db = api.Database())
+            Assert.True(await db.Notifications.AnyAsync(n => n.TargetType == "incident" && n.TargetId == Id(incident)
+                                                             && n.RecipientId == "req12u.benef" && n.Event == "Incident résolu"));
+
+        // Sans bénéficiaire désigné, c'est le demandeur, même quand il requalifie lui-même.
+        var own = await Requalified(requester, Request("Écran qui reste noir"));
+        Assert.Equal("req12u.demandeur", Str(own, "callerId"));
+    }
+
     [Fact]
     public async Task REQ_12_INC_21_l_incident_requalifie_a_son_echeance_SLA()
     {
