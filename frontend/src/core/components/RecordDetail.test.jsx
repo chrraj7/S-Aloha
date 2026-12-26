@@ -111,3 +111,18 @@ it('met en badge une mention d’en-tête qui porte un ton', async () => {
   expect(screen.getByText('Autorisé par U').className).toBe('meta-item')
   expect(late.closest('p').className).toBe('page-sub record-sub')
 })
+
+// #828, point 1 (option A) : imprimée, une fiche perd sa navigation — lien de retour, règles de la pratique,
+// onglets ; les boutons sont retirés par la feuille d'impression (`.btn`, styles.css § @media print).
+it('#828 : le lien de retour, les règles de la pratique et les onglets ne s’impriment pas', async () => {
+  render(
+    <MemoryRouter initialEntries={['/changes/7']}>
+      <Routes><Route path="/changes/:id" element={<RecordDetail config={{ ...config, help: 'Une règle.' }} />} /></Routes>
+    </MemoryRouter>
+  )
+  const tablist = await screen.findByRole('tablist', { name: 'Onglets de la fiche' })
+  expect(tablist.closest('.no-print')).not.toBeNull()
+  expect(screen.getByRole('link', { name: '← Changements' }).closest('.no-print')).not.toBeNull()
+  expect(screen.getByText('Règles de la pratique').closest('.no-print')).not.toBeNull()
+  expect(screen.getByRole('heading', { level: 1 }).closest('.no-print')).toBeNull()
+})

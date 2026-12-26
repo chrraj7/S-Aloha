@@ -120,7 +120,8 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
   const context = aside?.(r, load, ui)
   return (
     <>
-      <p className="page-back"><Link to={config.basePath}>← {config.title}</Link></p>
+      {/* #828 (option A) : imprimée, une fiche perd sa navigation (retour, règles, onglets) ; les boutons, par la feuille d'impression. */}
+      <p className="page-back no-print"><Link to={config.basePath}>← {config.title}</Link></p>
       <h1 className="page-title">{r.reference} — {r.title}</h1>
       {/* Les éléments de l'en-tête se suivent sur toute la largeur, séparés par un espace et non par un « · » qui
           restait seul en fin de ligne ; ce qui presse (`tone`) sort du gris en badge. */}
@@ -137,14 +138,14 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
       <RecordActions config={config} record={r} graph={graph} onChanged={changed} dialog={dialog} setDialog={setDialog} />
       <Notice msg={notice} />
       {/* F15, constat 42 : les règles de la pratique, repliées ; on les ouvre au besoin. */}
-      {config.help && <details className="record-help"><summary>Règles de la pratique</summary><p>{config.help}</p></details>}
+      {config.help && <details className="record-help no-print"><summary>Règles de la pratique</summary><p>{config.help}</p></details>}
       {/* Fiche cible : ce qui presse sous l'en-tête, avant les onglets (constats 40, 49, 64). */}
       {urgent?.(r, load, ui)}
       {frozen && <p className="muted small record-note">Enregistrement {r.status.toLowerCase()} : il ne se modifie plus.</p>}
       {!editable && !frozen && finished && <p className="muted small record-note">Enregistrement {r.status.toLowerCase()} : seul un gestionnaire le modifie.</p>}
 
       {/* Constat 90 : motif ARIA « Tabs » (panneaux reliés, flèches du clavier). */}
-      <Tabs ids={tabIds} label="Onglets de la fiche" current={current} onSelect={setCurrent}
+      <Tabs ids={tabIds} className="tabs no-print" label="Onglets de la fiche" current={current} onSelect={setCurrent}
         tabs={tabs.map(([k, l]) => ({ id: k, label: l,
           // L'espace sépare le libellé du compte dans le nom lu : « Liens 6 », pas « Liens6 ».
           content: <>{l}{tabCounts[k] > 0 && <>{' '}<span className="tab-badge">{tabCounts[k]}</span></>}</> }))} />

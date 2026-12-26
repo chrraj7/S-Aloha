@@ -46,6 +46,24 @@ afterEach(() => { cleanup(); Object.values(ex).forEach(f => f.mockClear()); lead
 const wrap = node => render(<MemoryRouter>{node}</MemoryRouter>)
 const rowOf = (table, text) => within(table).getAllByRole('row').find(r => r.textContent.includes(text))
 
+// #828, point 1 (option A) : le plan imprimé est la feuille de conduite (SCM-12, SCM-18) : trois colonnes vides
+// « Début », « Fin », « Issue » à remplir à la main, sans les actions ni l'ajout d'une action libre.
+it('#828 : le plan imprimé porte les colonnes à remplir à la main, sans ses actions', async () => {
+  wrap(<ExercisePlan exercise={exercise()} onChanged={() => Promise.resolve()} />)
+  const table = await screen.findByRole('table', { name: 'Plan d’exécution' })
+  const heads = within(table).getAllByRole('columnheader')
+  for (const h of ['Début', 'Fin', 'Issue']) {
+    const th = heads.find(t => t.textContent === h)
+    expect(th, h).toBeDefined()
+    expect(th.classList.contains('print-only')).toBe(true)
+  }
+  const vm = rowOf(table, 'vm-mail')
+  expect(vm.querySelectorAll('td.print-only')).toHaveLength(3)
+  expect([...vm.querySelectorAll('td.print-only')].every(td => td.textContent === '')).toBe(true)
+  expect(heads.find(t => t.textContent === 'Actions').classList.contains('no-print')).toBe(true)
+  expect(screen.getByRole('form', { name: 'Ajouter une action libre' }).classList.contains('no-print')).toBe(true)
+})
+
 it('SCM-12 : le plan se lit par vagues ; le CI d\'un autre périmètre n\'est pas décrit', async () => {
   wrap(<ExercisePlan exercise={exercise()} onChanged={() => Promise.resolve()} />)
   const table = await screen.findByRole('table', { name: 'Plan d’exécution' })

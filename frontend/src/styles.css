@@ -1279,6 +1279,11 @@ tbody th.health-name { text-transform: none; padding: 9px 12px; letter-spacing: 
 @media print {
   .sidebar, .topbar, .drawer, .palette-backdrop, .popover, .no-print, .chart-tip { display: none !important; }
   .print-only { display: block; }
+  /* #828 (option A) : une page imprimée ne garde ni boutons ni onglets, inutiles sur le papier ; une colonne
+     « à imprimer » reste une cellule de son tableau, et se remplit à la main (plan d'exécution, SCM-18). */
+  .main .btn, .main [role="tablist"], .skip-link { display: none !important; }
+  th.print-only, td.print-only { display: table-cell; }
+  td.hand-fill { min-width: 6em; height: 2.2em; border: 1px solid var(--border-default); }
   /* À l'écran, la coque tient dans la fenêtre (100vh) et .main défile : à l'impression, tout
      se déroule, sinon le navigateur n'imprime qu'une hauteur d'écran (un PDF d'une page). */
   html, body, #root, .shell, .content, .main, .main-inner {
