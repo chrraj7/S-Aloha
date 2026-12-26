@@ -80,6 +80,16 @@ public static class Dates
 }
 
 /// <summary>
+/// SOC-11 : un registre lu sans <c>page</c> rend au plus ce nombre de lignes, dans l'ordre demandé
+/// (du plus récent au plus ancien par défaut), avec son total dans <c>X-Total-Count</c> ; un client qui
+/// veut tout pagine. Borne la mémoire d'une seule lecture sur une grosse base.
+/// </summary>
+public static class RecordLimits
+{
+    public const int WithoutPage = 1000;
+}
+
+/// <summary>
 /// Longueurs maximales ([MaxLength]) contrôlées avant l'enregistrement : sans
 /// cela, PostgreSQL refuse la ligne et le client reçoit une 500 sans motif.
 /// </summary>
