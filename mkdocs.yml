@@ -99,14 +99,6 @@ extra_css:
 
 extra:
   generator: false
-  # Les deux éditions sur un même site : le français à la racine (main), l'anglais sous /en/ (pub/en).
-  alternate:
-    - name: Français
-      link: /S-Aloha/
-      lang: fr
-    - name: English
-      link: /S-Aloha/en/
-      lang: en
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/chrraj7/S-Aloha

@@ -98,8 +98,6 @@ jobs:
           Merci pour votre contribution : elle est maintenant dans `main`.
 
           Si S-Aloha vous est utile, une ⭐ sur le dépôt aide d'autres équipes à le découvrir. Et si vous voulez continuer, les issues [`good first issue`](https://github.com/chrraj7/S-Aloha/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) et [`help wanted`](https://github.com/chrraj7/S-Aloha/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) attendent preneur.
-
-          *Thank you for your contribution, it is now in `main`. If S-Aloha is useful to you, a ⭐ on the repository helps other teams find it.*
           FIN
           )
           gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$corps" --jq .html_url

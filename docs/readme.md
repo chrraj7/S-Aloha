@@ -81,8 +81,7 @@ Code et documentation sont sous [AGPLv3](../LICENSE)
 - Captures d'écran dans [`screenshots/`](screenshots/), à régénérer quand l'interface change.
 - Le [site de S-Aloha](https://chrraj7.github.io/S-Aloha/) présente le produit et publie la
   documentation d'usage (référence, pratiques, installation), reconstruit à chaque fusion
-  (`mkdocs.yml`) ; l'édition anglaise (branche `pub/en`) y est publiée sous `/en/`, chacune avec un
-  lien vers l'autre. Les décisions, le plan d'action, les archives et le protocole n'y sont
+  (`mkdocs.yml`). Les décisions, le plan d'action, les archives et le protocole n'y sont
   pas : ils restent ici, dans le dépôt, pour qui contribue. Rien ne se renomme ni ne se
   réécrit pour le site : `scripts/mkdocs-accueil.py` fait des `readme.md` les pages
   d'accueil, envoie vers le dépôt les liens vers un fichier hors de `docs/`, rend en texte
