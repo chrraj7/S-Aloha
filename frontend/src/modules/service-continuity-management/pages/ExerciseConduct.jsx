@@ -1,7 +1,7 @@
 // Fiche d'un exercice, onglet « Conduite » (SCM-13 à SCM-18, SCM-25, SCM-26) : démarrer l'opération, faire avancer les
 // étapes, prononcer la reprise des services, tenir le journal, terminer. Le tableau se relit toutes les 15 secondes tant
 // que la page est à l'écran ; une opération menée sur le papier s'y reporte après coup.
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, getUser } from '../../../api'
 import { dateTimeFr, dayOf, fromZonedInput, numberFr, timeFr, toZonedInput, zoneLabel } from '../../../core/fields'
@@ -26,25 +26,35 @@ const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`
 function Recovery({ exercise, service, busy, act }) {
   const [mode, setMode] = useState(null)
   const [f, setF] = useState({ dataLossHours: '', comment: '', reason: '' })
+  // Le bouton qui ouvre le formulaire disparaît : le foyer passe au premier champ, puis revient au bouton d'origine
+  // (le foyer retomberait sinon sur la page, et un lecteur d'écran n'annoncerait rien).
+  const openers = { recover: useRef(null), renounce: useRef(null) }
+  const first = useRef(null)
+  const last = useRef(null)
+  useEffect(() => {
+    if (mode) first.current?.focus()
+    else if (last.current) { openers[last.current].current?.focus(); last.current = null }
+  }, [mode])
+  const close = () => { last.current = mode; setMode(null) }
   if (!mode) return (
     <div className="step-actions">
-      <button type="button" className="btn small" disabled={busy} onClick={() => setMode('recover')}>Prononcer la reprise</button>
-      <button type="button" className="btn ghost small" disabled={busy} onClick={() => setMode('renounce')}>Non repris</button>
+      <button type="button" className="btn small" disabled={busy} ref={openers.recover} onClick={() => setMode('recover')}>Prononcer la reprise</button>
+      <button type="button" className="btn ghost small" disabled={busy} ref={openers.renounce} onClick={() => setMode('renounce')}>Non repris</button>
     </div>)
   const send = e => {
     e.preventDefault()
     act(() => api.exercises.recover(exercise.id, service.id, mode === 'recover'
-      ? { dataLossHours: Number(f.dataLossHours), comment: f.comment || null } : { notRecovered: true, reason: f.reason })).then(() => setMode(null))
+      ? { dataLossHours: Number(f.dataLossHours), comment: f.comment || null } : { notRecovered: true, reason: f.reason })).then(close)
   }
   return (
     <form className="inline-form" onSubmit={send}>
       {mode === 'recover' ? <>
-        <input type="number" required min="0" step="0.1" aria-label={`Perte de données constatée de ${service.title}, en heures`} placeholder="Perte de données (h)"
+        <input ref={first} type="number" required min="0" step="0.1" aria-label={`Perte de données constatée de ${service.title}, en heures`} placeholder="Perte de données (h)"
           value={f.dataLossHours} onChange={e => setF({ ...f, dataLossHours: e.target.value })} />
         <input aria-label={`Commentaire sur la reprise de ${service.title}`} placeholder="Ce qui reste, si la reprise est partielle" value={f.comment} onChange={e => setF({ ...f, comment: e.target.value })} />
-      </> : <input required aria-label={`Motif pour ne pas reprendre ${service.title}`} placeholder="Motif" value={f.reason} onChange={e => setF({ ...f, reason: e.target.value })} />}
+      </> : <input ref={first} required aria-label={`Motif pour ne pas reprendre ${service.title}`} placeholder="Motif" value={f.reason} onChange={e => setF({ ...f, reason: e.target.value })} />}
       <button className="btn small" disabled={busy}>{mode === 'recover' ? 'Reprise prononcée' : 'Marquer non repris'}</button>
-      <button type="button" className="btn ghost small" onClick={() => setMode(null)}>Annuler</button>
+      <button type="button" className="btn ghost small" onClick={close}>Annuler</button>
     </form>)
 }
 

@@ -179,6 +179,15 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
 /* Constat C9 : `.main` est le cadre des éléments positionnés de la page (`.sr-only` compris) ;
    sans lui, ils s'accrochent à la racine et font défiler tout le document. */
 .main { position: relative; flex: 1; overflow-y: auto; padding: 40px; }
+/* Lien d'évitement : premier arrêt de la tabulation, hors de la vue tant qu'il n'a pas le foyer ; il le porte au contenu,
+   qui le reçoit sans anneau (ce n'est pas un contrôle). */
+.skip-link {
+  position: fixed; top: 8px; left: 8px; z-index: 80; padding: 8px 14px; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--accent-blue); font-weight: 500;
+  transform: translateY(-200%);
+}
+.skip-link:focus { transform: none; }
+.main:focus { outline: none; }
 .main-inner { max-width: 1280px; margin: 0 auto; animation: fade-in .2s ease-out both; }
 
 .sidebar-inner {

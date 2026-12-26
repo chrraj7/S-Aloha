@@ -610,7 +610,7 @@ focus, et Échap ne ferme qu'elle (`closesBox`) ; à sa fermeture, celle du dess
 porte le titre de la page ouverte, lu dans son `h1` (ou son `data-title` : « Ma console »), devant le nom
 de l'organisation (`setPageTitle`, `core/organisation.js`). Le menu « ⋯ Plus » d'une fiche se ferme par
 Échap ou par un clic ailleurs. Les boutons de la barre mobile font 44 × 44 px. Quand le système demande
-un mouvement réduit (`prefers-reduced-motion`), animations et transitions sont coupées.
+un mouvement réduit (`prefers-reduced-motion`), animations et transitions sont coupées. Un lien **« Aller au contenu »**, premier arrêt de la tabulation et visible au seul foyer, porte le foyer sur le contenu de la page (`main#contenu`, `tabIndex={-1}`), sans repasser par le rail et le panneau (#827). Un formulaire qui s'ouvre à la place de son bouton (reprise d'un service, Conduite d'un exercice) prend le foyer sur son premier champ et le rend au bouton à sa fermeture.
 
 **Pages de réglages et de rapport** (audit de design du 2026-12-11) : un badge est réservé à ce qui demande une action
 ou atteste un état — une valeur non renseignée s'écrit en gris ; une tuile qui n'apporte pas de filtre ouvre son

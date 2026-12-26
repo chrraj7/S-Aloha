@@ -137,6 +137,20 @@ it('SCM-14 : la reprise d\'un service se prononce avec la perte de données, ou 
   expect((await screen.findByRole('alert')).textContent).toBe('Accès réservé')
 })
 
+it('SCM-14 : au clavier, le formulaire de reprise prend le foyer à son ouverture et le rend au bouton à sa fermeture', async () => {
+  wrap()
+  await screen.findByText('Étapes faites')
+  const row = () => within(rowOf('Services visés', 'Messagerie'))
+  fireEvent.click(row().getByRole('button', { name: 'Prononcer la reprise' }))
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Perte de données constatée de Messagerie, en heures')))
+  fireEvent.click(row().getByRole('button', { name: 'Annuler' }))
+  await waitFor(() => expect(document.activeElement).toBe(row().getByRole('button', { name: 'Prononcer la reprise' })))
+  fireEvent.click(row().getByRole('button', { name: 'Non repris' }))
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Motif pour ne pas reprendre Messagerie')))
+  fireEvent.click(row().getByRole('button', { name: 'Annuler' }))
+  await waitFor(() => expect(document.activeElement).toBe(row().getByRole('button', { name: 'Non repris' })))
+})
+
 it('SCM-13, SCM-17 : une dépendance découverte s\'ajoute par la référence de son CI ; la fin demande le résultat', async () => {
   const onChanged = vi.fn(() => Promise.resolve())
   wrap(exercise(), onChanged)

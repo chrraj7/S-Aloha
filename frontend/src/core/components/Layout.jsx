@@ -292,6 +292,9 @@ export default function Layout() {
   }, [])
   const drawerBox = useRef(null)
   useFocusTrap(drawerBox)
+  // Lien d'évitement : sans lui, le contenu d'une page est à des dizaines de tabulations du haut (rail, panneau).
+  const mainRef = useRef(null)
+  const skipToContent = (e) => { e.preventDefault(); mainRef.current?.focus() }
   // NAV-02 : l'espace affiché est celui de la page ouverte, ou celui choisi dans le rail
   // tant qu'il contient la page ouverte.
   const [chosen, setChosen] = useState(null)
@@ -338,6 +341,7 @@ export default function Layout() {
 
   return (
     <div className={'shell' + (railOnly ? ' rail' : '')}>
+      <a href="#contenu" className="skip-link" onClick={skipToContent}>Aller au contenu</a>
       <aside className="sidebar" aria-label="Navigation principale">
         <div className="sidebar-inner">
           <div className="sidebar-glow" aria-hidden />
@@ -422,7 +426,7 @@ export default function Layout() {
           <NotificationBell placement="top" />
           <button className="topbar-btn" onClick={logout} aria-label="Se déconnecter" title="Se déconnecter"><IconLogout /></button>
         </header>
-        <main className="main bg-canvas">
+        <main className="main bg-canvas" id="contenu" tabIndex={-1} ref={mainRef}>
           {/* Une page qui échoue n'emporte pas la navigation ; changer de page réarme la garde. */}
           <div className="main-inner" ref={inner}><ErrorBoundary key={location.pathname}><Outlet /></ErrorBoundary></div>
         </main>
