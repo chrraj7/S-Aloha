@@ -65,6 +65,24 @@ public static class SearchSources
         _ => Task.FromResult(new List<int>())
     };
 
+    /// <summary>
+    /// RAG-03, #824 : identifiants des enregistrements éligibles (RAG-01) qui n'ont aucun passage dans l'index. Un
+    /// enregistrement éligible en a toujours au moins un (son titre, à défaut de texte) ; l'incident sans résolution
+    /// n'est pas éligible : il est écarté ici, sinon chaque démarrage le remettrait en file pour rien.
+    /// </summary>
+    public static Task<List<int>> UnindexedAsync(AppDbContext db, string type, CancellationToken ct = default)
+    {
+        var indexed = db.SearchPassages.Where(p => p.SourceType == type).Select(p => p.SourceId);
+        return type switch
+        {
+            "article" => db.KnowledgeArticles.Where(a => a.Status == "Publié" && !indexed.Contains(a.Id)).OrderBy(a => a.Id).Select(a => a.Id).ToListAsync(ct),
+            "problem" => db.Problems.Where(p => SolvedProblem.Contains(p.Status) && !indexed.Contains(p.Id)).OrderBy(p => p.Id).Select(p => p.Id).ToListAsync(ct),
+            "incident" => db.Incidents.Where(i => Incident.Done.Contains(i.Status) && i.Resolution != null && i.Resolution.Trim() != ""
+                                                  && !indexed.Contains(i.Id)).OrderBy(i => i.Id).Select(i => i.Id).ToListAsync(ct),
+            _ => Task.FromResult(new List<int>())
+        };
+    }
+
     private static string Join(params string?[] parts) =>
         string.Join("\n\n", parts.Where(p => !string.IsNullOrWhiteSpace(p)));
 }
