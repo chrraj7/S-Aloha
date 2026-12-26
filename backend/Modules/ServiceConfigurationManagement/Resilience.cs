@@ -74,6 +74,94 @@ public static class Resilience
     public static bool Complete(decimal? rebuildHours, int? procedure, DateTime? lastSuccess, DateTime today) =>
         rebuildHours is not null && procedure is not null && lastSuccess is { } s && s > today.AddMonths(-12);
 
+    /// <summary>
+    /// Les CI de <paramref name="remaining"/> qui font partie d'un cycle (CAR-16, SCM-12), en temps linéaire par les
+    /// composantes fortement connexes (Tarjan itératif). Un CI revient sur lui-même si et seulement si sa composante
+    /// compte au moins deux nœuds ou s'il porte une boucle directe.
+    /// </summary>
+    public static HashSet<int> CycleNodes(IReadOnlyDictionary<int, HashSet<int>> remaining)
+    {
+        var nodes = remaining.Keys.ToArray();
+        var count = nodes.Length;
+        var indexOf = new Dictionary<int, int>(count);
+        for (var i = 0; i < count; i++) indexOf[nodes[i]] = i;
+
+        var adj = new int[count][];
+        var selfLoops = new bool[count];
+        for (var i = 0; i < count; i++)
+        {
+            var prereqs = remaining[nodes[i]];
+            var list = new List<int>(prereqs.Count);
+            foreach (var p in prereqs)
+            {
+                if (p == nodes[i]) { selfLoops[i] = true; continue; }
+                if (indexOf.TryGetValue(p, out var j)) list.Add(j);
+            }
+            adj[i] = [.. list];
+        }
+
+        var index = new int[count];
+        Array.Fill(index, -1);
+        var lowlink = new int[count];
+        var onStack = new bool[count];
+        var tarjan = new Stack<int>();
+        var frames = new Stack<(int Node, int Next)>();
+        var result = new HashSet<int>();
+        var nextIndex = 0;
+
+        for (var start = 0; start < count; start++)
+        {
+            if (index[start] != -1) continue;
+            index[start] = lowlink[start] = nextIndex++;
+            tarjan.Push(start);
+            onStack[start] = true;
+            frames.Push((start, 0));
+
+            while (frames.Count > 0)
+            {
+                var (v, next) = frames.Pop();
+                if (next < adj[v].Length)
+                {
+                    frames.Push((v, next + 1));
+                    var w = adj[v][next];
+                    if (index[w] == -1)
+                    {
+                        index[w] = lowlink[w] = nextIndex++;
+                        tarjan.Push(w);
+                        onStack[w] = true;
+                        frames.Push((w, 0));
+                    }
+                    else if (onStack[w] && index[w] < lowlink[v])
+                    {
+                        lowlink[v] = index[w];
+                    }
+                }
+                else
+                {
+                    if (lowlink[v] == index[v])
+                    {
+                        var component = new List<int>();
+                        int w;
+                        do
+                        {
+                            w = tarjan.Pop();
+                            onStack[w] = false;
+                            component.Add(w);
+                        } while (w != v);
+                        if (component.Count >= 2 || (component.Count == 1 && selfLoops[v]))
+                            foreach (var member in component) result.Add(nodes[member]);
+                    }
+                    if (frames.Count > 0)
+                    {
+                        var parent = frames.Peek().Node;
+                        if (lowlink[v] < lowlink[parent]) lowlink[parent] = lowlink[v];
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
     private record Article(int Id, string Reference, string Title, string Status, int PerimeterId);
 
     /// <summary>
@@ -198,24 +286,9 @@ public static class Resilience
         }
         var keys = Keys(nodes, cis.ToDictionary(c => c.Key, c => c.Value.PerimeterId), scope);
         if (remaining.Count > 0)
-        {
             // Kahn laisse aussi l'aval du cycle (ce qui en dépend) : CAR-16 ne nomme que les CI qui reviennent sur eux-mêmes.
-            var next = remaining.SelectMany(r => r.Value.Select(p => (From: p, To: r.Key))).ToLookup(e => e.From, e => e.To);
-            bool OnCycle(int start)
-            {
-                var seen = new HashSet<int>();
-                var queue = new Queue<int>(next[start]);
-                while (queue.Count > 0)
-                {
-                    var id = queue.Dequeue();
-                    if (id == start) return true;
-                    if (seen.Add(id)) foreach (var n in next[id]) queue.Enqueue(n);
-                }
-                return false;
-            }
-            return new ReconstructionPlan([], null, [], [], remaining.Keys.Where(OnCycle).Select(id => Name(cis[id], scope)).OrderBy(x => x).ToList(),
+            return new ReconstructionPlan([], null, [], [], CycleNodes(remaining).Select(id => Name(cis[id], scope)).OrderBy(x => x).ToList(),
                 rto, false, ids.Count);
-        }
 
         // CAR-18 : fin au plus tôt de chaque CI ; sans durée, l'estimation est incomplète.
         var missing = cis.Values.Where(c => c.RebuildHours is null).Select(c => Name(c, scope)).OrderBy(x => x).ToList();
@@ -279,20 +352,7 @@ public static class Resilience
             if (cycle)
             {
                 // Les CI qui reviennent sur eux-mêmes ; à défaut (ne devrait pas arriver), tout ce qui reste.
-                var next = remaining.SelectMany(r => r.Value.Select(p => (From: p, To: r.Key))).ToLookup(e => e.From, e => e.To);
-                bool OnCycle(int start)
-                {
-                    var seen = new HashSet<int>();
-                    var queue = new Queue<int>(next[start]);
-                    while (queue.Count > 0)
-                    {
-                        var id = queue.Dequeue();
-                        if (id == start) return true;
-                        if (seen.Add(id)) foreach (var n in next[id]) queue.Enqueue(n);
-                    }
-                    return false;
-                }
-                ready = remaining.Keys.Where(OnCycle).ToList();
+                ready = CycleNodes(remaining).Order().ToList();
                 if (ready.Count == 0) ready = remaining.Keys.ToList();
             }
             waves.Add((ready, cycle));
