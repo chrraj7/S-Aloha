@@ -47,6 +47,42 @@ public class SearchTests(ApiFixture api)
         return a.GetProperty("reference").GetString()!;
     }
 
+    /// <summary>Service d'embeddings non configuré : le démarrage ne décide alors que sur les passages présents.</summary>
+    private sealed class NoEmbeddings : IEmbeddingClient
+    {
+        public bool Enabled => false;
+        public string Model => "";
+        public Task<float[][]?> EmbedAsync(IReadOnlyList<string> texts, TimeSpan timeout, CancellationToken ct = default) => Task.FromResult<float[][]?>(null);
+    }
+
+    [Fact]
+    public async Task RAG_03_le_demarrage_complete_un_index_partiel_des_enregistrements_sans_passage()
+    {
+        var kept = await PublishedArticle("Purger la file MQ-QX81 saturée", "Arrêter le canal MQ-QX81, vider la file, puis le relancer.");
+        var lost = await PublishedArticle("Relancer le pont MQ-QX82", "Redémarrer le pont MQ-QX82 depuis la console d'administration.");
+        await WaitFor("MQ-QX81", kept);
+        await WaitFor("MQ-QX82", lost);
+        int keptId, lostId;
+        await using (var db = api.Database())
+        {
+            keptId = await db.KnowledgeArticles.Where(a => a.Reference == kept).Select(a => a.Id).SingleAsync();
+            lostId = await db.KnowledgeArticles.Where(a => a.Reference == lost).Select(a => a.Id).SingleAsync();
+            // Reconstruction interrompue (#824) : l'article publié n'a aucun passage, et l'index n'est pas vide.
+            await db.SearchPassages.Where(p => p.SourceType == "article" && p.SourceId == lostId).ExecuteDeleteAsync();
+        }
+        Assert.False(await Finds("MQ-QX82", lost));
+
+        var queue = new IndexQueue();
+        await using (var db = api.Database())
+            Assert.True(await IndexWorker.ScheduleAsync(db, new NoEmbeddings(), queue) >= 1);
+        var queued = new List<(string Type, int Id)>();
+        while (queue.Reader.TryRead(out var x)) queued.Add(x);
+        Assert.Contains(("article", lostId), queued);
+        // Un complément, pas une reconstruction : ni l'index entier, ni l'article déjà indexé.
+        Assert.DoesNotContain((IndexQueue.All, 0), queued);
+        Assert.DoesNotContain(("article", keptId), queued);
+    }
+
     [Fact]
     public void Decoupage_en_passages_avec_recouvrement()
     {

@@ -21,7 +21,10 @@ public class IndexQueue
     public ChannelReader<(string Type, int Id)> Reader => _channel.Reader;
 }
 
-/// <summary>Consommateur de la file ; au démarrage, construit l'index s'il est vide ou sans vecteurs.</summary>
+/// <summary>
+/// Consommateur de la file ; au démarrage, construit l'index s'il est vide ou sans vecteurs, et le
+/// complète sinon des enregistrements éligibles qui n'y sont pas (RAG-03, #824).
+/// </summary>
 public class IndexWorker(IServiceScopeFactory scopes, IndexQueue queue, ILogger<IndexWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken ct)
@@ -30,11 +33,8 @@ public class IndexWorker(IServiceScopeFactory scopes, IndexQueue queue, ILogger<
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var embeddings = scope.ServiceProvider.GetRequiredService<IEmbeddingClient>();
-            var empty = !await db.SearchPassages.AnyAsync(ct);
-            // Vecteurs manquants alors que le service est configuré : il était
-            // absent lors d'une indexation précédente, on rattrape.
-            var missing = embeddings.Enabled && await db.SearchPassages.AnyAsync(p => p.Embedding == null, ct);
-            if (empty || missing) queue.EnqueueAll();
+            var pending = await ScheduleAsync(db, embeddings, queue, ct);
+            if (pending > 0) logger.LogInformation("Index de recherche incomplet : {Count} enregistrement(s) mis en file.", pending);
         }
 
         await foreach (var (type, id) in queue.Reader.ReadAllAsync(ct))
@@ -52,6 +52,32 @@ public class IndexWorker(IServiceScopeFactory scopes, IndexQueue queue, ILogger<
                 logger.LogError(ex, "Indexation de {Type} {Id} en échec.", type, id);
             }
         }
+    }
+
+    /// <summary>
+    /// Ce que le démarrage met en file : tout l'index s'il est vide, ou si des passages n'ont pas de vecteur alors que le
+    /// service est configuré (il était absent lors d'une indexation précédente) ; sinon chaque enregistrement éligible
+    /// sans aucun passage (#824) : une reconstruction interrompue (redémarrage de l'API pendant l'indexation initiale d'une
+    /// grande base) laissait un index partiel que plus rien ne complétait, l'index n'étant plus vide. Rend le nombre
+    /// d'enregistrements mis en file un à un (0 pour une reconstruction entière).
+    /// </summary>
+    public static async Task<int> ScheduleAsync(AppDbContext db, IEmbeddingClient embeddings, IndexQueue queue, CancellationToken ct = default)
+    {
+        var empty = !await db.SearchPassages.AnyAsync(ct);
+        var missing = embeddings.Enabled && await db.SearchPassages.AnyAsync(p => p.Embedding == null, ct);
+        if (empty || missing)
+        {
+            queue.EnqueueAll();
+            return 0;
+        }
+        var count = 0;
+        foreach (var type in SearchSources.Types)
+            foreach (var id in await SearchSources.UnindexedAsync(db, type, ct))
+            {
+                queue.Enqueue(type, id);
+                count++;
+            }
+        return count;
     }
 }
 
