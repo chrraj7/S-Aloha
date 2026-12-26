@@ -405,7 +405,7 @@ livraison de chacune (étapes 3, 5 et 6) : retirer cette annonce, ajouter son bl
 connexion (qui ne présente que des fonctionnalités existantes), ses captures en tête de
 l'aperçu du README, et refaire l'image de partage du dépôt. **Fait le 2026-11-24**
 ([#426](https://github.com/chrraj7/S-Aloha/issues/426)) pour le README (annonces retirées,
-feuille de route allégée, partie anglaise comprise), le produit, la page Soutenir et la page de
+feuille de route allégée), le produit, la page Soutenir et la page de
 connexion, dont les quatre blocs sont désormais les trois fonctionnalités assistées et la
 console, puis les captures en tête de l'aperçu (saisie et panne probable du tri, propositions de
 la CMDB assistée, jetons du serveur MCP, prises sur l'environnement d'essai) et l'image de
@@ -611,7 +611,7 @@ Décisions du mainteneur (2026-12-09), sur la revue de la proposition :
 | 2. Interface de la carte ✅ (2026-12-09) | Pages de cartographie par React Flow, chargées à part ; vue en tableau ; onglets « Cartographie » et « Reconstruction » des fiches ; saisie des données de continuité | CAR-10, CAR-11, CAR-15 ✅ ; CAR-17 côté interface |
 | 3. Résilience ✅ (2026-12-09) | Simulation d'une panne, cohérence de la continuité, composants critiques ; ordre de reconstruction en vagues, durée estimée et chemin critique, export ; relances des tests de restauration | CAR-12 à CAR-14, CAR-16 à CAR-18 ✅ |
 | 4. NIS 2 et pilotage ✅ (2026-12-09) | Preuve calculée de la résilience, indicateurs du reporting de la configuration, outil MCP `service_map` | CAR-19 à CAR-21 ✅ |
-| 5. Captures et mise en avant ✅ (2026-12-09, 2026-12-10) | Captures de la carte, de son plan de reconstruction et de la page Résilience (31 à 33, pile de démonstration locale, #550). **Mise en avant décidée le 2026-12-09, faite le 2026-12-10** : la cartographie et la résilience, pilier de S-Aloha pour NIS 2, rejoignent les fonctionnalités en tête des présentations (README en français et en anglais : accroche, section, aperçu, feuille de route ; produit ; Soutenir). La page de connexion, l'image de partage et la description du dépôt restent celles des fonctionnalités assistées : à décider | — |
+| 5. Captures et mise en avant ✅ (2026-12-09, 2026-12-10) | Captures de la carte, de son plan de reconstruction et de la page Résilience (31 à 33, pile de démonstration locale, #550). **Mise en avant décidée le 2026-12-09, faite le 2026-12-10** : la cartographie et la résilience, pilier de S-Aloha pour NIS 2, rejoignent les fonctionnalités en tête des présentations (README : accroche, section, aperçu, feuille de route ; produit ; Soutenir). La page de connexion, l'image de partage et la description du dépôt restent celles des fonctionnalités assistées : à décider | — |
 
 #### Règles du chantier
 

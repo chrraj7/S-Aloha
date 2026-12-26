@@ -10,8 +10,7 @@
     - « Pour qui » ;
     - la conformité NIS 2 (états de la découverte et de la résilience joints en preuve) ;
     - l'aperçu, avec les captures 31 et 32 ;
-    - la feuille de route (suivi des exercices, pilotage de la capacité de reconstruction) ;
-    - le même contenu en anglais.
+    - la feuille de route (suivi des exercices, pilotage de la capacité de reconstruction).
   - **Page produit** : la cartographie dans « Pourquoi S-Aloha existe ».
   - **Page Soutenir** : le chantier « Exercices et capacité de reconstruction » à sponsoriser ; la cartographie
     parmi les livraisons.

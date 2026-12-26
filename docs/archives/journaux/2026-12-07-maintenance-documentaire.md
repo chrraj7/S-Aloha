@@ -24,7 +24,7 @@
     organisation et essai de compatibilité ajoutés (S-Aloha Mobile, PR #9).
   - **Référence** : `architecture.md` (dossier `Core/Organisation`, routes de l'organisation, absents
     depuis #523) ; `exploitation.md` (image `ollama/ollama:0.40.20`, montée par #514) ; README (organisation
-    dans les fonctionnalités, feuille de route avec la rédaction assistée, partie anglaise) ; synthèse
+    dans les fonctionnalités, feuille de route avec la rédaction assistée) ; synthèse
     des règles datée du 2026-12-07.
 - **Vérifié** : 472 règles ✅ et 14 🔜 recomptées sur les tableaux de règles, conformes à la synthèse ;
   avis de sécurité et aperçu social lus sur GitHub ; dernières fusions de la Vigie et de la base de

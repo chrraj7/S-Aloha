@@ -14,6 +14,6 @@
   ou activation réelle (`ExerciseOperationController.cs:170`), et à la réalisation sans conduite
   (`ExerciseRealizationController.cs:100`) ; `ScenarioKind` lu par `ExerciseProgrammeController.cs` ;
   `DurationHours` posée à la fin de l'opération (`ExerciseOperationController.cs:145`).
-- **Vérifié** : `grep` des routes et des fichiers ci-dessus ; l'édition anglaise ne porte pas ces références ;
+- **Vérifié** : `grep` des routes et des fichiers ci-dessus ;
   `python3 scripts/check-docs.py` sans erreur. Aucun code touché.
 - **Commit** : marques fausses de la résilience et du modèle des exercices, F20 (plan d'action, point 3).

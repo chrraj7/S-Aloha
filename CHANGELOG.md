@@ -34,9 +34,8 @@ et la preuve NIS 2 jointe à une exigence n'ont pas été éprouvées à l'écra
 assistés d'un exercice ne sont pas calibrés sur un modèle exécutable dans le SI et restent non
 proposés par défaut (SCM-51), comme la rédaction assistée (RED-12) ; cinq défauts mineurs d'affichage
 sont connus (#801, #802) ; l'analyse d'impact sur l'activité, la gestion stratégique d'une crise et
-la description des sauvegardes sont hors périmètre ; l'édition anglaise de la documentation ne décrit
-pas encore la pratique de la continuité ; pas de démonstration en ligne ; l'interface n'existe qu'en
-français.
+la description des sauvegardes sont hors périmètre ; pas de démonstration en ligne ; l'interface
+n'existe qu'en français.
 
 
 ### Ajouté
@@ -293,8 +292,6 @@ l'interface n'existe qu'en français.
 - **Jeu d'essai de la rédaction assistée** (RED-12) : `demo/donnees/redaction-assistee.json`, 30 incidents résolus et 6 incidents majeurs fictifs, avec les faits que chaque brouillon doit reprendre. La mesure sur un vrai modèle se lance par `RED_CALIBRATION_URL` (`tests/SAloha.Features.Tests/DraftingCalibrationTests.cs`).
 
 - **Registres** : chaque registre dit son ordre (« Les plus récents d'abord ») et se trie par ses en-têtes — Référence et Statut partout, Priorité pour les incidents et les problèmes, Échéance pour les demandes et les améliorations ; le tri se lit dans l'adresse. L'API accepte le paramètre `sort` sur la liste d'une pratique (`sort=priority`, `sort=-dueDate`).
-
-- **Site de documentation** : l'édition anglaise (branche `pub/en`) est publiée sous `/en/`, l'édition française restant à la racine ; chacune porte un lien vers l'autre. Une poussée sur `pub/en` reconstruit le site depuis `main`.
 
 ### Modifié
 

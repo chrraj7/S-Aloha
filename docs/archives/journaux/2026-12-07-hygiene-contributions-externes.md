@@ -21,6 +21,6 @@
   ligne ajoutée, code 1. Retrait du pied : PR d'un contributeur portant le motif, laissée
   telle quelle ; PR du propriétaire sans motif, rien à faire ; avec motif, appel de l'API.
 - **Fichiers** : `scripts/check-hygiene.py`, `scripts/retirer-pied.py`
-- **Documentation** : `CONTRIBUTING.md` (§ Preuve et garde-fous, résumé en anglais),
+- **Documentation** : `CONTRIBUTING.md` (§ Preuve et garde-fous),
   `docs/reference/architecture.md` (§ Intégration continue)
 - **Commit** : Hygiène, contributions externes

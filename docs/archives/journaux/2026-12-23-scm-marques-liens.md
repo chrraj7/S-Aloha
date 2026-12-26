@@ -16,6 +16,6 @@
   épreuve sur la fiche du service (`ServiceProof.jsx` dans `ServiceDetail.jsx`), les durées à revoir sur la fiche
   de reconstruction du CI (`Reconstruction.jsx`), `GET /api/services/{id}/continuity-proof` et
   `POST …/proof-confirmation`, `GET /api/continuity/preparation`. SCM-30 reste 🔜 en partie (scores déclarés).
-- **Vérifié** : `grep` des routes et des composants ci-dessus dans `backend/` et `frontend/src/` ; l'édition
-  anglaise ne porte pas ces références ; `python3 scripts/check-docs.py` sans erreur. Aucun code touché.
+- **Vérifié** : `grep` des routes et des composants ci-dessus dans `backend/` et `frontend/src/` ;
+  `python3 scripts/check-docs.py` sans erreur. Aucun code touché.
 - **Commit** : marques fausses des liens de la continuité des services, F20 (plan d'action, point 3).

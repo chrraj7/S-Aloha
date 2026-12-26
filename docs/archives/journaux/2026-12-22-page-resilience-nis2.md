@@ -20,7 +20,7 @@
 - **Ce que la page ne prétend pas** : que l'outil rende conforme ; qu'il soit le seul à le faire.
   Aucun organisme cité n'a validé S-Aloha.
 - **Non fait** : la correspondance détaillée avec les guides de l'ANSSI, qui n'ont pas été relus (la
-  page ne cite que la structure des points de préparation) ; l'édition anglaise (`pub/en`) ; le
+  page ne cite que la structure des points de préparation) ; le
   rendu du site, non relu dans un navigateur.
 - **Documentation** : `docs/reference/resilience-et-nis2.md`, `mkdocs.yml`, `docs/readme.md`,
   `README.md`, `docs/assets/site/accueil.html`
