@@ -2,10 +2,6 @@
 
 <sub>[← Documentation](readme.md)</sub>
 
-> **EN:** S-Aloha is free software (AGPLv3). Organisations that use it can fund the
-> roadmap through GitHub Sponsors, feature sponsoring or services. No feature is ever
-> reserved to sponsors.
-
 S-Aloha est un logiciel libre sous [AGPLv3](../LICENSE) : il le reste, sans version
 payante ni fonctionnalité réservée. Le soutien financier permet d'avancer plus vite sur
 la [feuille de route](plan-action.md#7-feuille-de-route-fonctionnelle) et de maintenir le
