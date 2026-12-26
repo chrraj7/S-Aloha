@@ -284,7 +284,9 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
             {
                 PerimeterId = e.PerimeterId, Title = e.Title, Description = $"{e.Description}\n\nRequalifié depuis {e.Reference} : {reason}".Trim(),
                 Status = "Nouveau", Impact = "Moyen", Urgency = "Moyenne", Priority = Priority.Compute("Moyen", "Moyenne"),
-                ServiceId = e.ServiceId, AffectedService = e.AffectedService, CreatedBy = Me, CreatedByDisplayName = MyDisplay
+                ServiceId = e.ServiceId, AffectedService = e.AffectedService, CreatedBy = Me, CreatedByDisplayName = MyDisplay,
+                // INC-05 : la personne servie par la demande (REQ-07) est l'utilisateur affecté, notifié de la résolution.
+                CallerId = e.RequestedFor ?? e.CreatedBy, CallerDisplayName = e.RequestedForDisplayName ?? e.CreatedByDisplayName
             });
         // INC-21, SLM-13 : l'incident ne passe pas par IncidentsController ; ses échéances se posent ici, comme à sa création.
         if (target is IncidentManagement.Incident inc)
