@@ -50,7 +50,11 @@ migrations de la base ; préparée par la PR « Version 1.2.0 », taguée le mê
 session locale. Mise à jour éprouvée le 2026-12-18 d'une base v1.1.1 peuplée vers l'image de `main`. La **v1.1.1**, corrective de sécurité (CVE-2026-128145, décision du
 2026-12-10), est **tirée de la v1.1.0** sur la branche `pub/1.1` ([#554](https://github.com/chrraj7/S-Aloha/pull/554)), sans
 les nouveautés de `main` ; taguée et publiée par le mainteneur le 2026-12-10 (images `v1.1.1` et `latest`, runtime .NET
-10.0.16). La dernière version publiée est la v1.2.0.
+10.0.16). La **v1.3.0**, tirée de `main`, porte la gestion de la continuité des services (F20 : niveau de préparation
+par service et indice de capacité de reconstruction, exercices de reprise et de crise, activation réelle depuis un incident
+majeur, dossier de reconstruction hors ligne, preuve NIS 2 enrichie), avec quatorze migrations de la base, toutes additives ;
+taguée et publiée le 2026-12-22 (images `v1.3.0` et `latest`, [journal des versions](../CHANGELOG.md)), avec ses réserves.
+La dernière version publiée est la v1.3.0.
 
 **Application mobile** : [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), client iOS et Android (Expo, React Native,
 TypeScript), vit dans son propre dépôt, en anglais, avec sa feuille de route ; première
