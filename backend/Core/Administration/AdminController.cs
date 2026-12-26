@@ -99,6 +99,8 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
             // SCM-32 : la tâche passe chaque heure et fige la semaine en cours si elle ne l'est pas.
             Background("Relevé de la capacité de reconstruction", Modules.ServiceContinuityManagement.CapacitySnapshotWorker.Task,
                 TimeSpan.FromMinutes(3 * config.GetValue(Modules.ServiceContinuityManagement.CapacitySnapshotWorker.IntervalKey, 60)), config.GetValue(Modules.ServiceContinuityManagement.CapacitySnapshotWorker.IntervalKey, 60) <= 0),
+            // #824 : un index partiel ne se voit pas à la recherche, qui répond normalement sur ce qu'il contient.
+            await CheckAsync(SearchIndexName, async () => SearchIndexState(await SearchSources.CoverageAsync(db))),
             await CheckAsync("Tâches de découverte", async () =>
             {
                 var failed = await db.DiscoveryJobs.AsNoTracking().Where(j => j.IsActive && j.LastStatus == DiscoveryJob.Failed)
@@ -118,6 +120,24 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
             Version = version, Commit = commit is { Length: > 12 } ? commit[..12] : commit,
             StartedAt, Environment = env.EnvironmentName, CheckedAt = DateTime.UtcNow,
         });
+    }
+
+    public const string SearchIndexName = "Index de recherche";
+
+    /// <summary>
+    /// ADM-20, #824 : indexés sur attendus (RAG-01). Un manque est « Dégradé » : la recherche ne trouve pas ces
+    /// enregistrements, sans rien en dire. Il est passager après un enregistrement (la file le traite) ; il dure quand une
+    /// indexation a été interrompue, et le démarrage suivant le reprend (RAG-03).
+    /// </summary>
+    public static (string State, string Message) SearchIndexState((int Expected, int Missing) coverage)
+    {
+        var (expected, missing) = coverage;
+        var indexed = expected - missing;
+        var count = $"{indexed} {(indexed > 1 ? "enregistrements indexés" : "enregistrement indexé")} sur {expected} {(expected > 1 ? "attendus" : "attendu")}";
+        return missing == 0
+            ? (Healthy, $"{count}.")
+            : (Degraded, $"{count} : {missing} {(missing > 1 ? "introuvables" : "introuvable")} par la recherche pour le moment. "
+                         + "L'indexation en tâche de fond les reprend, sinon le prochain démarrage ; Administration › Index de recherche permet de le reconstruire.");
     }
 
     /// <summary>
