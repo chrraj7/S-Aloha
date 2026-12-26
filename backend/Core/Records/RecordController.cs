@@ -455,6 +455,10 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
                 .ExecuteUpdateAsync(u => u.SetProperty(n => n.PerimeterId, moveTo.Value));
             await db.Proposals.Where(p => p.TargetType == LinkType && p.TargetId == id)
                 .ExecuteUpdateAsync(u => u.SetProperty(p => p.PerimeterId, moveTo.Value));
+            // SCM-13, CAR-08 : une étape de plan d'exercice masque son CI selon le périmètre qu'elle en a copié.
+            if (LinkType == "ci")
+                await db.ExerciseSteps.Where(s => s.ConfigurationItemId == id)
+                    .ExecuteUpdateAsync(u => u.SetProperty(s => s.CiPerimeterId, moveTo.Value));
         }
         await NotifyAsync(e, left, ownerBefore);
         return Ok(View(e));
