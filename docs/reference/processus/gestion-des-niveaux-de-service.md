@@ -92,7 +92,7 @@ ci-dessous sont permises (SOC-05).
 
 | Objet | De → Vers | Qui | Conditions (400 sinon) | Statut |
 |---|---|---|---|---|
-| Service | En conception → En service | Manager | Propriétaire renseigné, heures de service | ✅ |
+| Service | En conception → En service | Manager | Propriétaire renseigné (SLM-11) ; heures de service vides : 24 h/24, 7 j/7 (SLM-14) | ✅ |
 | Service | En service → Retiré | Manager | Aucun SLA En vigueur ; aucun incident ou demande ouvert sur le service | ✅ SLM-16 |
 | SLA | Brouillon → En vigueur | Manager | Service En service ; délais P1–P4 renseignés et croissants (P1 ≤ P2 ≤ P3 ≤ P4) ; `ValidFrom` ; pas d'autre SLA En vigueur pour le même service et le même client | ✅ |
 | SLA | En vigueur → Expiré | Auto, ou Manager | `ValidTo` passé (auto, relevé périodique ; gestionnaires notifiés) | ✅ SLM-04 |
