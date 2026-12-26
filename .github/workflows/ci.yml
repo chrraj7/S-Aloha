@@ -234,6 +234,8 @@ jobs:
   workflows:
     # Workflows de .github/ : syntaxe et expressions (actionlint), sécurité (zizmor :
     # injection, déclencheurs, permissions). Outils épinglés par version et empreinte.
+    # Contrôle partagé CTL-4 (analyse des workflows), version 1 : le même job, en anglais, dans
+    # S-Aloha-mobile ; une modification s'y reporte, et la version augmente des deux côtés.
     name: Workflows
     runs-on: ubuntu-latest
     steps:
@@ -297,6 +299,8 @@ jobs:
   dco:
     # Sur une pull request : les commits de la branche. Sur main : les commits arrivés par la
     # fusion, car un squash dont le message a été réécrit peut perdre le Signed-off-by.
+    # Contrôle partagé CTL-3 (signature DCO), version 1 : le même job, en anglais, dans
+    # S-Aloha-mobile ; une modification s'y reporte, et la version augmente des deux côtés.
     name: DCO
     runs-on: ubuntu-latest
     steps:
@@ -338,7 +342,7 @@ jobs:
   hygiene:
     # Bloquant depuis le 2026-11-03 (--strict, contrôle exigé sur main) : trailers autres
     # que Signed-off-by, termes réservés (liste dans le secret HYGIENE_TERMES, jamais
-    # affichée). scripts/check-hygiene.py.
+    # affichée). scripts/check-hygiene.py, contrôle partagé CTL-1 avec S-Aloha-mobile.
     name: Hygiène
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest

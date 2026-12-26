@@ -422,7 +422,10 @@ pied de page ajouté automatiquement par un outil, dont le motif est lu dans le 
 quels) ; il agit à la publication ou à la modification, et relit chaque matin les textes des
 trois derniers jours pour rattraper ceux qui lui auraient échappé ; [`fusion-office.yml`](../../.github/workflows/fusion-office.yml) repose
 l'étiquette `fusion-office` sur une PR fusionnée qui ne la porte pas, quand le compte du
-mainteneur y commente « Fusion d'office ». Une PR venue d'un fork a un jeton en lecture
+mainteneur y commente « Fusion d'office ». Quatre de ces contrôles existent aussi, en anglais,
+dans l'[application mobile](https://github.com/chrraj7/S-Aloha-mobile) : Hygiène, DCO,
+Workflows et le retrait du pied de page. Chaque copie porte un repère `CTL-<n> (<nom>), version <v>` ;
+une modification se reporte dans l'autre dépôt, et la version augmente des deux côtés. Une PR venue d'un fork a un jeton en lecture
 seule : [`contributions.yml`](../../.github/workflows/contributions.yml) lui pose depuis la
 branche par défaut `contribution-externe`, sa classe de risque et `a-verifier` (reposée à
 chaque poussée), sans exécuter son code, et remercie l'auteur à la fusion. GitHub bloque par

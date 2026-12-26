@@ -14,6 +14,9 @@
 
 Sortie : annotations GitHub `::warning` ; code 0, sauf avec --strict (code 1 si un
 problème est trouvé).
+
+Contrôle partagé CTL-1 (hygiène), version 1 : le même, en anglais, dans S-Aloha-mobile
+(scripts/check-hygiene.py). Une modification s'y reporte, et la version augmente des deux côtés.
 """
 import json
 import os
