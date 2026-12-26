@@ -68,17 +68,28 @@ public class SearchIndexer(AppDbContext db, IEmbeddingClient embeddings, ObjectS
         return chunks;
     }
 
-    /// <summary>Reconstruit tout l'index (démarrage sur un index vide, demande d'un administrateur).</summary>
+    /// <summary>
+    /// Reconstruit tout l'index (démarrage sur un index vide, demande d'un administrateur), en place : chaque candidat est
+    /// réindexé à son tour, ses anciens passages remplacés dans le même enregistrement en base, puis les passages dont la
+    /// source n'est plus candidate (supprimée, sortie de ses statuts) sont retirés. Vider l'index d'abord laissait la
+    /// recherche incomplète pendant toute la reconstruction, des minutes sur une grande base (#824).
+    /// </summary>
     public async Task ReindexAllAsync(CancellationToken ct = default)
     {
-        await db.SearchPassages.ExecuteDeleteAsync(ct);
         var count = 0;
         foreach (var type in SearchSources.Types)
-            foreach (var id in await SearchSources.IdsAsync(db, type))
+        {
+            var ids = await SearchSources.IdsAsync(db, type);
+            foreach (var id in ids)
             {
                 await ReindexAsync(type, id, ct);
                 count++;
             }
+            // Un enregistrement devenu candidat pendant la boucle est en file (intercepteur) : il n'a pas encore de passage
+            // et n'est donc pas touché ici ; celui qui a cessé de l'être sort de l'index quand la file le traite.
+            await db.SearchPassages.Where(p => p.SourceType == type && !ids.Contains(p.SourceId)).ExecuteDeleteAsync(ct);
+        }
+        await db.SearchPassages.Where(p => !SearchSources.Types.Contains(p.SourceType)).ExecuteDeleteAsync(ct);
         logger.LogInformation("Index de recherche reconstruit : {Count} enregistrement(s) examiné(s).", count);
     }
 

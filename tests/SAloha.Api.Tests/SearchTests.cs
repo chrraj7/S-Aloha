@@ -2,7 +2,11 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
+using SAloha.Api.Core.Platform;
 using SAloha.Api.Core.Search;
+using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 
 namespace SAloha.Api.Tests;
 
@@ -246,6 +250,64 @@ public class SearchTests(ApiFixture api)
         var status = await Json(await api.Client().GetAsync("/api/search/status"));
         Assert.True(status.GetProperty("embeddings").GetProperty("reachable").GetBoolean());
         Assert.Equal(HttpStatusCode.Accepted, (await api.Client().PostAsync("/api/search/reindex", null)).StatusCode);
+    }
+
+    /// <summary>Embeddings du simulacre, qui relèvent à chaque appel les passages d'un enregistrement surveillé.</summary>
+    private sealed class WatchingEmbeddings(ApiFixture api, int watchedId, string watchedTitle) : IEmbeddingClient
+    {
+        private readonly FakeEmbeddingClient _inner = new();
+        public List<int> Seen { get; } = [];
+        public bool Enabled => _inner.Enabled;
+        public string Model => _inner.Model;
+        public async Task<float[][]?> EmbedAsync(IReadOnlyList<string> texts, TimeSpan timeout, CancellationToken ct = default)
+        {
+            // Pendant sa propre réindexation, l'enregistrement surveillé n'est pas relevé : ses passages y sont remplacés.
+            if (!texts.Any(t => t.StartsWith(watchedTitle + "\n")))
+            {
+                await using var db = api.Database();
+                Seen.Add(await db.SearchPassages.CountAsync(p => p.SourceType == "article" && p.SourceId == watchedId, ct));
+            }
+            return await _inner.EmbedAsync(texts, timeout, ct);
+        }
+    }
+
+    [Fact]
+    public async Task RAG_08_la_reconstruction_garde_l_index_lisible_et_retire_les_passages_orphelins()
+    {
+        // #824 point 3 : la reconstruction vidait l'index avant de le refaire ; pendant toute sa durée, la recherche
+        // ne trouvait qu'une partie des enregistrements. Elle remplace maintenant chaque enregistrement en place.
+        const string title = "Réarmer le relais RL-QX93";
+        var watched = await PublishedArticle(title, "Couper puis réarmer le relais RL-QX93 depuis le tableau électrique.");
+        var other = await PublishedArticle("Vérifier le relais RL-QX94", "Contrôler le voyant du relais RL-QX94.");
+        await WaitFor("RL-QX93", watched);
+        await WaitFor("RL-QX94", other);
+        int watchedId;
+        await using (var db = api.Database())
+        {
+            watchedId = await db.KnowledgeArticles.Where(a => a.Reference == watched).Select(a => a.Id).SingleAsync();
+            // Passage d'un enregistrement disparu : la reconstruction doit le retirer, puisqu'elle ne vide plus l'index.
+            db.SearchPassages.Add(new SearchPassage
+            {
+                SourceType = "article", SourceId = int.MaxValue, Reference = "KB-ORPHELIN", Title = "Orphelin RL-QX95",
+                Status = "Publié", Ordinal = 0, Text = "Passage orphelin RL-QX95"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var embeddings = new WatchingEmbeddings(api, watchedId, title);
+        await using (var db = api.Database())
+        {
+            var vault = new CredentialVault(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            { ["Discovery:VaultKey"] = "cle-du-coffre-de-test-uniquement-0123456789" }).Build());
+            await new SearchIndexer(db, embeddings, new ObjectStorage(db, vault), NullLogger<SearchIndexer>.Instance).ReindexAllAsync();
+        }
+
+        // Chaque autre enregistrement réindexé a vu l'article surveillé encore indexé : l'index n'a jamais été vidé.
+        Assert.NotEmpty(embeddings.Seen);
+        Assert.All(embeddings.Seen, count => Assert.True(count > 0, "l'article surveillé a disparu de l'index pendant la reconstruction"));
+        await using (var db = api.Database())
+            Assert.False(await db.SearchPassages.AnyAsync(p => p.SourceType == "article" && p.SourceId == int.MaxValue));
+        Assert.True(await Finds("RL-QX93", watched));
     }
 
     [Fact]
