@@ -22,7 +22,7 @@ const GROUPS = [
   { title: 'Services reliés', hint: 'Leur panne réduit une fonction, sans arrêter l’application.',
     has: n => /^(Embeddings|Messagerie|Stockage)/.test(n) },
   { title: 'Tâches de fond', hint: 'Elles passent seules, à heure fixe.',
-    has: n => /^(Rattrapage|Notifications|Planificateur|Tâches|Relevé) /.test(n) },
+    has: n => /^(Rattrapage|Notifications|Planificateur|Tâches|Relevé|Index) /.test(n) },
   // Constat 82 : un conteneur ou une fonctionnalité se règle dans Fonctionnalités optionnelles.
   { title: 'Fonctionnalités optionnelles', hint: 'Les conteneurs à part et ce qui est activé.', link: true, has: n => OPTIONAL.test(n) },
 ]

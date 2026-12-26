@@ -66,21 +66,43 @@ public static class SearchSources
     };
 
     /// <summary>
+    /// RAG-01 : identifiants des enregistrements éligibles d'un type, tels que l'index doit les contenir. L'incident sans
+    /// résolution n'est pas éligible : il est écarté ici, sinon chaque démarrage le remettrait en file pour rien, et la
+    /// « Santé » le compterait comme manquant.
+    /// </summary>
+    private static IQueryable<int> EligibleIds(AppDbContext db, string type) => type switch
+    {
+        "article" => db.KnowledgeArticles.Where(a => a.Status == "Publié").Select(a => a.Id),
+        "problem" => db.Problems.Where(p => SolvedProblem.Contains(p.Status)).Select(p => p.Id),
+        "incident" => db.Incidents.Where(i => Incident.Done.Contains(i.Status) && i.Resolution != null && i.Resolution.Trim() != "").Select(i => i.Id),
+        _ => Enumerable.Empty<int>().AsQueryable()
+    };
+
+    /// <summary>
     /// RAG-03, #824 : identifiants des enregistrements éligibles (RAG-01) qui n'ont aucun passage dans l'index. Un
-    /// enregistrement éligible en a toujours au moins un (son titre, à défaut de texte) ; l'incident sans résolution
-    /// n'est pas éligible : il est écarté ici, sinon chaque démarrage le remettrait en file pour rien.
+    /// enregistrement éligible en a toujours au moins un (son titre, à défaut de texte).
     /// </summary>
     public static Task<List<int>> UnindexedAsync(AppDbContext db, string type, CancellationToken ct = default)
     {
+        if (!Types.Contains(type)) return Task.FromResult(new List<int>());
         var indexed = db.SearchPassages.Where(p => p.SourceType == type).Select(p => p.SourceId);
-        return type switch
+        return EligibleIds(db, type).Where(id => !indexed.Contains(id)).OrderBy(id => id).ToListAsync(ct);
+    }
+
+    /// <summary>
+    /// ADM-20, #824 : nombre d'enregistrements éligibles, tous types confondus, et nombre de ceux qui n'ont aucun passage
+    /// dans l'index. Deux comptages par type, sans charger d'identifiant : la page se lit aussi sur une grande base.
+    /// </summary>
+    public static async Task<(int Expected, int Missing)> CoverageAsync(AppDbContext db, CancellationToken ct = default)
+    {
+        int expected = 0, missing = 0;
+        foreach (var type in Types)
         {
-            "article" => db.KnowledgeArticles.Where(a => a.Status == "Publié" && !indexed.Contains(a.Id)).OrderBy(a => a.Id).Select(a => a.Id).ToListAsync(ct),
-            "problem" => db.Problems.Where(p => SolvedProblem.Contains(p.Status) && !indexed.Contains(p.Id)).OrderBy(p => p.Id).Select(p => p.Id).ToListAsync(ct),
-            "incident" => db.Incidents.Where(i => Incident.Done.Contains(i.Status) && i.Resolution != null && i.Resolution.Trim() != ""
-                                                  && !indexed.Contains(i.Id)).OrderBy(i => i.Id).Select(i => i.Id).ToListAsync(ct),
-            _ => Task.FromResult(new List<int>())
-        };
+            var indexed = db.SearchPassages.Where(p => p.SourceType == type).Select(p => p.SourceId);
+            expected += await EligibleIds(db, type).CountAsync(ct);
+            missing += await EligibleIds(db, type).CountAsync(id => !indexed.Contains(id), ct);
+        }
+        return (expected, missing);
     }
 
     private static string Join(params string?[] parts) =>

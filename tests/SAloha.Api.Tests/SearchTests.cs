@@ -88,6 +88,56 @@ public class SearchTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task ADM_20_la_sante_dit_les_enregistrements_indexes_sur_attendus()
+    {
+        var manager = api.Client("Manager", "lova.rabe");
+        var reference = await PublishedArticle("Réarmer la sonde BK-QZ93", "Réarmer la sonde BK-QZ93 depuis la baie B.");
+        await WaitFor("BK-QZ93", reference);
+        var admin = api.Client("Admin", "admin.adm20.index");
+        async Task<(string State, int Indexed, int Expected)> Index()
+        {
+            var health = await Json(await admin.GetAsync("/api/admin/health"));
+            var c = health.GetProperty("components").EnumerateArray().Single(c => c.GetProperty("name").GetString() == "Index de recherche");
+            var message = c.GetProperty("message").GetString()!;
+            var m = System.Text.RegularExpressions.Regex.Match(message, @"^(\d+) enregistrements? indexés? sur (\d+) attendus?");
+            Assert.True(m.Success, message);
+            return (c.GetProperty("state").GetString()!, int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value));
+        }
+        var before = await Index();
+
+        int id;
+        await using (var db = api.Database())
+        {
+            id = await db.KnowledgeArticles.Where(a => a.Reference == reference).Select(a => a.Id).SingleAsync();
+            // Indexation interrompue (#824) : l'article publié n'a plus aucun passage, et la recherche ne le dit pas.
+            await db.SearchPassages.Where(p => p.SourceType == "article" && p.SourceId == id).ExecuteDeleteAsync();
+        }
+        var partial = await Index();
+        Assert.Equal("Dégradé", partial.State);
+        Assert.Equal(before.Expected, partial.Expected);
+        Assert.Equal(before.Indexed - 1, partial.Indexed);
+
+        // L'article modifié est réindexé : la Santé le compte de nouveau.
+        await Json(await manager.PutAsJsonAsync($"/api/knowledge/{id}", new
+        {
+            title = "Réarmer la sonde BK-QZ93", description = "", status = "Publié", articleType = "Solution",
+            content = "Réarmer la sonde BK-QZ93 depuis la baie C.", keywords = ""
+        }));
+        await WaitFor("BK-QZ93", reference);
+        Assert.Equal(before.Indexed, (await Index()).Indexed);
+    }
+
+    [Fact]
+    public void ADM_20_letat_de_lindex_nomme_ce_qui_manque()
+    {
+        Assert.Equal(("OK", "1 enregistrement indexé sur 1 attendu."), SAloha.Api.Core.Administration.AdminController.SearchIndexState((1, 0)));
+        Assert.Equal(("OK", "0 enregistrement indexé sur 0 attendu."), SAloha.Api.Core.Administration.AdminController.SearchIndexState((0, 0)));
+        var (state, message) = SAloha.Api.Core.Administration.AdminController.SearchIndexState((62500, 47095));
+        Assert.Equal("Dégradé", state);
+        Assert.StartsWith("15405 enregistrements indexés sur 62500 attendus : 47095 introuvables par la recherche", message);
+    }
+
+    [Fact]
     public void Decoupage_en_passages_avec_recouvrement()
     {
         Assert.Empty(Chunker.Split("  "));
