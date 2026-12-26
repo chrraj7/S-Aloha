@@ -182,7 +182,7 @@ sauf le registre `modules/registry.js` (lu par `Layout`).
 | `/configuration/assisted` | `modules/service-configuration-management/pages/AssistedCmdb` | Pratiques › Configuration › CMDB assistée (gestionnaires, fonctionnalité activée) ; aussi Assistance › CMDB assistée |
 | `/services`, `/services/:id`, `/agreements`, `/agreements/:id` | `modules/service-level-management/pages/*` | Pratiques › Niveaux de service |
 | `/continuity/exercises`, `/continuity/exercises/:id` | `modules/service-continuity-management/pages/Exercises`, `ExerciseDetail` | Pratiques › Continuité › Registre des exercices |
-| `/continuity/exercises/:id/report` | `modules/service-continuity-management/pages/ExerciseReport` | Pratiques › Continuité › Registre des exercices (rapport d'exercice, à imprimer) |
+| `/continuity/exercises/:id/report` | `modules/service-continuity-management/pages/ExerciseReport` | Pratiques › Continuité › Registre des exercices (rapport d'exercice, à imprimer ; après une conduite, la courbe de rétablissement en heures depuis T0, SCM-11) |
 | `/continuity/programme` (`?year=`, `?perimeter=`) | `modules/service-continuity-management/pages/Programme` | Pratiques › Continuité › Programme annuel |
 | `/continuity/preparation` (`?perimeter=`) | `modules/service-continuity-management/pages/Preparation` | Pratiques › Continuité › Préparation (gestionnaires, SCM-41) |
 | `/continuity/offline-kit` (`?perimeter=`) | `modules/service-continuity-management/pages/OfflineKit` | Pratiques › Continuité › Dossier hors ligne (gestionnaires, SCM-42) |
