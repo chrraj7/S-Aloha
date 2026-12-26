@@ -286,8 +286,11 @@ public class SearchTests(ApiFixture api)
         {
             watchedId = await db.KnowledgeArticles.Where(a => a.Reference == watched).Select(a => a.Id).SingleAsync();
             // Passage d'un enregistrement disparu : la reconstruction doit le retirer, puisqu'elle ne vide plus l'index.
-            db.SearchPassages.Add(new SearchPassage { SourceType = "article", SourceId = int.MaxValue, Reference = "KB-ORPHELIN", Title = "Orphelin RL-QX95",
-                Status = "Publié", Ordinal = 0, Text = "Passage orphelin RL-QX95" });
+            db.SearchPassages.Add(new SearchPassage
+            {
+                SourceType = "article", SourceId = int.MaxValue, Reference = "KB-ORPHELIN", Title = "Orphelin RL-QX95",
+                Status = "Publié", Ordinal = 0, Text = "Passage orphelin RL-QX95"
+            });
             await db.SaveChangesAsync();
         }
 
@@ -295,7 +298,7 @@ public class SearchTests(ApiFixture api)
         await using (var db = api.Database())
         {
             var vault = new CredentialVault(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-                { ["Discovery:VaultKey"] = "cle-du-coffre-de-test-uniquement-0123456789" }).Build());
+            { ["Discovery:VaultKey"] = "cle-du-coffre-de-test-uniquement-0123456789" }).Build());
             await new SearchIndexer(db, embeddings, new ObjectStorage(db, vault), NullLogger<SearchIndexer>.Instance).ReindexAllAsync();
         }
 
