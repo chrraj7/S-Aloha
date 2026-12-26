@@ -803,6 +803,11 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
   Cartes et graphiques ne se coupent pas ; un tableau, et la carte qui le porte, se coupe
   entre deux lignes, son en-tête répété sur chaque feuille, et un titre ne reste pas seul en
   bas de feuille (#828 : le dossier hors ligne d'essai passe de 18 à 11 feuilles A4).
+  Imprimée, une page ne garde ni boutons (`.btn`), ni onglets (`role="tablist"`), ni lien
+  « Aller au contenu » ; une fiche perd aussi son lien de retour et ses règles de la pratique
+  (`.no-print` dans `RecordDetail`). Une colonne `print-only` d'un tableau reste une cellule
+  (`display: table-cell`) : le plan d'exécution d'un exercice imprimé porte ainsi trois colonnes
+  vides « Début », « Fin », « Issue », à remplir à la main (SCM-12, SCM-18 ; #828, option A).
 - **Garde d'erreur** (`core/components/ErrorBoundary.jsx`) : une exception au rendu affiche
   « Cette page n'a pas pu s'afficher » (recharger, retour à la console, détail technique
   replié) au lieu d'une page blanche. Une garde entoure la page ouverte dans `Layout` — la

@@ -85,10 +85,12 @@ export default function ExercisePlan({ exercise, onChanged }) {
           {s.exclusionReason && <span className="muted small"> {s.exclusionReason}</span>}
           {s.testRecorded === false && <span className="badge t-wait trailing">test non enregistré</span>}
         </> },
-        editable && { h: 'Actions', hidden: true, cell: 'actions', v: s => <StepActions step={s} busy={busy} act={act} /> },
+        // #828 (option A) : imprimé, le plan est la feuille de conduite (SCM-18) ; on y note à la main début, fin et issue.
+        ...['Début', 'Fin', 'Issue'].map(h => ({ h, className: 'print-only hand-fill', v: () => <span /> })),
+        editable && { h: 'Actions', hidden: true, cell: 'actions', className: 'no-print', v: s => <StepActions step={s} busy={busy} act={act} /> },
       ]} />
       {editable && (
-        <form className="inline-form gap-above" onSubmit={addFree} aria-label="Ajouter une action libre">
+        <form className="inline-form gap-above no-print" onSubmit={addFree} aria-label="Ajouter une action libre">
           <input aria-label="Action libre" required value={free.title} onChange={e => setFree({ ...free, title: e.target.value })} placeholder="Action libre : prévenir les métiers, ouvrir la salle…" />
           <label>Vague <input type="number" min="1" max="999" value={free.wave} onChange={e => setFree({ ...free, wave: e.target.value })} /></label>
           <label>Durée (h) <input type="number" min="0" step="0.1" value={free.plannedHours} onChange={e => setFree({ ...free, plannedHours: e.target.value })} /></label>
