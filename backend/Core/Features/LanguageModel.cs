@@ -264,7 +264,7 @@ public class LanguageModelController(AppDbContext db, CredentialVault vault, Fea
 [ApiController]
 [Route("internal/language-model")]
 [Authorize(Policy = ContainerTokenHandler.Policy)]
-[InternalFeature(FeatureCatalog.AssistedCmdb)]
+[InternalFeature(FeatureCatalog.AssistedCmdb, FeatureCatalog.AssistedDrafting)]
 public class InternalLanguageModelController(AppDbContext db, CredentialVault vault) : ControllerBase
 {
     [HttpGet]
