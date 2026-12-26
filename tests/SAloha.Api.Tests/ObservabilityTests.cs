@@ -32,4 +32,19 @@ public class ObservabilityTests(ApiFixture api)
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Logging:Format"] = format }).Build();
         Assert.Equal(json, Telemetry.JsonLogs(config, new HostingEnvironment { EnvironmentName = env }));
     }
+
+    /// <summary>
+    /// #824 : chaque commande SQL écrite au niveau Information noyait le journal (56 lignes par seconde
+    /// pendant une indexation). Les erreurs de commande restent écrites (niveau Error).
+    /// </summary>
+    [Fact]
+    public void O2_le_journal_n_ecrit_pas_chaque_commande_SQL()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "backend", "appsettings.json"))) dir = dir.Parent;
+        Assert.NotNull(dir);
+        var config = new ConfigurationBuilder().AddJsonFile(Path.Combine(dir.FullName, "backend", "appsettings.json")).Build();
+        Assert.Equal("Warning", config["Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command"]);
+        Assert.Equal("Information", config["Logging:LogLevel:Default"]);
+    }
 }
