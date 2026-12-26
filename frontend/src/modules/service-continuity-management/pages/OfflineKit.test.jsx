@@ -54,6 +54,23 @@ it('SCM-42 : le dossier à imprimer — plan, procédure, points de préparation
   expect(screen.queryByText(/\d,0 h/)).toBeNull()
 })
 
+it('#828 : un service sans cible écrit « — » sans unité', async () => {
+  offlineKitContent.mockImplementationOnce(async () => {
+    const kit = await offlineKitContent.getMockImplementation()()
+    return { ...kit, services: [{ ...kit.services[0], rtoHours: null, rpoHours: null }] }
+  })
+  show()
+  fireEvent.click(await screen.findByRole('button', { name: 'Préparer l’impression' }))
+  expect(await screen.findByText(/RTO cible : — · RPO cible : — ·/)).toBeTruthy()
+  expect(screen.queryByText(/— h/)).toBeNull()
+})
+
+it('#828 : les cibles se lisent comme les durées, « 4 h »', async () => {
+  show()
+  fireEvent.click(await screen.findByRole('button', { name: 'Préparer l’impression' }))
+  expect(await screen.findByText(/RTO cible : 4 h · RPO cible : 1 h ·/)).toBeTruthy()
+})
+
 it('SCM-42 : jamais produit, et le refus de l\'API se lit', async () => {
   last = { producedAt: null, producedBy: null, ageDays: null, maxDays: 90, overdue: false }
   offlineKitArchive.mockImplementationOnce(() => Promise.reject(new Error('Accès réservé')))

@@ -1289,6 +1289,13 @@ tbody th.health-name { text-transform: none; padding: 9px 12px; letter-spacing: 
      (core/printTheme.js) : les surfaces restent claires. */
   .main * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .card, .kpi, .health, figure, table { box-shadow: none; break-inside: avoid; }
+  /* #828 : un tableau, ou la carte qui le porte, plus haut que le reste de la feuille partait en entier à la
+     suivante et laissait des feuilles presque blanches (dossier hors ligne : 7 feuilles pour 4 services). Il se
+     coupe entre deux lignes, son en-tête répété ; un titre ne reste pas seul en bas de feuille. */
+  .card:has(table), table { break-inside: auto; }
+  tr { break-inside: avoid; }
+  thead { display: table-header-group; }
+  h2, h3, h4, .card-title, caption { break-after: avoid; }
   .report-section { break-before: page; }
   .report-section:first-of-type { break-before: auto; }
   .report-grid, .report-grid.wide, .report-grid.split { grid-template-columns: 1fr 1fr; }
