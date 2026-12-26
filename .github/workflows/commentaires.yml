@@ -6,6 +6,7 @@
 # Chaque matin, les textes des trois derniers jours sont relus : certaines revues n'ont
 # déclenché aucune exécution (novembre et décembre 2026), et GitHub perd parfois un horaire.
 # scripts/retirer-pied.py ; ne lit que des textes de GitHub, n'exécute rien du dépôt.
+# Contrôle partagé CTL-2 avec S-Aloha-mobile (comments.yml) : version tenue dans le script.
 name: Commentaires
 
 on:

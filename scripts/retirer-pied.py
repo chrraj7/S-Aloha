@@ -19,6 +19,10 @@ dépassé, et l'écrire effacerait une modification faite entre-temps.
 Sans motif, ou si le texte ne le contient pas, rien n'est fait. Seuls les textes du
 propriétaire du dépôt sont touchés : le texte d'un autre auteur (description de sa PR
 modifiée par le propriétaire, par exemple) reste tel quel (décision du 2026-12-07).
+
+Contrôle partagé CTL-2 (retrait du pied), version 1 : le même, en anglais, dans S-Aloha-mobile
+(scripts/remove-footer.py, lancé par comments.yml). Une modification s'y reporte, et la version
+augmente des deux côtés.
 """
 import datetime
 import json
