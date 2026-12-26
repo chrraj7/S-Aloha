@@ -137,6 +137,21 @@ it('SCM-14 : la reprise d\'un service se prononce avec la perte de données, ou 
   expect((await screen.findByRole('alert')).textContent).toBe('Accès réservé')
 })
 
+// #829, point 1 : à quatre yeux, l'organisateur n'a plus de bouton qui ouvre une saisie qu'on lui refuserait ; il le lit,
+// et « Non repris » lui reste.
+it('#829 : à quatre yeux, l\'organisateur lit que la reprise se prononce par un autre ; « Non repris » lui reste', async () => {
+  ex.conduct.mockImplementation(() => Promise.resolve({ ...conduct(), exercise: { ...conduct().exercise, organizerBarredFromRecovery: true } }))
+  wrap()
+  await screen.findByText('Étapes faites')
+  const row = within(rowOf('Services visés', 'Messagerie'))
+  expect(row.queryByRole('button', { name: 'Prononcer la reprise' })).toBeNull()
+  expect(row.getByText(/À quatre yeux : la reprise se prononce par un autre que l’organisateur/)).toBeTruthy()
+  fireEvent.click(row.getByRole('button', { name: 'Non repris' }))
+  fireEvent.change(screen.getByLabelText('Motif pour ne pas reprendre Messagerie'), { target: { value: 'En attente du second regard.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Marquer non repris' }))
+  await waitFor(() => expect(ex.recover).toHaveBeenCalledWith(12, 7, { notRecovered: true, reason: 'En attente du second regard.' }))
+})
+
 it('SCM-14 : au clavier, le formulaire de reprise prend le foyer à son ouverture et le rend au bouton à sa fermeture', async () => {
   wrap()
   await screen.findByText('Étapes faites')

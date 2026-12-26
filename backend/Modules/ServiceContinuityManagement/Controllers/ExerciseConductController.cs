@@ -148,9 +148,11 @@ public class ExerciseConductController(AppDbContext db, PerimeterAccess access, 
         // Une opération terminée se lit à l'instant de sa fin : rien n'y court plus.
         var table = ExerciseConductTable.Of(e, steps, e.EndedAt ?? clock.UtcNow, scope);
         var log = await db.ExerciseLogEntries.AsNoTracking().Where(l => l.ExerciseId == id).OrderByDescending(l => l.At).ThenByDescending(l => l.Id).Take(10).ToListAsync();
+        // SCM-14, SCM-27 (#829) : à quatre yeux, l'organisateur l'apprend avant de saisir une reprise qu'on lui refuserait.
+        var barred = User.Designates(e.OwnerType, e.OwnerId) && (await ContinuitySettings.ReadAsync(db)).FourEyes;
         return Ok(new
         {
-            Exercise = new { e.Id, e.Reference, e.Title, e.Status, e.Format, e.StartedAt, e.EndedAt, e.Measured, e.IncidentId },
+            Exercise = new { e.Id, e.Reference, e.Title, e.Status, e.Format, e.StartedAt, e.EndedAt, e.Measured, e.IncidentId, OrganizerBarredFromRecovery = barred },
             Table = table, Log = log.Select(ExerciseLogEntryView.From),
         });
     }

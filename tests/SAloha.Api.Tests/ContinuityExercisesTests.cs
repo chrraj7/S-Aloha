@@ -1268,12 +1268,16 @@ public class ContinuityExercisesTests(ApiFixture api)
         try
         {
             Assert.Contains("quatre yeux", await Refusal(await manager.PostAsJsonAsync($"{Url}/{id}/services/{Id(svc)}/recovery", recovery), HttpStatusCode.Forbidden));
+            // #829 : le tableau de conduite le dit à l'organisateur avant qu'il ne saisisse la reprise ; pas aux autres.
+            Assert.True((await Json(await manager.GetAsync($"{Url}/{id}/conduct"))).GetProperty("exercise").GetProperty("organizerBarredFromRecovery").GetBoolean());
+            Assert.False((await Json(await api.Client("User", secondName).GetAsync($"{Url}/{id}/conduct"))).GetProperty("exercise").GetProperty("organizerBarredFromRecovery").GetBoolean());
             // Renoncer reste possible à l'organisateur : ce n'est pas une validation.
             await Json(await manager.PostAsJsonAsync($"{Url}/{id}/services/{Id(svc)}/recovery", new { notRecovered = true, reason = "En attente du second regard." }));
             var bySecond = await Json(await api.Client("User", secondName).PostAsJsonAsync($"{Url}/{id}/services/{Id(svc)}/recovery", recovery));
             Assert.Equal((5m, false), (bySecond.GetProperty("recoveryHours").GetDecimal(), bySecond.GetProperty("notRecovered").GetBoolean()));
         }
         finally { await admin.PutAsJsonAsync("/api/settings/continuity", new { fourEyes = false }); }
+        Assert.False((await Json(await manager.GetAsync($"{Url}/{id}/conduct"))).GetProperty("exercise").GetProperty("organizerBarredFromRecovery").GetBoolean());
 
         // SCM-17 : à la fin, la durée réelle de chaque étape Faite ; au-delà de 25 % d'écart, elle est à revoir.
         var finished = await Json(await manager.PostAsJsonAsync($"{Url}/{id}/finish", await Finishing(manager, id, "Partiellement atteint")));
