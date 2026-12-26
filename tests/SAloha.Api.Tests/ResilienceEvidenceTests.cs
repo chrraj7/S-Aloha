@@ -94,9 +94,9 @@ public class ResilienceEvidenceTests(ApiFixture api)
         var content = evidence.GetProperty("content").GetString()!;
         Assert.Contains($"périmètre « Siège {tag} »", content);
         // 3 h estimées (la VM 1 h, puis le serveur 2 h) : le RTO cible de 4 h est tenu.
-        Assert.Contains("Services en service : 1, dont 1 cartographié(s) (au moins un CI), 1 avec RTO et RPO cibles, 1 dont la durée estimée de reconstruction tient le RTO cible", content);
+        Assert.Contains("Services en service : 1, dont 1 cartographié (au moins un CI), 1 avec RTO et RPO cibles, 1 dont la durée estimée de reconstruction tient le RTO cible", content);
         Assert.Contains("Composants critiques : 2, dont 0 à fiche de reconstruction complète", content);   // aucune procédure
-        Assert.Contains("Tests de restauration des CI cartographiés (2) : 1 réussi(s) depuis moins de 12 mois, 1 dont le dernier a échoué, 0 jamais testé(s)", content);
+        Assert.Contains("Tests de restauration des CI cartographiés (2) : 1 réussi depuis moins de 12 mois, 1 dont le dernier a échoué, 0 jamais testé", content);
         // SCM-24 : l'état de la capacité de reconstruction du même périmètre.
         Assert.Contains("Indice de capacité de reconstruction : ", content);
         Assert.Contains("services par niveau : 0 Non cartographié : 0, ", content);
@@ -106,6 +106,10 @@ public class ResilienceEvidenceTests(ApiFixture api)
         Assert.Contains("Constats d'exercice sans suite : 0 ; suites en retard : 0", content);
         Assert.Contains("Taux de préparation : ", content);
         Assert.EndsWith("dossier de reconstruction hors ligne : jamais produit", content);
+        // Le titre et le texte figés accordent leurs nombres, comme les pages : ni « (s) » ni « jour(s) ».
+        Assert.DoesNotContain("(s)", content);
+        Assert.Equal($"État de la résilience du {date} : 1/1 service cartographié, 2 composants critiques à fiche incomplète",
+            evidence.GetProperty("title").GetString());
 
         // Une seule par réponse, à côté de celle de la découverte ; l'export la cite par son titre daté.
         await Json(await user.PostAsync($"/api/assessments/{id}/responses/{Id(cartographie)}/discovery-evidence", null));
@@ -138,4 +142,11 @@ public class ResilienceEvidenceTests(ApiFixture api)
         var user = await Json(await api.Client("User", $"user.{tag}").GetAsync($"/api/reports/dashboard/configuration?perimeter={siege}"));
         Assert.Equal(JsonValueKind.Null, user.GetProperty("resilience").ValueKind);
     }
+
+    [Theory]
+    [InlineData(0, "aujourd'hui")]
+    [InlineData(1, "hier")]
+    [InlineData(2, "il y a 2 jours")]
+    public void SCM_24_l_age_du_dossier_hors_ligne_se_dit_comme_dans_les_pages(int days, string expected) =>
+        Assert.Equal(expected, SAloha.Api.Modules.ComplianceAssessment.ResilienceEvidence.Ago(days));
 }

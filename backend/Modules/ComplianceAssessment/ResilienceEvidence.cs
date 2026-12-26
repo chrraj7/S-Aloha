@@ -23,6 +23,10 @@ public static class ResilienceEvidence
         ["Cartographie des systèmes d'information", "Continuité et reprise d'activité", "Exercices, tests et entraînements"];
 
     private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+    // Le texte figé se lit comme les pages de la continuité : nombres accordés (0 et 1 au singulier), âge dit en clair.
+    private static string N(int n, string one, string many) => $"{n} {(n > 1 ? many : one)}";
+    /// <summary>L'âge d'un fait en jours, comme le disent les pages : aujourd'hui, hier, il y a 12 jours.</summary>
+    public static string Ago(int days) => days switch { 0 => "aujourd'hui", 1 => "hier", _ => $"il y a {days} jours" };
 
     /// <summary>Exigence d'une des thématiques visées (accents, casse et apostrophes ignorés).</summary>
     public static bool Eligible(string theme) => Themes.Any(t => StructureFile.Norm(t) == StructureFile.Norm(theme));
@@ -77,11 +81,11 @@ public static class ResilienceEvidence
 
         var sb = new StringBuilder();
         sb.AppendLine($"État de la résilience, périmètre « {perimeter} », le {Date(now)}");
-        sb.AppendLine($"Services en service : {considered.Count}, dont {mapped} cartographié(s) (au moins un CI), "
+        sb.AppendLine($"Services en service : {considered.Count}, dont {mapped} {(mapped > 1 ? "cartographiés" : "cartographié")} (au moins un CI), "
             + $"{targets} avec RTO et RPO cibles, {withinRto} dont la durée estimée de reconstruction tient le RTO cible");
         sb.AppendLine($"Composants critiques : {critical.Count}, dont {critical.Count(c => c.Complete)} à fiche de reconstruction complète");
-        sb.AppendLine($"Tests de restauration des CI cartographiés ({onMaps.Count}) : {upToDate} réussi(s) depuis moins de 12 mois, "
-            + $"{failed} dont le dernier a échoué, {never} jamais testé(s)");
+        sb.AppendLine($"Tests de restauration des CI cartographiés ({onMaps.Count}) : {N(upToDate, "réussi", "réussis")} depuis moins de 12 mois, "
+            + $"{failed} dont le dernier a échoué, {never} jamais {(never > 1 ? "testés" : "testé")}");
         sb.AppendLine($"Services aux écarts de continuité : {incoherent}");
 
         // SCM-24 : l'état de la capacité de reconstruction, dans le même périmètre.
@@ -101,11 +105,11 @@ public static class ResilienceEvidence
             + $"dont le temps de reprise mesuré tient le RTO cible ; preuves à confirmer : {rows.Count(r => r.ProofToConfirm)}");
         var indicators = await ContinuityIndicators.ComputeAsync(db, scope, [perimeterId], today, today.AddDays(1), today, zone);
         sb.AppendLine($"Constats d'exercice sans suite : {indicators.OpenFindings} ; suites en retard : {indicators.LateFollowUps}");
-        sb.Append($"Taux de préparation : {(indicators.PreparationPercent is { } rate ? $"{rate.ToString("0.#", Fr)} % ({indicators.PreparationReady} point(s) prêt(s) et à jour sur {indicators.PreparationTotal})" : "sans objet")} ; "
-            + $"dossier de reconstruction hors ligne : {(indicators.OfflineKitAgeDays is { } age ? $"produit il y a {age} jour(s)" : "jamais produit")}");
+        sb.Append($"Taux de préparation : {(indicators.PreparationPercent is { } rate ? $"{rate.ToString("0.#", Fr)} % ({N(indicators.PreparationReady ?? 0, "point prêt et à jour", "points prêts et à jour")} sur {indicators.PreparationTotal})" : "sans objet")} ; "
+            + $"dossier de reconstruction hors ligne : {(indicators.OfflineKitAgeDays is { } age ? $"produit {Ago(age)}" : "jamais produit")}");
 
-        var title = $"État de la résilience du {Date(now)} : {mapped}/{considered.Count} service(s) cartographié(s), "
-            + $"{critical.Count(c => !c.Complete)} composant(s) critique(s) à fiche incomplète";
+        var title = $"État de la résilience du {Date(now)} : {mapped}/{considered.Count} {(mapped > 1 ? "services cartographiés" : "service cartographié")}, "
+            + $"{N(critical.Count(c => !c.Complete), "composant critique", "composants critiques")} à fiche incomplète";
         return new DiscoveryEvidence.Snapshot($"Résilience du {Date(now)}", title.Length <= 200 ? title : title[..200], sb.ToString());
     }
 }
