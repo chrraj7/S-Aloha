@@ -4,11 +4,6 @@ Merci de votre intérêt. S-Aloha est distribué sous [AGPLv3](LICENSE) : toute
 contribution est publiée sous la même licence. Chacun s'engage à respecter le
 [code de conduite](CODE_OF_CONDUCT.md).
 
-> **EN:** Contributions are welcome in English or French. Every commit must be signed
-> off (`git commit -s`) under the [Developer Certificate of Origin](https://developercertificate.org/).
-> Pull requests from forks follow the same checks and are merged by rebase, so your signed
-> commits land in `main` as they are, with their own trailers (co-authors included). A ⭐ on the repository helps other teams find S-Aloha.
-
 ## Par où commencer
 
 - Le tableau [S-Aloha — feuille de route](https://github.com/users/chrraj7/projects/3) montre ce
@@ -35,7 +30,7 @@ contribution est publiée sous la même licence. Chacun s'engage à respecter le
   dit quoi mettre à jour dans la même pull request.
 - Pour comprendre le code : [architecture](docs/reference/architecture.md), et pour
   ajouter un écran ou un module : [frontend](docs/reference/frontend.md).
-- Issues, pull requests et commits sont acceptés **en français ou en anglais**.
+- Issues, pull requests et commits s'écrivent **en français**.
 - L'application mobile (iOS, Android, Expo) a son dépôt, [S-Aloha-mobile](https://github.com/chrraj7/S-Aloha-mobile),
   tenu en anglais, avec les mêmes règles : commits signés (DCO), pull request aux contrôles
   verts. Une évolution de l'API dont le mobile a besoin se propose ici.
@@ -66,8 +61,7 @@ issue publique : voir [SECURITY.md](SECURITY.md).
    [protocole documentaire](docs/protocole-documentation.md).
 4. La CI doit être au vert pour que la pull request soit fusionnée.
 
-Messages de commit à l'indicatif, décrivant le changement (français de préférence,
-anglais accepté).
+Messages de commit en français, à l'indicatif, décrivant le changement.
 
 ## Après l'ouverture de la pull request
 
