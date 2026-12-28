@@ -17,7 +17,7 @@ jobs:
     name: Images ghcr.io
     # Le mainteneur seul publie : un tag poussé par un autre compte ne publie rien. La création
     # des tags v* est en plus réservée aux administrateurs par une règle du dépôt.
-    if: github.actor == github.repository_owner
+    if: github.actor == 'chrraj7'
     runs-on: ubuntu-latest
     permissions:
       contents: read
