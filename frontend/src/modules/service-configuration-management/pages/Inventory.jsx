@@ -80,7 +80,7 @@ export default function Inventory() {
     match([h.title, h.reference, h.vendor, h.model, h.serialNumber, h.location, h.ipAddress, h.operatingSystem], q)
     && (!only || h.supportState === only || h.warranty === only)), [data, q, only])
 
-  const exportCsv = () => downloadCsv(`s-aloha-inventaire-${tab.id}-${todayIso()}.csv`, tab.id === 'applications'
+  const exportCsv = () => downloadCsv(`tafarina-inventaire-${tab.id}-${todayIso()}.csv`, tab.id === 'applications'
     ? [{ title: 'Portefeuille applicatif', header: ['Code', 'Référence', 'Application', 'Statut', 'Environnement', 'Direction', 'Propriétaire métier',
         'Responsable DSI', 'Criticité', 'Cycle', 'RTO (h)', 'RPO (h)', 'RGPD', 'NIS 2', 'Gouvernance complète'],
         rows: apps.map(a => [a.appCode, a.reference, a.title, a.status, a.environment, a.businessUnit, a.businessOwnerDisplayName,

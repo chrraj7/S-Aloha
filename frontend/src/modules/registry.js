@@ -190,7 +190,7 @@ export const SECTIONS = [
   {
     id: 'account', label: 'Mon compte', entries: [
       { href: '/preferences', label: 'Préférences', description: 'Notifications par courriel', icon: 'preferences', end: true },
-      { href: '/preferences/tokens', label: 'Jetons d’accès', description: 'Serveur MCP : un assistant lit S-Aloha avec vos droits',
+      { href: '/preferences/tokens', label: 'Jetons d’accès', description: 'Serveur MCP : un assistant lit Tafarina avec vos droits',
         icon: 'tokens', feature: 'mcp-server', assisted: 'mcp-server' },
     ]
   },
@@ -257,7 +257,7 @@ export const ASSISTANCE = [
   },
   {
     id: 'mcp', label: 'Serveur MCP', feature: 'mcp-server', entries: [
-      { href: '/preferences/tokens', label: 'Mes jetons d’accès', description: 'Un assistant lit S-Aloha avec vos droits', icon: 'tokens' },
+      { href: '/preferences/tokens', label: 'Mes jetons d’accès', description: 'Un assistant lit Tafarina avec vos droits', icon: 'tokens' },
       { href: '/admin/features#mcp-server', label: 'Jetons de tous les comptes', description: 'Révocation', icon: 'features', roles: ['Admin'] },
     ]
   },

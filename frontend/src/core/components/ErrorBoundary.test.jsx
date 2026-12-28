@@ -38,6 +38,6 @@ it('une page qui plante affiche un message, la navigation reste là, et changer 
 
 it('la garde racine remplace la page blanche', () => {
   render(<ErrorBoundary level="app"><Boom /></ErrorBoundary>)
-  expect(screen.getByText('S-Aloha n’a pas pu s’afficher')).toBeTruthy()
+  expect(screen.getByText('Tafarina n’a pas pu s’afficher')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Recharger la page' })).toBeTruthy()
 })

@@ -16,7 +16,7 @@ const FEATURES = [
     text: 'Catégorie, service, groupe et impact suggérés d\'après les incidents résolus ; pannes probables signalées.' },
   { Icon: IconConfig, title: 'Une CMDB tenue à jour',
     text: 'Renommer, normaliser, fusionner, relier : un modèle de langage propose, un gestionnaire décide.' },
-  { Icon: IconCode, title: 'S-Aloha dans votre assistant',
+  { Icon: IconCode, title: 'Tafarina dans votre assistant',
     text: 'Par le serveur MCP, en lecture seule, avec vos droits et un jeton personnel révocable.' },
   { Icon: IconConsole, title: 'Savoir quoi traiter d\'abord',
     text: 'Une console par rôle, classée par criticité : retards, incidents majeurs, décisions en attente.' },
@@ -51,20 +51,16 @@ export default function Login() {
 
         <div className="brand">
           <div className="brand-mark large"><BrandMark size={40} /></div>
-          <span className="brand-name large">S-Aloha</span>
+          <span className="brand-name large">Tafarina</span>
         </div>
 
         <div className="login-hero-body">
           <div className="login-message">
             <p className="login-kicker">Gestion des services IT de la DSI</p>
             <h1>Piloter le service IT, de l'incident à l'amélioration.</h1>
-            <p className="login-motto">
-              <span lang="mg">« Ny fahaiza-manao ho amin'ny tolotra tsara kokoa. »</span>
-              <span className="login-motto-fr">Le savoir-faire au service d'une meilleure offre.</span>
-            </p>
             <p className="login-pun">
-              <i lang="mg">Aloha</i> signifie « d'abord » en malgache :
-              {' '}<i lang="mg">Service alohan'ny zavatra rehetra</i>, le service avant toute chose.
+              <i lang="mg">Tafarina</i> signifie « qui s'est relevé » en malgache :
+              {' '}tomber arrive, se relever se prépare.
             </p>
           </div>
 
@@ -87,7 +83,7 @@ export default function Login() {
           <div className="login-compact-brand">
             <div className="brand-mark large"><BrandMark size={40} /></div>
             <div>
-              <p className="brand-name large">S-Aloha</p>
+              <p className="brand-name large">Tafarina</p>
               <p className="muted small">Gestion des services IT</p>
             </div>
           </div>

@@ -3,7 +3,7 @@ import { api } from '../api'
 import { setOrganisationTimeZone } from './fields'
 
 /**
- * L'organisation qui emploie S-Aloha (ADR-0029), lue sans connexion (`GET /api/organisation`, ORG-07) avant le
+ * L'organisation qui emploie Tafarina (ADR-0029), lue sans connexion (`GET /api/organisation`, ORG-07) avant le
  * premier affichage, puis relue après un réglage de l'Admin : son identité (ORG-01 à ORG-07) et son fuseau
  * (ORG-13). Sans réglage, rien ne change à l'écran (ORG-02).
  */
@@ -23,10 +23,10 @@ const normalise = o => ({
   logos: { clair: text(o?.logos?.clair) || null, sombre: text(o?.logos?.sombre) || null },
 })
 
-/** ORG-03 : « <nom court> · S-Aloha » dans l'onglet ; sans nom, « S-Aloha ». */
-export const documentTitle = o => (o.shortName ? `${o.shortName} · S-Aloha` : 'S-Aloha')
+/** ORG-03 : « <nom court> · Tafarina » dans l'onglet ; sans nom, « Tafarina ». */
+export const documentTitle = o => (o.shortName ? `${o.shortName} · Tafarina` : 'Tafarina')
 
-// Titre de la page ouverte, placé devant : « INC-2026-0038 — VPN injoignable · Papeete · S-Aloha ».
+// Titre de la page ouverte, placé devant : « INC-2026-0038 — VPN injoignable · Papeete · Tafarina ».
 let page = ''
 const write = () => { if (typeof document !== 'undefined') document.title = (page ? `${page} · ` : '') + documentTitle(current) }
 /** Nomme la page ouverte dans l'onglet du navigateur (l'historique, les favoris, l'annonce d'un lecteur d'écran) ; vide : l'organisation seule. */
@@ -58,7 +58,7 @@ export function logoUrl(o, background = 'clair') {
 /** ORG-06 : le contact du support, ses seuls éléments renseignés. */
 export const supportOf = o => [o.support.email, o.support.phone, o.support.url].some(Boolean) ? o.support : null
 
-/** ORG-07, ORG-13 : lecture avant le premier affichage ; sans réponse dans le délai, l'heure du poste et l'identité de S-Aloha. */
+/** ORG-07, ORG-13 : lecture avant le premier affichage ; sans réponse dans le délai, l'heure du poste et l'identité de Tafarina. */
 export function loadOrganisation({ timeout = 3000 } = {}) {
   const late = new Promise(resolve => setTimeout(resolve, timeout))
   const read = Promise.resolve().then(() => api.organisation.get()).then(o => o && setOrganisation(o)).catch(() => {})

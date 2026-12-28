@@ -1,8 +1,6 @@
 # 🧭 Produit
 
 > Pourquoi S-Aloha existe, pour qui, et quels processus ITIL il couvre.
->
-> « Ny fahaiza-manao ho amin'ny tolotra tsara kokoa. »
 
 <sub>[← Documentation](../readme.md) · [Produit](produit.md) · [Règles métier](regles-metier.md) · [Architecture](architecture.md) · [Base de données](base-de-donnees.md) · [Frontend](frontend.md) · [Exploitation](exploitation.md) · [Sécurité](securite.md) · [Glossaire](glossaire.md)</sub>
 
@@ -34,8 +32,8 @@ en entreprise passe par l'**Active Directory** de l'organisation : connexion san
 créer, rôles tirés de ses groupes. La présentation publique est dans le
 [README](../../README.md#fonctionnalités).
 
-Le nom vient du malgache *aloha*, « d'abord, avant tout » : le service passe avant tout
-(*Service alohan'ny zavatra rehetra*). Voir le [glossaire](glossaire.md#vocabulaire-malgache).
+Le nom vient du malgache *tafarina*, « qui s'est relevé » : tomber arrive, se relever se
+prépare. Voir le [glossaire](glossaire.md#vocabulaire-malgache).
 
 ## Pour qui
 

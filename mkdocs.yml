@@ -59,7 +59,7 @@ theme:
   name: material
   language: fr
   logo: assets/site/logo.svg
-  favicon: assets/site/logo.svg
+  favicon: assets/site/favicon.svg
   font: false
   icon:
     repo: fontawesome/brands/github

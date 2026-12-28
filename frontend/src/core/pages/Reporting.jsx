@@ -112,8 +112,8 @@ export default function Reporting() {
   // Données rattachées à l'onglet qui les a demandées : au changement d'onglet,
   // la vue ne reçoit jamais celles de l'onglet précédent.
   const current = tab.id === 'overview' ? overview : data?.tab === tab.id ? data.value : null
-  const exportCsv = () => downloadCsv(`s-aloha-${tab.id}-${bounds.from}-${bounds.to}.csv`, [
-    { title: `S-Aloha — ${tab.label}`, header: ['Période', 'Service', 'Périmètre'], rows: [[`${day(bounds.from)} – ${day(bounds.to)}`, tab.service ? service || 'Tous' : 'Sans objet',
+  const exportCsv = () => downloadCsv(`tafarina-${tab.id}-${bounds.from}-${bounds.to}.csv`, [
+    { title: `Tafarina — ${tab.label}`, header: ['Période', 'Service', 'Périmètre'], rows: [[`${day(bounds.from)} – ${day(bounds.to)}`, tab.service ? service || 'Tous' : 'Sans objet',
       perimeter ? perimeterName(perimeters, Number(perimeter)) : 'Tous mes périmètres']] },
     ...tab.csv(current)])
   const badges = overview?.badges ?? {}

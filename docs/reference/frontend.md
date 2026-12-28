@@ -659,7 +659,7 @@ Définis sur `:root` (thème clair) et redéfinis sur `.dark` (thème sombre, **
 | Graphiques | `--chart-series`, `--chart-reference`, `--chart-1` à `--chart-3` |
 | Ombres | `--shadow-sm`, `--shadow-md`, `--shadow-lg`, `--glow-focus` |
 | Angles | `--radius-xs` 3 · `--radius-sm` 6 · `--radius-md` 10 · `--radius-lg` 14 px |
-| Marque (indépendante du thème) | `--brand-navy`, `--brand-navy-deep`, `--brand-blue`, `--brand-teal`, `--brand-gradient`, `--brand-line`, `--focus-line` ; `--mark-from`, `--mark-to` (trait de l'emblème) |
+| Marque (indépendante du thème) | `--brand-navy`, `--brand-navy-deep`, `--brand-blue`, `--brand-teal`, `--brand-gradient`, `--brand-line`, `--focus-line` ; `--mark-wall`, `--mark-base` (le mur et le socle de l'emblème) |
 | Typographie | `--font-display` (Geologica), `--font-sans` (IBM Plex Sans), `--font-mono` (IBM Plex Mono) |
 
 Contrastes vérifiés : tous les textes à **4,5:1** au moins sur toutes les surfaces, dans les
@@ -729,17 +729,24 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
 
 ### Emblème
 
-- `BrandMark` (`core/components/icons.jsx`) : un « S » hexagonal d'un seul trait dans un
-  hexagone en filet, et un losange au départ du trait — le « premier point » d'*Aloha*.
-  Trait en dégradé `--mark-from` → `--mark-to` (bleu → turquoise de la marque) ; sur la
-  carte de connexion en thème clair, encres foncées (`#1463d6` → `#00745c`).
+- `BrandMark` (`core/components/icons.jsx`) : un mur que traverse une coche, posé sur un
+  socle en L retourné, montant à droite et pied en bas. Le mur est ce qui s'est relevé, la
+  coche dit que c'est vérifié ; elle sort du mur par le haut, et c'est un vide : le fond se
+  voit au travers. Deux encres, sans dégradé : `--mark-wall` (le mur, `#f2f4f8`) et
+  `--mark-base` (le socle, turquoise de la marque) ; sur la carte de connexion en thème
+  clair, encres foncées (`#0b1530` et `#00745c`).
+- Dessin sur une grille de 48 unités : socle de 7 unités, joints de 3 et 3,5 unités, trait
+  de la coche de 5,6 unités. Les fichiers maîtres sont dans `docs/assets/marque/` : emblème
+  et logo avec le mot « Tafarina » tracé d'après Geologica, pour fond clair, pour fond
+  sombre et en une seule encre.
 - Rendu dans la barre latérale (32 px), la barre mobile et la page de connexion, sans tuile
-  de fond ; chaque instance a son propre identifiant de dégradé (`useId`).
+  de fond.
 - **Co-marquage** ([ORG-02 à ORG-06](organisation.md), ADR-0029) : un logo d'organisation réglé
   prend la place de l'emblème dans le rail, le tiroir et la barre mobile (version pour fond
   sombre, à défaut la claire) ; son nom passe en tête du panneau, « S-Aloha » dessous, et dans
   le titre de l'onglet (« Papeete · S-Aloha »). Sans réglage, rien ne change.
-- Favicon (`public/favicon.svg`) : l'emblème sur une tuile marine arrondie.
+- Favicon (`public/favicon.svg`) : un dessin à plat sur 16 unités, pour rester net dans
+  l'onglet : le mur marine, la coche claire, le socle turquoise.
 
 ### Principes
 
@@ -771,16 +778,16 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
   volant** (position fixe, jamais rogné) donne son nom, sa description et ses entrées. Les
   menus « + Nouveau » et du compte s'ouvrent de même à droite du rail (`.popover`).
 - **Palette** (`.palette`) : fenêtre de 600 px au plus, au tiers haut de l'écran, sur un
-  voile `--bg-overlay` ; options groupées (Fiche, Récents, Aller à, Créer) sous un losange.
-- **Repères de section** : un **losange** devant le titre (le premier point de l'emblème) —
+  voile `--bg-overlay` ; options groupées (Fiche, Récents, Aller à, Créer) sous un carré.
+- **Repères de section** : un **carré** devant le titre —
   bleu pour Pilotage, les pratiques et Mon compte, **turquoise** pour Projets
   (`.nav-section.projects`), **violet** pour Conformité (`.nav-section.compliance`),
   **turquoise cerclé** pour les sections de l'Assistance (`.nav-section.assist`), **creux**
   pour Paramétrage (`.nav-section.settings` : « régler » n'est pas « faire »), **ambre** pour
   Administration (`.nav-section.admin`). Titres de section à 60 % d'opacité, au-dessus de
-  4,5:1 sur `--bg-nav`. Le même losange, au ton de la liste, précède le titre des listes de la
+  4,5:1 sur `--bg-nav`. Le même carré, au ton de la liste, précède le titre des listes de la
   console.
-- **Le dégradé de la marque** est réservé à l'emblème, au liseré du lien actif et au
+- **Le dégradé de la marque** est réservé au liseré du lien actif et au
   soulignement de l'onglet actif (`--focus-line`) : il n'habille ni boutons ni fonds.
 - **Canevas** (`.bg-canvas`) : grille fine de 24 px et lueur bleue en coin, pour éviter un
   fond plat sur les pages peu denses.
@@ -856,8 +863,7 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
 
 - Le panneau de marque (gauche) ne liste pas les modules. De
   haut en bas : marque, « Gestion des services IT de la DSI », titre « Piloter le service IT, de
-  l'incident à l'amélioration. », maxime malgache et sa
-  traduction, explication du nom, puis « Ce que vous y faites » : quatre blocs de
+  l'incident à l'amélioration. », explication du nom, puis « Ce que vous y faites » : quatre blocs de
   fonctionnalités (constante `FEATURES` de `Login.jsx`) : en tête les trois fonctionnalités
   assistées, que l'Admin active (tri assisté des tickets, CMDB assistée, serveur MCP ;
   [fonctionnalités optionnelles](fonctionnalites-optionnelles.md)), puis la console par rôle.

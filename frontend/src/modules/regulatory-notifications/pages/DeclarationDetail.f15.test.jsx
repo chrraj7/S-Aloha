@@ -28,7 +28,7 @@ vi.mock('../../../core/usePerimeters', () => ({ default: () => [], perimeterName
 const { default: DeclarationDetail, Countdown } = await import('./DeclarationDetail')
 const nis2 = () => ({
   id: 3, reference: 'DRG-2026-0003', title: 'NIS 2 — INC-2026-0040', status: 'À déclarer', regime: 'NIS 2', authority: 'ANSSI',
-  incidentId: 40, incidentReference: 'INC-2026-0040', incidentTitle: 'Rançongiciel', perimeterId: 1, createdByDisplayName: 'S-Aloha',
+  incidentId: 40, incidentReference: 'INC-2026-0040', incidentTitle: 'Rançongiciel', perimeterId: 1, createdByDisplayName: 'Tafarina',
   createdAt: hours(-10), awareAt: hours(-10), summary: 'Chiffrement de serveurs', impact: null, measuresTaken: null,
   suspectedMalicious: null, crossBorderImpact: null, severity: null, missingRubrics: ['Malveillance supposée', 'Gravité'],
   steps: [

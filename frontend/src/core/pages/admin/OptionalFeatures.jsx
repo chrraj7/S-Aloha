@@ -23,7 +23,7 @@ const StateBadge = ({ state }) => <span className={'badge ' + TONE[state]}>{stat
 const WHAT = {
   'assisted-ticket-triage': 'Suggère la catégorie, le service, le groupe et l’impact d’un incident à la saisie, et signale les incidents ouverts qui semblent liés.',
   'assisted-cmdb': 'Propose de renommer, normaliser, reclasser, fusionner et relier des CI, et aide à rapprocher les actifs du sas ; chaque proposition est décidée par un gestionnaire.',
-  'mcp-server': 'Ouvre S-Aloha en lecture seule aux assistants des utilisateurs, avec les droits et les périmètres de chacun.',
+  'mcp-server': 'Ouvre Tafarina en lecture seule aux assistants des utilisateurs, avec les droits et les périmètres de chacun.',
   'assisted-drafting': 'Prépare, à la demande, le brouillon d’un article de connaissance ou d’une revue d’incident majeur ; son demandeur le relit, le corrige et décide.',
 }
 

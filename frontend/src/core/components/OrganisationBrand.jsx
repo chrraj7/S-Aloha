@@ -3,13 +3,13 @@ import { BrandMark } from './icons'
 import { logoUrl, supportOf } from '../organisation'
 
 /*
- * Co-marquage (ORG-02 à ORG-06, ADR-0029) : le logo et le nom de l'organisation passent en premier, S-Aloha
- * reste nommé. Sans réglage, l'emblème et le nom de S-Aloha, comme avant (ORG-02).
+ * Co-marquage (ORG-02 à ORG-06, ADR-0029) : le logo et le nom de l'organisation passent en premier, Tafarina
+ * reste nommé. Sans réglage, l'emblème et le nom de Tafarina, comme avant (ORG-02).
  */
 
 /**
  * Logo de l'organisation sur un fond `clair`, `sombre`, ou celui du thème (`theme` : la version claire sous le
- * thème clair, la sombre sous le thème sombre) ; à défaut de logo, l'emblème de S-Aloha (`fallback`).
+ * thème clair, la sombre sous le thème sombre) ; à défaut de logo, l'emblème de Tafarina (`fallback`).
  */
 export function OrganisationLogo({ org, background = 'clair', size = 32, fallback = true }) {
   const light = logoUrl(org, 'clair')
@@ -21,13 +21,13 @@ export function OrganisationLogo({ org, background = 'clair', size = 32, fallbac
   return <>{img(light, 'for-light')}{img(dark, 'for-dark')}</>
 }
 
-/** En-tête du panneau de navigation (fond sombre) : logo et nom de l'organisation, « S-Aloha » dessous. */
+/** En-tête du panneau de navigation (fond sombre) : logo et nom de l'organisation, « Tafarina » dessous. */
 export function PanelBrand({ org, subtitle }) {
   return (
     <div className="panel-brand">
       {logoUrl(org) && <div className="panel-brand-logo"><OrganisationLogo org={org} background="sombre" size={28} /></div>}
-      <p className="brand-name">{org.name || 'S-Aloha'}</p>
-      <p className="brand-sub">{org.name ? 'S-Aloha' : subtitle}</p>
+      <p className="brand-name">{org.name || 'Tafarina'}</p>
+      <p className="brand-sub">{org.name ? 'Tafarina' : subtitle}</p>
     </div>
   )
 }
@@ -51,7 +51,7 @@ export function SupportContact({ org, className = 'muted small' }) {
 
 /**
  * ORG-03, ORG-04, ORG-06 : en tête de la carte de connexion, le logo et le nom de l'organisation, « avec
- * S-Aloha », puis son message (texte brut) ; rien sans réglage. `background` force un fond pour l'aperçu.
+ * Tafarina », puis son message (texte brut) ; rien sans réglage. `background` force un fond pour l'aperçu.
  */
 export function LoginIdentity({ org, background = 'theme' }) {
   if (!org.name && !logoUrl(org) && !org.loginMessage) return null
@@ -61,8 +61,8 @@ export function LoginIdentity({ org, background = 'theme' }) {
         <div className="login-org-head">
           {logoUrl(org) && <OrganisationLogo org={org} background={background} size={40} />}
           <div>
-            <p className="login-org-name">{org.name || 'S-Aloha'}</p>
-            {org.name && <p className="muted small">avec S-Aloha</p>}
+            <p className="login-org-name">{org.name || 'Tafarina'}</p>
+            {org.name && <p className="muted small">avec Tafarina</p>}
           </div>
         </div>)}
       {org.loginMessage && <p className="login-org-message">{org.loginMessage}</p>}

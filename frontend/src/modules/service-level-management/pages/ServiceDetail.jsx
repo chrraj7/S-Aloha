@@ -50,7 +50,7 @@ export default function ServiceDetail() {
   return <RecordDetail config={serviceConfig} tab={[{ label: 'Accords (SLA)', render: r => <Agreements service={r} /> }, {
     // CAR-05 : la carte du service, du métier à l'infrastructure.
     label: 'Cartographie',
-    render: r => <CmdbMapPanel reloadKey={r.id} csvName={`s-aloha-cartographie-${r.reference}.csv`} load={() => api.services.map(r.id)} />,
+    render: r => <CmdbMapPanel reloadKey={r.id} csvName={`tafarina-cartographie-${r.reference}.csv`} load={() => api.services.map(r.id)} />,
   }, {
     // CAR-16, CAR-18 : ordre et durée de reconstruction du service.
     label: 'Reconstruction',

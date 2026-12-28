@@ -458,8 +458,3 @@ donner accès à son code source : l'interface affiche pour cela un lien « Code
 configurable ([détails](docs/reference/exploitation.md#licence-et-code-source)).
 
 Copyright © 2026 Leipa.
-
-<div align="center">
-<br/>
-<sub><i>Service alohan'ny zavatra rehetra</i> — le service avant toute chose.</sub>
-</div>

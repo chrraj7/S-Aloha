@@ -38,11 +38,11 @@ it('garde le focus dans la boîte de confirmation', () => {
 
 it('nomme la page dans l\'onglet du navigateur, devant l\'organisation', () => {
   setPageTitle('  INC-2026-0038 —  VPN injoignable ')
-  expect(document.title).toBe('INC-2026-0038 — VPN injoignable · S-Aloha')
+  expect(document.title).toBe('INC-2026-0038 — VPN injoignable · Tafarina')
   setOrganisation({ name: 'Mairie de Papeete', shortName: 'Papeete' })
-  expect(document.title).toBe('INC-2026-0038 — VPN injoignable · Papeete · S-Aloha')
+  expect(document.title).toBe('INC-2026-0038 — VPN injoignable · Papeete · Tafarina')
   setPageTitle('')
-  expect(document.title).toBe('Papeete · S-Aloha')
+  expect(document.title).toBe('Papeete · Tafarina')
 })
 
 function Stack({ top }) {

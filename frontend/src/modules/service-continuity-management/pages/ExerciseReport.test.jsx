@@ -91,7 +91,7 @@ it('SCM-11 : après une conduite, le rapport dit qui a prononcé chaque reprise,
   expect(services[0].slice(5)).toEqual(['Dans le RTO cible', expect.stringMatching(/^Lova Rabe \(Gestionnaire du périmètre du service\), le 12\/12\/2026/), '20 min'])
   expect(services[1].slice(6)).toEqual(['Non repris : Hors de portée.', '—'])
   const journal = rows('Journal de l’opération')
-  expect(journal.map(r => [r[1], r[2], r[3]])).toEqual([['Fait marquant', 'Départ de l\'opération.', 'S-Aloha'], ['Décision', 'On bascule.', 'Fara Rasoa']])
+  expect(journal.map(r => [r[1], r[2], r[3]])).toEqual([['Fait marquant', 'Départ de l\'opération.', 'Tafarina'], ['Décision', 'On bascule.', 'Fara Rasoa']])
   expect(journal[1][0]).toContain('(après coup)')
   expect(recoveryOf({ recoveredAt: null, notRecovered: false })).toBeNull()
 })

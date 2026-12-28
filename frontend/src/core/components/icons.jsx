@@ -1,4 +1,4 @@
-import React, { useId } from 'react'
+import React from 'react'
 
 // Jeu d'icônes maison — une seule grammaire : 24×24, trait 1,7, bouts
 // arrondis, couleur héritée (currentColor). Pas de bibliothèque d'icônes :
@@ -11,28 +11,15 @@ const Svg = ({ size = 18, children, ...rest }) => (
   </svg>
 )
 
-/** Emblème S-Aloha (ADR-0021) : un « S » hexagonal d'un seul trait dans un
- * hexagone en filet, et un losange au départ du trait — le « premier point » :
- * « Aloha », c'est ce qui passe avant (« Service alohan'ny zavatra rehetra »).
- * Trait en dégradé --mark-from → --mark-to (marque sur fond sombre par défaut). */
-export const BrandMark = ({ size = 32 }) => {
-  // Identifiant unique : l'emblème est rendu plusieurs fois (barre, tiroir, connexion).
-  const gradient = useId()
-  return (
-    <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden>
-      <defs>
-        <linearGradient id={gradient} x1="0" y1="8" x2="0" y2="40" gradientUnits="userSpaceOnUse">
-          <stop offset="0" className="mark-stop-from" />
-          <stop offset="1" className="mark-stop-to" />
-        </linearGradient>
-      </defs>
-      <path d="M24 1.8 43.2 12.9v22.2L24 46.2 4.8 35.1V12.9z" className="mark-frame" strokeOpacity=".4" strokeWidth="1.2" />
-      <path d="M32 13.4 24 8.8l-8 4.6v6.9l8 4.6 8 4.6v6.9l-8 4.6-8-4.6" stroke={`url(#${gradient})`}
-        strokeWidth="3.4" strokeLinejoin="round" strokeLinecap="round" />
-      <path d="M35.2 9.2l2.2 2.2-2.2 2.2-2.2-2.2z" className="mark-dot" />
-    </svg>
-  )
-}
+/** Emblème Tafarina : un mur que traverse une coche, posé sur un socle en L retourné.
+ * Le mur est ce qui s'est relevé, la coche dit que c'est vérifié. Deux encres, sans dégradé :
+ * --mark-wall et --mark-base (marque sur fond sombre par défaut). La coche est un vide. */
+export const BrandMark = ({ size = 32 }) => (
+  <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden>
+    <path className="mark-wall" fillRule="evenodd" d="M36.5 1.39L3 10L3 39.25L36.5 30.64ZM14.7 23.89L9.84 19.74L6.21 24L16.09 32.44L34.51 1.9L26.77 3.89Z" />
+    <path className="mark-base" d="M45 7L39.5 2.29L39.5 33.36L4.57 42.35L10 47L45 38Z" />
+  </svg>
+)
 
 export const IconConsole = (p) => <Svg {...p}><rect x="3.5" y="3.5" width="7" height="7" /><rect x="13.5" y="3.5" width="7" height="7" /><rect x="3.5" y="13.5" width="7" height="7" /><rect x="13.5" y="13.5" width="7" height="7" /></Svg>
 export const IconCapacity = (p) => <Svg {...p}><path d="M4 17a8 8 0 1 1 16 0" /><path d="m12 17 4-6" /><path d="M3 20.5h18" /></Svg>
