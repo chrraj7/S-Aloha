@@ -4,7 +4,7 @@ import { REFERENCE, activeIn, creationsFor, destinations, fold, homeSpace, navTr
 const ALL = new Set(['assisted-ticket-triage', 'assisted-cmdb', 'mcp-server'])
 const space = (tree, id) => tree.find((s) => s.id === id)
 const at = (url) => {
-  const u = new URL(url, 'http://s-aloha.test')
+  const u = new URL(url, 'http://tafarina.test')
   return { pathname: u.pathname, search: u.search, hash: u.hash }
 }
 const active = (tree, id, url) => {

@@ -1,5 +1,5 @@
 # Contrôleur de domaine Samba AD de démonstration : un vrai annuaire Active Directory
-# (schéma AD, sAMAccountName, memberOf) pour essayer S-Aloha sans le SI d'une
+# (schéma AD, sAMAccountName, memberOf) pour essayer Tafarina sans le SI d'une
 # organisation. Jamais en production : on branche alors l'AD existant.
 FROM docker.io/library/debian:bookworm-slim
 RUN apt-get update \

@@ -23,7 +23,7 @@ mainteneur, par exemple) reste tel quel (décision du 2026-12-07). Le compte est
 depuis le 2026-12-28 : le dépôt appartient à une organisation, et son propriétaire n'est
 plus l'auteur d'aucun texte (#872).
 
-Contrôle partagé CTL-2 (retrait du pied), version 2 : le même, en anglais, dans S-Aloha-mobile
+Contrôle partagé CTL-2 (retrait du pied), version 2 : le même, en anglais, dans tafarina-mobile
 (scripts/remove-footer.py, lancé par comments.yml). Une modification s'y reporte, et la version
 augmente des deux côtés.
 """

@@ -1,6 +1,6 @@
 name: Documentation & SEO (GitHub Pages)
 
-# Le site de S-Aloha, construit depuis main.
+# Le site de Tafarina, construit depuis main.
 on:
   push:
     branches:

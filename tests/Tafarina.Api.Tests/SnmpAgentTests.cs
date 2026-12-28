@@ -13,13 +13,13 @@ namespace Tafarina.Api.Tests;
 /// </summary>
 public sealed class SnmpAgentFixture : IAsyncLifetime
 {
-    public const string Community = "communaute-test", User = "saloha", Auth = "auth-pass-123", Priv = "priv-pass-123";
+    public const string Community = "communaute-test", User = "tafarina", Auth = "auth-pass-123", Priv = "priv-pass-123";
     private const string Script = """
         apk add --no-cache net-snmp >/dev/null && mkdir -p /var/lib/net-snmp && cat > /etc/snmp/snmpd.conf <<'C'
         agentAddress udp:1161
         rocommunity communaute-test
-        createUser saloha SHA-256 "auth-pass-123" AES "priv-pass-123"
-        rouser saloha priv
+        createUser tafarina SHA-256 "auth-pass-123" AES "priv-pass-123"
+        rouser tafarina priv
         sysName agent-test
         sysLocation Salle de test
         sysDescr Linux agent-test 6.1 test
@@ -69,7 +69,7 @@ public class SnmpAgentTests(SnmpAgentFixture agent) : IClassFixture<SnmpAgentFix
             SnmpAccess.V3(SnmpAgentFixture.User, "SHA256", SnmpAgentFixture.Auth, "AES", SnmpAgentFixture.Priv), CancellationToken.None));
 
     [Theory]
-    [InlineData("saloha", "mauvaise-phrase", "priv-pass-123")]
+    [InlineData("tafarina", "mauvaise-phrase", "priv-pass-123")]
     [InlineData("inconnu", "auth-pass-123", "priv-pass-123")]
     public async Task CFG_51_SNMP_v3_refuse_sans_le_bon_secret(string user, string auth, string priv) =>
         Assert.Null(await _collector.ReadAsync(agent.Endpoint, SnmpAccess.V3(user, "SHA256", auth, "AES", priv), CancellationToken.None));

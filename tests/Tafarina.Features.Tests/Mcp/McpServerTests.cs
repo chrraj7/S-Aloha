@@ -16,7 +16,7 @@ namespace Tafarina.Features.Tests.Mcp;
 /// <summary>Conteneur « mcp » : transport et origine (MCP-01), pour l'utilisateur (MCP-02), outils (MCP-05 à MCP-07), limites (MCP-08), journal (MCP-09).</summary>
 public class McpServerTests
 {
-    private const string AllowedOrigin = "https://s-aloha.example";
+    private const string AllowedOrigin = "https://tafarina.example";
 
     /// <summary>Journal du conteneur, gardé pour MCP-09 : message rendu et valeurs nommées.</summary>
     private sealed class Captured : ILoggerProvider, ILogger

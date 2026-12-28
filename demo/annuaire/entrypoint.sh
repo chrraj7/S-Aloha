@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Provisionne le domaine au premier démarrage (volume /data vide), puis crée
-# les groupes S-Aloha, le compte de service et les comptes de démo s'ils
+# les groupes Tafarina, le compte de service et les comptes de démo s'ils
 # manquent. Idempotent : un redémarrage ne touche à rien d'existant.
 #
 # Variables : AD_REALM, AD_DOMAIN, AD_ADMIN_PASSWORD, SVC_PASSWORD,
@@ -18,7 +18,7 @@ if [ ! -f /data/private/sam.ldb ]; then
     --adminpass="$AD_ADMIN_PASSWORD"
 fi
 
-# Liaison simple sans TLS autorisée : la configuration d'évaluation de S-Aloha
+# Liaison simple sans TLS autorisée : la configuration d'évaluation de Tafarina
 # interroge l'annuaire en LDAP 389 (voir docs/reference/securite.md). Le
 # provisionnement n'écrit pas cette option : on la pose dans [global].
 # Les mises à jour DNS dynamiques sont coupées : le DNS interne du DC contient
@@ -49,7 +49,7 @@ ensure_group GRP-TAFARINA-ADMINS
 ensure_group GRP-TAFARINA-MANAGERS
 ensure_group GRP-TAFARINA-USERS
 
-ensure_user svc-tafarina  Service S-Aloha "$SVC_PASSWORD"
+ensure_user svc-tafarina  Service Tafarina "$SVC_PASSWORD"
 ensure_user demo.admin   Alice  Admin    "$DEMO_ADMIN_PASSWORD"   GRP-TAFARINA-ADMINS
 ensure_user demo.manager Marc   Manager  "$DEMO_MANAGER_PASSWORD" GRP-TAFARINA-MANAGERS
 ensure_user demo.user    Ursula Utilisatrice "$DEMO_USER_PASSWORD" GRP-TAFARINA-USERS

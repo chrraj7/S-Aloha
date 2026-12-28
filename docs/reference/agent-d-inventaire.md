@@ -28,7 +28,7 @@
 flowchart LR
     subgraph Poste["Poste de l'organisation"]
         direction TB
-        SVC["Service saloha-agent<br/>(LocalService ou compte saloha-agent)"]
+        SVC["Service tafarina-agent<br/>(LocalService ou compte tafarina-agent)"]
         COL["Collecte<br/>registre, SMBIOS / os-release, DMI,<br/>paquets, services, interfaces"]
         CAL["Calendrier<br/>intervalle ± 10 %,<br/>nouvel essai 5 min → 1 h"]
         ID["Identité d'agent<br/>DPAPI machine / fichier 0600"]
@@ -135,7 +135,7 @@ stateDiagram-v2
 **Jamais collecté** : compte connecté ou dernier utilisateur, profils et clés de registre
 d'utilisateur (HKCU), fichiers, historique de navigation, processus, contenu des disques.
 Sous Linux, l'unité systemd interdit au service l'accès aux répertoires personnels
-(`ProtectHome=true`). `saloha-agent inventory` affiche le rapport exact qui serait envoyé,
+(`ProtectHome=true`). `tafarina-agent inventory` affiche le rapport exact qui serait envoyé,
 sans rien envoyer : l'organisation vérifie elle-même ce qui part.
 
 ## 5. Sécurité
@@ -145,9 +145,9 @@ sans rien envoyer : l'organisation vérifie elle-même ce qui part.
 | Transport | **HTTPS seulement** : une adresse `http://` est refusée au démarrage, sans rien envoyer. Certificat validé par le magasin du système ; ou, si `caFile` est donné, par cette seule autorité (chaîne construite sur elle) ; un nom de serveur qui ne correspond pas est toujours refusé. Pas de redirection suivie |
 | Exposition | L'agent n'ouvre aucun port. Les routes `/api/agent/…` ne s'exposent pas hors du réseau de l'organisation (décision du 2026-12-05, [exploitation](exploitation.md)) |
 | Jeton d'enrôlement (`sae_…`) | Écrit dans `agent.json` par l'installation, **effacé du fichier** dès l'enrôlement réussi ; côté Tafarina, gardé haché, à durée et usages limités, révocable |
-| Identité d'agent (`saa_…`) | Windows : chiffrée par **DPAPI à la portée de la machine**, dans `%ProgramData%\S-Aloha\Agent` dont l'héritage est coupé (Administrateurs, SYSTEM, LocalService) ; Linux : `/var/lib/saloha-agent/identity.json`, **créé en 0600** dans un dossier 0700 du compte de l'agent. Elle ne sert qu'à déposer les rapports de ce poste |
-| Compte du service | Windows : `LocalService` ; Linux : compte système `saloha-agent` sans shell ni répertoire personnel, sans capacité, système de fichiers en lecture seule sauf sa configuration et son identité (`ProtectSystem=strict`), familles d'adresses restreintes |
-| Journal | Jamais le jeton ni le secret (l'identité s'écrit « agent 42 ») ; motifs d'échec sans contenu de requête ; journald sous Linux, journal des événements (Application, source `saloha-agent`) sous Windows |
+| Identité d'agent (`saa_…`) | Windows : chiffrée par **DPAPI à la portée de la machine**, dans `%ProgramData%\Tafarina\Agent` dont l'héritage est coupé (Administrateurs, SYSTEM, LocalService) ; Linux : `/var/lib/tafarina-agent/identity.json`, **créé en 0600** dans un dossier 0700 du compte de l'agent. Elle ne sert qu'à déposer les rapports de ce poste |
+| Compte du service | Windows : `LocalService` ; Linux : compte système `tafarina-agent` sans shell ni répertoire personnel, sans capacité, système de fichiers en lecture seule sauf sa configuration et son identité (`ProtectSystem=strict`), familles d'adresses restreintes |
+| Journal | Jamais le jeton ni le secret (l'identité s'écrit « agent 42 ») ; motifs d'échec sans contenu de requête ; journald sous Linux, journal des événements (Application, source `tafarina-agent`) sous Windows |
 | Code | Pas de mise à jour automatique ni de signature fournie : binaires publiés avec leurs sommes SHA-256 et une attestation de provenance de la CI ([CFG-64](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) ; l'organisation signe si elle le souhaite |
 
 ## 6. Installation et commandes

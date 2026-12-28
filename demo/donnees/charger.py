@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Charge un jeu de données de démonstration dans S-Aloha, par l'API.
+"""Charge un jeu de données de démonstration dans Tafarina, par l'API.
 
 Passer par l'API (et non par la base) garantit que les données respectent les mêmes
 règles que celles saisies dans l'interface : références, priorités, droits, statuts.
