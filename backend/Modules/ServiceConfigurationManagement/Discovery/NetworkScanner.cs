@@ -82,12 +82,13 @@ public class NetworkScanner(ILogger<NetworkScanner> logger) : IDiscoveryCollecto
     /// <summary>
     /// CFG-49 : ligne d'identification SSH (« SSH-2.0-… », envoyée par le serveur dès la
     /// connexion) ou en-tête <c>Server</c> d'une réponse à <c>HEAD /</c> ; null sinon.
+    /// Le délai ne se règle que pour les tests : un service muet ou lent n'a pas de bannière.
     /// </summary>
-    public static async Task<string?> ReadBannerAsync(IPAddress ip, int port, bool ssh, CancellationToken ct)
+    public static async Task<string?> ReadBannerAsync(IPAddress ip, int port, bool ssh, CancellationToken ct, int timeoutMs = BannerTimeoutMs)
     {
         using var client = new TcpClient();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(BannerTimeoutMs);
+        timeout.CancelAfter(timeoutMs);
         try
         {
             await client.ConnectAsync(ip, port, timeout.Token);

@@ -168,7 +168,10 @@ public class DiscoveryUnitTests
             }
             await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(answer));
         });
-        var banner = await NetworkScanner.ReadBannerAsync(System.Net.IPAddress.Loopback, port, ssh, CancellationToken.None);
+        // Un délai large : sur un exécuteur chargé, le faux serveur peut tarder plus que le délai de production
+        // (1,5 s), et la bannière revenait alors vide (main rouge du 2026-12-28, #883). Le service muet, lui,
+        // ferme la connexion : il ne coûte pas ce délai.
+        var banner = await NetworkScanner.ReadBannerAsync(System.Net.IPAddress.Loopback, port, ssh, CancellationToken.None, timeoutMs: 30_000);
         await server;
         listener.Stop();
         Assert.Equal(expected, banner);
