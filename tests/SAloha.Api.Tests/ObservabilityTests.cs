@@ -47,4 +47,18 @@ public class ObservabilityTests(ApiFixture api)
         Assert.Equal("Warning", config["Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command"]);
         Assert.Equal("Information", config["Logging:LogLevel:Default"]);
     }
+
+    // ADR-0033 : la source des traces et les mesures portent le nom du produit. Un tableau de bord
+    // ou une alerte les désigne par ce nom : il ne change pas sans que ce test le dise.
+    [Fact]
+    public void O2_la_source_et_les_mesures_portent_le_nom_du_produit()
+    {
+        Assert.Equal("Tafarina", Telemetry.Name);
+        Assert.Equal("Tafarina", Telemetry.Source.Name);
+        Assert.Equal("Tafarina", Telemetry.Meter.Name);
+        Assert.Equal("tafarina.directory.login.duration", Telemetry.DirectoryLogin.Name);
+        Assert.Equal("tafarina.discovery.runs", Telemetry.DiscoveryRuns.Name);
+        Assert.Equal("tafarina.discovery.assets", Telemetry.DiscoveredAssets.Name);
+        Assert.Equal("tafarina.notifications", Telemetry.Notifications.Name);
+    }
 }
