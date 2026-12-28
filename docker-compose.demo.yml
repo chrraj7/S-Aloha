@@ -2,7 +2,7 @@
 #
 #   docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d
 #
-# Ajoute un contrôleur de domaine Samba AD (domaine SALOHA.LAN) et y branche l'API.
+# Ajoute un contrôleur de domaine Samba AD (domaine TAFARINA.LAN) et y branche l'API.
 # Comptes de démonstration, un par rôle : demo.admin, demo.manager, demo.user
 # (mots de passe ci-dessous), et données d'exemple fictives chargées par l'API au
 # premier démarrage. Mots de passe PUBLICS : jamais en production —
@@ -16,15 +16,15 @@ services:
       POSTGRES_PASSWORD: "ChangeMe_Str0ng!"
 
   annuaire:
-    image: ghcr.io/chrraj7/s-aloha-annuaire-demo:${S_ALOHA_VERSION:-latest}
+    image: ghcr.io/chrraj7/s-aloha-annuaire-demo:${TAFARINA_VERSION:-${S_ALOHA_VERSION:-latest}}
     build: ./demo/annuaire
     # Nom NetBIOS du contrôleur, figé au provisionnement.
     hostname: dc01
     # Samba AD a besoin des attributs étendus du système de fichiers.
     privileged: true
     environment:
-      AD_REALM: SALOHA.LAN
-      AD_DOMAIN: SALOHA
+      AD_REALM: TAFARINA.LAN
+      AD_DOMAIN: TAFARINA
       AD_ADMIN_PASSWORD: "Demo-Domaine-2026"
       SVC_PASSWORD: "Demo-Service-2026"
       DEMO_ADMIN_PASSWORD: "Demo-Admin-2026"
@@ -43,10 +43,10 @@ services:
         condition: service_healthy
     environment:
       Ldap__Host: annuaire
-      Ldap__BaseDn: "DC=saloha,DC=lan"
-      Ldap__BindUser: "CN=svc-saloha,CN=Users,DC=saloha,DC=lan"
+      Ldap__BaseDn: "DC=tafarina,DC=lan"
+      Ldap__BindUser: "CN=svc-tafarina,CN=Users,DC=tafarina,DC=lan"
       Ldap__BindPassword: "Demo-Service-2026"
-      ConnectionStrings__Default: "Host=db;Database=saloha;Username=saloha;Password=ChangeMe_Str0ng!"
+      ConnectionStrings__Default: "Host=db;Database=tafarina;Username=tafarina;Password=ChangeMe_Str0ng!"
       Jwt__Key: "CHANGEZ-CETTE-CLE-SECRETE-DE-64-CARACTERES-MINIMUM-0123456789ab"
       Discovery__VaultKey: "CHANGEZ-CETTE-CLE-DU-COFFRE-DE-32-CARACTERES-MINIMUM-0123456789"
       # Conteneur « features » (OPT-10) : démarré d'office en démonstration, le tri assisté activé par

@@ -27,8 +27,8 @@ public class AdminUsersTests(ApiFixture api)
         await Json(await admin.PostAsJsonAsync($"/api/admin/perimeters/{site}/assignments",
             new { principalType = "User", principalId = "parti.adm10", principalDisplayName = "Parti", role = "User" }));
         FakeRoster.Members.Clear();
-        FakeRoster.Members.Add(new RosterEntry("tiana.adm10", "Tiana", "User", ["GRP-SALOHA-USERS"], ["GRP-ADM10", "GRP-SALOHA-USERS"]));
-        FakeRoster.Members.Add(new RosterEntry("hery.adm10", "Hery", "Admin", ["GRP-SALOHA-ADMINS"], ["GRP-SALOHA-ADMINS"]));
+        FakeRoster.Members.Add(new RosterEntry("tiana.adm10", "Tiana", "User", ["GRP-TAFARINA-USERS"], ["GRP-ADM10", "GRP-TAFARINA-USERS"]));
+        FakeRoster.Members.Add(new RosterEntry("hery.adm10", "Hery", "Admin", ["GRP-TAFARINA-ADMINS"], ["GRP-TAFARINA-ADMINS"]));
 
         // ADM-12 : une connexion réussie retient la date, rien d'autre.
         var login = await api.AnonymousClient().PostAsJsonAsync("/api/auth/login", new { username = "tiana.adm10", password = FakeAuthenticator.Password });

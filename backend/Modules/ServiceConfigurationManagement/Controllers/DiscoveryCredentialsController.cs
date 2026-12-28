@@ -158,7 +158,7 @@ public class DiscoveryCredentialsController(AppDbContext db, PerimeterAccess acc
         if (dto.CredentialType == "Ssh" && string.IsNullOrWhiteSpace(dto.Username)) return "Un compte SSH porte son nom de compte.";
         // CFG-54 : jeton Proxmox « utilisateur@royaume!nom » ; compte vCenter « utilisateur@domaine ».
         if (dto.CredentialType == "ProxmoxToken" && (dto.Username is not { } tokenId || !tokenId.Contains('@') || !tokenId.Contains('!')))
-            return "Un jeton Proxmox VE porte son identifiant complet, ex. « inventaire@pve!saloha ».";
+            return "Un jeton Proxmox VE porte son identifiant complet, ex. « inventaire@pve!tafarina ».";
         if (dto.CredentialType == "VCenter" && string.IsNullOrWhiteSpace(dto.Username)) return "Un compte vCenter porte son nom, ex. « inventaire@vsphere.local ».";
         if (v3 && Allowed.Check("Authentification SNMP v3", dto.AuthProtocol ?? "SHA256", SnmpAccess.AuthProtocols) is { } auth) return auth;
         if (v3 && Allowed.Check("Chiffrement SNMP v3", dto.PrivProtocol ?? "AES", SnmpAccess.PrivProtocols) is { } priv) return priv;

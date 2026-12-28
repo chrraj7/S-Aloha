@@ -28,7 +28,7 @@ COMPTES = {
     'user': ('demo.user', 'Demo-User-2026'),
 }
 # Compte de service de l'annuaire (docker-compose.demo.yml) : mot de passe juste, aucun groupe de rôle.
-COMPTE_SANS_ROLE = ('svc-saloha', 'Demo-Service-2026')
+COMPTE_SANS_ROLE = ('svc-tafarina', 'Demo-Service-2026')
 # Nom du contrôleur de domaine de la démonstration (docker-compose.demo.yml, « hostname »).
 CONTROLEUR = 'dc01'
 # Au moins ce que charge demo/donnees/charger.py (docs/reference/exploitation.md § Mode démonstration).
@@ -131,7 +131,7 @@ def recette_annuaire(jetons):
     controle('Utilisateurs de l\'annuaire, chacun à son rôle', lus == attendus, ', '.join(f'{n} {r}' for n, r in sorted(lus.items())))
     trouves = {(e['id'], e['type']) for e in appel('/api/directory/search?q=demo.', jetons['user'])}
     controle('Recherche de comptes', trouves == {(n, 'User') for n in attendus}, ', '.join(sorted(i for i, _ in trouves)))
-    groupes = [e for e in appel('/api/directory/search?q=GRP-SALOHA', jetons['user']) if e['type'] == 'Group']
+    groupes = [e for e in appel('/api/directory/search?q=GRP-TAFARINA', jetons['user']) if e['type'] == 'Group']
     controle(f'Recherche de groupes : {len(groupes)}', len(groupes) == 3)
 
 
@@ -168,7 +168,7 @@ def recette_decouverte_annuaire(jetons):
     controle('Contrôleur de domaine au sas, connu de l\'annuaire', len(vus) == 1 and vus[0]['inDirectory'] is True,
              ', '.join(f"{a.get('hostname')} ({a.get('sources')})" for a in vus) or 'absent')
 
-    etat = scan_annuaire(admin, 'Recette : base absente de l\'annuaire', 'OU=Absente,DC=saloha,DC=lan')
+    etat = scan_annuaire(admin, 'Recette : base absente de l\'annuaire', 'OU=Absente,DC=tafarina,DC=lan')
     controle('Scan d\'une base absente : échec dit', etat['lastStatus'] == 'En échec' and bool(etat.get('lastError')),
              f"{etat['lastStatus']} {etat.get('lastError') or ''}".strip())
 

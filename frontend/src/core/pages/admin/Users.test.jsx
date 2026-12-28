@@ -6,7 +6,7 @@ import Users from './Users'
 
 vi.mock('../../../api', () => ({
   api: { admin: { users: () => Promise.resolve({
-    mapping: [{ role: 'Admin', group: 'GRP-SALOHA-ADMINS' }, { role: 'Manager', group: 'GRP-SALOHA-MANAGERS' }, { role: 'User', group: 'GRP-SALOHA-USERS' }],
+    mapping: [{ role: 'Admin', group: 'GRP-TAFARINA-ADMINS' }, { role: 'Manager', group: 'GRP-TAFARINA-MANAGERS' }, { role: 'User', group: 'GRP-TAFARINA-USERS' }],
     users: [
       { username: 'tiana', displayName: 'Tiana', role: 'User', roleGroups: [], lastLoginAt: '2026-10-18T08:00:00Z',
         perimeters: [{ id: 2, name: 'Usine', role: 'Manager', via: ['groupe Équipe usine'] }] },

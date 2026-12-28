@@ -15,20 +15,20 @@ namespace SAloha.Api.Core.Observability;
 /// </summary>
 public static class Telemetry
 {
-    public const string Name = "SAloha";
+    public const string Name = "Tafarina";
     public static readonly ActivitySource Source = new(Name);
     public static readonly Meter Meter = new(Name);
 
     /// <summary>Connexions à l'annuaire, par résultat (ok, refus, injoignable).</summary>
     public static readonly Histogram<double> DirectoryLogin =
-        Meter.CreateHistogram<double>("saloha.directory.login.duration", "s", "Durée d'une connexion par l'annuaire");
+        Meter.CreateHistogram<double>("tafarina.directory.login.duration", "s", "Durée d'une connexion par l'annuaire");
     /// <summary>Exécutions des tâches de découverte, par type de scan et résultat.</summary>
     public static readonly Counter<long> DiscoveryRuns =
-        Meter.CreateCounter<long>("saloha.discovery.runs", description: "Tâches de découverte exécutées");
+        Meter.CreateCounter<long>("tafarina.discovery.runs", description: "Tâches de découverte exécutées");
     public static readonly Counter<long> DiscoveredAssets =
-        Meter.CreateCounter<long>("saloha.discovery.assets", description: "Équipements vus par la découverte");
+        Meter.CreateCounter<long>("tafarina.discovery.assets", description: "Équipements vus par la découverte");
     public static readonly Counter<long> Notifications =
-        Meter.CreateCounter<long>("saloha.notifications", description: "Notifications enregistrées");
+        Meter.CreateCounter<long>("tafarina.notifications", description: "Notifications enregistrées");
 
     /// <summary><c>Logging:Format</c> : <c>json</c> ou <c>text</c> ; sans réglage, JSON hors développement.</summary>
     public static bool JsonLogs(IConfiguration config, IHostEnvironment env) => config["Logging:Format"]?.ToLowerInvariant() switch
