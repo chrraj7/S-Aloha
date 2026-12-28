@@ -3,7 +3,7 @@
 <sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
 
 - **Date** : 2026-11-24
-- **Statut** : accepté le 2026-12-05, sur le réseau de l'organisation seulement (voir la décision du mainteneur)
+- **Statut** : accepté le 2026-12-05, sur le réseau de l'organisation seulement (voir la décision du mainteneur) ; depuis le 2026-12-28, l'agent est développé dans le dépôt [tafarina-agents](https://github.com/tafarina-project/tafarina-agents)
 - **Décideur** : Leipa
 
 ## Contexte
@@ -29,7 +29,7 @@ Contraintes :
 
 ## Décision
 
-1. **Un exécutable .NET autonome** (`agent/SAloha.Agent`, publié en fichier unique, sans
+1. **Un exécutable .NET autonome** (dépôt `tafarina-agents`, publié en fichier unique, sans
    runtime à installer) pour Windows x64 et Linux x64, installé comme **service** (service
    Windows, unité systemd) sous un compte sans privilège. Même langage que l'API : la
    lecture de l'inventaire reprend la logique des collecteurs SSH et WinRM, les contributeurs

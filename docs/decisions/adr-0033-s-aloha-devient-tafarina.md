@@ -52,7 +52,7 @@ livre en version **2.0.0**, avec un guide de migration.
 | En-têtes | `X-S-Aloha`, `X-S-Aloha-Proposal`, `X-S-Aloha-Suggestions` | `X-Tafarina`, `X-Tafarina-Proposal`, `X-Tafarina-Suggestions` |
 | Stockage du navigateur | `s-aloha-theme`, `s-aloha-nav-*` | `tafarina-theme`, `tafarina-nav-*` |
 | Serveur MCP, découverte | `s-aloha`, `S-Aloha-Discovery` | `tafarina`, `Tafarina-Discovery` |
-| Agent d'inventaire | `saloha-agent`, `SAlohaAgent`, dossiers `S-Aloha` | `tafarina-agent`, `TafarinaAgent`, dossiers `Tafarina` |
+| Agent d'inventaire | `saloha-agent`, `SAlohaAgent`, dossiers `S-Aloha`, dans ce dépôt | `tafarina-agent`, `TafarinaAgent`, dossiers `Tafarina`, dans le dépôt `tafarina-agents` |
 | Code | `SAloha.*` | `Tafarina.*` |
 
 ### Quatre aides à la migration
@@ -61,7 +61,7 @@ Elles ne gardent aucun ancien nom en service ; elles évitent une casse que pers
 
 1. **Agent d'inventaire** : le nouvel agent relit l'identité de l'ancien, et l'installateur
    remplace l'ancien service. Sans cela, chaque poste serait à réenrôler et deux agents
-   pourraient tourner côte à côte.
+   pourraient tourner côte à côte. Cette aide vit avec l'agent, dans son dépôt.
 2. **Version figée** : le compose lit `S_ALOHA_VERSION` quand `TAFARINA_VERSION` est absente. Sans
    cela, une installation figée passerait à `latest` sans prévenir.
 3. **Images** : la 2.0.0 n'est publiée que sous les nouveaux noms. Les anciennes images
@@ -69,6 +69,13 @@ Elles ne gardent aucun ancien nom en service ; elles évitent une casse que pers
 4. **Navigateur** : le thème et les épinglés sont repris des anciennes clés au premier chargement.
 
 Le reste passe par le guide de migration : base, volumes, groupes d'annuaire, sessions.
+
+### L'agent d'inventaire
+
+Il sort de ce dépôt (décision du 2026-12-28) : son code, ses tests, ses installateurs et sa
+distribution vont dans [tafarina-agents](https://github.com/tafarina-project/tafarina-agents), où d'autres agents pourront le
+rejoindre. Restent ici le côté serveur (enrôlement, réception des rapports, suivi des agents)
+et la description de ce que l'agent envoie.
 
 ### L'application mobile
 
