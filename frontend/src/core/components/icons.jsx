@@ -145,7 +145,13 @@ export const SPACE_ICONS = {
 }
 
 /** Toutes les icônes d'entrée, par clé : modules, sections, Pilotage. */
-export const NAV_ICONS = { console: IconConsole, report: IconReport, capacity: IconCapacity, ...SECTION_ICONS, ...MODULE_ICONS }
+// Pages des espaces à plat (Reconstruction, Cartographie) : une icône par page, jamais deux fois la même dans un espace.
+const PAGE_ICONS = {
+  'rebuild-order': IconCapacity, programme: IconReport, preparation: IconThresholds, 'offline-kit': IconAudit,
+  map: IconCiNetwork, inventory: IconCiWorkstation, staging: IconRadar, 'assisted-cmdb': IconCiData,
+}
+
+export const NAV_ICONS = { console: IconConsole, report: IconReport, capacity: IconCapacity, ...SECTION_ICONS, ...MODULE_ICONS, ...PAGE_ICONS }
 
 // Icônes en ligne dans un texte (audit de design, A19) : à la place d'émojis dont le dessin dépend du système.
 // `.inline-icon` les cale sur la ligne de base.

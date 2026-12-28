@@ -78,7 +78,7 @@ continuité au-dessus ; son plan de reconstruction ; les composants critiques.
 
 ![Plan de reconstruction d'un service, en vagues, avec la durée estimée](../screenshots/32-plan-de-reconstruction.png)
 
-![Configuration › Résilience : composants critiques](../screenshots/33-resilience.png)
+![Reconstruction › Ordre de reconstruction : composants critiques](../screenshots/33-resilience.png)
 
 ## 3. Règles
 
@@ -127,8 +127,8 @@ continuité au-dessus ; son plan de reconstruction ; les composants critiques.
 
 | Endroit | Contenu | Statut |
 |---|---|---|
-| Pratiques › Configuration › Cartographie (`/configuration/map`) | Carte de la CMDB en trois tiers (CAR-07) et ses filtres ; carte d'un CI (`?ci=`, CAR-06) ; recherche d'un élément ; bascule carte et tableau, export CSV (CAR-11) | ✅ |
-| Pratiques › Configuration › Résilience (`/configuration/resilience`) | Composants critiques (CAR-14), tests de restauration à refaire (CAR-17), continuité des services : durée estimée et écarts (CAR-13, CAR-18) | ✅ |
+| Cartographie › Cartographie (`/configuration/map`) | Carte de la CMDB en trois tiers (CAR-07) et ses filtres ; carte d'un CI (`?ci=`, CAR-06) ; recherche d'un élément ; bascule carte et tableau, export CSV (CAR-11) | ✅ |
+| Reconstruction › Ordre de reconstruction (`/configuration/resilience`) | Composants critiques (CAR-14), tests de restauration à refaire (CAR-17), continuité des services : durée estimée et écarts (CAR-13, CAR-18) | ✅ |
 | Fiche d'un service | RTO et RPO cibles, dégradation et chemin (CAR-04, CAR-09) ; onglet « Cartographie » : carte, écarts de continuité (CAR-13), simulation d'une panne (CAR-12) ; onglet « Reconstruction » : vagues, durée estimée et chemin critique, export CSV, impression (CAR-16, CAR-18) | ✅ |
 | Fiche d'un CI | « Voir sur la carte » dans l'onglet « Relations et impact » (CAR-06) ; onglet « Reconstruction » : fiche et tests (CAR-15, CAR-17) ; type Données et ses relations (CAR-02, CAR-03) | ✅ |
 | Reporting › Configuration et inventaire | Section « Résilience » (gestionnaires) : services cartographiés, avec RTO et RPO cibles, dont la reconstruction dépasse le RTO ; composants critiques à fiche complète ; tests de restauration à jour (CAR-20) | ✅ |

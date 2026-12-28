@@ -158,3 +158,27 @@ describe('F15, étape 3b (constat 15) : vues prédéfinies du registre des incid
     expect(active(tree, 'practices', '/incidents/5')).toEqual(['Incidents', 'Registre des incidents'])
   })
 })
+
+describe('Espaces à plat : Reconstruction et Cartographie', () => {
+  const tree = navTree('Admin', new Set(['assisted-cmdb']))
+  const entries = (id) => tree.find((s) => s.id === id).blocks.flatMap((b) => b.entries)
+
+  it('chaque page est une entrée, dans l’ordre du menu, sans sous-entrée', () => {
+    expect(entries('reconstruction').map((e) => e.label)).toEqual(['Ordre de reconstruction', 'Exercices', 'Programme annuel', 'Préparation', 'Dossier hors ligne'])
+    expect(entries('cartography').map((e) => e.label)).toEqual(['Cartographie', 'Catalogue des services', 'Registre des CI', 'Inventaire', 'Sas de staging', 'CMDB assistée'])
+    for (const e of [...entries('reconstruction'), ...entries('cartography')]) expect(e.pages).toBeUndefined()
+  })
+
+  it('aucune icône ne sert deux fois dans un espace, et chaque entrée a sa description', () => {
+    for (const id of ['reconstruction', 'cartography']) {
+      const icons = entries(id).map((e) => e.icon)
+      expect(new Set(icons).size).toBe(icons.length)
+      for (const e of entries(id)) expect(e.description).toBeTruthy()
+    }
+  })
+
+  it('un simple utilisateur ne voit ni le sas ni la CMDB assistée dans la Cartographie', () => {
+    const user = navTree('User', new Set(['assisted-cmdb'])).find((s) => s.id === 'cartography').blocks[0].entries.map((e) => e.label)
+    expect(user).toEqual(['Cartographie', 'Catalogue des services', 'Registre des CI', 'Inventaire'])
+  })
+})

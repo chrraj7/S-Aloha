@@ -109,14 +109,14 @@ export const MODULES = [
     href: '/configuration', routes: ['/configuration', '/services'],
     pages: [
       // F19, CAR-07 : la CMDB dessinée en trois tiers.
-      { href: '/configuration/map', label: 'Cartographie', description: 'Du métier à l’infrastructure' },
+      { href: '/configuration/map', label: 'Cartographie', description: 'Du métier à l’infrastructure', icon: 'map' },
       { href: '/services', label: 'Catalogue des services', description: 'Services, RTO et RPO cibles', icon: 'service-level' },
       { href: '/configuration', label: 'Registre des CI', description: 'Actifs et dépendances (CMDB)' },
-      { href: '/configuration/inventory', label: 'Inventaire', description: 'Postes, serveurs, applications' },
+      { href: '/configuration/inventory', label: 'Inventaire', description: 'Postes, serveurs, applications', icon: 'inventory' },
       // CFG-40 : file de travail des gestionnaires, pas un réglage (docs/reference/frontend.md).
-      { href: '/configuration/staging', label: 'Sas de staging', description: 'Ce que la découverte a trouvé', roles: MANAGERS, counter: 'staging' },
+      { href: '/configuration/staging', label: 'Sas de staging', description: 'Ce que la découverte a trouvé', icon: 'staging', roles: MANAGERS, counter: 'staging' },
       // CMA-01, CMA-03 : analyses et file des propositions, la CMDB assistée activée (OPT-04).
-      { href: '/configuration/assisted', label: 'CMDB assistée', description: 'Propositions à décider', roles: MANAGERS, feature: 'assisted-cmdb', counter: 'assistedCmdb',
+      { href: '/configuration/assisted', label: 'CMDB assistée', description: 'Propositions à décider', icon: 'assisted-cmdb', roles: MANAGERS, feature: 'assisted-cmdb', counter: 'assistedCmdb',
         assisted: 'assisted-cmdb' },
     ],
   },
@@ -135,14 +135,14 @@ export const MODULES = [
     href: '/continuity/exercises', routes: ['/configuration/resilience', '/continuity/exercises', '/continuity/programme', '/continuity/preparation', '/continuity/offline-kit'],
     pages: [
       // CAR-13, CAR-14, CAR-17 : composants critiques, tests à refaire, continuité des services.
-      { href: '/configuration/resilience', label: 'Ordre de reconstruction', description: 'Séquence et durée face au RTO', icon: 'capacity' },
+      { href: '/configuration/resilience', label: 'Ordre de reconstruction', description: 'Séquence et durée face au RTO', icon: 'rebuild-order' },
       { href: '/continuity/exercises', label: 'Exercices', description: 'Tests de reprise et exercices de crise' },
       // SCM-10 : exercices de l'année, taux de réalisation, ce qui reste à exercer.
-      { href: '/continuity/programme', label: 'Programme annuel', description: 'Ce qui reste à exercer' },
+      { href: '/continuity/programme', label: 'Programme annuel', description: 'Ce qui reste à exercer', icon: 'programme' },
       // SCM-41 : état des points de préparation, pour les gestionnaires.
-      { href: '/continuity/preparation', label: 'Préparation', description: 'Points de préparation tenus ou suivis' },
+      { href: '/continuity/preparation', label: 'Préparation', description: 'Points de préparation tenus ou suivis', icon: 'preparation' },
       // SCM-42 : dossier de reconstruction à garder hors du système d'information.
-      { href: '/continuity/offline-kit', label: 'Dossier hors ligne', description: 'À garder hors du SI' },
+      { href: '/continuity/offline-kit', label: 'Dossier hors ligne', description: 'À garder hors du SI', icon: 'offline-kit' },
     ],
   },
   {
