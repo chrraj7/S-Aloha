@@ -22,7 +22,7 @@
 |---|---|---|---|---|---|---|
 | [Tri assisté des tickets](tri-assiste-des-tickets.md) | `assisted-ticket-triage` | `features` | Suggère la catégorie, le service, le groupe et l'impact d'un incident ; signale les incidents ouverts qui semblent liés | Service d'embeddings (facultatif : sans lui, règles et mots seuls) | TRI | ✅ |
 | [CMDB assistée](cmdb-assistee.md) | `assisted-cmdb` | `features` | Propose de renommer, reclasser, fusionner et relier des CI, et d'aider au rapprochement du sas | Modèle de langage (§ 4) | CMA | ✅ |
-| [Serveur MCP](serveur-mcp.md) | `mcp-server` | `mcp` | Ouvre S-Aloha en lecture aux assistants des utilisateurs, avec les droits de chacun | — | MCP | ✅ |
+| [Serveur MCP](serveur-mcp.md) | `mcp-server` | `mcp` | Ouvre Tafarina en lecture aux assistants des utilisateurs, avec les droits de chacun | — | MCP | ✅ |
 | [Rédaction assistée](redaction-assistee.md) | `assisted-drafting` | `features` | Prépare, à la demande, le brouillon d'un article de connaissance ou d'une revue d'incident majeur, aux faits vérifiés | Modèle de langage (§ 4) | RED | 🔜 |
 
 ```mermaid

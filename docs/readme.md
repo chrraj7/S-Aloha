@@ -1,18 +1,18 @@
 ---
-title: S-Aloha — Plateforme ITSM, ITIL et conformité NIS 2 libre (AGPLv3)
+title: Tafarina — Plateforme ITSM, ITIL et conformité NIS 2 libre (AGPLv3)
 description: >-
   Logiciel ITSM et ITIL open source, souverain et hébergeable chez vous :
   gestion des tickets, CMDB avec découverte réseau, cartographie 3 tiers,
   plan de reconstruction et conformité NIS 2 (référentiel ReCyF ANSSI).
 ---
 
-# 📚 Documentation S-Aloha
+# 📚 Documentation Tafarina
 
-> Tout ce qu'il faut pour comprendre, installer et faire évoluer S-Aloha.
-> Pour découvrir le produit et sa documentation d'usage, le [site de S-Aloha](https://chrraj7.github.io/S-Aloha/)
+> Tout ce qu'il faut pour comprendre, installer et faire évoluer Tafarina.
+> Pour découvrir le produit et sa documentation d'usage, le [site de Tafarina](https://tafarina-project.github.io/tafarina/)
 > est le meilleur point d'entrée ; cette page est l'index complet, pour qui contribue.
 > Première visite ? Commencez par le [README](../README.md), puis le [Produit](reference/produit.md).
-> L'application mobile, [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) (iOS, Android), a son propre dépôt et sa
+> L'application mobile, [Tafarina Mobile](https://github.com/tafarina-project/tafarina-mobile) (iOS, Android), a son propre dépôt et sa
 > documentation, en anglais.
 
 ## Référence
@@ -34,6 +34,9 @@ Ce qui est vrai en permanence, mis à jour avec le code.
 | 🛰️ | [Agent d'inventaire](reference/agent-d-inventaire.md) | Comprendre l'agent des postes : son architecture, ses flux, ce qu'il collecte, sa sécurité ; son code et son installation sont dans le dépôt `tafarina-agents` |
 | 🏢 | [Organisation](reference/organisation.md) | Nom, logo, message, contact du support et fuseau de l'organisation, réglés par l'Admin, en co-marquage avec S-Aloha |
 | 🧭 | [Résilience et NIS 2](reference/resilience-et-nis2.md) | Pour qui porte la sécurité ou la continuité : ce que S-Aloha apporte face au point 4 du règlement d'exécution (UE) 2024/2690, exigence par exigence, et ce qu'il n'apporte pas |
+| 🛰️ | [Agent d'inventaire](reference/agent-d-inventaire.md) | Installer l'agent sur les postes, comprendre son architecture, ses flux, ce qu'il collecte et sa sécurité |
+| 🏢 | [Organisation](reference/organisation.md) | Nom, logo, message, contact du support et fuseau de l'organisation, réglés par l'Admin, en co-marquage avec Tafarina |
+| 🧭 | [Résilience et NIS 2](reference/resilience-et-nis2.md) | Pour qui porte la sécurité ou la continuité : ce que Tafarina apporte face au point 4 du règlement d'exécution (UE) 2024/2690, exigence par exigence, et ce qu'il n'apporte pas |
 | 🕸️ | [Cartographie et résilience](reference/cartographie-et-resilience.md) | Dessiner la CMDB en trois tiers, du métier à l'infrastructure ; composants critiques, ordre et durée de reconstruction, preuve NIS 2 |
 | ✍️ | [Rédaction assistée](reference/redaction-assistee.md) | Brouillons d'article de connaissance et de revue d'incident majeur, préparés à la demande, aux faits vérifiés (en cours, F17 : reste le calibrage) |
 | 🧭 | [Périmètres](reference/perimetres.md) | Droits scopés par direction, site ou entité (droits, visibilité, écran d'administration) |
@@ -49,7 +52,7 @@ Ce qui est vrai en permanence, mis à jour avec le code.
 | 🗺️ [Plan d'action](plan-action.md) | Les chantiers ouverts et la feuille de route | Vivant : se vide en avançant |
 | 🗃️ [Archives](archives/readme.md) | Constats datés et journaux des sujets traités | Figé |
 | 🔄 [Protocole](protocole-documentation.md) | La routine qui tient tout cela à jour | Vivant |
-| 💛 [Soutenir S-Aloha](soutenir.md) | Financer la feuille de route : sponsoring, services | Vivant |
+| 💛 [Soutenir Tafarina](soutenir.md) | Financer la feuille de route : sponsoring, services | Vivant |
 
 Le cycle : un constat daté part en **archives** ; ce qu'il révèle de durable rejoint la
 **référence** ; ce qu'il reste à faire va au **plan** ; ce qui est tranché devient une
@@ -59,7 +62,7 @@ Le cycle : un constat daté part en **archives** ; ce qu'il révèle de durable 
 
 | J'ai… | Je le mets dans… |
 |---|---|
-| un bug, une faille | [GitHub Issues](https://github.com/chrraj7/S-Aloha/issues) ([ADR-0001](decisions/adr-0001-github-issues-source-de-verite.md)) |
+| un bug, une faille | [GitHub Issues](https://github.com/tafarina-project/tafarina/issues) ([ADR-0001](decisions/adr-0001-github-issues-source-de-verite.md)) |
 | un chantier qui demande une intention | [`plan-action.md`](plan-action.md) |
 | un audit, un état des lieux | `archives/`, daté dans le nom du fichier |
 | un sujet traité aujourd'hui | son entrée de journal, `archives/journaux/AAAA-MM-JJ-identifiant.md` ([protocole](protocole-documentation.md#3-journaliser-les-sujets-traités)) |
@@ -79,7 +82,7 @@ Code et documentation sont sous [AGPLv3](../LICENSE)
 - **Un document, une nature** : constat, plan, décision ou référence, jamais un mélange.
 - Diagrammes en **Mermaid**, affichés directement par GitHub.
 - Captures d'écran dans [`screenshots/`](screenshots/), à régénérer quand l'interface change.
-- Le [site de S-Aloha](https://chrraj7.github.io/S-Aloha/) présente le produit et publie la
+- Le [site de Tafarina](https://tafarina-project.github.io/tafarina/) présente le produit et publie la
   documentation d'usage (référence, pratiques, installation), reconstruit à chaque fusion
   (`mkdocs.yml`). Les décisions, le plan d'action, les archives et le protocole n'y sont
   pas : ils restent ici, dans le dépôt, pour qui contribue. Rien ne se renomme ni ne se

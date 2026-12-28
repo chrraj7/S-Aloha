@@ -1,6 +1,6 @@
 # 📖 Glossaire
 
-> Les termes ITIL, S-Aloha, techniques et malgaches employés dans l'interface et la documentation.
+> Les termes ITIL, Tafarina, techniques et malgaches employés dans l'interface et la documentation.
 
 <sub>[← Documentation](../readme.md) · [Produit](produit.md) · [Règles métier](regles-metier.md) · [Architecture](architecture.md) · [Base de données](base-de-donnees.md) · [Frontend](frontend.md) · [Exploitation](exploitation.md) · [Sécurité](securite.md) · [Glossaire](glossaire.md)</sub>
 
@@ -8,16 +8,16 @@
 
 | Terme | Définition |
 |---|---|
-| **ITIL** | Référentiel de bonnes pratiques de gestion des services IT (PeopleCert/Axelos). Les processus de S-Aloha reprennent les objectifs des **pratiques ITIL** ([ADR-0007](../decisions/adr-0007-pratiques-itil4-et-socle-commun-des-processus.md)). |
-| **Pratique** (ITIL) | Ensemble de ressources organisationnelles destiné à accomplir un objectif (gestion des incidents, habilitation des changements…). Dans S-Aloha : un processus, un module. |
-| **Processus** | Ensemble d'activités ITIL (incidents, problèmes, changements…). Un processus = un module S-Aloha. |
+| **ITIL** | Référentiel de bonnes pratiques de gestion des services IT (PeopleCert/Axelos). Les processus de Tafarina reprennent les objectifs des **pratiques ITIL** ([ADR-0007](../decisions/adr-0007-pratiques-itil4-et-socle-commun-des-processus.md)). |
+| **Pratique** (ITIL) | Ensemble de ressources organisationnelles destiné à accomplir un objectif (gestion des incidents, habilitation des changements…). Dans Tafarina : un processus, un module. |
+| **Processus** | Ensemble d'activités ITIL (incidents, problèmes, changements…). Un processus = un module Tafarina. |
 | **Incident** | Interruption ou dégradation d'un service ; l'objectif est de le rétablir au plus vite. |
 | **Incident majeur** | Incident d'impact exceptionnel, suivi en tête de la console des gestionnaires jusqu'à sa résolution. |
 | **Demande de service** | Demande prédéfinie d'un utilisateur (accès, matériel, information), approuvée puis satisfaite. |
 | **Problème** | Cause, inconnue au départ, d'un ou plusieurs incidents. On en cherche la cause racine. |
 | **Erreur connue** (*Known Error*) | Problème dont la cause racine est identifiée et pour lequel un **contournement** est documenté. |
 | **Contournement** (*workaround*) | Moyen de réduire ou supprimer l'impact d'un problème en attendant sa résolution définitive. |
-| **RCA** (*Root Cause Analysis*) | Analyse de cause racine. Trois méthodes dans S-Aloha : 5 Pourquoi, Ishikawa, FTA. |
+| **RCA** (*Root Cause Analysis*) | Analyse de cause racine. Trois méthodes dans Tafarina : 5 Pourquoi, Ishikawa, FTA. |
 | **5 Pourquoi** | Chaîne de questions « pourquoi ? » successives jusqu'à la cause racine. |
 | **Ishikawa (6M)** | Diagramme en arête de poisson ; causes classées en six familles : Méthode, Matériel, Main-d'œuvre, Milieu, Matière, Mesure. |
 | **FTA** (*Fault Tree Analysis*) | Arbre des défaillances : décomposition d'un événement redouté en causes combinées par des portes **ET** / **OU**. |
@@ -26,7 +26,7 @@
 | **MTTR** | *Mean Time To Resolve* : durée moyenne de résolution — en jours pour les problèmes (création → clôture), en heures pour les incidents (création → résolution). |
 | **Changement** | Ajout, modification ou retrait de tout ce qui peut affecter un service. Types : **standard** (modèle déjà évalué, pré-autorisé), **normal** (évalué et autorisé), **urgent** (à mettre en œuvre au plus vite). |
 | **Habilitation des changements** (*change enablement*) | Pratique ITIL : évaluer les risques, autoriser les changements, gérer leur calendrier. |
-| **Autorité de changement** | Personne ou instance qui autorise un changement ; dans S-Aloha, un gestionnaire. |
+| **Autorité de changement** | Personne ou instance qui autorise un changement ; dans Tafarina, un gestionnaire. |
 | **Calendrier des changements** | Planning des changements planifiés (*change schedule*). |
 | **Plan de retour arrière** (*backout plan*) | Procédure de retour à l'état antérieur si un changement échoue. |
 | **CI** (*Configuration Item*) | Élément de configuration : composant à gérer pour délivrer un service (serveur, application, base…), relié à d'autres CI. |
@@ -54,7 +54,7 @@
 | **SLA** | *Service Level Agreement* : accord de niveau de service entre le fournisseur et un client, avec des cibles (disponibilité, délais de résolution). |
 | **Article de connaissance** | Solution, procédure, erreur connue documentée ou FAQ, publié après validation et revu périodiquement. |
 | **CSI** | *Continual Service Improvement* : amélioration continue des services (pratique *continual improvement* d'ITIL). |
-| **NIS 2** | Directive européenne (UE) 2022/2555 sur la cybersécurité des entités importantes et essentielles ; évaluée dans S-Aloha par la pratique [Conformité NIS 2](processus/conformite-nis2.md). |
+| **NIS 2** | Directive européenne (UE) 2022/2555 sur la cybersécurité des entités importantes et essentielles ; évaluée dans Tafarina par la pratique [Conformité NIS 2](processus/conformite-nis2.md). |
 | **ReCyF** | Référentiel Cyber France de l'ANSSI : 20 objectifs, 4 piliers, 152 exigences qui déclinent NIS 2 ; seule sa structure est dans le dépôt ([ADR-0012](../decisions/adr-0012-referentiel-nis2-structure-versionnee-texte-importe.md)). |
 | **EI / EE** | Entité importante / entité essentielle au sens de NIS 2 ; une exigence « EI/EE » s'applique aux deux, « EE » aux seules entités essentielles. |
 | **Déclaration réglementaire** | Déclaration d'un incident cyber à une autorité dans un délai légal (NIS 2 : ANSSI ; RGPD : CNIL), associée à l'incident ; voir [déclarations réglementaires](processus/declarations-reglementaires.md). |
@@ -67,7 +67,7 @@
 | **Embeddings** | Vecteurs numériques qui représentent le sens d'un texte ; produits par le modèle `bge-m3`, dans le service séparé `embeddings` ([ADR-0013](../decisions/adr-0013-recherche-hybride-service-embeddings-separe.md)). |
 | **Cas similaires** | Articles, problèmes et incidents résolus proches d'un incident ou d'un problème, proposés sur sa fiche (RAG-06). |
 | **RRF** | *Reciprocal Rank Fusion* : fusion de deux classements (mots, sens) par la somme de 1 / (k + rang), avec k = 60. |
-| **CAB** | *Change Advisory Board*, comité consultatif des changements : dans S-Aloha, deux gestionnaires distincts qui autorisent un changement normal à risque élevé ([CHG-20](processus/habilitation-des-changements.md)). |
+| **CAB** | *Change Advisory Board*, comité consultatif des changements : dans Tafarina, deux gestionnaires distincts qui autorisent un changement normal à risque élevé ([CHG-20](processus/habilitation-des-changements.md)). |
 | **Revue post-implémentation** | Retour d'expérience après un changement urgent ou échoué : ce qui s'est passé, causes, enseignements ([CHG-15](processus/habilitation-des-changements.md)). |
 | **Période de gel** | Intervalle pendant lequel aucun changement non urgent ne peut être planifié ([CHG-25](processus/habilitation-des-changements.md)). |
 | **Heures de service** | Plages pendant lesquelles un service est assuré ; les délais des SLA se comptent dans ces heures ([SLM-14](processus/gestion-des-niveaux-de-service.md)). |
@@ -79,7 +79,7 @@
 | **Code de clôture** | Motif de clôture d'un problème : corrigé, erreur connue acceptée (risque accepté sans correctif), doublon (relié au problème conservé), non retenu. |
 | **Référence** | Identifiant d'un enregistrement : préfixe du processus, année, numéro (`INC-2026-0001`). Sert aussi à relier deux enregistrements. |
 
-## S-Aloha
+## Tafarina
 
 | Terme | Définition |
 |---|---|
@@ -105,7 +105,7 @@
 | **AD** | Active Directory, annuaire de l'organisation : source des identités et des rôles. |
 | **LDAP / LDAPS** | Protocole d'accès à l'annuaire ; LDAPS est sa version chiffrée (port 636). |
 | **Bind** | Authentification auprès de l'annuaire LDAP (compte de service, ou utilisateur pour valider son mot de passe). |
-| **`sAMAccountName`** | Identifiant de connexion Windows d'un utilisateur AD ; sert d'identifiant dans S-Aloha. |
+| **`sAMAccountName`** | Identifiant de connexion Windows d'un utilisateur AD ; sert d'identifiant dans Tafarina. |
 | **JWT** | Jeton signé émis à la connexion, porteur du nom et du rôle, envoyé dans l'en-tête `Authorization: Bearer`. |
 | **Policy** | Règle d'autorisation ASP.NET Core : `User`, `Manager`, `Admin`. |
 | **Jeton de design** | Variable CSS nommée (`--bg-surface`, `--accent-blue`…) redéfinie par thème. |
@@ -119,7 +119,7 @@
 | **Modèle de langage** | Modèle qui produit du texte à partir d'une invite ; la CMDB assistée l'interroge par un connecteur unique, au format `…/v1/chat/completions`, et n'en retient que des propositions validées ([OPT-20 à OPT-28](fonctionnalites-optionnelles.md#4-connecteur-de-modèle-de-langage)). |
 | **Pseudonymisation** | Remplacement, avant l'envoi au modèle de langage, des adresses, noms d'hôte, numéros de série et comptes par des jetons stables (`IP_1`, `HOTE_3`), rétablis dans la réponse ([OPT-24](fonctionnalites-optionnelles.md#4-connecteur-de-modèle-de-langage)). |
 | **Rédaction assistée** | Fonctionnalité optionnelle ([rédaction assistée](redaction-assistee.md)) : à la demande d'un utilisateur, un modèle de langage prépare le brouillon d'un article de connaissance ou d'une revue d'incident majeur ; ses dates, références et nombres sont vérifiés par calcul, et le brouillon n'est appliqué que si son demandeur l'accepte. |
-| **MCP** | *Model Context Protocol* : protocole par lequel un assistant (client MCP) appelle les outils et lit les ressources d'un serveur ; le serveur MCP de S-Aloha est en lecture seule ([serveur MCP](serveur-mcp.md)). |
+| **MCP** | *Model Context Protocol* : protocole par lequel un assistant (client MCP) appelle les outils et lit les ressources d'un serveur ; le serveur MCP de Tafarina est en lecture seule ([serveur MCP](serveur-mcp.md)). |
 | **Jeton d'accès personnel** | Secret créé par un utilisateur pour un client MCP, affiché une fois, à durée limitée, révocable, valable sur les seules routes de lecture ([MCP-03](serveur-mcp.md)). |
 | **Port interne** | Second port de l'API, publié nulle part, par lequel le conteneur `features` des fonctionnalités optionnelles lit les événements et déposent leurs propositions ([OPT-11](fonctionnalites-optionnelles.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)). |
 | **ADR** | *Architecture Decision Record* : une décision structurante par fichier, dans [`decisions/`](../decisions/). |

@@ -1,6 +1,6 @@
 # 🔎 Recherche
 
-> Recherche hybride (mots et sens) sur les contenus validés de S-Aloha : chercher dans la
+> Recherche hybride (mots et sens) sur les contenus validés de Tafarina : chercher dans la
 > connaissance, retrouver les cas similaires. Capacité transverse du socle, pas une
 > pratique ITIL. Préfixe des règles : **RAG**. Conventions (✅ / 🔜, lots) :
 > [règles métier](regles-metier.md#3-conventions-de-ce-référentiel). Décisions :

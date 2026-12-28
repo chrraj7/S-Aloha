@@ -2,7 +2,7 @@
 
 > [Fonctionnalité optionnelle](fonctionnalites-optionnelles.md) (clé `assisted-ticket-triage`,
 > conteneur commun `features`). À la saisie et à chaque enregistrement d'un incident,
-> S-Aloha suggère sa catégorie, son service, son groupe responsable et son impact, avec
+> Tafarina suggère sa catégorie, son service, son groupe responsable et son impact, avec
 > leurs motifs, et signale les incidents ouverts qui semblent relever de la même panne.
 > Aucune suggestion n'est appliquée seule : l'agent décide. Sans modèle de langage :
 > le tri s'appuie sur la [recherche](recherche.md) et sur des règles. Préfixe des règles :

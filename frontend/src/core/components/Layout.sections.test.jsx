@@ -23,5 +23,5 @@ it.each([
   render(<MemoryRouter initialEntries={['/preferences']}><Routes><Route path="*" element={<Layout />} /></Routes></MemoryRouter>)
   expect(titles()).toEqual(expected)
   // Le rail garde les mêmes espaces pour tous ; l'Assistance attend une fonctionnalité activée.
-  expect(spaces()).toEqual(['Pilotage', 'Pratiques', 'Projets', 'Conformité', 'Réglages'])
+  expect(spaces()).toEqual(['Pilotage', 'Reconstruction', 'Cartographie', 'Conformité', 'Pratiques', 'Projets', 'Réglages'])
 })

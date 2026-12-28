@@ -24,11 +24,17 @@ export function navTree(role, features) {
     href: m.href, label: m.label, description: m.description, icon: m.id, routes: m.routes, assisted: m.assisted,
     soon: m.status !== 'active', pages: (m.pages ?? []).filter(see),
   }))
+  // Espaces à plat : les pages des modules du groupe, sans le nom de la pratique au-dessus.
+  const pages = (group) => MODULES.filter((m) => groupOf(m) === group && see(m) && m.status === 'active').flatMap((m) => (m.pages ?? []).filter(see).map((p) => ({
+    href: p.href, label: p.label, description: p.description, icon: p.icon ?? m.id, counter: p.counter, assisted: p.assisted,
+  })))
   const blocks = {
     pilotage: [{ id: 'pilotage', entries: PILOTAGE.filter(see) }],
+    reconstruction: [{ id: 'reconstruction', entries: pages('reconstruction') }],
+    cartography: [{ id: 'cartography', entries: pages('cartography') }],
+    compliance: [{ id: 'compliance', entries: modules('compliance') }],
     practices: [{ id: 'practices', entries: modules('practices') }],
     projects: [{ id: 'projects', entries: modules('projects') }],
-    compliance: [{ id: 'compliance', entries: modules('compliance') }],
     assistance: ASSISTANCE.filter(see).map((s) => ({ id: s.id, label: s.label, tone: 'assist', entries: s.entries.filter(see) })),
     settings: SECTIONS.filter(see).map((s) => ({
       id: s.id, label: s.label, tone: s.tone ?? (s.id === 'settings' ? 'settings' : undefined), entries: s.entries.filter(see),

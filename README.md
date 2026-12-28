@@ -1,25 +1,28 @@
 <div align="center">
 
-<img src="frontend/public/favicon.svg" width="72" alt="S-Aloha" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/marque/tafarina-embleme-inverse.svg" />
+  <img src="docs/assets/marque/tafarina-embleme.svg" width="72" alt="Tafarina" />
+</picture>
 
-# S-Aloha
+# Tafarina
 
 La plateforme ITIL libre : **de la CMDB à la reconstruction du SI**.
 
-**Sauriez-vous reconstruire votre SI ? S-Aloha vous le dit en un chiffre, et vous aide à le prouver.**
+**Sauriez-vous reconstruire votre SI ? Tafarina vous le dit en un chiffre, et vous aide à le prouver.**
 
-Au cœur de S-Aloha, la CMDB : elle se tient à jour avec vous, se dessine du métier à<br/>
+Au cœur de Tafarina, la CMDB : elle se tient à jour avec vous, se dessine du métier à<br/>
 l'infrastructure, et dit en combien de temps chaque service se reconstruit.
 
 **Continuité et reconstruction du SI** · **CMDB assistée** · **Tri assisté des tickets** · **NIS 2** intégré · **11 pratiques ITIL** reliées entre elles · **Serveur MCP** · **on-prem** et libre
 
-[![CI](https://github.com/chrraj7/S-Aloha/actions/workflows/ci.yml/badge.svg)](https://github.com/chrraj7/S-Aloha/actions/workflows/ci.yml)
+[![CI](https://github.com/tafarina-project/tafarina/actions/workflows/ci.yml/badge.svg)](https://github.com/tafarina-project/tafarina/actions/workflows/ci.yml)
 ![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 [![Licence AGPLv3](https://img.shields.io/badge/Licence-AGPLv3-A42E2B)](LICENSE)
-[![Étoiles](https://img.shields.io/github/stars/chrraj7/S-Aloha?style=flat&logo=github&label=%C3%A9toiles)](https://github.com/chrraj7/S-Aloha/stargazers)
+[![Étoiles](https://img.shields.io/github/stars/tafarina-project/tafarina?style=flat&logo=github&label=%C3%A9toiles)](https://github.com/tafarina-project/tafarina/stargazers)
 
 **[Essayer en 5 minutes](#essayer-en-5-minutes)** · [Continuité et reconstruction](#-continuité-et-reconstruction-du-si) · [Fonctionnalités assistées](#-fonctionnalités-assistées) · [Fonctionnalités](#fonctionnalités) · [Mobile](#-application-mobile) · [Aperçu](#aperçu) · [Feuille de route](#feuille-de-route) · [Contribuer](#contribuer-et-soutenir)
 
@@ -31,7 +34,7 @@ l'infrastructure, et dit en combien de temps chaque service se reconstruit.
 
 ---
 
-## Pourquoi S-Aloha
+## Pourquoi Tafarina
 
 **🧭 Continuité et reconstruction du SI**
 Chaque service a sa carte, du métier à l'infrastructure, son ordre de reconstruction et une
@@ -52,7 +55,7 @@ normaliser, fusionner les doublons et relier les éléments. Un gestionnaire dé
 proposition, avant et après côte à côte.
 
 **🔀 Un support qui trie et qui relie**
-Pendant la saisie d'un incident, S-Aloha suggère sa catégorie, son service, son groupe et son
+Pendant la saisie d'un incident, Tafarina suggère sa catégorie, son service, son groupe et son
 impact, d'après les incidents déjà résolus, et dit pourquoi. Plusieurs incidents sur la même
 panne : la panne probable est signalée. Un incident ouvre un problème, un problème appelle un
 changement, une erreur connue devient un article. Chacun arrive sur ce qui l'attend, classé
@@ -67,7 +70,7 @@ preuve, figés à leur date.
 **🏠 Chez vous, libre, ouvert à vos assistants**
 On-prem, en une commande, sous AGPLv3 : vos données restent dans votre SI, sans licence par
 utilisateur. La connexion passe par votre Active Directory, les droits suivent vos périmètres.
-Par le serveur MCP, l'assistant de chacun interroge S-Aloha en lecture seule, avec ses droits.
+Par le serveur MCP, l'assistant de chacun interroge Tafarina en lecture seule, avec ses droits.
 
 ## Pour qui
 
@@ -107,12 +110,12 @@ de langage ([cartographie et résilience](docs/reference/cartographie-et-resilie
   horodaté ; la même conduite s'ouvre depuis un incident majeur, en activation réelle.
 - **Préparation et dossier hors ligne** — les points à préparer à froid, tenus et prouvés ; le
   plan de chaque service et ses procédures à garder hors du système d'information, pour le jour
-  où S-Aloha lui-même ne répond plus.
+  où Tafarina lui-même ne répond plus.
 - **Preuve NIS 2** — l'état de la résilience, calculé et figé à sa date, se joint aux
   exigences de cartographie, de continuité et reprise d'activité, d'exercices et de tests ;
   indicateurs au reporting, carte et capacité lisibles depuis le serveur MCP.
 
-S-Aloha conduit la reconstruction, pas la crise : l'analyse d'impact sur l'activité et la
+Tafarina conduit la reconstruction, pas la crise : l'analyse d'impact sur l'activité et la
 cellule de crise restent hors de son périmètre, et les sauvegardes ne sont pas décrites dans la
 CMDB.
 Pour qui porte la sécurité ou la continuité : [Résilience et NIS 2](docs/reference/resilience-et-nis2.md),
@@ -138,7 +141,7 @@ règle par règle, avec ce qu'elle demande pour tourner
   aider au rapprochement du sas de découverte ; chaque proposition est décidée par un
   gestionnaire, avant et après côte à côte ; données pseudonymisées.
 - **[Serveur MCP](docs/reference/serveur-mcp.md)** — les assistants de vos utilisateurs
-  interrogent S-Aloha en **lecture seule** (recherche, fiches, cas similaires, « Mon
+  interrogent Tafarina en **lecture seule** (recherche, fiches, cas similaires, « Mon
   travail », impact d'un CI, suggestions du tri), avec les droits de chacun, par des jetons
   personnels révocables ; rien ne s'y écrit.
 
@@ -216,13 +219,13 @@ règle par règle, avec ce qu'elle demande pour tourner
   et export, nettoyage des doublons ; catégories d'incident et de problème tenues par les
   gestionnaires.
 - **[Organisation](docs/reference/organisation.md)** — nom, logo, message de connexion et
-  contact du support réglés par l'Admin, en co-marquage avec S-Aloha ; un **fuseau de
+  contact du support réglés par l'Admin, en co-marquage avec Tafarina ; un **fuseau de
   référence** pour toutes les heures affichées et saisies, « aujourd'hui », les retards, le
   reporting, les SLA et le résumé quotidien, pour une équipe répartie sur plusieurs fuseaux.
 
 ## 📱 Application mobile
 
-**[S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile)** emporte S-Aloha sur iOS et Android : une application
+**[Tafarina Mobile](https://github.com/tafarina-project/tafarina-mobile)** emporte Tafarina sur iOS et Android : une application
 Expo (React Native, TypeScript), libre sous AGPLv3, dans son propre dépôt, documentée en
 anglais. Elle se connecte à votre instance avec le compte Active Directory, garde la session
 dans le stockage sécurisé du téléphone et traite les incidents (registre avec recherche, vues,
@@ -232,8 +235,8 @@ ou pour autrui, approbation, traitement, tâches, requalification, satisfaction)
 problèmes et les changements, lit les articles, les éléments de configuration et les services, et donne les
 notifications, les indicateurs, les listes de la console, la recherche et les enregistrements épinglés, en thème clair ou sombre, sur
 téléphone comme sur tablette.
-L'API de S-Aloha reste seule juge des sessions, des droits et des règles, et le mobile s'en
-tient à l'API existante. Mode hors ligne et essais sur appareil sont à [sa feuille de route](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md).
+L'API de Tafarina reste seule juge des sessions, des droits et des règles, et le mobile s'en
+tient à l'API existante. Mode hors ligne et essais sur appareil sont à [sa feuille de route](https://github.com/tafarina-project/tafarina-mobile/blob/main/docs/ROADMAP.md).
 
 ## Aperçu
 
@@ -319,7 +322,7 @@ qui demande un modèle de langage, et le serveur MCP y restent coupés, prêts �
 par l'Admin.
 
 ```bash
-git clone https://github.com/chrraj7/S-Aloha.git && cd S-Aloha
+git clone https://github.com/tafarina-project/tafarina.git && cd tafarina
 docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d
 ```
 
@@ -360,12 +363,12 @@ assistée, en cours. Les prochains chantiers :
 - 🧭 **Suite de la continuité** : les brouillons assistés d'un exercice (scénario, point de
   situation, retour d'expérience) sont faits et attendent le même calibrage ; à décider avec un
   besoin réel, la description des sauvegardes dans la CMDB et l'analyse d'impact sur l'activité.
-- 📱 **[Application mobile](https://github.com/chrraj7/S-Aloha-mobile)** : incidents, demandes, problèmes et changements déjà
+- 📱 **[Application mobile](https://github.com/tafarina-project/tafarina-mobile)** : incidents, demandes, problèmes et changements déjà
   traités en mobilité ; à venir, pièces jointes, mode hors ligne, essais sur iOS et Android.
 
 Le détail et l'ordre : [plan d'action](docs/plan-action.md#7-feuille-de-route-fonctionnelle).
 Une organisation peut **sponsoriser** un chantier pour l'accélérer : le résultat est publié
-pour tous ([Soutenir S-Aloha](docs/soutenir.md)).
+pour tous ([Soutenir Tafarina](docs/soutenir.md)).
 
 ## Sous le capot
 
@@ -378,7 +381,7 @@ pour tous ([Soutenir S-Aloha](docs/soutenir.md)).
 | **Fonctionnalités assistées** | Conteneur `features` hors de l'API (tri assisté, CMDB assistée), conteneur `mcp` ; modèle de langage au format `/v1/chat/completions`, dans le SI ou hébergé |
 | **Identité** | Active Directory (LDAP) → JWT, rôles Admin / Manager / User |
 | **Tests** | xUnit + Testcontainers (API), Vitest + Testing Library (frontend) |
-| **Mobile** | [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) : Expo SDK 58, React Native, TypeScript ; jeton de session dans SecureStore |
+| **Mobile** | [Tafarina Mobile](https://github.com/tafarina-project/tafarina-mobile) : Expo SDK 58, React Native, TypeScript ; jeton de session dans SecureStore |
 
 Socle commun dans `backend/Core` et `frontend/src/core`, un module par processus dans
 `Modules/` et `modules/`. Détail : [architecture](docs/reference/architecture.md).
@@ -390,7 +393,7 @@ cd frontend && npm test                                                # interfa
 
 ## Contribuer et soutenir
 
-S-Aloha est un projet ouvert : code, documentation, retours d'usage, tout compte.
+Tafarina est un projet ouvert : code, documentation, retours d'usage, tout compte.
 
 - 📐 **Une spécification prête à coder.** Chaque pratique a son document : rôles, données,
   cycle de vie, règles numérotées, scénarios d'acceptation. Les règles 🔜 restantes (le
@@ -399,23 +402,23 @@ S-Aloha est un projet ouvert : code, documentation, retours d'usage, tout compte
   identifiant (`INC-15`, `REQ-24`…). Commencer par le
   [mode d'emploi](docs/reference/processus/readme.md#mode-demploi-pour-implémenter-une-règle).
 - 🧩 **Première contribution ?** Les issues
-  [`good first issue`](https://github.com/chrraj7/S-Aloha/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+  [`good first issue`](https://github.com/tafarina-project/tafarina/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
   sont prêtes à prendre : contexte, fichiers concernés, critère de fin. Plus large :
-  [`help wanted`](https://github.com/chrraj7/S-Aloha/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22).
+  [`help wanted`](https://github.com/tafarina-project/tafarina/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22).
 - 🧪 **Un terrain sûr.** Le mode démonstration démarre sans Active Directory ; tests d'API
   sur une vraie base PostgreSQL (Testcontainers), tests d'interface, CI à chaque pull request.
-- 📱 **Plutôt mobile ?** Le client iOS et Android a son dépôt, [S-Aloha-mobile](https://github.com/chrraj7/S-Aloha-mobile), en
+- 📱 **Plutôt mobile ?** Le client iOS et Android a son dépôt, [tafarina-mobile](https://github.com/tafarina-project/tafarina-mobile), en
   anglais, avec sa feuille de route et les mêmes règles de contribution.
 - 📝 Le [guide de contribution](CONTRIBUTING.md) explique comment proposer une
   modification. Chaque commit est signé (`git commit -s`, *Developer Certificate of Origin*).
-- ⭐ **Le projet vous parle ?** Une [étoile sur GitHub](https://github.com/chrraj7/S-Aloha/stargazers)
+- ⭐ **Le projet vous parle ?** Une [étoile sur GitHub](https://github.com/tafarina-project/tafarina/stargazers)
   aide d'autres équipes à le découvrir : c'est le soutien le plus simple, et il compte.
-- 💛 **Votre organisation utilise S-Aloha ?** Le soutien financier fait avancer la feuille
-  de route plus vite : voir [Soutenir S-Aloha](docs/soutenir.md).
+- 💛 **Votre organisation utilise Tafarina ?** Le soutien financier fait avancer la feuille
+  de route plus vite : voir [Soutenir Tafarina](docs/soutenir.md).
 
 ## 💛 Sponsors
 
-S-Aloha est un logiciel libre sous **AGPLv3**, sans version propriétaire ni fonctionnalité réservée. Les organisations et développeurs qui soutiennent le projet sur [GitHub Sponsors](https://github.com/sponsors/chrraj7) accélèrent la feuille de route au bénéfice de tous (voir [Soutenir S-Aloha](docs/soutenir.md)).
+Tafarina est un logiciel libre sous **AGPLv3**, sans version propriétaire ni fonctionnalité réservée. Les organisations et développeurs qui soutiennent le projet sur [GitHub Sponsors](https://github.com/sponsors/chrraj7) accélèrent la feuille de route au bénéfice de tous (voir [Soutenir Tafarina](docs/soutenir.md)).
 
 ### Sponsors Or
 <!-- Emplacement réservé aux sponsors du palier Or (500 $/mois) : logo en tête -->
@@ -423,7 +426,7 @@ S-Aloha est un logiciel libre sous **AGPLv3**, sans version propriétaire ni fon
 
 ### Sponsors Argent & Bronze
 <!-- Emplacement réservé aux sponsors des paliers Argent (100 $/mois) et Bronze (25 $/mois) -->
-*Votre organisation ici — [Soutenir S-Aloha sur GitHub Sponsors](https://github.com/sponsors/chrraj7)*
+*Votre organisation ici — [Soutenir Tafarina sur GitHub Sponsors](https://github.com/sponsors/chrraj7)*
 
 ## Documentation
 
@@ -438,18 +441,18 @@ S-Aloha est un logiciel libre sous **AGPLv3**, sans version propriétaire ni fon
 | 🔎 [Recherche](docs/reference/recherche.md) | Recherche hybride, cas similaires, service d'embeddings |
 | 📊 [Reporting](docs/reference/reporting.md) | Tableau de bord : score de santé, indicateurs par onglet, filtres, exports |
 | 🧭 [Périmètres](docs/reference/perimetres.md) | Droits scopés par direction, site ou entité (droits, visibilité, écran d'administration) |
-| 📱 [Application mobile](https://github.com/chrraj7/S-Aloha-mobile) | Client iOS et Android : installation, architecture, feuille de route (en anglais) |
+| 📱 [Application mobile](https://github.com/tafarina-project/tafarina-mobile) | Client iOS et Android : installation, architecture, feuille de route (en anglais) |
 | 📦 [Journal des versions](CHANGELOG.md) | Nouveautés et consignes de mise à jour de chaque version |
 | 🤝 [Contribuer](CONTRIBUTING.md) | Issues, pull requests, contrôles avant envoi |
 | 🚨 [Signaler une faille](SECURITY.md) | En privé, jamais dans une issue publique |
 | 📚 [Tout le reste](docs/readme.md) | Base de données, frontend, décisions, plan d'action |
-| 🌐 [Site de S-Aloha](https://chrraj7.github.io/S-Aloha/) | Le produit en images et sa documentation d'usage, à parcourir et à chercher en ligne |
+| 🌐 [Site de Tafarina](https://tafarina-project.github.io/tafarina/) | Le produit en images et sa documentation d'usage, à parcourir et à chercher en ligne |
 
 ▶ **[Essayer en 5 minutes](#essayer-en-5-minutes)** : seul Docker est requis.
 
 ## Licence
 
-S-Aloha est un logiciel libre, distribué sous
+Tafarina est un logiciel libre, distribué sous
 [GNU Affero General Public License v3](LICENSE) ou toute version ultérieure.
 
 Vous pouvez l'utiliser, le modifier et le redistribuer librement. Si vous mettez une

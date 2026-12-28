@@ -1,17 +1,17 @@
 # 🧭 Produit
 
-> Pourquoi S-Aloha existe, pour qui, et quels processus ITIL il couvre.
+> Pourquoi Tafarina existe, pour qui, et quels processus ITIL il couvre.
 
 <sub>[← Documentation](../readme.md) · [Produit](produit.md) · [Règles métier](regles-metier.md) · [Architecture](architecture.md) · [Base de données](base-de-donnees.md) · [Frontend](frontend.md) · [Exploitation](exploitation.md) · [Sécurité](securite.md) · [Glossaire](glossaire.md)</sub>
 
-## Pourquoi S-Aloha existe
+## Pourquoi Tafarina existe
 
-S-Aloha est une plateforme d'**intégration des processus ITIL** pour une DSI d'entreprise,
+Tafarina est une plateforme d'**intégration des processus ITIL** pour une DSI d'entreprise,
 qui **aide à trier les tickets**, **à tenir la CMDB à jour** et **s'ouvre aux assistants**
 de ses utilisateurs : le **tri assisté des tickets** suggère la qualification d'un incident
 dès sa saisie et signale les pannes probables ; la **CMDB assistée** propose de normaliser,
 dédoublonner et relier les CI ; le **serveur MCP** laisse l'assistant de chacun interroger
-S-Aloha en lecture seule, avec ses droits. Ces trois fonctionnalités sont activées ou
+Tafarina en lecture seule, avec ses droits. Ces trois fonctionnalités sont activées ou
 coupées par l'Admin ([fonctionnalités optionnelles](fonctionnalites-optionnelles.md)) ; le
 mode démonstration active le tri assisté. Autour d'elles,
 un seul outil pour les pratiques du cycle de vie du service IT — incidents, demandes,
@@ -23,7 +23,7 @@ services : composants critiques, ordre et durée de reconstruction comparés aux
 restauration, preuve calculée pour l'évaluation NIS 2.
 
 Ce qu'il apporte, en bref : des tickets triés et une CMDB tenue avec l'aide de
-propositions que l'équipe décide, S-Aloha interrogeable depuis les assistants de chacun,
+propositions que l'équipe décide, Tafarina interrogeable depuis les assistants de chacun,
 un SI cartographié dont la reconstruction se prépare avant l'incident,
 une console qui dit à chacun quoi faire, des pratiques
 reliées entre elles, un cycle de vie ITIL tenu avec une trace de tout, une recherche qui
@@ -45,7 +45,7 @@ L'Active Directory de l'organisation est le prérequis de l'intégration.
 
 **Utilisateurs** :
 
-| Profil | Rôle applicatif | Ce qu'il fait dans S-Aloha |
+| Profil | Rôle applicatif | Ce qu'il fait dans Tafarina |
 |---|---|---|
 | Collaborateur IT (support, exploitation, études) | **User** | Déclare, analyse, réalise les actions qui lui sont affectées |
 | Gestionnaire de processus (*process manager*), chef de projet | **Manager** | Qualifie, autorise, approuve, pilote les statuts et les projets, relance |
@@ -106,7 +106,7 @@ Indépendants des processus, accessibles à tous les rôles :
   l'Admin, exécutées hors de l'API, dans un conteneur à part des fonctions de base :
   **tri assisté des tickets** (suggestions et
   panne probable sur les incidents), **CMDB assistée** (propositions d'un modèle de langage,
-  dans le SI ou hébergé, au choix de l'organisation), **serveur MCP** (S-Aloha en lecture
+  dans le SI ou hébergé, au choix de l'organisation), **serveur MCP** (Tafarina en lecture
   pour les assistants des utilisateurs) ([fonctionnalités optionnelles](fonctionnalites-optionnelles.md)) ;
 - **Reporting** — tableau de bord à onglets : score de santé des services, incidents
   (MTTR, MTTD, résolution au premier contact, SLA), problèmes, changements et projets,
@@ -114,8 +114,8 @@ Indépendants des processus, accessibles à tous les rôles :
 
 ## Accès : navigateur et mobile
 
-S-Aloha se consulte dans le **navigateur** (interface React servie par nginx) et sur
-**iOS et Android** avec [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), une application Expo (React Native,
+Tafarina se consulte dans le **navigateur** (interface React servie par nginx) et sur
+**iOS et Android** avec [Tafarina Mobile](https://github.com/tafarina-project/tafarina-mobile), une application Expo (React Native,
 TypeScript) publiée sous AGPLv3 dans son propre dépôt, documenté en anglais. Le mobile est
 un client de l'API comme un autre : connexion par le compte Active Directory, jeton de
 session gardé dans le stockage sécurisé du téléphone, mêmes rôles, mêmes périmètres et mêmes
@@ -127,17 +127,17 @@ relier et de les rattacher à un incident parent ; elle soumet les demandes de s
 soi ou pour autrui, et les traite (approbation, prise en charge, réalisation, tâches, contestation, requalification,
 satisfaction) ; un gestionnaire y fait avancer un problème, et un changement s'y évalue, s'autorise, se planifie, se
 met en œuvre et se clôt ; elle lit les articles de connaissance, les éléments de configuration et les services, cherche
-par référence ou par mots, montre les notifications que S-Aloha garde pour l'utilisateur et les indicateurs des
+par référence ou par mots, montre les notifications que Tafarina garde pour l'utilisateur et les indicateurs des
 30 derniers jours, et se connecte au serveur choisi. Les heures s'y lisent et s'y saisissent au fuseau de
 l'organisation ; ses filtres, ses enregistrements épinglés et les derniers consultés se retrouvent d'une session à
 l'autre ; ses données se relisent au retour au premier plan ; elle reprend les listes de la console web et mène d'un
 nom de l'annuaire à ses incidents ; elle s'adapte aux tablettes et suit l'apparence
 claire ou sombre du système, ou celle choisie sur son écran du compte. Le mobile s'en tient à l'API existante (décision du 2026-12-12) : les notifications push, qui
 supposeraient d'enregistrer l'appareil auprès du serveur, ne sont pas prévues ; le mode hors ligne et les essais sur
-appareil sont à [sa feuille de route](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md).
-Son README nomme les versions de S-Aloha éprouvées avec elle : la v1.1.1 depuis le 2026-12-11. Elle reprend
+appareil sont à [sa feuille de route](https://github.com/tafarina-project/tafarina-mobile/blob/main/docs/ROADMAP.md).
+Son README nomme les versions de Tafarina éprouvées avec elle : la v1.1.1 depuis le 2026-12-11. Elle reprend
 l'identité de l'organisation ([organisation](organisation.md)) sur son écran de connexion et dans son en-tête, depuis
-le 2026-12-11, avec une version de S-Aloha qui l'expose (la v1.2.0 et les suivantes).
+le 2026-12-11, avec une version de Tafarina qui l'expose (la v1.2.0 et les suivantes).
 
 ## Les processus
 
@@ -173,9 +173,9 @@ problème → changement, changement → CI, problème → article d'erreur conn
 
 Règles détaillées : [gestion des problèmes](processus/gestion-des-problemes.md).
 
-## Ce que S-Aloha refuse de devenir
+## Ce que Tafarina refuse de devenir
 
-- **Un outil SaaS multi-locataire** : S-Aloha se déploie on-prem, chez une organisation,
+- **Un outil SaaS multi-locataire** : Tafarina se déploie on-prem, chez une organisation,
   contre son Active Directory.
 - **Un gestionnaire de comptes** : aucun mot de passe ni utilisateur n'est stocké ;
   l'identité et les rôles viennent de l'AD.
