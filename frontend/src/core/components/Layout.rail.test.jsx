@@ -33,14 +33,14 @@ it('le panneau se replie, le rail reste, et ce choix est mémorisé', () => {
   fireEvent.click(within(sidebar()).getByRole('button', { name: 'Replier le panneau' }))
   expect(document.querySelector('.shell').className).toContain('rail')
   expect(document.getElementById('nav-panel')).toBeNull()
-  expect(localStorage.getItem('s-aloha-nav-rail')).toBe('1')
+  expect(localStorage.getItem('tafarina-nav-rail')).toBe('1')
   cleanup()
   renderAt('/')
   expect(document.getElementById('nav-panel')).toBeNull()
   // Un espace du rail rouvre le panneau sur cet espace.
   fireEvent.click(within(sidebar()).getByRole('button', { name: 'Conformité' }))
   expect(document.querySelector('#nav-panel .panel-title').textContent).toBe('Conformité')
-  expect(localStorage.getItem('s-aloha-nav-rail')).toBe('0')
+  expect(localStorage.getItem('tafarina-nav-rail')).toBe('0')
 })
 
 it('un clic sur l’espace déjà affiché replie le panneau', () => {
@@ -50,7 +50,7 @@ it('un clic sur l’espace déjà affiché replie le panneau', () => {
 })
 
 it('rail seul : les entrées d’un espace passent dans un menu volant au survol', () => {
-  localStorage.setItem('s-aloha-nav-rail', '1')
+  localStorage.setItem('tafarina-nav-rail', '1')
   renderAt('/problems/3')
   const button = within(sidebar()).getByRole('button', { name: 'Pratiques' })
   fireEvent.mouseEnter(button.parentElement)
@@ -62,7 +62,7 @@ it('rail seul : les entrées d’un espace passent dans un menu volant au survol
 })
 
 it('le tiroir mobile montre les espaces en boutons et le panneau dessous, puis se ferme en naviguant', () => {
-  localStorage.setItem('s-aloha-nav-rail', '1')
+  localStorage.setItem('tafarina-nav-rail', '1')
   renderAt('/')
   fireEvent.click(screen.getByRole('button', { name: 'Ouvrir la navigation' }))
   const drawer = screen.getByRole('dialog', { name: 'Navigation' })

@@ -6,7 +6,7 @@ namespace SAloha.Api.Modules.RegulatoryNotifications;
 
 /// <summary>
 /// Déclaration réglementaire d'un incident de sécurité (DRG) : une par régime (NIS 2, RGPD)
-/// et par incident. S-Aloha ne déclare pas lui-même : il calcule les échéances légales, les
+/// et par incident. Tafarina ne déclare pas lui-même : il calcule les échéances légales, les
 /// rappelle et garde la trace de chaque envoi fait sur le portail de l'autorité.
 /// </summary>
 public class RegulatoryNotification : Record

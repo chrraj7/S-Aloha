@@ -99,7 +99,7 @@ builder.Services.AddAuthentication(SessionOrToken)
         {
             ValidateIssuer = true,
             ValidIssuer = builder.Configuration["Jwt:Issuer"],
-            // S8 : jeton émis pour S-Aloha seulement (Jwt:Audience, l'émetteur par défaut).
+            // S8 : jeton émis pour Tafarina seulement (Jwt:Audience, l'émetteur par défaut).
             ValidateAudience = true,
             ValidAudience = builder.Configuration["Jwt:Audience"] ?? builder.Configuration["Jwt:Issuer"],
             ValidateIssuerSigningKey = true,

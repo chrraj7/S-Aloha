@@ -675,7 +675,7 @@ public class ContinuityExercisesTests(ApiFixture api)
         Assert.Contains("n'existe pas", await Refusal(await manager.PostAsJsonAsync($"{Url}/{id}/steps", new { configurationItemId = 2147483000 })));
         Assert.True((await Json(await manager.PostAsJsonAsync($"{Url}/{id}/steps", new { title = "Prévenir la direction" }))).GetProperty("addedDuringOperation").GetBoolean());
 
-        // Le journal : ce que S-Aloha y inscrit de lui-même, puis les entrées des participants ; il ne se modifie pas.
+        // Le journal : ce que Tafarina y inscrit de lui-même, puis les entrées des participants ; il ne se modifie pas.
         var written = await Json(await member.PostAsJsonAsync($"{Url}/{id}/log", new { kind = "Décision", text = "On bascule sur le site de secours." }));
         Assert.Equal((memberName, false), (written.GetProperty("author").GetString(), written.GetProperty("automatic").GetBoolean()));
         Assert.Contains("Nature invalide", await Refusal(await member.PostAsJsonAsync($"{Url}/{id}/log", new { kind = "Rumeur", text = "x" })));
@@ -967,7 +967,7 @@ public class ContinuityExercisesTests(ApiFixture api)
             scenario: "Le site est perdu.", objectives: "Tenir le RTO.", participants: new[] { new { principalType = "User", principalId = memberName } })));
         await Json(await manager.PostAsync($"{Url}/{id}/start", null));
 
-        // L'application lancée avant l'hôte masqué, puis l'hôte lancé et dit En échec : S-Aloha l'inscrit au journal.
+        // L'application lancée avant l'hôte masqué, puis l'hôte lancé et dit En échec : Tafarina l'inscrit au journal.
         await Json(await manager.PostAsync($"{Url}/{id}/steps/{visible}/start", null));
         await Json(await manager.PostAsync($"{Url}/{id}/steps/{hidden}/start", null));
         await Json(await manager.PostAsync($"{Url}/{id}/steps/{hidden}/fail", null));

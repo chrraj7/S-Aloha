@@ -56,12 +56,12 @@ it('TRI-02 : dès 4 caractères, une ligne par champ avec son motif ; appliquer 
   // Un groupe s'applique en responsable de type groupe.
   fireEvent.click(screen.getAllByText('Appliquer').at(-1))
   await waitFor(() => expect(form()).toMatchObject({ ownerId: 'GRP-MESSAGERIE', ownerType: 'Group', ownerDisplayName: 'GRP-MESSAGERIE' }))
-  // TRI-09 : les suggestions appliquées sont retenues, et partent avec la création dans l'en-tête X-S-Aloha-Suggestions.
+  // TRI-09 : les suggestions appliquées sont retenues, et partent avec la création dans l'en-tête X-Tafarina-Suggestions.
   expect(form()._triage).toEqual([
     { feature: 'assisted-ticket-triage', field: 'category', value: 'Messagerie' },
     { feature: 'assisted-ticket-triage', field: 'owner', value: 'GRP-MESSAGERIE' },
   ])
-  const header = incidentConfig.createOptions(form()).headers['X-S-Aloha-Suggestions']
+  const header = incidentConfig.createOptions(form()).headers['X-Tafarina-Suggestions']
   expect(JSON.parse(decodeURIComponent(header))).toEqual(form()._triage)
   expect(incidentConfig.createOptions({ title: 'Sans suggestion' })).toBeUndefined()
 })

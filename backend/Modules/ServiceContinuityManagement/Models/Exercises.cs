@@ -235,7 +235,7 @@ public record ExerciseStepTimesDto(DateTime? StartedAt, DateTime? EndedAt, strin
 
 /// <summary>
 /// SCM-15 : entrée du journal d'une opération, horodatée et signée. Elle ne se modifie ni ne se retire ; celles que
-/// S-Aloha inscrit de lui-même (départ, étape en échec ou lancée avant ses prérequis) sont marquées automatiques.
+/// Tafarina inscrit de lui-même (départ, étape en échec ou lancée avant ses prérequis) sont marquées automatiques.
 /// </summary>
 public class ExerciseLogEntry
 {

@@ -53,7 +53,7 @@ public class ExerciseProgrammeController(AppDbContext db, PerimeterAccess access
             foreach (var e in planned)
                 csv.Line(CsvExport.Cell(e.Reference), CsvExport.Cell(e.Title), CsvExport.Cell(e.Type), CsvExport.Cell(e.Format), CsvExport.Cell(e.ScenarioKind),
                     $"{e.PlannedOn:dd/MM/yyyy}", CsvExport.Cell(e.Status), e.PerformedOn is { } d ? $"{d:dd/MM/yyyy}" : "", Late(e) ? "oui" : "");
-            return File(CsvExport.Bytes(csv), CsvExport.ContentType, $"s-aloha-programme-exercices-{y}.csv");
+            return File(CsvExport.Bytes(csv), CsvExport.ContentType, $"tafarina-programme-exercices-{y}.csv");
         }
 
         var realized = exercises.Where(e => Done.Contains(e.Status) && e.PerformedOn is not null).ToList();

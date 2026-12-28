@@ -27,7 +27,7 @@ public class Notifier(AppDbContext db, IHttpContextAccessor http)
         {
             RecipientType = type, RecipientId = id, PerimeterId = perimeterId, TargetType = targetType, TargetId = targetId,
             Reference = reference, Title = title.Length > 200 ? title[..200] : title, Event = ev,
-            Actor = Actor, ActorDisplayName = AsSystem ? "S-Aloha" : User?.FindFirst("displayName")?.Value ?? User?.Identity?.Name ?? "système"
+            Actor = Actor, ActorDisplayName = AsSystem ? "Tafarina" : User?.FindFirst("displayName")?.Value ?? User?.Identity?.Name ?? "système"
         });
     }
 

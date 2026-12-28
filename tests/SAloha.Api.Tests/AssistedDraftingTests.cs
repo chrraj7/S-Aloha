@@ -41,7 +41,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
 
     private WebApplicationFactory<Program> Factory() => new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
         .UseSetting("ConnectionStrings:Default", api.Database().Database.GetConnectionString())
-        .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "S-Aloha")
+        .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "Tafarina")
         .UseSetting("Discovery:IntervalMinutes", "0").UseSetting("Discovery:VaultKey", "cle-du-coffre-de-test-uniquement-0123456789")
         .UseSetting("Features:Token", FakeFeaturesContainer.Token).UseSetting("Features:InternalPort", "8081")
         // RED-08 : comptes de l'annuaire de test, sans LDAP.
@@ -440,7 +440,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         {
             Content = JsonContent.Create(new { title = $"Impression {tag}", impact = "Moyen", urgency = "Moyenne", isMajor = false }),
         };
-        put.Headers.Add("X-S-Aloha-Proposal", proposal.ToString());
+        put.Headers.Add("X-Tafarina-Proposal", proposal.ToString());
         Assert.Contains("route propre", await Message(await manager.SendAsync(put), HttpStatusCode.BadRequest));
 
         // RED-09 : la fiche change (clôture) ; le brouillon n'est pas recalculé, il le dit, et reste acceptable.
@@ -519,7 +519,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         {
             Content = JsonContent.Create(Problem(ReviewDraft.Combine("Constat initial.", review))),
         };
-        put.Headers.Add("X-S-Aloha-Proposal", Id(created).ToString());
+        put.Headers.Add("X-Tafarina-Proposal", Id(created).ToString());
         var updated = await Json(await manager.SendAsync(put));
         Assert.Contains("## Revue de l'incident majeur", Str(updated, "description"));
         await using (var db = api.Database())

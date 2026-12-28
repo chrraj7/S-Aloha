@@ -33,7 +33,7 @@ public class AssistedCmdbProposalsTests(ApiFixture api) : IAsyncLifetime
 
     private WebApplicationFactory<Program> Factory() => new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
         .UseSetting("ConnectionStrings:Default", api.Database().Database.GetConnectionString())
-        .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "S-Aloha")
+        .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "Tafarina")
         .UseSetting("Discovery:IntervalMinutes", "0").UseSetting("Discovery:VaultKey", "cle-du-coffre-de-test-uniquement-0123456789")
         .UseSetting("Features:Token", FakeFeaturesContainer.Token).UseSetting("Features:InternalPort", "8081"));
 
@@ -110,7 +110,7 @@ public class AssistedCmdbProposalsTests(ApiFixture api) : IAsyncLifetime
         // CMA-03 : accepter passe par les règles des CI ; un nom déjà pris dans l'environnement est refusé (409, CFG-17), la proposition reste.
         var rename = all[0].GetProperty("id").GetInt32();
         var request = new HttpRequestMessage(HttpMethod.Put, $"/api/configuration-items/{target}") { Content = JsonContent.Create(Ci(existing, perimeter)) };
-        request.Headers.Add("X-S-Aloha-Proposal", rename.ToString());
+        request.Headers.Add("X-Tafarina-Proposal", rename.ToString());
         Assert.Equal(HttpStatusCode.Conflict, (await gest.SendAsync(request)).StatusCode);
         Assert.Contains((await Json(await gest.GetAsync(Queue))).EnumerateArray(), p => p.GetProperty("id").GetInt32() == rename);
 
@@ -118,7 +118,7 @@ public class AssistedCmdbProposalsTests(ApiFixture api) : IAsyncLifetime
         var normalize = all[1].GetProperty("id").GetInt32();
         request = new HttpRequestMessage(HttpMethod.Put, $"/api/configuration-items/{target}")
         { Content = JsonContent.Create(Ci($"srvpaie-{tag}", perimeter, "Windows Server 2019 Standard")) };
-        request.Headers.Add("X-S-Aloha-Proposal", normalize.ToString());
+        request.Headers.Add("X-Tafarina-Proposal", normalize.ToString());
         await Json(await gest.SendAsync(request));
         Assert.Equal(HttpStatusCode.NoContent, (await gest.PostAsync($"/api/configuration-items/{target}/proposals/{rename}/reject", null)).StatusCode);
         Assert.Equal(0, (await Json(await gest.GetAsync($"{Queue}?perimeter={perimeter}"))).GetArrayLength());

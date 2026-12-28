@@ -55,7 +55,7 @@ public static class Telemetry
 
         var export = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
         var otel = builder.Services.AddOpenTelemetry().ConfigureResource(r => r.AddService(
-            builder.Configuration["OTEL_SERVICE_NAME"] ?? "s-aloha-api",
+            builder.Configuration["OTEL_SERVICE_NAME"] ?? "tafarina-api",
             serviceVersion: typeof(Telemetry).Assembly.GetName().Version?.ToString()));
         // Les traces sont toujours suivies (identifiant de trace du journal et de traceparent) ;
         // elles ne quittent le processus que vers un collecteur configuré.

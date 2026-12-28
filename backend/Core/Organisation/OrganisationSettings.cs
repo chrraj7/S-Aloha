@@ -10,7 +10,7 @@ namespace SAloha.Api.Core.Organisation;
 public class OrganisationSettings
 {
     public int Id { get; set; } = 1;
-    /// <summary>ORG-03 : nom de l'organisation ; vide, l'interface dit « S-Aloha » (ORG-02).</summary>
+    /// <summary>ORG-03 : nom de l'organisation ; vide, l'interface dit « Tafarina » (ORG-02).</summary>
     [MaxLength(100)] public string Name { get; set; } = "";
     /// <summary>ORG-03 : nom court (titre de l'onglet, objet des courriels) ; vide, le nom.</summary>
     [MaxLength(20)] public string ShortName { get; set; } = "";

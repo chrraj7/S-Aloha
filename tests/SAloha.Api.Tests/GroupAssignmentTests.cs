@@ -27,7 +27,7 @@ public class GroupAssignmentTests(ApiFixture api)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Jwt:Key"] = new string('k', 64), ["Jwt:Issuer"] = "S-Aloha"
+            ["Jwt:Key"] = new string('k', 64), ["Jwt:Issuer"] = "Tafarina"
         }).Build();
         var token = new TokenService(config).Create("hery.rakoto", "Hery", "User", ["Support N1", "SAloha-Users"]);
         var groups = new JwtSecurityTokenHandler().ReadJwtToken(token).Claims

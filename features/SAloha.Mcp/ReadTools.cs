@@ -49,8 +49,8 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
 
     private sealed record Answer(string Outcome, int Count, CallToolResult Result);
 
-    [McpServerTool(Name = "search", Title = "Rechercher dans S-Aloha", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Recherche libre dans S-Aloha : articles publiés de la base de connaissance, problèmes et erreurs connues, incidents "
+    [McpServerTool(Name = "search", Title = "Rechercher dans Tafarina", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Recherche libre dans Tafarina : articles publiés de la base de connaissance, problèmes et erreurs connues, incidents "
         + "résolus. Rend pour chaque résultat sa référence, son type, son statut et un extrait.")]
     public Task<CallToolResult> Search(
         [Description("Texte recherché, en langage courant (symptôme, message d'erreur, nom d'application…)")] string query,
@@ -70,7 +70,7 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
         }, ct);
 
     [McpServerTool(Name = "get_record", Title = "Lire une fiche", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Une fiche de S-Aloha par sa référence (INC-2026-0012, REQ-…, PRB-…, CHG-…, CI-…, SVC-…, SLA-…, KB-…, AMI-…, EVA-…, "
+    [Description("Une fiche de Tafarina par sa référence (INC-2026-0012, REQ-…, PRB-…, CHG-…, CI-…, SVC-…, SLA-…, KB-…, AMI-…, EVA-…, "
         + "PRJ-…, DRG-…) : la vue que l'interface en montre à l'utilisateur, avec ses liens et ses commentaires.")]
     public Task<CallToolResult> GetRecord(
         [Description("Référence de la fiche, par exemple INC-2026-0012")] string reference,
@@ -109,7 +109,7 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
         }, ct);
 
     [McpServerTool(Name = "my_work", Title = "Mon travail", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("« Mon travail » de la console de S-Aloha pour l'utilisateur : ce qui lui est confié ou à l'un de ses groupes "
+    [Description("« Mon travail » de la console de Tafarina pour l'utilisateur : ce qui lui est confié ou à l'un de ses groupes "
         + "(incidents, demandes, problèmes, changements, actions, projets), les échéances menacées et les relances.")]
     public Task<CallToolResult> MyWorkTool(CancellationToken ct = default) => RunAsync("my_work", async shaper =>
     {
@@ -280,7 +280,7 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
                 return Done(new JsonObject
                 {
                     ["reference"] = Reference(item!), ["enabled"] = false,
-                    ["message"] = "Le tri assisté des tickets n'est pas activé dans S-Aloha.",
+                    ["message"] = "Le tri assisté des tickets n'est pas activé dans Tafarina.",
                 }, shaper, 0);
             if (!triage.Ok) return FromStatus(triage, Reference(item!));
             var proposals = await api.GetAsync($"api/incidents/{id}/proposals", ct);
@@ -325,7 +325,7 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
         catch (Exception ex) when (ex is HttpRequestException or JsonException || ex is TaskCanceledException && !ct.IsCancellationRequested)
         {
             logger.LogWarning("Outil MCP {Tool} : API injoignable ou réponse illisible ({Error})", tool, ex.GetType().Name);
-            answer = Fail("indisponible", "S-Aloha ne répond pas : réessayer dans quelques minutes.");
+            answer = Fail("indisponible", "Tafarina ne répond pas : réessayer dans quelques minutes.");
         }
         var caller = McpHost.CallerOf(context.HttpContext);
         logger.LogInformation("Outil MCP {Tool} pour {Username}, jeton {TokenId} : {Outcome}, {Results} résultat(s), {DurationMs} ms",
@@ -347,9 +347,9 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
     {
         HttpStatusCode.NotFound or HttpStatusCode.Forbidden => Fail("introuvable", $"Introuvable : {what}."),
         HttpStatusCode.Unauthorized => Fail("refuse",
-            "Jeton refusé par S-Aloha (expiré, révoqué, ou compte retiré) : en créer un dans Préférences › Jetons d'accès."),
-        HttpStatusCode.ServiceUnavailable => Fail("indisponible", "S-Aloha est momentanément indisponible : réessayer dans quelques minutes."),
-        _ => Fail("erreur", $"S-Aloha a répondu {(int)answer.Status} pour {what}."),
+            "Jeton refusé par Tafarina (expiré, révoqué, ou compte retiré) : en créer un dans Préférences › Jetons d'accès."),
+        HttpStatusCode.ServiceUnavailable => Fail("indisponible", "Tafarina est momentanément indisponible : réessayer dans quelques minutes."),
+        _ => Fail("erreur", $"Tafarina a répondu {(int)answer.Status} pour {what}."),
     };
 
     private int Clamp(int limit, int fallback) => limit <= 0 ? Math.Min(fallback, Limits.MaxResults) : Math.Min(limit, Limits.MaxResults);

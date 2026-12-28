@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 // (localStorage) : un confort, pas une donnée. Ils ne suivent pas l'utilisateur
 // d'un poste à l'autre, et tout échec du stockage (navigation privée) les laisse
 // en mémoire pour la session.
-const KEYS = { pinned: 's-aloha-nav-pinned', recent: 's-aloha-nav-recent' }
+const KEYS = { pinned: 'tafarina-nav-pinned', recent: 'tafarina-nav-recent' }
 const LIMITS = { pinned: 8, recent: 5 }
 
 // Seules des adresses internes : une valeur du stockage n'est jamais une URL externe.

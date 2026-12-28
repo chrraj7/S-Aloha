@@ -125,7 +125,7 @@ public class PlatformSettingsTests(ApiFixture api, FakeSmtpServer smtp, FakeS3Se
 
     private object Mail(string? password, bool enabled = true, string security = "Aucun", string host = "127.0.0.1") => new
     {
-        enabled, host, port = smtp.Port, security, username = "relais", password, fromAddress = "itsm@corp.local", fromName = "S-Aloha"
+        enabled, host, port = smtp.Port, security, username = "relais", password, fromAddress = "itsm@corp.local", fromName = "Tafarina"
     };
 
     [Fact]

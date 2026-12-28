@@ -94,7 +94,7 @@ public class NetworkScanner(ILogger<NetworkScanner> logger) : IDiscoveryCollecto
             var stream = client.GetStream();
             if (!ssh)
             {
-                var request = System.Text.Encoding.ASCII.GetBytes($"HEAD / HTTP/1.0\r\nHost: {ip}\r\nUser-Agent: S-Aloha-Discovery\r\n\r\n");
+                var request = System.Text.Encoding.ASCII.GetBytes($"HEAD / HTTP/1.0\r\nHost: {ip}\r\nUser-Agent: Tafarina-Discovery\r\n\r\n");
                 await stream.WriteAsync(request, timeout.Token);
             }
             var buffer = new byte[4096];

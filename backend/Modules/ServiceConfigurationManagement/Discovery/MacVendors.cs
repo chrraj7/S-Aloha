@@ -11,7 +11,7 @@ namespace SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 
 /// <summary>
 /// CFG-50 : constructeur d'un préfixe MAC (OUI, 24 bits) du registre public de l'IEEE. La base
-/// n'est pas versionnée avec S-Aloha : l'Admin l'importe depuis le fichier <c>oui.csv</c>.
+/// n'est pas versionnée avec Tafarina : l'Admin l'importe depuis le fichier <c>oui.csv</c>.
 /// </summary>
 public class MacVendor
 {

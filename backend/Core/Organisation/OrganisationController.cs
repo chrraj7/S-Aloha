@@ -178,11 +178,11 @@ public partial class OrganisationController(AppDbContext db, OrganisationClock c
     /// <summary>ORG-03 : le nom court, à défaut le nom ; vide sans réglage.</summary>
     public static string ShortOf(OrganisationSettings s) => s.ShortName != "" ? s.ShortName : s.Name;
 
-    /// <summary>ORG-03 : préfixe de l'objet des courriels, « &lt;nom court&gt; » ou « S-Aloha » sans réglage.</summary>
+    /// <summary>ORG-03 : préfixe de l'objet des courriels, « &lt;nom court&gt; » ou « Tafarina » sans réglage.</summary>
     public static async Task<string> MailPrefixAsync(AppDbContext db)
     {
         var s = await db.OrganisationSettings.AsNoTracking().FirstOrDefaultAsync();
-        return s is null || ShortOf(s) == "" ? "S-Aloha" : ShortOf(s);
+        return s is null || ShortOf(s) == "" ? "Tafarina" : ShortOf(s);
     }
 
     /// <summary>ORG-06 : la ligne « Support : … » du pied des courriels, ou null sans contact réglé.</summary>

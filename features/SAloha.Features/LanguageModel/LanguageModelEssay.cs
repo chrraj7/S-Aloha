@@ -17,7 +17,7 @@ public static class LanguageModelEssay
         """).RootElement;
 
     public static LanguageModelTask Build() => new(Feature, Task, PromptVersion,
-        "Essai de connexion de S-Aloha. Réponds « pret » dans « etat », et recopie dans « hote » le nom d'hôte du message, tel quel.",
+        "Essai de connexion de Tafarina. Réponds « pret » dans « etat », et recopie dans « hote » le nom d'hôte du message, tel quel.",
         $"Essai de connexion depuis {Host}.", Schema,
         output => output.GetProperty("hote").GetString() == Host ? null : "Le modèle n'a pas recopié le jeton du nom d'hôte (OPT-24).");
 }

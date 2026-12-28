@@ -69,7 +69,7 @@ public partial class PlatformSettingsController(AppDbContext db, CredentialVault
         if (s is null) db.MailSettings.Add(s = new MailSettings());
         var password = Secret(s.EncryptedPassword, dto.Password);
         var username = string.IsNullOrWhiteSpace(dto.Username) ? null : dto.Username.Trim();
-        var fromName = string.IsNullOrWhiteSpace(dto.FromName) ? "S-Aloha" : dto.FromName.Trim();
+        var fromName = string.IsNullOrWhiteSpace(dto.FromName) ? "Tafarina" : dto.FromName.Trim();
         Trace("Messagerie", 1,
         [
             ("enabled", s.Enabled ? "oui" : "non", dto.Enabled ? "oui" : "non"), ("host", s.Host, host), ("port", s.Port.ToString(), dto.Port.ToString()),
@@ -152,7 +152,7 @@ public partial class PlatformSettingsController(AppDbContext db, CredentialVault
         if (s is null || s.Endpoint == "" || s.Bucket == "" || s.AccessKey == "" || s.EncryptedSecretKey is null)
             return BadRequest("Enregistrer d'abord l'adresse, le bucket et les clés.");
         var key = $"essai/{Guid.NewGuid():N}.txt";
-        var text = $"Essai S-Aloha du {DateTime.UtcNow:O}";
+        var text = $"Essai Tafarina du {DateTime.UtcNow:O}";
         try
         {
             await storage.PutAsync(s, key, new MemoryStream(Encoding.UTF8.GetBytes(text)), "text/plain");

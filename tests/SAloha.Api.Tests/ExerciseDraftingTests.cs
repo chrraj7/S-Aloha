@@ -186,7 +186,7 @@ public class ExerciseDraftingTests(ApiFixture api) : IAsyncLifetime
 
     private WebApplicationFactory<Program> Factory() => new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
         .UseSetting("ConnectionStrings:Default", api.Database().Database.GetConnectionString())
-        .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "S-Aloha")
+        .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "Tafarina")
         .UseSetting("Discovery:IntervalMinutes", "0").UseSetting("Discovery:VaultKey", "cle-du-coffre-de-test-uniquement-0123456789")
         .UseSetting("Features:Token", FakeFeaturesContainer.Token).UseSetting("Features:InternalPort", "8081"));
 
@@ -243,7 +243,7 @@ public class ExerciseDraftingTests(ApiFixture api) : IAsyncLifetime
     private static HttpRequestMessage Accepting(HttpMethod method, string url, object body, int proposal)
     {
         var request = new HttpRequestMessage(method, url) { Content = JsonContent.Create(body) };
-        request.Headers.Add("X-S-Aloha-Proposal", proposal.ToString());
+        request.Headers.Add("X-Tafarina-Proposal", proposal.ToString());
         return request;
     }
 
