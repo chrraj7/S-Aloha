@@ -56,8 +56,8 @@
   --shadow-lg: 0 18px 48px rgb(11 21 48 / 0.16);
   --glow-focus: 0 0 0 3px rgb(20 99 214 / 0.18);
 
-  /* Marque — indépendante du thème. Le dégradé bleu → turquoise est réservé à
-     l'emblème, au liseré du lien actif et au soulignement de l'onglet actif. */
+  /* Marque — indépendante du thème. Le dégradé bleu → turquoise est réservé au
+     liseré du lien actif et au soulignement de l'onglet actif. */
   --brand-navy: #070d1a;
   --brand-navy-deep: #050a14;
   --brand-blue: #4aa8ff;
@@ -65,9 +65,9 @@
   --brand-gradient: linear-gradient(180deg, var(--bg-nav), var(--brand-navy-deep));
   --brand-line: linear-gradient(180deg, var(--brand-blue), var(--brand-teal));
   --focus-line: linear-gradient(90deg, var(--accent-blue), var(--accent-teal));
-  /* Couleurs du trait de l'emblème (BrandMark) : marque sur fond sombre. */
-  --mark-from: var(--brand-blue);
-  --mark-to: var(--brand-teal);
+  /* Couleurs de l'emblème (BrandMark), posé sur fond sombre : le mur et son socle. */
+  --mark-wall: #f2f4f8;
+  --mark-base: var(--brand-teal);
 
   --font-display: 'Geologica', 'IBM Plex Sans', system-ui, sans-serif;
   --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
@@ -266,7 +266,7 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
   font-size: var(--fs-2xs); font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: rgb(230 235 245 / .6);
 }
 .nav-block:first-child > .nav-section { margin-top: 4px; }
-/* Repère de section : un losange, le « premier point » de l'emblème. */
+/* Repère de section : un losange. */
 .nav-section .dot { width: 6px; height: 6px; flex-shrink: 0; transform: rotate(45deg); background: var(--brand-blue); }
 /* Administration : portée globale, Admin seul — repère ambre. */
 .nav-section.admin .dot { background: #ffad4a; }
@@ -636,7 +636,7 @@ tr.is-removed td a { color: inherit; }
 }
 .c-list > header { padding: 18px 22px 14px; }
 .c-list h3 { display: flex; align-items: center; gap: 10px; }
-/* Repère de ton : le losange de l'emblème, devant le titre de la liste. */
+/* Repère de ton : un losange, devant le titre de la liste. */
 .c-list h3::before { content: ''; width: 8px; height: 8px; flex-shrink: 0; transform: rotate(45deg); background: var(--tone, var(--accent-blue)); }
 .c-count {
   min-width: 24px; padding: 0 7px; border-radius: var(--radius-xs); font-family: var(--font-sans); font-size: var(--fs-xs); font-weight: 600; text-align: center; font-variant-numeric: tabular-nums;
@@ -952,7 +952,7 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .login-compact-brand { display: none; align-items: center; gap: 12px; }
 .login-compact-brand .brand-name { color: var(--text-primary); }
 /* Emblème sur la carte claire : encres foncées de la marque. */
-:root:not(.dark) .login-compact-brand { --mark-from: #1463d6; --mark-to: #00745c; }
+:root:not(.dark) .login-compact-brand { --mark-wall: #0b1530; --mark-base: #00745c; }
 
 /* ---- Onglets ---- */
 /* Une barre d'onglets ne défile jamais en largeur : elle passe à la ligne (aucun onglet caché, anneau de focus entier). */
@@ -1883,11 +1883,9 @@ table.matrix :is(th, td):first-child { padding-left: 12px; text-align: left; }
 /* ---- Composants communs, emblème, projets agiles (lot 8, douzième passe) ---- */
 /* Écran d'attente pendant la vérification de la session. */
 .app-checking { padding: 24px; }
-/* Emblème : dégradé et filet aux couleurs de la marque (variables redéfinies sur la page de connexion claire). */
-.mark-stop-from { stop-color: var(--mark-from); }
-.mark-stop-to { stop-color: var(--mark-to); }
-.mark-frame { stroke: var(--mark-from); }
-.mark-dot { fill: var(--mark-to); }
+/* Emblème : le mur et son socle aux couleurs de la marque (variables redéfinies sur la page de connexion claire). */
+.mark-wall { fill: var(--mark-wall); }
+.mark-base { fill: var(--mark-base); }
 .burndown-title { margin-bottom: 10px; }
 /* « Déjà vu ? » pendant la saisie d'un titre. */
 .typing-card { margin: 0 0 14px; }
