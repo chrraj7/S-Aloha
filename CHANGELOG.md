@@ -17,6 +17,67 @@ ci-dessous, chaque lundi.
 
 ## Non publié
 
+### Ajouté
+
+- **Administration › Santé** : l'index de recherche y dit ses enregistrements indexés sur attendus, « Dégradé » s'il en
+  manque ; un index partiel, que la recherche ne signale pas, se voit ainsi (ADM-20, #824).
+
+- **Continuité des services** : après une conduite, le rapport d'exercice imprimable porte la courbe de rétablissement — la part des services visés repris, pondérée par leur criticité, en heures depuis le départ (SCM-11, SCM-25).
+
+- **Continuité des services** : le poste de pilotage de la capacité de reconstruction montre les opérations en cours, exercices et activations réelles, avec leur avancement, leurs services repris et leur reprise projetée ; chacune mène à sa fiche (SCM-30, SCM-25).
+
+### Modifié
+
+- **Contribuer** : issues, pull requests et commits s'écrivent en français.
+
+- **API** : un registre lu sans `page` rend au plus 1 000 lignes, du plus récent au plus ancien, avec le total dans l'en-tête `X-Total-Count` ; pour tout lire, paginer (`page`, `size`) (SOC-11).
+
+### Corrigé
+
+- **Demandes** : l'incident né de la requalification d'une demande a pour utilisateur affecté son bénéficiaire (le demandeur par défaut), notifié de sa résolution (REQ-12, INC-05).
+
+- **Continuité** : les filtres des priorités de la capacité de reconstruction se tiennent côte à côte, et la colonne Service y garde de quoi lire son nom ; en 1 024 px, la matrice par criticité et par niveau et le tableau de la préparation tiennent dans leur carte ; le détail par vague de la carte « Étapes faites » ne laisse plus un compte seul à la ligne ; une reprise projetée un autre jour porte sa date ; le dossier hors ligne à imprimer écrit ses durées « 1 h », comme le plan d'exécution (#801).
+
+- **Projets** : un gestionnaire, ou l'Admin, qui pilote un projet ne le valide plus lui-même ; un autre gestionnaire du périmètre, ou l'Admin, le passe « En cours » (PRJ-08).
+
+- **Journal** : l'API n'écrit plus chaque commande SQL au niveau Information (catégorie `Microsoft.EntityFrameworkCore.Database.Command` à `Warning`) ; une indexation en écrivait des dizaines par seconde. Une commande en erreur reste écrite (#824).
+
+- **Accessibilité** : un lien « Aller au contenu », premier arrêt de la tabulation sur toutes les pages, mène directement au contenu ; dans la Conduite d'un exercice, le formulaire de reprise d'un service prend le foyer à son ouverture et le rend au bouton à sa fermeture (#827).
+
+- **Impression** : une page imprimée ne garde ni boutons, ni onglets, ni lien « Aller au contenu », et une fiche perd son lien de retour et ses règles de la pratique ; le plan d'exécution d'un exercice imprimé est une feuille de conduite, avec trois colonnes vides « Début », « Fin », « Issue » à remplir à la main (#828).
+
+- **Continuité** : quand la reprise d'un service est à quatre yeux, l'organisateur d'un exercice ne se voit plus offrir « Prononcer la reprise », refusé seulement après la saisie ; la conduite lui dit que la reprise se prononce par un autre, et « Non repris » lui reste (#829).
+
+- **Continuité** : la preuve de la résilience jointe à une exigence NIS 2 accorde ses nombres (« 1 service cartographié », « 12 points prêts ») et dit l'âge du dossier hors ligne comme les pages (« produit hier », « il y a 12 jours ») ; une preuve déjà jointe garde son texte (#829).
+
+- **Configuration et continuité** : la liste de continuité des services (Configuration › Résilience) et le relevé des durées estimées d'un exercice calculent le plan de reconstruction un service après l'autre : sur une grande CMDB, ils ne gardent plus en mémoire les cartes et les plans de tous les services à la fois (CAR-13, CAR-18).
+
+- **Résilience et continuité** : la détection des CI appartenant à un cycle de dépendances (CAR-16, SCM-12) se fait en temps linéaire (composantes fortement connexes) au lieu d'un parcours par CI restant : sur une très grande carte cyclique, le calcul du plan de reconstruction et du plan d'exécution n'est plus quadratique.
+
+- **Reporting** : l'onglet Configuration calcule les indicateurs de la résilience sur une seule lecture de la CMDB : sur une grande CMDB, il répond plus vite et demande moins de mémoire (CAR-20).
+
+- **Console** : chaque liste se compte et se coupe en base ; demandée entière (« Voir les N »), une liste s'arrête à
+  1 000 lignes et le dit (« Les 1 000 premières sur N »), et la réponse de l'API porte ses totaux (#823).
+
+- **Impression** : un long tableau se coupe entre deux lignes, son en-tête répété, au lieu de partir en entier à la
+  feuille suivante ; le dossier hors ligne de la continuité ne laisse plus de feuilles presque blanches et écrit
+  « RTO cible : — » sans unité quand la cible manque (#828).
+
+- **Recherche** : la reconstruction de l'index (Administration › Index de recherche) ne le vide plus d'abord ; chaque enregistrement y est remplacé à son tour, et la recherche reste complète pendant toute la reconstruction (RAG-08, #824).
+
+- **Recherche** : une indexation interrompue par un redémarrage reprend au démarrage suivant ; l'index se complète des
+  articles, problèmes et incidents éligibles qui n'y sont pas, au lieu de rester partiel (RAG-03, #824).
+
+- **Rédaction assistée** : activée sans la CMDB assistée, elle rédige ses brouillons ; le conteneur des fonctionnalités optionnelles lit de nouveau les réglages du modèle de langage et remet la trace de ses appels (OPT-23, #834).
+
+- **Continuité** : une étape de plan d'exercice suit le déplacement de son CI vers un autre périmètre ; le plan d'exécution, la feuille de conduite et les entrées du journal écrites ensuite la nomment alors « un CI d'un autre périmètre » (SCM-12, PER-07).
+
+- **Continuité** : les entrées que S-Aloha inscrit au journal d'une opération (étape lancée avant ses prérequis, étape En échec) nomment une étape de CI d'un autre périmètre « un CI d'un autre périmètre », comme le plan d'exécution (SCM-13).
+
+- **Continuité** : la notification « Étape confiée » nomme une étape de CI d'un autre périmètre « un CI d'un autre périmètre », comme le plan d'exécution et la notification « Étape en échec » (SCM-23).
+
+- **Reporting et continuité** : l'onglet Continuité, le poste de pilotage de la capacité de reconstruction et son relevé hebdomadaire calculent la préparation des services un service après l'autre : sur une grande CMDB, ils ne gardent plus en mémoire les cartes de tous les services à la fois (SCM-33, SCM-34).
+
 ## [1.3.0] — 2026-12-22
 
 Gestion de la continuité des services (F20) : S-Aloha dit si l'organisation saurait reconstruire son
