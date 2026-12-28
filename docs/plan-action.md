@@ -6,7 +6,7 @@
 > vidé au fur et à mesure : un chantier terminé quitte ce plan et rejoint le journal du
 > jour ([protocole](protocole-documentation.md)).
 >
-> Le statut de chaque bug vit dans [GitHub Issues](https://github.com/chrraj7/S-Aloha/issues)
+> Le statut de chaque bug vit dans [GitHub Issues](https://github.com/tafarina-project/tafarina/issues)
 > ([ADR-0001](decisions/adr-0001-github-issues-source-de-verite.md)) ; ce plan porte les
 > **chantiers** et l'ordre de traitement.
 >
@@ -42,13 +42,13 @@ La **v1.1.0** (décision du 2026-12-05) porte le correctif de sécurité CFG-46,
 espaces, le contenu des pages revu (F15) et REP-70, sans migration ; préparée par la PR
 « Version 1.1.0 », elle est taguée le 2026-12-05 (`v1.1.0`, tag avancé au jour même par décision
 du mainteneur), ses images et sa release publiées le même jour ; l'avis de sécurité de la v1.0.0
-([GHSA-56wm-r36c-2wc6](https://github.com/chrraj7/S-Aloha/security/advisories/GHSA-56wm-r36c-2wc6), CFG-46) est publié le
+([GHSA-56wm-r36c-2wc6](https://github.com/tafarina-project/tafarina/security/advisories/GHSA-56wm-r36c-2wc6), CFG-46) est publié le
 2026-12-07. Le lancement (C7), prévu sur elle en janvier, est **reporté sans date** (décision du mainteneur du 2026-12-11 : la publication attend, le produit d'abord). La décision du 2026-12-07 (pas de nouvelle version tirée de `main`) est **levée le 2026-12-18** par le mainteneur : la
 **v1.2.0**, tirée de `main`, porte les nouveautés arrivées depuis la v1.1.0 (référentiel NIS 2 configurable, preuve NIS 2
 de la découverte, agent d'inventaire, organisation, rédaction assistée, cartographie et résilience, .NET 11), avec sept
 migrations de la base ; préparée par la PR « Version 1.2.0 », taguée le même jour, sur délégation du mainteneur à sa
 session locale. Mise à jour éprouvée le 2026-12-18 d'une base v1.1.1 peuplée vers l'image de `main`. La **v1.1.1**, corrective de sécurité (CVE-2026-128145, décision du
-2026-12-10), est **tirée de la v1.1.0** sur la branche `pub/1.1` ([#554](https://github.com/chrraj7/S-Aloha/pull/554)), sans
+2026-12-10), est **tirée de la v1.1.0** sur la branche `pub/1.1` ([#554](https://github.com/tafarina-project/tafarina/pull/554)), sans
 les nouveautés de `main` ; taguée et publiée par le mainteneur le 2026-12-10 (images `v1.1.1` et `latest`, runtime .NET
 10.0.16). La **v1.3.0**, tirée de `main`, porte la gestion de la continuité des services (F20 : niveau de préparation
 par service et indice de capacité de reconstruction, exercices de reprise et de crise, activation réelle depuis un incident
@@ -56,7 +56,7 @@ majeur, dossier de reconstruction hors ligne, preuve NIS 2 enrichie), avec quato
 taguée et publiée le 2026-12-22 (images `v1.3.0` et `latest`, [journal des versions](../CHANGELOG.md)), avec ses réserves.
 La dernière version publiée est la v1.3.0.
 
-**Application mobile** : [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), client iOS et Android (Expo, React Native,
+**Application mobile** : [Tafarina Mobile](https://github.com/tafarina-project/tafarina-mobile), client iOS et Android (Expo, React Native,
 TypeScript), vit dans son propre dépôt, en anglais, avec sa feuille de route ; première
 fondation fusionnée le 2026-11-23 (connexion AD, session dans SecureStore, incidents récents
 en lecture seule) ; depuis le 2026-12-12, elle traite les incidents (registre avec recherche, vues
@@ -68,7 +68,7 @@ configuration et les services, et donne les notifications, les indicateurs, la r
 serveur. Elle s'en tient à l'API existante (décision du 2026-12-12). Elle est référencée dans le README et la référence depuis le 2026-11-27
 ([produit](reference/produit.md#accès--navigateur-et-mobile)).
 
-**Interface** (décision du 2026-11-30) : la navigation est passée en espaces le 2026-11-30 ([#446](https://github.com/chrraj7/S-Aloha/pull/446), [ADR-0027](decisions/adr-0027-navigation-en-espaces.md)) ; le chantier **F15** a revu ensuite le contenu des pages, dans l'ordre de ses étapes ([§ F15](#contenu-des-pages-f15)), captures comprises (livré le 2026-12-01). Ses constats restants, ouverts en onze issues ([#472](https://github.com/chrraj7/S-Aloha/issues/472) à [#482](https://github.com/chrraj7/S-Aloha/issues/482)), sont traités le 2026-12-05 ([#487](https://github.com/chrraj7/S-Aloha/pull/487) à [#496](https://github.com/chrraj7/S-Aloha/pull/496)), sauf [#478](https://github.com/chrraj7/S-Aloha/issues/478) (libellés NIS 2), qui ne dépend plus de F12, abandonné le 2026-12-05.
+**Interface** (décision du 2026-11-30) : la navigation est passée en espaces le 2026-11-30 ([#446](https://github.com/tafarina-project/tafarina/pull/446), [ADR-0027](decisions/adr-0027-navigation-en-espaces.md)) ; le chantier **F15** a revu ensuite le contenu des pages, dans l'ordre de ses étapes ([§ F15](#contenu-des-pages-f15)), captures comprises (livré le 2026-12-01). Ses constats restants, ouverts en onze issues ([#472](https://github.com/tafarina-project/tafarina/issues/472) à [#482](https://github.com/tafarina-project/tafarina/issues/482)), sont traités le 2026-12-05 ([#487](https://github.com/tafarina-project/tafarina/pull/487) à [#496](https://github.com/tafarina-project/tafarina/pull/496)), sauf [#478](https://github.com/tafarina-project/tafarina/issues/478) (libellés NIS 2), qui ne dépend plus de F12, abandonné le 2026-12-05.
 
 **Reste du plan** : le chantier **F14** (fonctionnalités optionnelles : tri assisté des
 tickets, CMDB assistée, serveur MCP) est livré et mis en avant le 2026-11-24
@@ -76,7 +76,7 @@ tickets, CMDB assistée, serveur MCP) est livré et mis en avant le 2026-11-24
 2026-12-05, le référentiel NIS 2 configurable le 2026-12-05 (#507), l'agent d'inventaire (F13
 phase 4) et l'organisation (F16) le 2026-12-07 ; la cartographie de la CMDB et résilience (F19) le 2026-12-09, mise en avant le 2026-12-10 ; restent la rédaction assistée (F17, spécifiée le
 2026-12-07, code commencé le 2026-12-08 : l'API, le conteneur, l'interface et la mesure ; calibrage mesuré le 2026-12-11, reste la note de relecture du mainteneur), les good first issues restantes
-([#502](https://github.com/chrraj7/S-Aloha/issues/502) et [#503](https://github.com/chrraj7/S-Aloha/issues/503), ouvertes ; [#504](https://github.com/chrraj7/S-Aloha/issues/504), fermée le 2026-12-11 par le mainteneur sans pull request liée ; faites : [#478](https://github.com/chrraj7/S-Aloha/issues/478), première contribution d'un fork, le 2026-12-09 par [#533](https://github.com/chrraj7/S-Aloha/pull/533), puis [#527](https://github.com/chrraj7/S-Aloha/issues/527) à [#530](https://github.com/chrraj7/S-Aloha/issues/530) le 2026-12-12 par [#596](https://github.com/chrraj7/S-Aloha/pull/596), [#579](https://github.com/chrraj7/S-Aloha/pull/579) et [#595](https://github.com/chrraj7/S-Aloha/pull/595)) ,
+([#502](https://github.com/tafarina-project/tafarina/issues/502) et [#503](https://github.com/tafarina-project/tafarina/issues/503), ouvertes ; [#504](https://github.com/tafarina-project/tafarina/issues/504), fermée le 2026-12-11 par le mainteneur sans pull request liée ; faites : [#478](https://github.com/tafarina-project/tafarina/issues/478), première contribution d'un fork, le 2026-12-09 par [#533](https://github.com/tafarina-project/tafarina/pull/533), puis [#527](https://github.com/tafarina-project/tafarina/issues/527) à [#530](https://github.com/tafarina-project/tafarina/issues/530) le 2026-12-12 par [#596](https://github.com/tafarina-project/tafarina/pull/596), [#579](https://github.com/tafarina-project/tafarina/pull/579) et [#595](https://github.com/tafarina-project/tafarina/pull/595)) ,
 l'action de l'exploitant avant mise en production (section 5 : S1 et S2 faits côté code, S3 et
 O1 le 2026-10-29) et les tâches de communauté (section 8) ; le lancement (C7) est reporté sans
 date (décision du 2026-12-11).
@@ -86,8 +86,8 @@ deviennent des réglages de l'Admin ([ADR-0029](decisions/adr-0029-identite-et-h
 [ORG-01 à ORG-18](reference/organisation.md), [§ F16](#organisation-f16)). L'étape « Heure »
 passe **avant le lancement** : elle corrige les jours comptés en UTC et les échéances affichées la
 veille à l'ouest de Greenwich, sans toucher aux captures. Elle est faite le 2026-12-07, côté API
-([#523](https://github.com/chrraj7/S-Aloha/pull/523)) puis côté interface ([#524](https://github.com/chrraj7/S-Aloha/pull/524)) ;
-l'identité (étape 1b, [#525](https://github.com/chrraj7/S-Aloha/pull/525)) le même jour, sans effet sur les captures : la
+([#523](https://github.com/tafarina-project/tafarina/pull/523)) puis côté interface ([#524](https://github.com/tafarina-project/tafarina/pull/524)) ;
+l'identité (étape 1b, [#525](https://github.com/tafarina-project/tafarina/pull/525)) le même jour, sans effet sur les captures : la
 pile de démonstration ne règle ni nom ni logo.
 
 **Rédaction assistée** (décision du 2026-12-07) : une quatrième fonctionnalité assistée, à la
@@ -132,13 +132,13 @@ le 2026-12-10 (README, produit, Soutenir).
   #172 ; S3 et SMTP essayés le 2026-10-24), hors du chemin de fusion.
 - **WinRM** ([CFG-57](reference/processus/gestion-de-la-configuration.md)) à valider sur un
   Windows réel : aucun au laboratoire. Confié à la communauté le 2026-12-07 par l'issue *help
-  wanted* [#531](https://github.com/chrraj7/S-Aloha/issues/531), qui donne la
+  wanted* [#531](https://github.com/tafarina-project/tafarina/issues/531), qui donne la
   procédure ([exploitation § Découverte du réseau](reference/exploitation.md#découverte-du-réseau)) à un contributeur disposant
   d'un Windows Server (compte de « Remote Management Users », WinRM en HTTPS sur 5986) ;
   attendu : le scénario de CFG-57 vérifié, rapport de l'actif au sas.
 - **Avant la production** : S1 et S2 sont faits côté code (section 5) ; reste à l'exploitant
   de fournir ses secrets et d'activer LDAPS et HTTPS sur son installation.
-- **v1.0.0 publiée le 2026-11-24** : tag sur `dd8db6e` (#434), [release](https://github.com/chrraj7/S-Aloha/releases/tag/v1.0.0)
+- **v1.0.0 publiée le 2026-11-24** : tag sur `dd8db6e` (#434), [release](https://github.com/tafarina-project/tafarina/releases/tag/v1.0.0)
   avec ses notes et ses réserves, images `v1.0.0` et `latest` publiques (tirage anonyme
   vérifié), aperçu social du dépôt remplacé par l'image de partage refaite le même jour. Le
   lancement (C7) est reporté sans date (section 8).
@@ -149,36 +149,36 @@ le 2026-12-10 (README, produit, Soutenir).
   démonstration), et pour la cartographie (F19) la carte d'un service avec une panne simulée (31), son plan de
   reconstruction (32) et les composants critiques (33). Inchangées : la connexion (01) et la panne probable (27) ;
   l'image de partage n'est pas à refaire.
-- **Outillage** : [#497](https://github.com/chrraj7/S-Aloha/pull/497) (Garde-fous juge une PR avec le script de sa base) et le
-  correctif de [#485](https://github.com/chrraj7/S-Aloha/issues/485) ([#499](https://github.com/chrraj7/S-Aloha/pull/499)) sont fusionnés le 2026-12-05. Le 2026-12-07, première
-  contribution venue d'un fork fusionnée ([#508](https://github.com/chrraj7/S-Aloha/pull/508)) : une politique Actions du dépôt
+- **Outillage** : [#497](https://github.com/tafarina-project/tafarina/pull/497) (Garde-fous juge une PR avec le script de sa base) et le
+  correctif de [#485](https://github.com/tafarina-project/tafarina/issues/485) ([#499](https://github.com/tafarina-project/tafarina/pull/499)) sont fusionnés le 2026-12-05. Le 2026-12-07, première
+  contribution venue d'un fork fusionnée ([#508](https://github.com/tafarina-project/tafarina/pull/508)) : une politique Actions du dépôt
   autorise `pull_request_target` pour `contributions.yml`, bloqué par défaut par GitHub depuis le
-  2026-12-05, et Hygiène admet les trailers d'une PR de fork ([#515](https://github.com/chrraj7/S-Aloha/pull/515)).
+  2026-12-05, et Hygiène admet les trailers d'une PR de fork ([#515](https://github.com/tafarina-project/tafarina/pull/515)).
 - **Revue du produit de bout en bout** (2026-12-11, décision « le produit d'abord ») : chaque page de l'interface
   ouverte avec les trois rôles de démonstration sur une pile `main` (142 pages, aucune erreur JavaScript). Corrigé le
   même jour : la démonstration, qui ne montrait ni résilience renseignée, ni évaluation NIS 2, ni déclaration
-  réglementaire, ni projet ([#570](https://github.com/chrraj7/S-Aloha/pull/570)) ; deux constats de la console
-  ([#569](https://github.com/chrraj7/S-Aloha/pull/569)) ; les messages « Une erreur est survenue (403/404) » d'une
-  page réservée ou d'une fonctionnalité coupée ([#571](https://github.com/chrraj7/S-Aloha/pull/571), en double clé :
+  réglementaire, ni projet ([#570](https://github.com/tafarina-project/tafarina/pull/570)) ; deux constats de la console
+  ([#569](https://github.com/tafarina-project/tafarina/pull/569)) ; les messages « Une erreur est survenue (403/404) » d'une
+  page réservée ou d'une fonctionnalité coupée ([#571](https://github.com/tafarina-project/tafarina/pull/571), en double clé :
   l'énoncé d'OPT-04 y change). Les captures 31 à 33 du README viennent encore de données hors dépôt, proches de
   celles que la démonstration charge désormais : à refaire sur elle à la prochaine série de captures.
 - **Application mobile** : ~~éprouvée contre la v1.1.1~~ le 2026-12-11 : pile de démonstration de la v1.1.1
   (images publiées), client de l'application (`src/api.ts`) exécuté par Node.js pour les trois comptes de
   démonstration, par l'interface comme par le port de l'API ; connexion, restauration de session, liste des
   incidents et mauvais mot de passe conformes, écrans non lancés sur un appareil. La v1.1.1 est nommée
-  compatible dans son README ([S-Aloha Mobile#11](https://github.com/chrraj7/S-Aloha-mobile/pull/11)) ;
-  ses deux alertes `minimatch` sont corrigées le même jour ([S-Aloha Mobile#12](https://github.com/chrraj7/S-Aloha-mobile/pull/12)).
-  Elle lit l'organisation depuis le même jour ([S-Aloha Mobile#13](https://github.com/chrraj7/S-Aloha-mobile/pull/13), issue
-  [#8](https://github.com/chrraj7/S-Aloha-mobile/issues/8) close) : connexion co-marquée (logo, nom, « with S-Aloha », message,
+  compatible dans son README ([Tafarina Mobile#11](https://github.com/tafarina-project/tafarina-mobile/pull/11)) ;
+  ses deux alertes `minimatch` sont corrigées le même jour ([Tafarina Mobile#12](https://github.com/tafarina-project/tafarina-mobile/pull/12)).
+  Elle lit l'organisation depuis le même jour ([Tafarina Mobile#13](https://github.com/tafarina-project/tafarina-mobile/pull/13), issue
+  [#8](https://github.com/tafarina-project/tafarina-mobile/issues/8) close) : connexion co-marquée (logo, nom, « with Tafarina », message,
   contact du support), nom court en en-tête, écrans inchangés sans réglage et face à la v1.1.1.
-  Elle traite les incidents depuis le 2026-12-12 ([S-Aloha Mobile#16](https://github.com/chrraj7/S-Aloha-mobile/pull/16), [#17](https://github.com/chrraj7/S-Aloha-mobile/pull/17)) : registre paginé avec
+  Elle traite les incidents depuis le 2026-12-12 ([Tafarina Mobile#16](https://github.com/tafarina-project/tafarina-mobile/pull/16), [#17](https://github.com/tafarina-project/tafarina-mobile/pull/17)) : registre paginé avec
   recherche, vues (tous, les miens, majeurs, SLA en risque) et filtre de statut ; fiche et commentaires ; prise en charge, mise en
   attente, reprise, résolution, réouverture, clôture et ajout de commentaire, l'API restant seule juge ; heures au fuseau de
   l'organisation (ORG-11, ORG-13) ; premiers tests unitaires. Jalon « Mobile MVP » de sa feuille de route atteint, hors essais
   sur appareil iOS et Android, qui restent à faire. Le même jour, elle déclare un incident, l'affecte à une personne ou à un groupe
-  de l'annuaire (motif exigé vers un autre groupe, INC-17) et modifie les champs d'un incident ouvert ([S-Aloha Mobile#18](https://github.com/chrraj7/S-Aloha-mobile/pull/18),
-  [#19](https://github.com/chrraj7/S-Aloha-mobile/pull/19)) ; déclaration, affectation et modification éprouvées sur le laboratoire.
-  La suite du même jour ([S-Aloha Mobile#20](https://github.com/chrraj7/S-Aloha-mobile/pull/20) à [#33](https://github.com/chrraj7/S-Aloha-mobile/pull/33)) ajoute les demandes de service (registre, traitement,
+  de l'annuaire (motif exigé vers un autre groupe, INC-17) et modifie les champs d'un incident ouvert ([Tafarina Mobile#18](https://github.com/tafarina-project/tafarina-mobile/pull/18),
+  [#19](https://github.com/tafarina-project/tafarina-mobile/pull/19)) ; déclaration, affectation et modification éprouvées sur le laboratoire.
+  La suite du même jour ([Tafarina Mobile#20](https://github.com/tafarina-project/tafarina-mobile/pull/20) à [#33](https://github.com/tafarina-project/tafarina-mobile/pull/33)) ajoute les demandes de service (registre, traitement,
   tâches, satisfaction, soumission depuis le catalogue, pour soi ou pour autrui), les problèmes et les changements en lecture,
   les compteurs de l'accueil, l'historique, l'écran du compte et le rôle par périmètre, les liens (parent et enfants, lier,
   délier, rattacher), l'incident majeur (INC-13, INC-15), la modification d'un incident résolu ou clos (SOC-15), le retrait
@@ -186,22 +186,22 @@ le 2026-12-10 (README, produit, Soutenir).
   v1.1.1 y est signalé plutôt que simulé. #20 à #25 éprouvées sur le laboratoire, #26 à #33 contre une API simulée tirée du
   code ; aucune sur appareil. **Décision du mainteneur (2026-12-12) : pas d'évolution de l'API pour le mobile** ; les
   notifications push, qui supposent d'enregistrer l'appareil auprès du serveur, ne sont donc pas prévues.
-  La suite de la nuit ([S-Aloha Mobile#34](https://github.com/chrraj7/S-Aloha-mobile/pull/34) à [#47](https://github.com/chrraj7/S-Aloha-mobile/pull/47)) aligne la feuille de route du mobile sur cette décision
-  (section « Out of Scope ») et ajoute, sur les routes existantes : les notifications que S-Aloha garde pour
+  La suite de la nuit ([Tafarina Mobile#34](https://github.com/tafarina-project/tafarina-mobile/pull/34) à [#47](https://github.com/tafarina-project/tafarina-mobile/pull/47)) aligne la feuille de route du mobile sur cette décision
+  (section « Out of Scope ») et ajoute, sur les routes existantes : les notifications que Tafarina garde pour
   l'utilisateur, l'avertissement avant la fin de session, les articles, éléments de configuration et services en
   lecture, la recherche, la requalification d'une demande (REQ-12) et la tâche confiée, les statuts des problèmes
   (gestionnaire) et des changements (heures saisies au fuseau, ORG-13), les cas similaires à relier, les indicateurs
   et les compteurs des problèmes et des changements, la prise en charge depuis le registre, l'écran couvert en
   arrière-plan, le test de connexion et le choix du serveur ; éprouvée contre des API simulées tirées du code, ni
-  sur le laboratoire ni sur appareil. Puis ([S-Aloha Mobile#48](https://github.com/chrraj7/S-Aloha-mobile/pull/48) à [#50](https://github.com/chrraj7/S-Aloha-mobile/pull/50)) : filtres gardés d'une session
+  sur le laboratoire ni sur appareil. Puis ([Tafarina Mobile#48](https://github.com/tafarina-project/tafarina-mobile/pull/48) à [#50](https://github.com/tafarina-project/tafarina-mobile/pull/50)) : filtres gardés d'une session
   à l'autre, tablettes et paysage, thèmes clair et sombre (contraste WCAG AA vérifié par les tests). Enfin
-  ([S-Aloha Mobile#51](https://github.com/chrraj7/S-Aloha-mobile/pull/51) et [#52](https://github.com/chrraj7/S-Aloha-mobile/pull/52)) : enregistrements épinglés et récents, relecture des données au retour
-  au premier plan. Et encore ([S-Aloha Mobile#53](https://github.com/chrraj7/S-Aloha-mobile/pull/53) et [#54](https://github.com/chrraj7/S-Aloha-mobile/pull/54)) : les listes de la console web (« My work »),
+  ([Tafarina Mobile#51](https://github.com/tafarina-project/tafarina-mobile/pull/51) et [#52](https://github.com/tafarina-project/tafarina-mobile/pull/52)) : enregistrements épinglés et récents, relecture des données au retour
+  au premier plan. Et encore ([Tafarina Mobile#53](https://github.com/tafarina-project/tafarina-mobile/pull/53) et [#54](https://github.com/tafarina-project/tafarina-mobile/pull/54)) : les listes de la console web (« My work »),
   et les incidents d'une personne ou d'une équipe trouvée dans l'annuaire.
-  Depuis, la v1.2.0 est nommée compatible dans son README ([S-Aloha Mobile#60](https://github.com/chrraj7/S-Aloha-mobile/pull/60),
+  Depuis, la v1.2.0 est nommée compatible dans son README ([Tafarina Mobile#60](https://github.com/tafarina-project/tafarina-mobile/pull/60),
   2026-12-24 : client de l'application exécuté par Node.js contre la pile de démonstration de la v1.2.0, 111 contrôles,
   aucun en échec, pas d'appareil) et trente-quatre tests d'écran couvrent la déclaration d'un incident, la soumission d'une
-  demande de service et la fiche d'un incident ([S-Aloha Mobile#62](https://github.com/chrraj7/S-Aloha-mobile/pull/62), 2026-12-26) ;
+  demande de service et la fiche d'un incident ([Tafarina Mobile#62](https://github.com/tafarina-project/tafarina-mobile/pull/62), 2026-12-26) ;
   aucune fonction ajoutée ni retirée.
 
 ## 1. Bloquants fonctionnels — le processus est inutilisable
@@ -238,12 +238,12 @@ Détail : [sécurité § Points de durcissement](reference/securite.md#points-de
 
 | # | Chantier | Qui |
 |---|---|---|
-| S1 | **Secrets hors du dépôt** (`Jwt:Key`, mots de passe PostgreSQL et LDAP) — part code faite : `POSTGRES_PASSWORD`, `JWT_KEY` et `DISCOVERY_VAULT_KEY` le 2026-11-09 ([#289](https://github.com/chrraj7/S-Aloha/issues/289)), `LDAP_BIND_PASSWORD` le 2026-11-24, plus aucun secret d'exemple dans `docker-compose.yml` ([exploitation § Secrets](reference/exploitation.md#secrets)) ; reste à l'exploitant de fournir les siens | action |
+| S1 | **Secrets hors du dépôt** (`Jwt:Key`, mots de passe PostgreSQL et LDAP) — part code faite : `POSTGRES_PASSWORD`, `JWT_KEY` et `DISCOVERY_VAULT_KEY` le 2026-11-09 ([#289](https://github.com/tafarina-project/tafarina/issues/289)), `LDAP_BIND_PASSWORD` le 2026-11-24, plus aucun secret d'exemple dans `docker-compose.yml` ([exploitation § Secrets](reference/exploitation.md#secrets)) ; reste à l'exploitant de fournir les siens | action |
 | S2 | ~~**LDAPS** et **HTTPS**~~ — fait le 2026-11-09 : LDAPS avec l'autorité de l'annuaire (`Ldap:CaCertificatePath`, [exploitation § LDAPS](reference/exploitation.md#ldaps)) et recette HTTPS (`docker-compose.https.yml`, Caddy, [exploitation § HTTPS](reference/exploitation.md#https)) ; reste à l'exploitant d'activer l'un et l'autre sur son installation | action |
-| S3 | ~~**CORS** restreint~~ — fait le 2026-10-29 (`Cors:AllowedOrigins`, vide par défaut, [#122](https://github.com/chrraj7/S-Aloha/issues/122)) ; API et Swagger non publiés hors de nginx | code |
+| S3 | ~~**CORS** restreint~~ — fait le 2026-10-29 (`Cors:AllowedOrigins`, vide par défaut, [#122](https://github.com/tafarina-project/tafarina/issues/122)) ; API et Swagger non publiés hors de nginx | code |
 | ~~S7~~ | ~~Refus de démarrer hors développement avec les valeurs d'exemple~~ — soldé le 2026-10-16 (`SampleSecrets` ; démonstration : `Security:AllowSampleSecrets`) ([audit du 2026-10-16](archives/audit-code-2026-10-16.md) § 1) | code |
 | ~~S8~~ | ~~Audience du jeton JWT~~ — soldé le 2026-10-16 (`Jwt:Audience`, émise et vérifiée) ([audit du 2026-10-16](archives/audit-code-2026-10-16.md) § 2) | code |
-| ~~O1~~ | ~~Démarrage : sondes, rattrapage SLA en tâche de fond, migrations pilotables~~ — soldé le 2026-10-29 : sondes `/health/live` et `/health/ready` ([#121](https://github.com/chrraj7/S-Aloha/issues/121)) ; rattrapage des échéances SLA en tâche de fond et migrations pilotables (`Database:MigrateOnStartup`, option `--migrate`) faits le 2026-10-21 ([audit du 2026-10-16](archives/audit-code-2026-10-16.md) § 4) | code |
+| ~~O1~~ | ~~Démarrage : sondes, rattrapage SLA en tâche de fond, migrations pilotables~~ — soldé le 2026-10-29 : sondes `/health/live` et `/health/ready` ([#121](https://github.com/tafarina-project/tafarina/issues/121)) ; rattrapage des échéances SLA en tâche de fond et migrations pilotables (`Database:MigrateOnStartup`, option `--migrate`) faits le 2026-10-21 ([audit du 2026-10-16](archives/audit-code-2026-10-16.md) § 4) | code |
 
 ## 6. Qualité
 
@@ -251,9 +251,9 @@ Détail : [sécurité § Points de durcissement](reference/securite.md#points-de
 |---|---|---|
 | ~~Q1~~ | ~~**Tests** : socle en place (API : xUnit + Testcontainers ; frontend : Vitest), B1–B3 et M1, M2, M4–M6 couverts ; étendre aux scénarios R1–R6~~ — soldé le 2026-11-21 : les scénarios R1 à R6 de la [revue du 2026-10-06](archives/revue-fonctionnelle-2026-10-06.md) ont leur test — R1 `ValidationRulesTests.PRB_02_valeurs_fermees_du_module_problemes`, R2 et R3 `ValidationRulesTests.PRB_17_18_RACI_a_la_modification_et_date_d_achevement`, R4 `ValidationRulesTests.PRB_11_12_13_14_conditions_du_cycle_de_vie` et `TransitionsTests`, R5 `AuditTests` (réaffectation RACI d'une action comprise, [SOC-20](reference/regles-metier.md#9-traçabilité-commentaires-administration)), R6 `DirectoryUnavailableTests` | code |
 | ~~Q2~~ | ~~**CI** : build backend et frontend, `python3 scripts/check-docs.py`~~ — fait le 2026-10-06, étendu depuis : tests de l'API, du conteneur `features` et de l'interface, documentation, images, Recette sur une pile neuve et DCO à chaque PR ([architecture § Intégration continue](reference/architecture.md#intégration-continue)) | code |
-| Q4 | Créer les issues GitHub des sections 1 à 7 et les lier ici ; premières **good first issue** ouvertes le 2026-10-19 pour la communauté : [#120](https://github.com/chrraj7/S-Aloha/issues/120) à [#126](https://github.com/chrraj7/S-Aloha/issues/126), toutes faites ([#126](https://github.com/chrraj7/S-Aloha/issues/126) le 2026-11-24) | action |
-| ~~Q5~~ | ~~Mesure de la couverture de tests (coverlet) publiée en CI, sans seuil bloquant~~ — fait le 2026-11-03 ([#123](https://github.com/chrraj7/S-Aloha/issues/123), [architecture § 9](reference/architecture.md#9-tests))  ; `dotnet format` fait le 2026-12-07 (décision du mainteneur : reformater et imposer) : `.editorconfig` fidèle au style compact du code, code C# reformaté (blancs seulement), contrôle `dotnet format whitespace --folder --verify-no-changes` dans le job API ([architecture § 9](reference/architecture.md#9-tests)) — soldé | code |
-| ~~Q6~~ | ~~`.dockerignore` pour `backend` et `frontend`~~ — soldé le 2026-10-26 ([audit du 2026-10-16](archives/audit-code-2026-10-16.md) § 9, [#120](https://github.com/chrraj7/S-Aloha/issues/120)) : contexte de construction limité aux sources ([exploitation](reference/exploitation.md)) | code |
+| Q4 | Créer les issues GitHub des sections 1 à 7 et les lier ici ; premières **good first issue** ouvertes le 2026-10-19 pour la communauté : [#120](https://github.com/tafarina-project/tafarina/issues/120) à [#126](https://github.com/tafarina-project/tafarina/issues/126), toutes faites ([#126](https://github.com/tafarina-project/tafarina/issues/126) le 2026-11-24) | action |
+| ~~Q5~~ | ~~Mesure de la couverture de tests (coverlet) publiée en CI, sans seuil bloquant~~ — fait le 2026-11-03 ([#123](https://github.com/tafarina-project/tafarina/issues/123), [architecture § 9](reference/architecture.md#9-tests))  ; `dotnet format` fait le 2026-12-07 (décision du mainteneur : reformater et imposer) : `.editorconfig` fidèle au style compact du code, code C# reformaté (blancs seulement), contrôle `dotnet format whitespace --folder --verify-no-changes` dans le job API ([architecture § 9](reference/architecture.md#9-tests)) — soldé | code |
+| ~~Q6~~ | ~~`.dockerignore` pour `backend` et `frontend`~~ — soldé le 2026-10-26 ([audit du 2026-10-16](archives/audit-code-2026-10-16.md) § 9, [#120](https://github.com/tafarina-project/tafarina/issues/120)) : contexte de construction limité aux sources ([exploitation](reference/exploitation.md)) | code |
 
 ## 7. Feuille de route fonctionnelle
 
@@ -267,19 +267,19 @@ restantes sont spécifiées règle par règle dans [`reference/processus/`](refe
 |---|---|---|---|
 | ~~F2~~ | Incidents, Problèmes | ~~Service et catégorie tirés du catalogue et d'un référentiel~~ — soldé le 2026-10-19 | [SOC-27](reference/regles-metier.md#9-traçabilité-commentaires-administration), [SLM-10](reference/processus/gestion-des-niveaux-de-service.md) |
 | ~~F3~~ | Demandes | ~~Tâches d'exécution créées depuis le modèle~~ — soldé le 2026-10-23 (REQ-24, REQ-25) | [REQ-24, REQ-25](reference/processus/gestion-des-demandes.md) |
-| ~~F5~~ | Configuration | ~~Import en masse, attributs par type de CI, exactitude de la CMDB~~ — soldé le 2026-11-04 : import et attributs faits le 2026-10-23, exactitude de la CMDB le 2026-10-23 ([#124](https://github.com/chrraj7/S-Aloha/issues/124), CFG-32), CI à vérifier dans la console le 2026-11-03 ([#125](https://github.com/chrraj7/S-Aloha/issues/125)) | [CFG-16, CFG-30](reference/processus/gestion-de-la-configuration.md) |
+| ~~F5~~ | Configuration | ~~Import en masse, attributs par type de CI, exactitude de la CMDB~~ — soldé le 2026-11-04 : import et attributs faits le 2026-10-23, exactitude de la CMDB le 2026-10-23 ([#124](https://github.com/tafarina-project/tafarina/issues/124), CFG-32), CI à vérifier dans la console le 2026-11-03 ([#125](https://github.com/tafarina-project/tafarina/issues/125)) | [CFG-16, CFG-30](reference/processus/gestion-de-la-configuration.md) |
 | ~~F7~~ | Tous | ~~Pièces jointes, notifications par courriel~~ — soldé le 2026-10-23 (indexation des pièces jointes à arbitrer : RAG-12) | [SOC-22, SOC-25](reference/regles-metier.md#8-notifications) |
 | ~~F8~~ | Connaissances, Incidents | ~~Suggestion d'articles et cas similaires dès la saisie, relier en un clic~~ — soldé le 2026-10-21 | [INC-19](reference/processus/gestion-des-incidents.md), [RAG-09, RAG-11](reference/recherche.md) |
 | ~~F11~~ | Incidents, sécurité | **Déclarations réglementaires** des incidents cyber (NIS 2 : alerte précoce 24 h, notification 72 h, rapport final ; RGPD : 72 h) : lot 2 fait le 2026-10-21 (qualification de l'incident, déclarations, échéances, console, notifications, respect des délais)  ; modèle de contenu par régime et indicateurs faits le 2026-10-23 — soldé | [DRG-08, DRG-21, DRG-22](reference/processus/declarations-reglementaires.md) |
 | ~~F12~~ | Conformité | **Abandonné le 2026-12-05**, remplacé par le ✅ **référentiel NIS 2 configurable** (fait le même jour, #507) : structure importable en CSV ou XLSX qui remplace le ReCyF embarqué, niveaux par exigence réglés par l'Admin, maturité par niveaux ([ADR-0028](decisions/adr-0028-referentiel-nis2-configurable.md), NIS-26 à NIS-28). Projet initial : ~~**Évaluations sur référentiels définis par l'Admin** (ex. CR-CMM, ISO 27002) : l'Admin importe un référentiel en CSV depuis sa console en choisissant les colonnes (domaine ou pratique, niveau, identifiant, question, preuve attendue) et règle l'échelle (ex. Implémenté = 1, Partiel = 0,5, Non = 0 ; un niveau n'est atteint que si tous ses points de contrôle et ceux des niveaux inférieurs sont implémentés). Le contenu est importé par l'organisation et **jamais versionné** dans le dépôt, même logique que l'[ADR-0012](decisions/adr-0012-referentiel-nis2-structure-versionnee-texte-importe.md) : CR-CMM est sous licence CC BY-NC 4.0, usage interne libre, œuvre dérivée ou revente soumises à l'accord écrit de ses auteurs (vérifié le 2026-10-12). Place : espace Conformité, registre commun « Évaluations » ([ADR-0027](decisions/adr-0027-navigation-en-espaces.md))~~ | [NIS-26 à NIS-28](reference/processus/conformite-nis2.md#5-règles-de-gestion) ; spécifié le 2026-11-24, retiré le 2026-12-05 : [REF](reference/processus/evaluations-referentiels-importes.md), REF-01 à REF-15 ; [ADR-0025](decisions/adr-0025-referentiels-de-conformite-importes.md) |
 | F13 | Configuration, Sécurité | **Découverte automatique du SI et CMDB augmentée** (phases 1 et 2, console de staging, Shadow IT et obsolescence faites le 2026-10-19, bannières, constructeur par préfixe MAC, SNMP v3, interfaces, inventaire SSH, hyperviseurs, flux réseau et WinRM le 2026-10-19 ; [agent d'inventaire](reference/agent-d-inventaire.md) et preuves NIS 2 le 2026-12-07 : chantier soldé) : approche hybride (agentless & agent léger), balayage IP / ICMP sweep, fingerprinting, lecture de l'annuaire (AD / LDAP / Entra ID), cartographie des dépendances, protocoles standard (ICMP/ARP, SNMP v2c/v3, WMI/WinRM, SSH, REST), Credentials Vault, zone de staging et réconciliation, détection Shadow IT et alignement NIS 2 (ReCyF) | [Chantier F13](#découverte-automatique-et-cmdb-augmentée-f13) |
-| F14 | Incidents, Configuration, socle | ✅ **Fonctionnalités optionnelles**, exécutées hors de l'API (un conteneur commun, le serveur MCP à part), activées par l'Admin : tri assisté des tickets, CMDB assistée (modèle de langage dans le SI ou hébergé), serveur MCP en lecture seule. **Avant la version stable** (décision du 2026-11-23) ; 60 règles faites et mise en avant le 2026-11-24 ([#426](https://github.com/chrraj7/S-Aloha/issues/426)) | [Chantier F14](#fonctionnalités-optionnelles-f14) |
-| F15 | Toutes les pratiques, socle | ✅ **Contenu des pages** : navigation en espaces, puis saisie protégée et accessibilité de la fiche, console, registre commun et déclaration d'un incident, files de décision, jetons d'accès et corrections rapides, fiche cible, captures. Décidé le 2026-11-30 après une revue de l'interface page par page (94 constats) ; sept étapes livrées du 2026-11-30 au 2026-12-01 ; les constats restants, ouverts en issues ([#472](https://github.com/chrraj7/S-Aloha/issues/472) à [#482](https://github.com/chrraj7/S-Aloha/issues/482)), traités le 2026-12-05 sauf #478 | [Chantier F15](#contenu-des-pages-f15) |
-| F16 | Socle, toutes les pratiques | ✅ **Organisation** : nom, nom court, logo, message de connexion et contact du support réglés par l'Admin, en co-marquage avec S-Aloha ; un fuseau de l'organisation pour « aujourd'hui », les retards, le reporting, l'affichage et la saisie des heures, les services sans fuseau, la découverte et le résumé quotidien. Décidé, spécifié et fait le 2026-12-07 (heure, puis identité) ; l'identité réglementaire viendra avec un besoin réel | [Chantier F16](#organisation-f16) |
+| F14 | Incidents, Configuration, socle | ✅ **Fonctionnalités optionnelles**, exécutées hors de l'API (un conteneur commun, le serveur MCP à part), activées par l'Admin : tri assisté des tickets, CMDB assistée (modèle de langage dans le SI ou hébergé), serveur MCP en lecture seule. **Avant la version stable** (décision du 2026-11-23) ; 60 règles faites et mise en avant le 2026-11-24 ([#426](https://github.com/tafarina-project/tafarina/issues/426)) | [Chantier F14](#fonctionnalités-optionnelles-f14) |
+| F15 | Toutes les pratiques, socle | ✅ **Contenu des pages** : navigation en espaces, puis saisie protégée et accessibilité de la fiche, console, registre commun et déclaration d'un incident, files de décision, jetons d'accès et corrections rapides, fiche cible, captures. Décidé le 2026-11-30 après une revue de l'interface page par page (94 constats) ; sept étapes livrées du 2026-11-30 au 2026-12-01 ; les constats restants, ouverts en issues ([#472](https://github.com/tafarina-project/tafarina/issues/472) à [#482](https://github.com/tafarina-project/tafarina/issues/482)), traités le 2026-12-05 sauf #478 | [Chantier F15](#contenu-des-pages-f15) |
+| F16 | Socle, toutes les pratiques | ✅ **Organisation** : nom, nom court, logo, message de connexion et contact du support réglés par l'Admin, en co-marquage avec Tafarina ; un fuseau de l'organisation pour « aujourd'hui », les retards, le reporting, l'affichage et la saisie des heures, les services sans fuseau, la découverte et le résumé quotidien. Décidé, spécifié et fait le 2026-12-07 (heure, puis identité) ; l'identité réglementaire viendra avec un besoin réel | [Chantier F16](#organisation-f16) |
 | F17 | Connaissances, Incidents, Problèmes | 🔜 **Rédaction assistée** : fonctionnalité optionnelle du conteneur `features` ; à la demande, le brouillon d'un article de connaissance tiré d'un incident résolu, ou de la revue d'un incident majeur dans la description du problème relié ; rendu en proposition, visible du seul demandeur, jamais recalculé ; références, dates, heures et nombres vérifiés dans les sources ; mesurée et calibrée comme la CMDB assistée. Décidée et spécifiée le 2026-12-07 ; code commencé le 2026-12-08 (étapes 1 à 3 : l'API, le conteneur, l'interface) | [Chantier F17](#rédaction-assistée-f17) |
 | F19 | Configuration, Niveaux de service, Conformité NIS 2 | ✅ **Cartographie de la CMDB et résilience** : carte en trois tiers (Tier 2 Métier, Tier 1 Applications et données, Tier 0 Infrastructure et composants techniques) d'un service, d'un CI ou de la CMDB filtrée, dessinée par React Flow ; type de CI « Données » et relations *Possède*, *Lit*, *Écrit* ; RTO et RPO cibles des services ; dégradation de proche en proche, composants critiques, simulation d'une panne ; fiche de reconstruction par CI, ordre en vagues, durée estimée par le chemin critique, tests de restauration ; preuve NIS 2 calculée. Proposé, spécifié et fait le 2026-12-09 (21 règles) ; mise en avant le 2026-12-10, pilier NIS 2 (README, produit, Soutenir) | [Chantier F19](#cartographie-de-la-cmdb-et-résilience-f19) |
 | F20 | Continuité des services, Configuration, Niveaux de service, Incidents, Conformité NIS 2 | 🔜 **Gestion de la continuité des services** : un outil pour piloter la capacité de reconstruction à partir de l'existant. Niveau de préparation par service (0 à 5, calculé) et **indice de capacité de reconstruction** (0 à 100) à la formule affichée, objectif, priorités et simulation, poste de pilotage en direct, relevé hebdomadaire ; exercices de reprise et de crise (programme annuel, formats mesurés ou sur table, tests de restauration enregistrés, constats suivis, retour d'expérience) ; **conduite en direct** d'une reconstruction, en exercice ou après un incident majeur (plan d'exécution, étapes chronométrées, reprise prononcée par le métier, reprise projetée face au RTO, journal, saisie après coup) ; couverture à 12 mois et preuve à confirmer après un changement ; préparation (27 points, dossier hors ligne) ; assistance optionnelle (trois brouillons, un outil MCP) ; preuve de la résilience enrichie. Proposé et spécifié le 2026-12-18 (#735, #736), révisé le même jour (40 règles) | [Chantier F20](#gestion-de-la-continuité-des-services-f20) |
-| Mobile | Incidents, puis demandes, problèmes et changements | 🔜 **Application mobile** [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), dépôt à part : incidents (registre, vues, filtres et tri, fiche, déclaration, modification, affectation, statuts, majeur, liens, historique), demandes de service (soumission, traitement, tâches, requalification, satisfaction), statuts des problèmes et des changements, articles, éléments de configuration et services en lecture, notifications, indicateurs, recherche, choix du serveur, filtres gardés, épinglés et récents, listes de la console, personnes et équipes, tablettes, thèmes clair et sombre faits le 2026-12-12 ; restent les essais sur appareil, ce qui demande un module natif (pièces jointes, mode hors ligne, biométrie), l'accessibilité éprouvée, la publication dans les magasins. Client de l'API : une règle de gestion reste dans l'API, jamais dans le mobile, et l'API n'évolue pas pour lui (décision du 2026-12-12 : pas de notifications push) | [Feuille de route du mobile](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md) (en anglais) |
+| Mobile | Incidents, puis demandes, problèmes et changements | 🔜 **Application mobile** [Tafarina Mobile](https://github.com/tafarina-project/tafarina-mobile), dépôt à part : incidents (registre, vues, filtres et tri, fiche, déclaration, modification, affectation, statuts, majeur, liens, historique), demandes de service (soumission, traitement, tâches, requalification, satisfaction), statuts des problèmes et des changements, articles, éléments de configuration et services en lecture, notifications, indicateurs, recherche, choix du serveur, filtres gardés, épinglés et récents, listes de la console, personnes et équipes, tablettes, thèmes clair et sombre faits le 2026-12-12 ; restent les essais sur appareil, ce qui demande un module natif (pièces jointes, mode hors ligne, biométrie), l'accessibilité éprouvée, la publication dans les magasins. Client de l'API : une règle de gestion reste dans l'API, jamais dans le mobile, et l'API n'évolue pas pour lui (décision du 2026-12-12 : pas de notifications push) | [Feuille de route du mobile](https://github.com/tafarina-project/tafarina-mobile/blob/main/docs/ROADMAP.md) (en anglais) |
 
 Ces chantiers sont décidés : leurs règles sont écrites et classées en lots (sauf l'application
 mobile, dont la feuille de route vit dans son dépôt)
@@ -383,7 +383,7 @@ comme les autres. Une fonctionnalité future est un dossier de plus dans
 
 #### Étapes
 
-Suivi : [#362](https://github.com/chrraj7/S-Aloha/issues/362) et ses sous-issues ; chaque issue d'étape
+Suivi : [#362](https://github.com/tafarina-project/tafarina/issues/362) et ses sous-issues ; chaque issue d'étape
 propose un découpage en PR de 10 fichiers au plus. Une issue **assignée** est bloquée par la
 dépendance qu'elle cite, et désassignée à sa fusion. Une PR par étape ou par sous-partie, sa documentation dans la même PR (règles 🔜 → ✅, référence, journal,
 note du journal des versions), ses tests **activée et coupée**. Toutes touchent des
@@ -393,12 +393,12 @@ mainteneur. Les étapes 2 et 6 ajoutent un projet et une image à la CI : étiqu
 
 | Étape | Contenu | Règles | Statut |
 |---|---|---|---|
-| 1 ([#363](https://github.com/chrraj7/S-Aloha/issues/363)) | Socle : registre, Administration › Fonctionnalités optionnelles, `GET /api/features`, garde des routes, origine au journal d'audit | OPT-01 à OPT-08 | ✅ 2026-11-23 |
-| 2 ([#364](https://github.com/chrraj7/S-Aloha/issues/364)) | Contrat : port interne, jeton du conteneur, fil d'événements, lectures, propositions et décision ; conteneur `features` (hôte, sans fonctionnalité) | OPT-10 à OPT-17 | ✅ 2026-11-23 (2a à 2c ; conteneur `features` et profil `fonctionnalites` du compose ; OPT-13, lectures internes, avec les étapes 3 et 5) |
-| 3 ([#365](https://github.com/chrraj7/S-Aloha/issues/365)) | Tri assisté des tickets dans le conteneur `features` : vote, impact, corrélation par règles et par le sens, panne probable, interface, jeu d'essai | TRI-01 à TRI-14 | ✅ 2026-11-23 (3a à 3e, #377 à #391 : lectures internes, vote, impact, corrélation, pannes probables, interface, mesure, réglages, conservation, mode démonstration, calibrage de TRI-12) ; mise en avant le 2026-11-24 ([#426](https://github.com/chrraj7/S-Aloha/issues/426)) |
-| 4 ([#366](https://github.com/chrraj7/S-Aloha/issues/366)) | Modèle de langage : réglages, emplacement, pseudonymisation, validation, essai, trace | OPT-20 à OPT-28 | ✅ 2026-11-24 (4a réglages côté API, 4b connecteur dans le conteneur, 4c essai, trace et page) |
-| 5 ([#367](https://github.com/chrraj7/S-Aloha/issues/367)) | CMDB assistée dans le conteneur `features` : analyses, propositions, fusion, aide au sas, convention de nommage, jeu d'essai | CMA-01 à CMA-12 | ✅ 2026-11-24 (5a ✅ #399 à #404, analyses, Renommer, Normaliser, Reclasser, convention de nommage, file des propositions et page ; 5b ✅ #406, #407, fusion et doublons ; 5c ✅ #411, #415, relier, criticité, aide au sas ; 5d ✅ #421, #423, mesure, réglages, jeu d'essai mesuré sur qwen2.5:7b) ; mise en avant le même jour ([#426](https://github.com/chrraj7/S-Aloha/issues/426)) |
-| 6 ([#368](https://github.com/chrraj7/S-Aloha/issues/368)) | Conteneur `mcp` : jetons personnels, outils de lecture, limites | MCP-01 à MCP-09 | ✅ 2026-11-24 (6a, #418 et #419 : jetons d'accès personnels, API et pages ; 6b-1 et 6b-2, #422 : conteneur `mcp`, six outils de lecture, marquage, limites, journal ; 6b-3 : image `s-aloha-mcp`, profil `mcp` du compose, `/mcp` dans nginx, CI, Recette) ; mise en avant le même jour ([#426](https://github.com/chrraj7/S-Aloha/issues/426)) |
+| 1 ([#363](https://github.com/tafarina-project/tafarina/issues/363)) | Socle : registre, Administration › Fonctionnalités optionnelles, `GET /api/features`, garde des routes, origine au journal d'audit | OPT-01 à OPT-08 | ✅ 2026-11-23 |
+| 2 ([#364](https://github.com/tafarina-project/tafarina/issues/364)) | Contrat : port interne, jeton du conteneur, fil d'événements, lectures, propositions et décision ; conteneur `features` (hôte, sans fonctionnalité) | OPT-10 à OPT-17 | ✅ 2026-11-23 (2a à 2c ; conteneur `features` et profil `fonctionnalites` du compose ; OPT-13, lectures internes, avec les étapes 3 et 5) |
+| 3 ([#365](https://github.com/tafarina-project/tafarina/issues/365)) | Tri assisté des tickets dans le conteneur `features` : vote, impact, corrélation par règles et par le sens, panne probable, interface, jeu d'essai | TRI-01 à TRI-14 | ✅ 2026-11-23 (3a à 3e, #377 à #391 : lectures internes, vote, impact, corrélation, pannes probables, interface, mesure, réglages, conservation, mode démonstration, calibrage de TRI-12) ; mise en avant le 2026-11-24 ([#426](https://github.com/tafarina-project/tafarina/issues/426)) |
+| 4 ([#366](https://github.com/tafarina-project/tafarina/issues/366)) | Modèle de langage : réglages, emplacement, pseudonymisation, validation, essai, trace | OPT-20 à OPT-28 | ✅ 2026-11-24 (4a réglages côté API, 4b connecteur dans le conteneur, 4c essai, trace et page) |
+| 5 ([#367](https://github.com/tafarina-project/tafarina/issues/367)) | CMDB assistée dans le conteneur `features` : analyses, propositions, fusion, aide au sas, convention de nommage, jeu d'essai | CMA-01 à CMA-12 | ✅ 2026-11-24 (5a ✅ #399 à #404, analyses, Renommer, Normaliser, Reclasser, convention de nommage, file des propositions et page ; 5b ✅ #406, #407, fusion et doublons ; 5c ✅ #411, #415, relier, criticité, aide au sas ; 5d ✅ #421, #423, mesure, réglages, jeu d'essai mesuré sur qwen2.5:7b) ; mise en avant le même jour ([#426](https://github.com/tafarina-project/tafarina/issues/426)) |
+| 6 ([#368](https://github.com/tafarina-project/tafarina/issues/368)) | Conteneur `mcp` : jetons personnels, outils de lecture, limites | MCP-01 à MCP-09 | ✅ 2026-11-24 (6a, #418 et #419 : jetons d'accès personnels, API et pages ; 6b-1 et 6b-2, #422 : conteneur `mcp`, six outils de lecture, marquage, limites, journal ; 6b-3 : image `s-aloha-mcp`, profil `mcp` du compose, `/mcp` dans nginx, CI, Recette) ; mise en avant le même jour ([#426](https://github.com/tafarina-project/tafarina/issues/426)) |
 
 **Mode démonstration** (décidé le 2026-11-23, [ADR-0009](decisions/adr-0009-mode-demonstration-public.md)) :
 il démarre le conteneur `features` avec le **seul tri assisté** activé, qui ne demande pas
@@ -406,14 +406,14 @@ de modèle de langage ; la CMDB assistée et le serveur MCP y restent coupés. F
 (#365, 3e) : le chargeur active le tri et charge son jeu d'essai, dont une panne probable.
 
 **Mise en avant** (décision du 2026-11-23) : le tri assisté des tickets, la CMDB assistée
-et le serveur MCP sont les trois fonctionnalités que S-Aloha met en avant dans toutes ses
+et le serveur MCP sont les trois fonctionnalités que Tafarina met en avant dans toutes ses
 présentations et pages ; la connexion à l'Active Directory n'y est plus qu'un prérequis
 d'intégration en entreprise. README, produit et page Soutenir le disent depuis le
 2026-11-23, en annonçant les trois fonctionnalités pour la première version stable. À la
 livraison de chacune (étapes 3, 5 et 6) : retirer cette annonce, ajouter son bloc à la page de
 connexion (qui ne présente que des fonctionnalités existantes), ses captures en tête de
 l'aperçu du README, et refaire l'image de partage du dépôt. **Fait le 2026-11-24**
-([#426](https://github.com/chrraj7/S-Aloha/issues/426)) pour le README (annonces retirées,
+([#426](https://github.com/tafarina-project/tafarina/issues/426)) pour le README (annonces retirées,
 feuille de route allégée), le produit, la page Soutenir et la page de
 connexion, dont les quatre blocs sont désormais les trois fonctionnalités assistées et la
 console, puis les captures en tête de l'aperçu (saisie et panne probable du tri, propositions de
@@ -423,7 +423,7 @@ partage, téléversée comme aperçu social du dépôt le même jour.
 ### Contenu des pages (F15)
 
 **Décidé le 2026-11-30.** Après la refonte de la navigation en espaces
-([#446](https://github.com/chrraj7/S-Aloha/pull/446), [ADR-0027](decisions/adr-0027-navigation-en-espaces.md)), une revue de l'interface page par page a
+([#446](https://github.com/tafarina-project/tafarina/pull/446), [ADR-0027](decisions/adr-0027-navigation-en-espaces.md)), une revue de l'interface page par page a
 relevé **94 constats**, dont 15 de gravité haute, 41 moyenne et 38 basse
 ([audit du 2026-11-30](archives/audit-contenus-2026-11-30.md) ; les numéros ci-dessous y
 renvoient). Les constats graves se concentrent sur quatre zones, qui touchent presque toutes
@@ -441,34 +441,34 @@ refont à la fin (étape 7), une fois les pages revues.
 
 #### Étapes
 
-Suivi : [#448](https://github.com/chrraj7/S-Aloha/issues/448) et ses sous-issues, une par étape
-([#449](https://github.com/chrraj7/S-Aloha/issues/449) à [#455](https://github.com/chrraj7/S-Aloha/issues/455)).
+Suivi : [#448](https://github.com/tafarina-project/tafarina/issues/448) et ses sous-issues, une par étape
+([#449](https://github.com/tafarina-project/tafarina/issues/449) à [#455](https://github.com/tafarina-project/tafarina/issues/455)).
 Dans l'ordre de livraison ; une étape commence quand la précédente est fusionnée, sauf
 mention contraire. Estimation d'ensemble : trois à quatre semaines.
 
 | Étape | Contenu | Constats | Estimation | Statut |
 |---|---|---|---|---|
-| 0 | **Navigation en espaces** : rail, panneau contextuel, palette « Aller à », « + Nouveau », compteurs des files, épinglés et récents ; libellés « Gestion des services IT », « Amélioration continue », « Évaluations », « Conformité » | menu ; 16 et 74 en partie, 85 | — | ✅ 2026-11-30 ([#446](https://github.com/chrraj7/S-Aloha/pull/446), [ADR-0027](decisions/adr-0027-navigation-en-espaces.md)) |
-| 1 | **Saisie protégée et accessibilité** de la fiche commune. 1a : libellés associés aux champs (`htmlFor`, `aria-required`), pièce jointe au clavier, noms accessibles des boutons de retrait. 1b : la saisie survit aux actions des encadrés, garde avant de quitter une fiche modifiée, encadrés urgents (panne probable, propositions, échéances légales) au-dessus du formulaire. 1c : champs filtrés par statut, règles repliées, onglets comptés, raccourcis de transition qui préremplissent le statut et signalent les champs requis | 39, 40, 42, 43, 44, 45, 46, 47, 49, 55, 57, 64 ; 38 en partie | 2 à 3 jours, 3 PR | ✅ 2026-11-30 (1a [#456](https://github.com/chrraj7/S-Aloha/pull/456), 1b [#457](https://github.com/chrraj7/S-Aloha/pull/457), 1c [#458](https://github.com/chrraj7/S-Aloha/pull/458)) |
+| 0 | **Navigation en espaces** : rail, panneau contextuel, palette « Aller à », « + Nouveau », compteurs des files, épinglés et récents ; libellés « Gestion des services IT », « Amélioration continue », « Évaluations », « Conformité » | menu ; 16 et 74 en partie, 85 | — | ✅ 2026-11-30 ([#446](https://github.com/tafarina-project/tafarina/pull/446), [ADR-0027](decisions/adr-0027-navigation-en-espaces.md)) |
+| 1 | **Saisie protégée et accessibilité** de la fiche commune. 1a : libellés associés aux champs (`htmlFor`, `aria-required`), pièce jointe au clavier, noms accessibles des boutons de retrait. 1b : la saisie survit aux actions des encadrés, garde avant de quitter une fiche modifiée, encadrés urgents (panne probable, propositions, échéances légales) au-dessus du formulaire. 1c : champs filtrés par statut, règles repliées, onglets comptés, raccourcis de transition qui préremplissent le statut et signalent les champs requis | 39, 40, 42, 43, 44, 45, 46, 47, 49, 55, 57, 64 ; 38 en partie | 2 à 3 jours, 3 PR | ✅ 2026-11-30 (1a [#456](https://github.com/tafarina-project/tafarina/pull/456), 1b [#457](https://github.com/tafarina-project/tafarina/pull/457), 1c [#458](https://github.com/tafarina-project/tafarina/pull/458)) |
 | 2 | **Console**. 2a (API) : cinq lignes au plus par liste avec leur total, pannes probables du tri assisté dans « Urgent », propositions de la CMDB assistée dans « Décisions » (fonctionnalités activées), un incident compté une seule fois. 2b (interface) : relances en tableau, une ligne par motif ; console vide qui propose de déclarer, de demander, de chercher ; date calculée au rendu | 1 à 6 | 1 à 2 jours, 2 PR | 2a ✅ 2026-11-30 (listes plafonnées et totaux à la demande, pannes probables, propositions de la CMDB assistée, incident compté une fois) ; 2b ✅ 2026-12-01 (cinq lignes et « Voir les N », relances en tableau, console vide qui propose les gestes de départ) |
 | 3 | **Registre commun et déclaration d'un incident**. 3a (API) : registre paginé, total rendu. 3b : lignes en vrais liens, filtres, recherche et page dans l'adresse, squelette de chargement, champs libellés, référence sur une ligne ; vues prédéfinies des incidents (mes incidents, non pris en charge, SLA en risque, majeurs) dans le panneau. 3c : page de déclaration en deux colonnes, le tri assisté en face des champs, « rattacher » proposé avant de créer un doublon | 11 à 17, 51 | 2 à 3 jours, 3 PR | ✅ 2026-12-01 (registre paginé avec son total, filtres et page dans l'adresse, lignes en liens, squelette ; vues des incidents dans le panneau ; déclaration en deux colonnes, « rattacher » à la même panne) |
 | 4 | **Files de décision**. 4a : CMDB assistée, la file d'abord (lancement en panneau, historique replié), tout sélectionner, filtres par tâche, périmètre et CI, décisions par lot verrouillées avec progression, mesure en une ligne. 4b : sas de staging, décisions par lot (API et règle nouvelles), vue filtrée et paginée par l'API, proposition de la CMDB assistée dans la liste. 4c : fiche d'un actif, « … et passer au suivant », preuves à côté de la décision | 22 à 24, 26 à 29, 67, 68 | 3 à 4 jours, 3 PR | ✅ 2026-12-01 (CMDB assistée : la file d'abord, filtres, lot verrouillé avec progression ; sas filtré et paginé par l'API avec la proposition assistée, décisions par lot ; actif suivant, preuves à côté de la décision) |
 | 5 | **Jetons d'accès et corrections rapides**. 5a : mise en route du serveur MCP en trois étapes (créer, configurer avec un exemple prérempli, vérifier par la dernière utilisation), « Copier » qui confirme, erreurs annoncées. 5b et suivantes : prérequis des fonctionnalités optionnelles en tête de page (78, 79) ; changement de clé SSH ou de certificat dans « Urgent » et en notification (75) ; retour à la page demandée après la connexion et erreur annoncée (83, 84) ; catalogue de demandes en cartes « Demander » (34) ; calendrier des changements navigable, gels posés sur les semaines (32, 33) ; questionnaire « sans réponse » (61) ; composant de message et boîte de confirmation communs (88, 92) ; identifiants de règle retirés des textes affichés (25, 94) | 72 à 74 ; 25, 32 à 34, 61, 75, 78, 79, 83, 84, 88, 92, 94 | 1 jour, puis environ 5 jours | ✅ 2026-12-01 (5a à 5c : mise en route du serveur MCP en trois étapes, message et boîte de confirmation communs, états et prérequis des fonctionnalités optionnelles en tête ; 5d à 5i : clé d'hôte changée en console et notification, retour à la page demandée, catalogue en cartes, calendrier navigable avec les gels, questionnaire qui aide à finir, textes sans identifiant de règle) |
 | 6 | **Fiche cible**, pratique par pratique (incident, puis déclaration, demande, changement, les autres ensuite) : en-tête d'action, transitions en boutons nommés dont chacun ouvre une boîte qui ne demande que ses champs, transition forcée de l'Admin dans « Plus », informations en lecture par blocs avec « Modifier » par bloc, colonne de contexte (tri, même panne, cause sous-jacente, cas similaires), ouverture sur l'onglet utile (Lecture, Questionnaire, Tableau) ; déclaration réglementaire avec compte à rebours, frise des étapes légales et « Marquer comme envoyée » avec l'aperçu du contenu figé. La fiche d'un problème rejoint d'abord la fiche commune | 38, 41, 48, 50, 52, 53, 58, 60, 63, 65, 66, 70 | 5 à 8 jours | ✅ 2026-12-01 (toutes les pratiques : étapes en boutons nommés et leurs boîtes, « ⋯ Plus », blocs en lecture, colonne de contexte, onglet utile ; déclaration : temps restant, frise, envoi avec le contenu figé ; problème sur la fiche commune) |
-| 7 | **Captures et mise en avant** : `docs/screenshots` (29 captures) et image de partage refaites, aperçu du README. Les captures du tri assisté et de la CMDB assistée demandent les embeddings et un modèle de langage | — | 1 jour | ✅ 2026-12-01 (29 captures et image de partage prises sur l'environnement d'essai à jour de `main`, les trois fonctionnalités assistées activées ; deux défauts vus en route et corrigés : onglets d'une fiche avec colonne de contexte, suggestions du tri sous les cas similaires, [#469](https://github.com/chrraj7/S-Aloha/pull/469) ; mise en page des fonctionnalités optionnelles signalée par le mainteneur, [#471](https://github.com/chrraj7/S-Aloha/pull/471)) |
+| 7 | **Captures et mise en avant** : `docs/screenshots` (29 captures) et image de partage refaites, aperçu du README. Les captures du tri assisté et de la CMDB assistée demandent les embeddings et un modèle de langage | — | 1 jour | ✅ 2026-12-01 (29 captures et image de partage prises sur l'environnement d'essai à jour de `main`, les trois fonctionnalités assistées activées ; deux défauts vus en route et corrigés : onglets d'une fiche avec colonne de contexte, suggestions du tri sous les cas similaires, [#469](https://github.com/tafarina-project/tafarina/pull/469) ; mise en page des fonctionnalités optionnelles signalée par le mainteneur, [#471](https://github.com/tafarina-project/tafarina/pull/471)) |
 
 **Constats restants**, hors des étapes, revus le 2026-12-01 sur `main` après l'étape 7 et
 ouverts en issues :
 - **traités le 2026-12-05** : registre des problèmes et actions correctives, 18 à 21
-  ([#473](https://github.com/chrraj7/S-Aloha/issues/473), PR [#487](https://github.com/chrraj7/S-Aloha/pull/487)) ; modèles de changement standard, 36, 37 ([#474](https://github.com/chrraj7/S-Aloha/issues/474), [#488](https://github.com/chrraj7/S-Aloha/pull/488)) ;
-  rangement des fiches, 56, 59, 62, 71 ([#475](https://github.com/chrraj7/S-Aloha/issues/475), [#489](https://github.com/chrraj7/S-Aloha/pull/489)) ; onglets, 90 ([#477](https://github.com/chrraj7/S-Aloha/issues/477), [#490](https://github.com/chrraj7/S-Aloha/pull/490)) ;
-  chargements, 89 ([#476](https://github.com/chrraj7/S-Aloha/issues/476), [#491](https://github.com/chrraj7/S-Aloha/pull/491)) ; qualité des fonctionnalités assistées dans le reporting, 10
-  ([#472](https://github.com/chrraj7/S-Aloha/issues/472), [#492](https://github.com/chrraj7/S-Aloha/pull/492), REP-70, TRI-15, CMA-13, décision du 2026-12-05 : restreinte aux périmètres
-  gérés) ; inventaire, 30, 31 ([#480](https://github.com/chrraj7/S-Aloha/issues/480), [#493](https://github.com/chrraj7/S-Aloha/pull/493)) ; reporting, 7 à 9 ([#479](https://github.com/chrraj7/S-Aloha/issues/479), [#494](https://github.com/chrraj7/S-Aloha/pull/494)) ;
-  réglages, 76, 81, 82 ([#481](https://github.com/chrraj7/S-Aloha/issues/481), [#495](https://github.com/chrraj7/S-Aloha/pull/495)) ; cohérence des statuts, des dates et des styles, 87, 91,
-  93 ([#482](https://github.com/chrraj7/S-Aloha/issues/482), [#496](https://github.com/chrraj7/S-Aloha/pull/496)). Les quatre `good first issue` ont été traitées aussi (décision du
+  ([#473](https://github.com/tafarina-project/tafarina/issues/473), PR [#487](https://github.com/tafarina-project/tafarina/pull/487)) ; modèles de changement standard, 36, 37 ([#474](https://github.com/tafarina-project/tafarina/issues/474), [#488](https://github.com/tafarina-project/tafarina/pull/488)) ;
+  rangement des fiches, 56, 59, 62, 71 ([#475](https://github.com/tafarina-project/tafarina/issues/475), [#489](https://github.com/tafarina-project/tafarina/pull/489)) ; onglets, 90 ([#477](https://github.com/tafarina-project/tafarina/issues/477), [#490](https://github.com/tafarina-project/tafarina/pull/490)) ;
+  chargements, 89 ([#476](https://github.com/tafarina-project/tafarina/issues/476), [#491](https://github.com/tafarina-project/tafarina/pull/491)) ; qualité des fonctionnalités assistées dans le reporting, 10
+  ([#472](https://github.com/tafarina-project/tafarina/issues/472), [#492](https://github.com/tafarina-project/tafarina/pull/492), REP-70, TRI-15, CMA-13, décision du 2026-12-05 : restreinte aux périmètres
+  gérés) ; inventaire, 30, 31 ([#480](https://github.com/tafarina-project/tafarina/issues/480), [#493](https://github.com/tafarina-project/tafarina/pull/493)) ; reporting, 7 à 9 ([#479](https://github.com/tafarina-project/tafarina/issues/479), [#494](https://github.com/tafarina-project/tafarina/pull/494)) ;
+  réglages, 76, 81, 82 ([#481](https://github.com/tafarina-project/tafarina/issues/481), [#495](https://github.com/tafarina-project/tafarina/pull/495)) ; cohérence des statuts, des dates et des styles, 87, 91,
+  93 ([#482](https://github.com/tafarina-project/tafarina/issues/482), [#496](https://github.com/tafarina-project/tafarina/pull/496)). Les quatre `good first issue` ont été traitées aussi (décision du
   2026-12-05) ;
-- **traités le 2026-12-09** : libellés NIS 2, 6, 62, 77 ([#478](https://github.com/chrraj7/S-Aloha/issues/478), fermée le 2026-12-09 par [#533](https://github.com/chrraj7/S-Aloha/pull/533)) ; F12 abandonné le 2026-12-05, la page garde le titre « Référentiel NIS 2 » ;
+- **traités le 2026-12-09** : libellés NIS 2, 6, 62, 77 ([#478](https://github.com/tafarina-project/tafarina/issues/478), fermée le 2026-12-09 par [#533](https://github.com/tafarina-project/tafarina/pull/533)) ; F12 abandonné le 2026-12-05, la page garde le titre « Référentiel NIS 2 » ;
 - **réglés par les étapes 5 et 6** : 35 (colonnes de gestion du catalogue réservées aux
   gestionnaires), 54 (fiche du problème en lecture par blocs), 69 et 80 (boîte de confirmation
   commune) ;
@@ -496,7 +496,7 @@ ouverts en issues :
 
 ### Organisation (F16)
 
-**Décidé le 2026-12-07.** S-Aloha n'avait pas de notion d'organisation : son nom écrit en dur
+**Décidé le 2026-12-07.** Tafarina n'avait pas de notion d'organisation : son nom écrit en dur
 (titre, panneau, page de connexion, objet des courriels), aucun logo, et le temps pris à quatre
 sources qui ne s'accordent pas — « aujourd'hui » en UTC côté serveur (une vingtaine d'appels),
 l'affichage au fuseau du navigateur (les dates sans heure comprises, donc la veille à l'ouest de
@@ -514,9 +514,9 @@ identifiant légal, catégorie NIS 2 par défaut, contacts RSSI et DPO) plus tar
 | Étape | Contenu | Règles |
 |---|---|---|
 | 0 | Spécification (cette décision) | — |
-| **1a-1. Heure, côté API** (fait le 2026-12-07, [#523](https://github.com/chrraj7/S-Aloha/pull/523)) | Réglage du fuseau, valeur initiale reprise de `Discovery:TimeZone` ; horloge de l'organisation à la place des calculs en UTC ; services sans fuseau ; découverte ; résumé quotidien à heure fixe ; Santé si le fuseau est introuvable | ORG-10, ORG-12, ORG-15, ORG-17, ORG-18 ✅ |
-| **1a-2. Heure, côté interface** (fait le 2026-12-07, [#524](https://github.com/chrraj7/S-Aloha/pull/524)) | Affichage et saisie des heures au fuseau de l'organisation, dates du calendrier jamais converties ; page Administration › Organisation (carte Heure) ; calendrier par défaut d'un nouveau service ; exports CSV | ORG-11, ORG-13, ORG-14, ORG-16 ✅ |
-| **1b. Identité** (fait le 2026-12-07, [#525](https://github.com/chrraj7/S-Aloha/pull/525)) | Nom, nom court, logo clair et sombre, message de connexion, contact du support ; panneau, page de connexion, titre de l'onglet, objet et pied des courriels, pages d'erreur ; page Administration › Organisation avec aperçu | ORG-01 à ORG-07 ✅ |
+| **1a-1. Heure, côté API** (fait le 2026-12-07, [#523](https://github.com/tafarina-project/tafarina/pull/523)) | Réglage du fuseau, valeur initiale reprise de `Discovery:TimeZone` ; horloge de l'organisation à la place des calculs en UTC ; services sans fuseau ; découverte ; résumé quotidien à heure fixe ; Santé si le fuseau est introuvable | ORG-10, ORG-12, ORG-15, ORG-17, ORG-18 ✅ |
+| **1a-2. Heure, côté interface** (fait le 2026-12-07, [#524](https://github.com/tafarina-project/tafarina/pull/524)) | Affichage et saisie des heures au fuseau de l'organisation, dates du calendrier jamais converties ; page Administration › Organisation (carte Heure) ; calendrier par défaut d'un nouveau service ; exports CSV | ORG-11, ORG-13, ORG-14, ORG-16 ✅ |
+| **1b. Identité** (fait le 2026-12-07, [#525](https://github.com/tafarina-project/tafarina/pull/525)) | Nom, nom court, logo clair et sombre, message de connexion, contact du support ; panneau, page de connexion, titre de l'onglet, objet et pied des courriels, pages d'erreur ; page Administration › Organisation avec aperçu | ORG-01 à ORG-07 ✅ |
 | 2. Identité réglementaire | Avec un besoin réel des évaluations NIS 2 ou des déclarations | à écrire |
 
 #### Règles du chantier
@@ -537,8 +537,8 @@ identifiant légal, catégorie NIS 2 par défaut, contacts RSSI et DPO) plus tar
   (« Organisation », « Messagerie »), la casse comptant.
 - Après la fusion de 1b : une capture d'Administration › Organisation (protocole § 2), à la
   demande du mainteneur (faite le 2026-12-09) ; l'application mobile lit le nom, le logo, le message
-  et le contact du support depuis le 2026-12-11 ([S-Aloha Mobile#13](https://github.com/chrraj7/S-Aloha-mobile/pull/13),
-  issue [#8](https://github.com/chrraj7/S-Aloha-mobile/issues/8) ouverte le 2026-12-07) ; le fuseau attend son premier
+  et le contact du support depuis le 2026-12-11 ([Tafarina Mobile#13](https://github.com/tafarina-project/tafarina-mobile/pull/13),
+  issue [#8](https://github.com/tafarina-project/tafarina-mobile/issues/8) ouverte le 2026-12-07) ; le fuseau attend son premier
   écran qui montre une heure.
 
 ### Rédaction assistée (F17)
@@ -580,7 +580,7 @@ ajoute sous un intertitre ; la règle des nombres se mesure au calibrage ; broui
   mainteneur du 2026-12-07 au soir).
 - Le modèle employé au calibrage (qwen2.5:7b dans le SI) doit écrire un français lisible : la
   mesure le dira ; une tâche sous 70 % est coupée par défaut.
-- Aucun texte ne sort de S-Aloha dans ce lot (ni courriel, ni copie vers une messagerie) ; la
+- Aucun texte ne sort de Tafarina dans ce lot (ni courriel, ni copie vers une messagerie) ; la
   relance et la synthèse d'un fil forment un second lot, à décider.
 - La pile de démonstration ne règle pas de nom d'organisation pour les captures de décembre ;
   une capture dédiée à Administration › Organisation suit l'étape 1b.
@@ -620,7 +620,7 @@ Décisions du mainteneur (2026-12-09), sur la revue de la proposition :
 | 2. Interface de la carte ✅ (2026-12-09) | Pages de cartographie par React Flow, chargées à part ; vue en tableau ; onglets « Cartographie » et « Reconstruction » des fiches ; saisie des données de continuité | CAR-10, CAR-11, CAR-15 ✅ ; CAR-17 côté interface |
 | 3. Résilience ✅ (2026-12-09) | Simulation d'une panne, cohérence de la continuité, composants critiques ; ordre de reconstruction en vagues, durée estimée et chemin critique, export ; relances des tests de restauration | CAR-12 à CAR-14, CAR-16 à CAR-18 ✅ |
 | 4. NIS 2 et pilotage ✅ (2026-12-09) | Preuve calculée de la résilience, indicateurs du reporting de la configuration, outil MCP `service_map` | CAR-19 à CAR-21 ✅ |
-| 5. Captures et mise en avant ✅ (2026-12-09, 2026-12-10) | Captures de la carte, de son plan de reconstruction et de la page Résilience (31 à 33, pile de démonstration locale, #550). **Mise en avant décidée le 2026-12-09, faite le 2026-12-10** : la cartographie et la résilience, pilier de S-Aloha pour NIS 2, rejoignent les fonctionnalités en tête des présentations (README : accroche, section, aperçu, feuille de route ; produit ; Soutenir). La page de connexion, l'image de partage et la description du dépôt restent celles des fonctionnalités assistées : à décider | — |
+| 5. Captures et mise en avant ✅ (2026-12-09, 2026-12-10) | Captures de la carte, de son plan de reconstruction et de la page Résilience (31 à 33, pile de démonstration locale, #550). **Mise en avant décidée le 2026-12-09, faite le 2026-12-10** : la cartographie et la résilience, pilier de Tafarina pour NIS 2, rejoignent les fonctionnalités en tête des présentations (README : accroche, section, aperçu, feuille de route ; produit ; Soutenir). La page de connexion, l'image de partage et la description du dépôt restent celles des fonctionnalités assistées : à décider | — |
 
 #### Règles du chantier
 
@@ -649,7 +649,7 @@ jour**. La cartographie prépare la reconstruction sur le papier. F20 en fait un
 une pratique, la **gestion de la continuité des services**, qui dit où l'organisation en est (un
 niveau par service, un indice), quoi faire d'abord, qui éprouve la reconstruction par des
 exercices, la **conduit en direct**, en exercice comme après un incident majeur, et en garde la
-preuve. Tout se calcule à partir de ce que S-Aloha sait déjà ; l'assistance, optionnelle, ne
+preuve. Tout se calcule à partir de ce que Tafarina sait déjà ; l'assistance, optionnelle, ne
 rédige que des brouillons
 ([ADR-0032](decisions/adr-0032-gestion-de-la-continuite-des-services.md),
 [référence](reference/processus/gestion-de-la-continuite-des-services.md)).
@@ -669,7 +669,7 @@ Décisions du mainteneur (2026-12-18), sur les six questions de la proposition (
   (D6).
 
 Objectif et décisions du mainteneur du même jour, après la première spécification (#736) :
-- **l'objectif** : offrir aux organisations qui emploient S-Aloha un outil pour piloter leur
+- **l'objectif** : offrir aux organisations qui emploient Tafarina un outil pour piloter leur
   capacité de reconstruction, à partir des fonctionnalités déjà disponibles, sur des pratiques de
   référence (un indice, entre autres) ;
 - **en direct** : un poste de pilotage toujours à jour **et** la conduite d'une reconstruction, en
@@ -683,7 +683,7 @@ Choix de la révision arrêtés par le mainteneur (2026-12-18) :
 - les seuils sont **réglables par l'Admin**, aux valeurs proposées par défaut : durée à revoir
   au-delà de 25 % d'écart, dossier hors ligne relancé après 90 jours, retour d'expérience attendu
   sous 30 jours (SCM-27) ;
-- 27 points de préparation, tirés du guide de l'ANSSI *Préparer la remédiation* ; S-Aloha n'en
+- 27 points de préparation, tirés du guide de l'ANSSI *Préparer la remédiation* ; Tafarina n'en
   embarque que la structure (référence, thème, intitulé), comme pour le référentiel NIS 2
   (ADR-0012) ;
 - une opération se voit de tout son périmètre : pas de diffusion restreinte ;
@@ -698,7 +698,7 @@ Choix de la révision arrêtés par le mainteneur (2026-12-18) :
   sien ; quatre points sensibles ne se prouvent que par une mention réservée aux gestionnaires
   (SCM-40, SCM-41).
 
-Décision du mainteneur du 2026-12-21, sur l'étape 1b ([#759](https://github.com/chrraj7/S-Aloha/pull/759),
+Décision du mainteneur du 2026-12-21, sur l'étape 1b ([#759](https://github.com/tafarina-project/tafarina/pull/759),
 option A) : l'énoncé de SCM-35 gagne les précisions de l'objectif. L'indice visé va de 1 à 100 ; l'échéance
 tombe au plus tôt le jour même, à l'heure de l'organisation ; un nouvel objectif remplace le précédent, et un
 objectif peut se retirer. Il est « atteint » quand l'indice vaut au moins l'objectif, « en retard » quand
@@ -759,12 +759,12 @@ et du [2026-10-16](archives/journal-2026-10-16.md).
 ## 8. Communauté et financement
 
 Accueil des contributeurs et financement du projet ; canaux et contreparties publics :
-[Soutenir S-Aloha](soutenir.md).
+[Soutenir Tafarina](soutenir.md).
 
 | # | Chantier | Qui |
 |---|---|---|
 | ~~C2~~ | ~~Code de conduite, `.github/FUNDING.yml`~~ — faits le 2026-10-23 (Contributor Covenant 2.1, signalement privé par « Report content » de GitHub : activer **Settings › Moderation options › Reported content** du dépôt) | code + action |
-| ~~C5~~ | ~~Tableau GitHub Projects public alimenté par ce plan~~ — fait le 2026-10-23 : [S-Aloha — feuille de route](https://github.com/users/chrraj7/projects/3) (issues ouvertes et chantiers restants) | action |
+| ~~C5~~ | ~~Tableau GitHub Projects public alimenté par ce plan~~ — fait le 2026-10-23 : [Tafarina — feuille de route](https://github.com/users/chrraj7/projects/3) (issues ouvertes et chantiers restants) | action |
 | ~~C6~~ | ~~Activer GitHub Sponsors~~ (profil public, objectif « 5 monthly sponsors ») ; **niveaux** décidés le 2026-10-23 — Soutien 5 $, Bronze 25 $, Argent 100 $, Or 500 $ par mois ([Soutenir](soutenir.md)) — créés sur la page Sponsors le 2026-10-23 — soldé ([ADR-0011](decisions/adr-0011-financement-sponsoring-et-services.md)) | action |
 | C7 | Lancement **à la version stable** (décision du 2026-10-23), **reporté sans date** (décision du 2026-12-11 : « on attendra le temps qu'il faut », le produit d'abord ; il était prévu en janvier 2027 sur la v1.1.0, décision du 2026-12-05) : LinuxFr, Reddit, AlternativeTo, Framalibre (textes à refaire sur la version qui sortira) ; aperçu social du dépôt : image de partage refaite et téléversée le 2026-11-24 avec les trois fonctionnalités assistées ([protocole § 2](protocole-documentation.md#2-mettre-à-jour-la-référence)) ; awesome-selfhosted **4 mois après la première version stable** (première version de plus de 4 mois exigée ; les préversions retirées ne comptent plus) | action |
 | C8 | Démo en ligne réinitialisée chaque nuit | décision |

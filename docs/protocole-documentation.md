@@ -25,7 +25,7 @@ travail). Sources :
 
 - `git log` depuis le dernier passage, `git status`, `git diff HEAD` ;
 - les décisions prises en séance (validées par le décideur) ;
-- les défauts ouverts ou fermés dans [GitHub Issues](https://github.com/chrraj7/S-Aloha/issues).
+- les défauts ouverts ou fermés dans [GitHub Issues](https://github.com/tafarina-project/tafarina/issues).
 
 Si rien n'a changé, la routine s'arrête là.
 

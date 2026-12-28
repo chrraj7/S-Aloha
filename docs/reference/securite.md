@@ -1,12 +1,12 @@
 # 🛡️ Sécurité
 
-> Le modèle de sécurité tel qu'il est, et ce qui reste à durcir avant une mise en production. Correctifs suivis dans [GitHub Issues](https://github.com/chrraj7/S-Aloha/issues) (label `security`).
+> Le modèle de sécurité tel qu'il est, et ce qui reste à durcir avant une mise en production. Correctifs suivis dans [GitHub Issues](https://github.com/tafarina-project/tafarina/issues) (label `security`).
 
 <sub>[← Documentation](../readme.md) · [Produit](produit.md) · [Règles métier](regles-metier.md) · [Architecture](architecture.md) · [Base de données](base-de-donnees.md) · [Frontend](frontend.md) · [Exploitation](exploitation.md) · [Sécurité](securite.md) · [Glossaire](glossaire.md)</sub>
 
 ## Identité et authentification
 
-- Aucune identité locale : **aucun mot de passe ni compte n'est stocké** par S-Aloha. Seule la
+- Aucune identité locale : **aucun mot de passe ni compte n'est stocké** par Tafarina. Seule la
   **date de dernière connexion** de chaque compte est retenue (ADM-12), effacée après 13 mois
   sans connexion : donnée personnelle minimale, à mentionner au registre des traitements.
   Un utilisateur qui choisit de recevoir ses notifications par courriel (SOC-22) fait retenir
@@ -28,7 +28,7 @@
   déconnexion par `POST /api/auth/logout`. **CSRF** : une modification authentifiée par le
   cookie sans l'en-tête `X-S-Aloha: 1` reçoit 403. Les clients d'API (scripts, application mobile) obtiennent le
   jeton sur demande (`returnToken`) et l'envoient en `Authorization: Bearer`.
-- **Application mobile** ([S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile)) : le jeton est gardé dans le stockage
+- **Application mobile** ([Tafarina Mobile](https://github.com/tafarina-project/tafarina-mobile)) : le jeton est gardé dans le stockage
   sécurisé du système (Expo SecureStore : trousseau iOS, Keystore Android), jamais en clair ;
   un 401 efface la session locale et ramène à la connexion. Sans révocation côté serveur, un
   téléphone perdu garde une session valide jusqu'à `Jwt:ExpiryHours`. Hors d'un réseau de
@@ -171,7 +171,7 @@ dépendances transitives (postcss, esbuild, browserslist, source-map-js) suivent
 Corrigé le 2026-12-10 : `Microsoft.Bcl.Cryptography` 10.0.2, tirée par `Microsoft.IdentityModel.Tokens`
 (JwtBearer), touchée par un déni de service de .NET jusqu'à la 10.0.15
 ([CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg), gravité haute) ; épinglée en 10.0.16 dans
-le projet de l'API ([#552](https://github.com/chrraj7/S-Aloha/pull/552)). Le même avis vise le runtime .NET jusqu'à
+le projet de l'API ([#552](https://github.com/tafarina-project/tafarina/pull/552)). Le même avis vise le runtime .NET jusqu'à
 la 10.0.15 : les images suivent la balise `10.0` de `mcr.microsoft.com/dotnet/aspnet`, passée en 10.0.16 le même jour.
 Versions touchées et conduite à tenir : [failles corrigées](#failles-corrigées).
 
@@ -198,15 +198,15 @@ script la signalait sans objet.
 
 ## Failles corrigées
 
-Les failles de S-Aloha et celles de ses dépendances qui touchent une version publiée. Seule la branche `main`
+Les failles de Tafarina et celles de ses dépendances qui touchent une version publiée. Seule la branche `main`
 reçoit les correctifs ([SECURITY.md](../../SECURITY.md)) ; une version publiée les porte à sa sortie.
 
 | Date | Avis | Composant | Gravité | Versions touchées | Corrigé dans | Pour l'exploitant |
 |---|---|---|---|---|---|---|
-| 2026-12-18 | [GHSA-7f3m-qw72-jc84](https://github.com/chrraj7/S-Aloha/security/advisories/GHSA-7f3m-qw72-jc84), avec #722 ([#730](https://github.com/chrraj7/S-Aloha/issues/730)) | Connaissances : un utilisateur tiers pouvait se désigner responsable d'un article, puis confirmer sa revue ou effacer une demande d'archivage à la place du responsable ([KB-03](processus/gestion-des-connaissances.md)) | Moyenne (CVSS 3.1 4,3 : compte authentifié du périmètre, intégrité seule) | v1.0.0 à v1.1.1 | **v1.2.0** ; `main` du 2026-12-18 ([#732](https://github.com/chrraj7/S-Aloha/pull/732)) | Passer à la v1.2.0 ; relire dans l'historique les changements de responsable faits par un tiers |
-| 2026-12-17 | [GHSA-7f3m-qw72-jc84](https://github.com/chrraj7/S-Aloha/security/advisories/GHSA-7f3m-qw72-jc84), avec #730 ([#722](https://github.com/chrraj7/S-Aloha/issues/722)) | Configuration : un utilisateur tiers pouvait se désigner propriétaire d'un CI, puis enregistrer la vérification réservée au propriétaire ([CFG-11](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) | Moyenne (CVSS 3.1 4,3 : compte authentifié du périmètre, intégrité seule) | v1.0.0 à v1.1.1 | **v1.2.0** ; `main` du 2026-12-17 ([#727](https://github.com/chrraj7/S-Aloha/pull/727)) | Passer à la v1.2.0 ; relire dans l'historique les changements de propriétaire faits par un tiers |
-| 2026-12-10 | [CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg) (déni de service de .NET) | Dépendance de l'API `Microsoft.Bcl.Cryptography` 10.0.2 (validation des jetons) et runtime .NET 10.0.15 des images | Haute | v1.0.0, v1.1.0 (images publiées) | **v1.1.1** (2026-12-10, corrective tirée de la v1.1.0) ; `main` du même jour ([#552](https://github.com/chrraj7/S-Aloha/pull/552)) et images `edge` construites depuis | Passer à la v1.1.1 : `docker compose pull` puis `up -d` ; une installation construite depuis les sources reconstruit ses images |
-| 2026-12-05 | [GHSA-56wm-r36c-2wc6](https://github.com/chrraj7/S-Aloha/security/advisories/GHSA-56wm-r36c-2wc6) (avis publié le 2026-12-07) | Coffre de la découverte : un gestionnaire de périmètre pouvait faire envoyer un identifiant du coffre vers un hôte qu'il contrôle ([CFG-46](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) | Moyenne | v1.0.0 | v1.1.0 | Passer à la v1.1.0, puis relire la cible des tâches de scan qui utilisent un identifiant du coffre et remplacer le secret de tout identifiant employé par une tâche douteuse |
+| 2026-12-18 | [GHSA-7f3m-qw72-jc84](https://github.com/tafarina-project/tafarina/security/advisories/GHSA-7f3m-qw72-jc84), avec #722 ([#730](https://github.com/tafarina-project/tafarina/issues/730)) | Connaissances : un utilisateur tiers pouvait se désigner responsable d'un article, puis confirmer sa revue ou effacer une demande d'archivage à la place du responsable ([KB-03](processus/gestion-des-connaissances.md)) | Moyenne (CVSS 3.1 4,3 : compte authentifié du périmètre, intégrité seule) | v1.0.0 à v1.1.1 | **v1.2.0** ; `main` du 2026-12-18 ([#732](https://github.com/tafarina-project/tafarina/pull/732)) | Passer à la v1.2.0 ; relire dans l'historique les changements de responsable faits par un tiers |
+| 2026-12-17 | [GHSA-7f3m-qw72-jc84](https://github.com/tafarina-project/tafarina/security/advisories/GHSA-7f3m-qw72-jc84), avec #730 ([#722](https://github.com/tafarina-project/tafarina/issues/722)) | Configuration : un utilisateur tiers pouvait se désigner propriétaire d'un CI, puis enregistrer la vérification réservée au propriétaire ([CFG-11](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) | Moyenne (CVSS 3.1 4,3 : compte authentifié du périmètre, intégrité seule) | v1.0.0 à v1.1.1 | **v1.2.0** ; `main` du 2026-12-17 ([#727](https://github.com/tafarina-project/tafarina/pull/727)) | Passer à la v1.2.0 ; relire dans l'historique les changements de propriétaire faits par un tiers |
+| 2026-12-10 | [CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg) (déni de service de .NET) | Dépendance de l'API `Microsoft.Bcl.Cryptography` 10.0.2 (validation des jetons) et runtime .NET 10.0.15 des images | Haute | v1.0.0, v1.1.0 (images publiées) | **v1.1.1** (2026-12-10, corrective tirée de la v1.1.0) ; `main` du même jour ([#552](https://github.com/tafarina-project/tafarina/pull/552)) et images `edge` construites depuis | Passer à la v1.1.1 : `docker compose pull` puis `up -d` ; une installation construite depuis les sources reconstruit ses images |
+| 2026-12-05 | [GHSA-56wm-r36c-2wc6](https://github.com/tafarina-project/tafarina/security/advisories/GHSA-56wm-r36c-2wc6) (avis publié le 2026-12-07) | Coffre de la découverte : un gestionnaire de périmètre pouvait faire envoyer un identifiant du coffre vers un hôte qu'il contrôle ([CFG-46](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) | Moyenne | v1.0.0 | v1.1.0 | Passer à la v1.1.0, puis relire la cible des tâches de scan qui utilisent un identifiant du coffre et remplacer le secret de tout identifiant employé par une tâche douteuse |
 
 ## Contrôles du dépôt
 

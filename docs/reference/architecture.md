@@ -1,6 +1,6 @@
 # 🏗️ Architecture
 
-> Comment S-Aloha est construit : containers, socle et modules, authentification, API.
+> Comment Tafarina est construit : containers, socle et modules, authentification, API.
 
 <sub>[← Documentation](../readme.md) · [Produit](produit.md) · [Règles métier](regles-metier.md) · [Architecture](architecture.md) · [Base de données](base-de-donnees.md) · [Frontend](frontend.md) · [Exploitation](exploitation.md) · [Sécurité](securite.md) · [Glossaire](glossaire.md)</sub>
 
@@ -9,7 +9,7 @@
 ```mermaid
 flowchart LR
     U(["Navigateur<br/>React"]) -- HTTP --> W["web<br/>nginx"]
-    MO(["S-Aloha Mobile<br/>iOS · Android"]) -- "HTTPS, Bearer" --> W
+    MO(["Tafarina Mobile<br/>iOS · Android"]) -- "HTTPS, Bearer" --> W
     W -- "/api/" --> A["api<br/>ASP.NET Core 11"]
     W -. "/mcp, facultatif" .-> MC["mcp<br/>serveur MCP"]
     MC -. "jeton de l'utilisateur" .-> A
@@ -24,7 +24,7 @@ flowchart LR
 Quatre containers de base, orchestrés par `docker-compose.yml` : **web** (nginx sert le build React et proxifie `/api/` vers l'API), **api** (ASP.NET Core 11), **db** (PostgreSQL 16 avec l'extension pgvector, [ADR-0022](../decisions/adr-0022-pgvector-similarite-dans-postgresql.md), volume persistant `pgdata`) et **embeddings** (Ollama, modèle `bge-m3`, réseau interne seulement), facultatif : sans lui, la recherche reste lexicale ([recherche](recherche.md), [ADR-0013](../decisions/adr-0013-recherche-hybride-service-embeddings-separe.md)). Trois autres ne démarrent qu'avec leur profil : **garage** (`pieces-jointes`, stockage compatible S3 des pièces jointes, [ADR-0020](../decisions/adr-0020-pieces-jointes-s3-et-smtp-configurables.md)), **features** (`fonctionnalites`, tri assisté et CMDB assistée, qui n'appelle que le port interne de l'API) et **mcp** (`mcp`, serveur MCP en lecture seule, relayé par nginx sur `/mcp`) ([fonctionnalités optionnelles](fonctionnalites-optionnelles.md)).
 
 Deux clients utilisent l'API : l'interface web, par le cookie de session, et l'application
-mobile [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) (iOS et Android, Expo,
+mobile [Tafarina Mobile](https://github.com/tafarina-project/tafarina-mobile) (iOS et Android, Expo,
 dépôt à part), qui demande le jeton à la connexion et l'envoie en `Authorization: Bearer`
 (§ 4). Le mobile ne porte aucune règle de gestion : l'API reste seule juge des sessions, des
 droits et des données.
@@ -56,7 +56,7 @@ OpenTelemetry exportées en OTLP si un collecteur est configuré (`Core/Observab
 
 ## 3. Organisation du code : socle et modules
 
-S-Aloha est une **plateforme modulaire** : un **socle** (*Core*) transverse à tous les processus ITIL, et un **module** par processus. Les dix modules du registre sont implémentés (huit pratiques ITIL, Projets, Conformité NIS 2), tous sur un socle commun d'enregistrement (`Record`, `RecordController` ; les problèmes y sont passés le 2026-10-12, leurs analyses et actions restent des contrôleurs propres) (voir [produit.md](produit.md) et [ADR-0007](../decisions/adr-0007-pratiques-itil4-et-socle-commun-des-processus.md)).
+Tafarina est une **plateforme modulaire** : un **socle** (*Core*) transverse à tous les processus ITIL, et un **module** par processus. Les dix modules du registre sont implémentés (huit pratiques ITIL, Projets, Conformité NIS 2), tous sur un socle commun d'enregistrement (`Record`, `RecordController` ; les problèmes y sont passés le 2026-10-12, leurs analyses et actions restent des contrôleurs propres) (voir [produit.md](produit.md) et [ADR-0007](../decisions/adr-0007-pratiques-itil4-et-socle-commun-des-processus.md)).
 
 ```
 backend/                              # projet SAloha.Api (namespace SAloha.Api.*)
@@ -179,7 +179,7 @@ sequenceDiagram
 
 1. `POST /api/auth/login` : l'API se connecte à l'AD avec le **compte de service** (`Ldap:BindUser`), recherche l'utilisateur (`Ldap:UserFilter`), puis valide le mot de passe par un **bind avec le DN de l'utilisateur**.
 2. Les groupes `memberOf` sont comparés au mapping `Ldap:Groups` (Admin > Manager > User). Aucun groupe correspondant ⇒ connexion refusée.
-3. Un **JWT** est émis avec le rôle en claim ; il porte le `sAMAccountName` renvoyé par l'annuaire, non l'identifiant tel que tapé (de même que `LoginResponse.username`). Les comparaisons d'identifiants (console « Mes … », filtre `assignee` de `GET /api/actions`) ignorent la casse. Le jeton porte aussi les **groupes AD directs** de l'utilisateur (claims `adgroup`, nom court) : « les miens » (`owner=me`, console, actions dont je suis R, A, C ou I) comprend ce qui est confié à l'un de ses groupes (SOC-10, PRB-26 ; `Core/Auth/Principals.cs`). Il est posé dans un **cookie** `saloha_session` `HttpOnly`, `SameSite=Strict`, limité à `/api`, `Secure` en HTTPS (`X-Forwarded-Proto` derrière nginx) : le frontend ne le lit jamais ; il ne garde que le profil affiché, et retrouve la session par `GET /api/auth/me`. Une modification portée par le cookie exige l'en-tête `X-S-Aloha: 1` (CSRF, 403 sinon). Un client d'API (script, [application mobile](https://github.com/chrraj7/S-Aloha-mobile)) demande le jeton à la connexion (`returnToken`) et l'envoie en `Authorization: Bearer` ([ADR-0018](../decisions/adr-0018-jeton-en-cookie-httponly-et-csp.md)).
+3. Un **JWT** est émis avec le rôle en claim ; il porte le `sAMAccountName` renvoyé par l'annuaire, non l'identifiant tel que tapé (de même que `LoginResponse.username`). Les comparaisons d'identifiants (console « Mes … », filtre `assignee` de `GET /api/actions`) ignorent la casse. Le jeton porte aussi les **groupes AD directs** de l'utilisateur (claims `adgroup`, nom court) : « les miens » (`owner=me`, console, actions dont je suis R, A, C ou I) comprend ce qui est confié à l'un de ses groupes (SOC-10, PRB-26 ; `Core/Auth/Principals.cs`). Il est posé dans un **cookie** `saloha_session` `HttpOnly`, `SameSite=Strict`, limité à `/api`, `Secure` en HTTPS (`X-Forwarded-Proto` derrière nginx) : le frontend ne le lit jamais ; il ne garde que le profil affiché, et retrouve la session par `GET /api/auth/me`. Une modification portée par le cookie exige l'en-tête `X-S-Aloha: 1` (CSRF, 403 sinon). Un client d'API (script, [application mobile](https://github.com/tafarina-project/tafarina-mobile)) demande le jeton à la connexion (`returnToken`) et l'envoie en `Authorization: Bearer` ([ADR-0018](../decisions/adr-0018-jeton-en-cookie-httponly-et-csp.md)).
 4. Côté API, trois policies imbriquées : `User` (tous les rôles), `Manager` (Manager + Admin), `Admin`.
 5. La console (`GET /api/console`) compose sa réponse **côté serveur** selon le rôle du jeton ; le frontend n'y reçoit que les blocs autorisés, classés pour mettre l'actionnable en premier.
 
@@ -423,7 +423,7 @@ quels) ; il agit à la publication ou à la modification, et relit chaque matin 
 trois derniers jours pour rattraper ceux qui lui auraient échappé ; [`fusion-office.yml`](../../.github/workflows/fusion-office.yml) repose
 l'étiquette `fusion-office` sur une PR fusionnée qui ne la porte pas, quand le compte du
 mainteneur y commente « Fusion d'office ». Quatre de ces contrôles existent aussi, en anglais,
-dans l'[application mobile](https://github.com/chrraj7/S-Aloha-mobile) : Hygiène, DCO,
+dans l'[application mobile](https://github.com/tafarina-project/tafarina-mobile) : Hygiène, DCO,
 Workflows et le retrait du pied de page. Chaque copie porte un repère `CTL-<n> (<nom>), version <v>` ;
 une modification se reporte dans l'autre dépôt, et la version augmente des deux côtés. Une PR venue d'un fork a un jeton en lecture
 seule : [`contributions.yml`](../../.github/workflows/contributions.yml) lui pose depuis la

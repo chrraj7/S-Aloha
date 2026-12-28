@@ -1,8 +1,8 @@
 # 🏢 Organisation
 
-> Identité et heure de l'organisation qui emploie S-Aloha, réglées par l'Admin
+> Identité et heure de l'organisation qui emploie Tafarina, réglées par l'Admin
 > (Administration › Organisation). Le nom et le logo de l'organisation passent en premier,
-> S-Aloha reste nommé ; toutes les heures se lisent et se calculent dans le fuseau de
+> Tafarina reste nommé ; toutes les heures se lisent et se calculent dans le fuseau de
 > l'organisation. Préfixe des règles : **ORG**. Décision :
 > [ADR-0029](../decisions/adr-0029-identite-et-heure-de-l-organisation.md).
 
@@ -20,9 +20,9 @@ Que chacun reconnaisse l'outil de son organisation, et que « aujourd'hui », «
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
 | ORG-01 | **Réglage unique** (Admin) : Administration › Organisation, une seule ligne en base ; chaque modification est tracée au journal d'audit (type `parametre`, référence « Organisation », champ, avant et après ; pour un logo : « remplacé » ou « retiré », jamais son contenu) | ✅ (table `OrganisationSettings` et logos à part, `OrganisationLogos` ; journal : un champ par modification, « remplacé » ou « retiré » pour un logo ; filtre « Organisation » du journal d'audit) | 3 |
-| ORG-02 | **Sans réglage, rien ne change** : sans nom, l'interface affiche « S-Aloha » et « Gestion des services IT » ; sans logo, l'emblème de S-Aloha | ✅ (sans réglage : en-tête, connexion, onglet, courriels et pages d'erreur comme avant) | 3 |
-| ORG-03 | **Nom** (100 caractères) et **nom court** (20, le nom par défaut). Ils paraissent dans l'en-tête du panneau de navigation (nom et logo), le titre de l'onglet (« <nom court> · S-Aloha », précédé du titre de la page ouverte : « Incidents · <nom court> · S-Aloha »), la page de connexion, l'objet des courriels (« <nom court> : 3 nouvelles notifications ») et les pages d'erreur | ✅ (panneau, tiroir et barre mobile ; onglet ; carte de connexion ; objet des courriels, essai compris ; le nom court se rabat sur le nom) | 3 |
-| ORG-04 | **Co-marquage** : S-Aloha reste nommé (sous le nom de l'organisation dans le panneau, « avec S-Aloha » sur la page de connexion) ; le lien « Code source · AGPLv3 » reste sur la page de connexion et au pied de la navigation, sans réglage pour l'ôter ([ADR-0006](../decisions/adr-0006-licence-agplv3.md)) | ✅ (« S-Aloha » sous le nom dans le panneau, « avec S-Aloha » sur la carte de connexion ; le lien « Code source · AGPLv3 » reste, aucun champ ne l'ôte) | 3 |
+| ORG-02 | **Sans réglage, rien ne change** : sans nom, l'interface affiche « Tafarina » et « Gestion des services IT » ; sans logo, l'emblème de Tafarina | ✅ (sans réglage : en-tête, connexion, onglet, courriels et pages d'erreur comme avant) | 3 |
+| ORG-03 | **Nom** (100 caractères) et **nom court** (20, le nom par défaut). Ils paraissent dans l'en-tête du panneau de navigation (nom et logo), le titre de l'onglet (« <nom court> · Tafarina », précédé du titre de la page ouverte : « Incidents · <nom court> · Tafarina »), la page de connexion, l'objet des courriels (« <nom court> : 3 nouvelles notifications ») et les pages d'erreur | ✅ (panneau, tiroir et barre mobile ; onglet ; carte de connexion ; objet des courriels, essai compris ; le nom court se rabat sur le nom) | 3 |
+| ORG-04 | **Co-marquage** : Tafarina reste nommé (sous le nom de l'organisation dans le panneau, « avec Tafarina » sur la page de connexion) ; le lien « Code source · AGPLv3 » reste sur la page de connexion et au pied de la navigation, sans réglage pour l'ôter ([ADR-0006](../decisions/adr-0006-licence-agplv3.md)) | ✅ (« Tafarina » sous le nom dans le panneau, « avec Tafarina » sur la carte de connexion ; le lien « Code source · AGPLv3 » reste, aucun champ ne l'ôte) | 3 |
 | ORG-05 | **Logo** : une version pour le thème clair, une pour le thème sombre (facultative : à défaut, la claire) ; PNG ou WebP, 512 Ko au plus, de 32 à 2 048 pixels de côté ; type reconnu sur la signature du fichier, pas sur son nom ; SVG et tout autre format refusés (400). Gardé en base, servi par l'API avec un type fixe et `X-Content-Type-Options: nosniff` | ✅ (`LogoImage` : signature PNG ou WebP — VP8, VP8L, VP8X —, dimensions lues dans l'en-tête, sans bibliothèque ; type fixe, `nosniff`, cache long avec l'empreinte ; panneau sur fond sombre : version sombre, à défaut la claire ; carte de connexion : celle du thème) | 3 |
 | ORG-06 | **Page de connexion** : un message (300 caractères, texte brut) et le **contact du support** (courriel, téléphone, lien http(s)), repris sur les pages d'erreur et au pied des courriels | ✅ (message en texte brut ; courriel, téléphone et lien http(s) vérifiés ; repris sur la carte de connexion, les pages d'erreur et au pied des courriels) | 3 |
 | ORG-07 | **Lecture publique** : `GET /api/organisation`, sans connexion, ne rend que le nom, le nom court, la présence et la version des logos, le message, le contact et le fuseau | ✅ (`timeZone`, `name`, `shortName`, `loginMessage`, `support`, `logos` ; rien d'autre, vérifié par les tests) | 3 |
@@ -46,8 +46,8 @@ Que chacun reconnaisse l'outil de son organisation, et que « aujourd'hui », «
 | Endroit | Contenu | Statut |
 |---|---|---|
 | Administration › Organisation (Admin) | Deux cartes, Identité et Heure ; à côté de l'identité, un **aperçu** de l'en-tête du panneau et de la page de connexion, dans les deux thèmes ; dépôt et retrait des logos ; fuseau choisi dans une liste avec recherche, l'heure actuelle de l'organisation affichée | ✅ (carte Identité : nom, nom court, message, contact, logos clair et sombre, aperçu du panneau et de la carte de connexion en clair et en sombre ; carte Heure) |
-| Panneau de navigation | En tête : logo et nom de l'organisation, « S-Aloha » dessous ; sans réglage, l'en-tête actuel | ✅ |
-| Page de connexion | Logo et nom de l'organisation, « avec S-Aloha », message, contact du support ; le panneau de marque et les quatre blocs restent | ✅ |
+| Panneau de navigation | En tête : logo et nom de l'organisation, « Tafarina » dessous ; sans réglage, l'en-tête actuel | ✅ |
+| Page de connexion | Logo et nom de l'organisation, « avec Tafarina », message, contact du support ; le panneau de marque et les quatre blocs restent | ✅ |
 | Champs « date et heure » | Le fuseau à côté du champ (« heure de Paris ») | ✅ |
 
 ![Administration › Organisation, sans réglage, comme la pile de démonstration](../screenshots/30-administration-organisation.png)
@@ -68,7 +68,7 @@ Que chacun reconnaisse l'outil de son organisation, et que « aujourd'hui », «
   ([NIS-01](processus/conformite-nis2.md)), contacts RSSI et DPO pour les
   [déclarations](processus/declarations-reglementaires.md).
 - Préférence de fuseau par utilisateur ; fuseau par périmètre.
-- Couleurs de l'organisation : le langage visuel reste celui de S-Aloha
+- Couleurs de l'organisation : le langage visuel reste celui de Tafarina
   ([ADR-0021](../decisions/adr-0021-langage-visuel-v2-sombre-et-nouvel-embleme.md)).
 
 ## 6. Scénarios d'acceptation

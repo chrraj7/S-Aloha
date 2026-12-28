@@ -1,8 +1,8 @@
-# 💛 Soutenir S-Aloha
+# 💛 Soutenir Tafarina
 
 <sub>[← Documentation](readme.md)</sub>
 
-S-Aloha est un logiciel libre sous [AGPLv3](../LICENSE) : il le reste, sans version
+Tafarina est un logiciel libre sous [AGPLv3](../LICENSE) : il le reste, sans version
 payante ni fonctionnalité réservée. Le soutien financier permet d'avancer plus vite sur
 la [feuille de route](plan-action.md#7-feuille-de-route-fonctionnelle) et de maintenir le
 projet dans la durée ([ADR-0011](decisions/adr-0011-financement-sponsoring-et-services.md)).
@@ -16,7 +16,7 @@ projet dans la durée ([ADR-0011](decisions/adr-0011-financement-sponsoring-et-s
 | **Services** | Organisations qui déploient en production | Installation, durcissement, formation aux pratiques ITIL |
 
 Pour un sponsoring de fonctionnalité ou des services, ouvrez une
-[discussion](https://github.com/chrraj7/S-Aloha/discussions) ou écrivez au
+[discussion](https://github.com/tafarina-project/tafarina/discussions) ou écrivez au
 mainteneur depuis son profil GitHub.
 
 ## Chantiers à sponsoriser
@@ -28,8 +28,8 @@ qu'un sponsoring de fonctionnalité peut accélérer :
 |---|---|
 | **Rédaction assistée** (calibrage sur modèle du SI, [fonctionnalités optionnelles](reference/fonctionnalites-optionnelles.md)) | Générer à la demande le brouillon d'un article de connaissance ou d'une revue d'incident majeur, avec faits vérifiés par calcul |
 | **Exercices et capacité de reconstruction** (suite de la [cartographie et résilience](reference/cartographie-et-resilience.md)) | Suivre les exercices de reprise et de crise exigés par NIS 2, et piloter dans le temps la capacité de l'organisation à reconstruire ses services |
-| **Application mobile — notifications et hors-ligne** ([S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), iOS et Android) | Recevoir les alertes d'incidents majeurs et de SLA en temps réel (push) et consulter ou préparer ses interventions hors connexion |
-| **Démonstration en ligne** | Essayer S-Aloha sans l'installer, sur un jeu de données remis à zéro chaque nuit |
+| **Application mobile — notifications et hors-ligne** ([Tafarina Mobile](https://github.com/tafarina-project/tafarina-mobile), iOS et Android) | Recevoir les alertes d'incidents majeurs et de SLA en temps réel (push) et consulter ou préparer ses interventions hors connexion |
+| **Démonstration en ligne** | Essayer Tafarina sans l'installer, sur un jeu de données remis à zéro chaque nuit |
 
 Déjà livrés grâce à la feuille de route : tri assisté des tickets, CMDB assistée et serveur
 MCP ([fonctionnalités optionnelles](reference/fonctionnalites-optionnelles.md)), cartographie

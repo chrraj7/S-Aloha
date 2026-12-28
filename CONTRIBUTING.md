@@ -1,16 +1,16 @@
-# Contribuer à S-Aloha
+# Contribuer à Tafarina
 
-Merci de votre intérêt. S-Aloha est distribué sous [AGPLv3](LICENSE) : toute
+Merci de votre intérêt. Tafarina est distribué sous [AGPLv3](LICENSE) : toute
 contribution est publiée sous la même licence. Chacun s'engage à respecter le
 [code de conduite](CODE_OF_CONDUCT.md).
 
 ## Par où commencer
 
-- Le tableau [S-Aloha — feuille de route](https://github.com/users/chrraj7/projects/3) montre ce
+- Le tableau [Tafarina — feuille de route](https://github.com/users/chrraj7/projects/3) montre ce
   qu'il reste à faire, tiré du [plan d'action](docs/plan-action.md).
-- Les issues [`good first issue`](https://github.com/chrraj7/S-Aloha/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+- Les issues [`good first issue`](https://github.com/tafarina-project/tafarina/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
   sont rédigées pour un premier passage : contexte, fichiers concernés, critère de fin.
-  Les [`help wanted`](https://github.com/chrraj7/S-Aloha/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22)
+  Les [`help wanted`](https://github.com/tafarina-project/tafarina/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22)
   demandent un peu plus de contexte.
 - Indiquez dans l'issue que vous la prenez, pour éviter un travail en double.
 - Lancez l'application **sans Active Directory** avec le mode démonstration :
@@ -31,13 +31,13 @@ contribution est publiée sous la même licence. Chacun s'engage à respecter le
 - Pour comprendre le code : [architecture](docs/reference/architecture.md), et pour
   ajouter un écran ou un module : [frontend](docs/reference/frontend.md).
 - Issues, pull requests et commits s'écrivent **en français**.
-- L'application mobile (iOS, Android, Expo) a son dépôt, [S-Aloha-mobile](https://github.com/chrraj7/S-Aloha-mobile),
+- L'application mobile (iOS, Android, Expo) a son dépôt, [tafarina-mobile](https://github.com/tafarina-project/tafarina-mobile),
   tenu en anglais, avec les mêmes règles : commits signés (DCO), pull request aux contrôles
   verts. Une évolution de l'API dont le mobile a besoin se propose ici.
 
 ## Signaler un bug ou proposer une évolution
 
-Les [issues](https://github.com/chrraj7/S-Aloha/issues) sont la source de vérité
+Les [issues](https://github.com/tafarina-project/tafarina/issues) sont la source de vérité
 du projet ([ADR-0001](docs/decisions/adr-0001-github-issues-source-de-verite.md)).
 Utilisez les modèles proposés. Une faille de sécurité ne passe **jamais** par une
 issue publique : voir [SECURITY.md](SECURITY.md).
@@ -117,8 +117,8 @@ request venue d'un fork garde ses propres trailers, ligne de co-auteur comprise 
 
 ## Soutenir sans coder
 
-Une ⭐ sur le [dépôt](https://github.com/chrraj7/S-Aloha) aide d'autres équipes à
-découvrir S-Aloha : c'est le soutien le plus simple. Décrire votre usage dans une
-[discussion](https://github.com/chrraj7/S-Aloha/discussions), signaler un bug ou parler du
+Une ⭐ sur le [dépôt](https://github.com/tafarina-project/tafarina) aide d'autres équipes à
+découvrir Tafarina : c'est le soutien le plus simple. Décrire votre usage dans une
+[discussion](https://github.com/tafarina-project/tafarina/discussions), signaler un bug ou parler du
 projet autour de vous compte aussi. Pour un soutien financier, voir
-[Soutenir S-Aloha](docs/soutenir.md).
+[Soutenir Tafarina](docs/soutenir.md).
