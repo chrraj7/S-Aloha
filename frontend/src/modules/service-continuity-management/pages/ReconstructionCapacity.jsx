@@ -1,7 +1,7 @@
 // Pilotage › Capacité de reconstruction (F20, étape 1e) : le poste de pilotage — indice et objectif (SCM-35), répartition
 // des services par niveau (SCM-34), priorités, gain d'indice et simulation (SCM-31, SCM-36), relu toutes les 60 secondes
-// tant que la page est à l'écran (SCM-26), puis l'évolution relevée chaque lundi (SCM-32). Les opérations en cours et les
-// preuves viennent avec leurs étapes.
+// tant que la page est à l'écran (SCM-26), puis l'évolution relevée chaque lundi (SCM-32) ; les opérations en cours, exercices
+// et activations réelles, avec leur avancement et leur reprise projetée (SCM-25). Les preuves viennent avec leurs étapes.
 import React, { useCallback, useEffect, useState } from 'react'
 import { ago } from '../config'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -24,6 +24,25 @@ const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`
 const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + numberFr(Math.abs(n))
 const hours = h => h == null ? null : `${numberFr(h)} h`
 const Level = ({ level, name }) => <span className={'badge ' + LEVEL_TONE[level]}>{level} · {name}</span>
+
+/** SCM-30, SCM-25 : les opérations en cours du champ, chacune vers son tableau de conduite. */
+function Operations({ operations }) {
+  return (
+    <section className="card" aria-label="Opérations en cours">
+      <h2 className="card-title tight">Opérations en cours</h2>
+      <p className="muted small">Exercices et activations réelles partis et non terminés. La reprise projetée est celle du dernier service visé encore à reprendre.</p>
+      {operations.length === 0 ? <p className="muted">Aucune opération en cours.</p> : (
+        <DataTable compact caption="Opérations en cours" rows={operations} rowKey={o => o.id} columns={[
+          { h: 'Opération', rowHeader: true, v: o => <Link to={`/continuity/exercises/${o.id}`}>{o.reference} {o.title}</Link> },
+          { h: 'Nature', v: o => o.real ? <span className="badge t-bad">Activation réelle</span> : o.format },
+          { h: 'Départ', v: o => o.startedAt ? dateTimeFr(o.startedAt) : '' },
+          { h: 'Avancement', v: o => `${o.done} / ${plural(o.total, 'étape', 'étapes')}` },
+          { h: 'Services repris', v: o => <>{o.recovered} / {o.aimed}{o.atRisk > 0 && <b> · {o.atRisk} en risque ou dépassé(s)</b>}</> },
+          { h: 'Reprise projetée', v: o => o.projectedAt ? `${o.incomplete ? 'au plus tôt ' : ''}${dateTimeFr(o.projectedAt)}` : <span className="muted">—</span> },
+        ]} />)}
+    </section>
+  )
+}
 
 /** L'objectif d'un périmètre (SCM-35) : où l'on en est face à lui, et le formulaire qui le fixe ou le retire. */
 function Target({ perimeter, name, target, onChanged }) {
@@ -157,6 +176,7 @@ export default function ReconstructionCapacity() {
               sub={target ? `${target.reached ? 'Atteint' : `Échéance : ${calendarFr(target.dueOn)}`}${target.gap != null ? ` · écart : ${signed(target.gap)}` : ''}`
                 : targetPerimeter ? 'Aucun objectif fixé' : 'Se fixe par périmètre'} />
           </div>
+          <Operations operations={data.operations ?? []} />
           {/* SCM-30, SCM-41 : l'organisation — le taux de préparation du périmètre lu, sur l'état qu'il tient ou qu'il suit. */}
           {data.preparation && <p className="card-help">
             <b>Préparation</b> : {data.preparation.rate.percent == null ? 'aucun point à préparer' : `${numberFr(data.preparation.rate.percent, 1)} %`}
