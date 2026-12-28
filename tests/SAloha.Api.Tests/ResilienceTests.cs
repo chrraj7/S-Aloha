@@ -350,6 +350,45 @@ public class ResilienceTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task CAR_13_la_continuite_d_un_service_se_libere_avant_le_service_suivant()
+    {
+        // La liste de continuité des services gardait la carte et le plan de tous les services à la fois : sur une grande
+        // CMDB, une lecture tenait une copie de presque toute la CMDB par service. Chaque plan doit se libérer avant le suivant.
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (m, svc, app, _, _, _) = await Setup(tag);
+        var ids = new List<int> { Id(svc) };
+        for (var i = 0; i < 5; i++)
+        {
+            var other = await Json(await m.PostAsJsonAsync("/api/services", new
+            {
+                title = $"Sinistres {tag} {i:00}", status = "En service", criticality = "Élevée", serviceHours = "24/7",
+                ownerType = "User", ownerId = $"svc.{tag}", ownerDisplayName = "Responsable", rtoHours = 4, rpoHours = 1,
+            }));
+            await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "ci", fromId = Id(app), toReference = Ref(other) }));
+            ids.Add(Id(other));
+        }
+        await using var db = api.Database();
+        var services = await db.Services.AsNoTracking().Where(s => ids.Contains(s.Id)).OrderBy(s => s.Id).ToListAsync();
+        var everything = new SAloha.Api.Core.Perimeters.PerimeterScope(true, new Dictionary<int, string>());
+
+        var earlier = new List<WeakReference>();
+        var stillAlive = new List<int>();
+        var counts = await SAloha.Api.Modules.ServiceConfigurationManagement.Resilience.ContinuityAsync(db, everything, services,
+            (s, plan, issues) =>
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+                stillAlive.Add(earlier.Count(w => w.IsAlive));
+                earlier.Add(new WeakReference(plan));
+                return plan.Count;
+            });
+
+        Assert.Equal(Enumerable.Repeat(4, 6), counts);
+        Assert.Equal(Enumerable.Repeat(0, 6), stillAlive);
+    }
+
+    [Fact]
     public async Task CAR_14_composants_critiques()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
