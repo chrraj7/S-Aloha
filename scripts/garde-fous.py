@@ -27,7 +27,7 @@ TESTS = ('tests/*.cs', 'tests/**/*.cs', 'frontend/src/**/*.test.js', 'frontend/s
 # Ce qui vérifie le reste : le modifier demande l'accord du mainteneur (`outillage`).
 OUTILLAGE = ('.github/*', '.github/**', 'scripts/check-*.py', 'scripts/recette.py',
              'scripts/garde-fous.py', 'scripts/preuve.py', 'scripts/changelog.py',
-             'tests/SAloha.Api.Tests/ApiFixture.cs', 'tests/SAloha.Api.Tests/*.csproj',
+             'tests/*.Api.Tests/ApiFixture.cs', 'tests/*.Api.Tests/*.csproj',
              'frontend/vite.config.js', 'frontend/package.json')
 
 # Chemins dont une erreur coûte cher : authentification, données, coffre, exposition,
@@ -77,10 +77,12 @@ def changements(base, head):
         parts = ligne.split('\t')
         statut = parts[0][0]
         if statut == 'R':
-            out.append(('D', parts[1]))
-            out.append(('A', parts[2]))
+            # Un fichier déplacé ou renommé : (statut, nouveau chemin, ancien chemin). Ses tests se
+            # comparent d'un chemin à l'autre ; le compter supprimé puis ajouté refuserait tout
+            # renommage de dossier de tests.
+            out.append(('R', parts[2], parts[1]))
         else:
-            out.append((statut, parts[1]))
+            out.append((statut, parts[1], None))
     return out
 
 
@@ -103,7 +105,7 @@ def main(argv):
 
     base = git('merge-base', a.base, a.head).strip()
     ch = changements(base, a.head)
-    chemins = sorted({p for _, p in ch})
+    chemins = sorted({q for _, p, ancien in ch for q in (p, ancien) if q})
     classe = risque(chemins)
     if a.risque:
         print(classe)
@@ -113,7 +115,13 @@ def main(argv):
     problemes = []
 
     # 1. Tests
-    for statut, p in ch:
+    for statut, p, ancien in ch:
+        if statut == 'R' and match(ancien, TESTS) and not match(p, TESTS):
+            # Déplacé hors des tests : il ne sera plus joué, c'est une suppression.
+            avant = compter(contenu(base, ancien), ancien.endswith('.cs'))
+            if avant[0]:
+                problemes.append(f'{ancien}  fichier de test sorti des tests, vers {p} ({avant[0]} test(s))')
+            continue
         if not match(p, TESTS):
             continue
         cs = p.endswith('.cs')
@@ -122,7 +130,10 @@ def main(argv):
             if avant[0]:
                 problemes.append(f'{p}  fichier de test supprimé ({avant[0]} test(s))')
             continue
-        avant = compter(contenu(base, p), cs) if statut == 'M' else (0, 0, 0)
+        if statut == 'R':
+            avant = compter(contenu(base, ancien), ancien.endswith('.cs')) if match(ancien, TESTS) else (0, 0, 0)
+        else:
+            avant = compter(contenu(base, p), cs) if statut == 'M' else (0, 0, 0)
         apres = compter(contenu(a.head, p), cs)
         if apres[0] < avant[0]:
             problemes.append(f'{p}  tests : {avant[0]} → {apres[0]}')
