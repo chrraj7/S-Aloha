@@ -276,7 +276,7 @@ def on_post_page(output, page, config):
     adresse = page.canonical_url or site
     image = site + IMAGE_PARTAGE
 
-    if page.is_homepage:  # « Titre - S-Aloha » : le nom y est déjà
+    if page.is_homepage:  # « Titre - Tafarina » : le nom y est déjà
         output = output.replace(f'<title>{html.escape(titre)} - {html.escape(nom)}</title>',
                                 f'<title>{html.escape(titre)}</title>', 1)
 

@@ -39,7 +39,7 @@ it('constat 73 : sans presse-papiers (adresse en http), la copie passe par une s
   expect(document.querySelector('textarea')).toBeNull()
 
   document.execCommand = vi.fn(() => false)
-  render(<CopyButton text="https://s-aloha.test/mcp" />)
+  render(<CopyButton text="https://tafarina.test/mcp" />)
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Copier' })) })
   expect(screen.getByRole('alert').textContent).toBe('Copie impossible ici : sélectionnez le texte et copiez-le (Ctrl C).')
   expect(screen.getByRole('button', { name: 'Copier' })).toBeTruthy()

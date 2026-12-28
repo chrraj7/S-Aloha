@@ -63,7 +63,7 @@ public class SecurityStartupTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task S8_un_jeton_sans_l_audience_S_Aloha_est_refuse()
+    public async Task S8_un_jeton_sans_l_audience_Tafarina_est_refuse()
     {
         async Task<HttpStatusCode> Get(string token)
         {

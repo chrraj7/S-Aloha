@@ -9,7 +9,7 @@ public class ExerciseMailLinkTests
     public void Une_notification_d_exercice_mene_a_sa_fiche()
     {
         var notification = new Notification { TargetType = "exercise", TargetId = 12 };
-        Assert.Equal("https://s-aloha.exemple/continuity/exercises/12", MailDispatch.LinkOf("https://s-aloha.exemple", notification));
+        Assert.Equal("https://tafarina.exemple/continuity/exercises/12", MailDispatch.LinkOf("https://tafarina.exemple", notification));
         // Sans adresse publique, aucun lien.
         Assert.Null(MailDispatch.LinkOf(null, notification));
     }

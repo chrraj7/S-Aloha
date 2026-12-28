@@ -342,7 +342,7 @@ public class DiscoveryTests(ApiFixture api)
     public async Task CFG_51_identifiant_SNMP_v3_au_coffre_et_interfaces_au_sas()
     {
         var (p, admin, manager) = await Perimeter("cfg51");
-        object V3(string? user = "saloha", string? secret = "phrase-auth-51", string? priv = "phrase-priv-51", string auth = "SHA256", string privProtocol = "AES") =>
+        object V3(string? user = "tafarina", string? secret = "phrase-auth-51", string? priv = "phrase-priv-51", string auth = "SHA256", string privProtocol = "AES") =>
             new { name = "Utilisateur v3", credentialType = "SnmpV3", username = user, secret, privacySecret = priv, authProtocol = auth, privProtocol, perimeterId = p };
         foreach (var refused in new[] { V3(user: null), V3(secret: "court"), V3(priv: null), V3(auth: "MD5"), V3(privProtocol: "DES") })
             Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/discovery/credentials", refused)).StatusCode);

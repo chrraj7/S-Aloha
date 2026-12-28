@@ -1,7 +1,7 @@
-# HTTPS devant S-Aloha (S2). Utilisé par docker-compose.https.yml ; mode d'emploi :
+# HTTPS devant Tafarina (S2). Utilisé par docker-compose.https.yml ; mode d'emploi :
 # docs/reference/exploitation.md § HTTPS.
 #
-# TAFARINA_HOST : nom sous lequel les utilisateurs ouvrent S-Aloha (défaut : localhost).
+# TAFARINA_HOST : nom sous lequel les utilisateurs ouvrent Tafarina (défaut : localhost).
 # TAFARINA_TLS  : d'où vient le certificat, selon la valeur :
 #   internal                        autorité interne de Caddy (défaut ; à faire approuver par les postes)
 #   adresse@exemple.org             Let's Encrypt, automatique (nom public, ports 80 et 443 joignables)

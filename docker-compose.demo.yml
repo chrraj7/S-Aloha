@@ -1,4 +1,4 @@
-# Mode démonstration : essayer S-Aloha sans Active Directory d'entreprise.
+# Mode démonstration : essayer Tafarina sans Active Directory d'entreprise.
 #
 #   docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d
 #
