@@ -126,7 +126,7 @@ aujourd'hui, la [CMDB assistée](cmdb-assistee.md) et la [rédaction assistée](
   `8081` ne se publie jamais (aucune ligne `ports:`), le conteneur `features` l'atteint sur le
   réseau du compose (`http://api:8081`).
 - **Profils du compose** : `fonctionnalites` (conteneur `features`, image
-  `s-aloha-features`) et `mcp` (conteneur `mcp`, avec le serveur MCP). Le conteneur
+  `tafarina-features`) et `mcp` (conteneur `mcp`, avec le serveur MCP). Le conteneur
   `features` reçoit l'adresse du port interne de l'API (`Api__Url`), son jeton
   (`FEATURES_TOKEN`), l'adresse du service d'embeddings ; l'API reçoit son adresse
   (`FEATURES_URL`, `http://features:8080`) et le même jeton
