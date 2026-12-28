@@ -19,8 +19,8 @@ vi.mock('../../api', () => ({
 
 afterEach(cleanup)
 
-// Sous-entrées du panneau (ADR-0027) : un libellé court garde son libellé complet comme nom accessible.
-const sublinks = () => [...document.querySelectorAll('#nav-panel .nav-chip')].map((a) => a.getAttribute('aria-label') ?? a.textContent)
+// Entrées du panneau (ADR-0027) : l'espace Cartographie est à plat, chaque page y est une entrée.
+const sublinks = () => [...document.querySelectorAll('#nav-panel .nav-link .nav-label')].map((a) => a.textContent)
 const MANAGERS = ['Sas de staging', 'CMDB assistée']
 
 const renderAs = async (adRole, perimeterRole) => {

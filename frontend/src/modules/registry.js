@@ -1,7 +1,8 @@
 // Registre des pratiques ITIL, des modules de conformité, des réglages et des
 // raccourcis des fonctionnalités assistées — source unique de la navigation
-// (ADR-0027) : un rail d'espaces (Pilotage, Pratiques, Projets, Conformité,
-// Assistance, Réglages) et un panneau qui montre l'arbre de l'espace choisi.
+// (ADR-0027) : un rail d'espaces (Pilotage, Reconstruction, Cartographie,
+// Conformité, Pratiques, Projets, Assistance, Réglages) et un panneau qui
+// montre l'arbre de l'espace choisi.
 // Un module passe de `soon` à `active` le jour où son interface existe : rien
 // d'autre à toucher côté navigation. Cartographie et état :
 // docs/reference/produit.md ; règles NAV : docs/reference/frontend.md.
@@ -11,17 +12,21 @@ const MANAGERS = ['Manager', 'Admin']
 /**
  * Espaces du rail, dans l'ordre. Un espace n'apparaît que s'il a au moins une
  * entrée visible (NAV-01). `tone` : repère de couleur de son titre.
- * - Pratiques, Projets, Conformité : les modules qui déclarent ce `group` ;
+ * - Reconstruction, Cartographie : les pages des modules de ce `group`, à plat,
+ *   sans passer par le nom de la pratique (`flat`) ;
+ * - Conformité, Pratiques, Projets : les modules qui déclarent ce `group` ;
  * - Assistance : raccourcis des fonctionnalités assistées activées, vers des
  *   pages qui vivent ailleurs ; ce n'est jamais l'espace « de rattachement »
  *   d'une page (NAV-07) ;
  * - Réglages : Mon compte, Paramétrage, Administration, au pied du rail.
  */
 export const SPACES = [
-  { id: 'pilotage', label: 'Pilotage', description: 'Console, reporting, épinglés et récents' },
+  { id: 'pilotage', label: 'Pilotage', description: 'Console, capacité de reconstruction, reporting, épinglés et récents' },
+  { id: 'reconstruction', label: 'Reconstruction', description: 'Ordre de reconstruction, exercices, préparation, dossier hors ligne', flat: true },
+  { id: 'cartography', label: 'Cartographie', description: 'Carte des services, catalogue, CI, inventaire', flat: true },
+  { id: 'compliance', label: 'Conformité', description: 'Évaluations et déclarations réglementaires', tone: 'compliance' },
   { id: 'practices', label: 'Pratiques', description: 'Les pratiques de gestion des services' },
   { id: 'projects', label: 'Projets', description: 'Projets de la DSI', tone: 'projects' },
-  { id: 'compliance', label: 'Conformité', description: 'Évaluations et déclarations réglementaires', tone: 'compliance' },
   { id: 'assistance', label: 'Assistance', description: 'Tri assisté, CMDB assistée, rédaction assistée, serveur MCP', tone: 'assist' },
   { id: 'settings', label: 'Réglages', description: 'Mon compte, paramétrage, administration', bottom: true },
 ]
@@ -29,16 +34,18 @@ export const SPACES = [
 /** Pilotage : transverse à toutes les pratiques. */
 export const PILOTAGE = [
   { href: '/', label: 'Ma console', description: 'Ce qui requiert votre intervention', icon: 'console', end: true },
-  { href: '/reports', label: 'Reporting', description: 'Indicateurs des processus', icon: 'report' },
   // SCM-30 : poste de pilotage de la continuité, réservé aux gestionnaires d'un périmètre.
   { href: '/continuity/capacity', label: 'Capacité de reconstruction', description: 'Indice, niveaux et priorités', icon: 'capacity', roles: ['Admin', 'Manager'] },
+  { href: '/reports', label: 'Reporting', description: 'Indicateurs des processus', icon: 'report' },
 ]
 
-/** Groupes de modules (espaces Pratiques, Projets, Conformité). */
+/** Groupes de modules (espaces Reconstruction, Cartographie, Conformité, Pratiques, Projets). */
 export const GROUPS = [
+  { id: 'reconstruction', label: 'Reconstruction' },
+  { id: 'cartography', label: 'Cartographie' },
+  { id: 'compliance', label: 'Conformité', tone: 'compliance' },
   { id: 'practices', label: 'Pratiques' },
   { id: 'projects', label: 'Projets', tone: 'projects' },
-  { id: 'compliance', label: 'Conformité', tone: 'compliance' },
 ]
 
 /**
@@ -97,42 +104,45 @@ export const MODULES = [
     ],
   },
   {
-    id: 'configuration', label: 'Configuration', description: 'Actifs et dépendances (CMDB)', status: 'active',
-    href: '/configuration', routes: ['/configuration'],
+    // Espace Cartographie : ce sur quoi la reconstruction se calcule.
+    id: 'configuration', group: 'cartography', label: 'Configuration', description: 'Actifs et dépendances (CMDB)', status: 'active',
+    href: '/configuration', routes: ['/configuration', '/services'],
     pages: [
-      { href: '/configuration', label: 'Registre des CI', short: 'Registre' },
-      { href: '/configuration/inventory', label: 'Inventaire' },
       // F19, CAR-07 : la CMDB dessinée en trois tiers.
-      { href: '/configuration/map', label: 'Cartographie' },
-      // CAR-13, CAR-14, CAR-17 : composants critiques, tests à refaire, continuité des services.
-      { href: '/configuration/resilience', label: 'Résilience' },
+      { href: '/configuration/map', label: 'Cartographie', description: 'Du métier à l’infrastructure' },
+      { href: '/services', label: 'Catalogue des services', description: 'Services, RTO et RPO cibles', icon: 'service-level' },
+      { href: '/configuration', label: 'Registre des CI', description: 'Actifs et dépendances (CMDB)' },
+      { href: '/configuration/inventory', label: 'Inventaire', description: 'Postes, serveurs, applications' },
       // CFG-40 : file de travail des gestionnaires, pas un réglage (docs/reference/frontend.md).
-      { href: '/configuration/staging', label: 'Sas de staging', roles: MANAGERS, counter: 'staging' },
+      { href: '/configuration/staging', label: 'Sas de staging', description: 'Ce que la découverte a trouvé', roles: MANAGERS, counter: 'staging' },
       // CMA-01, CMA-03 : analyses et file des propositions, la CMDB assistée activée (OPT-04).
-      { href: '/configuration/assisted', label: 'CMDB assistée', roles: MANAGERS, feature: 'assisted-cmdb', counter: 'assistedCmdb',
+      { href: '/configuration/assisted', label: 'CMDB assistée', description: 'Propositions à décider', roles: MANAGERS, feature: 'assisted-cmdb', counter: 'assistedCmdb',
         assisted: 'assisted-cmdb' },
     ],
   },
   {
-    id: 'service-level', label: 'Niveaux de service', description: 'Catalogue, SLA et engagements', status: 'active',
-    href: '/services', routes: ['/services', '/agreements'],
+    // Le catalogue des services est dans l'espace Cartographie ; restent ici les accords.
+    id: 'service-level', label: 'Niveaux de service', description: 'SLA et engagements', status: 'active',
+    href: '/agreements', routes: ['/agreements'],
     pages: [
-      { href: '/services', label: 'Catalogue des services', short: 'Catalogue' },
       { href: '/agreements', label: 'Accords (SLA)' },
     ],
   },
   {
     // SCM-01 : exercices de reprise et de crise ; le pilotage de la capacité de reconstruction est dans l'espace Pilotage.
-    id: 'continuity', label: 'Continuité', description: 'Exercices de reprise et de crise', status: 'active',
-    href: '/continuity/exercises', routes: ['/continuity/exercises', '/continuity/programme', '/continuity/preparation', '/continuity/offline-kit'],
+    // Espace Reconstruction, juste après le Pilotage.
+    id: 'continuity', group: 'reconstruction', label: 'Continuité', description: 'Exercices de reprise et de crise', status: 'active',
+    href: '/continuity/exercises', routes: ['/configuration/resilience', '/continuity/exercises', '/continuity/programme', '/continuity/preparation', '/continuity/offline-kit'],
     pages: [
-      { href: '/continuity/exercises', label: 'Registre des exercices', short: 'Registre' },
+      // CAR-13, CAR-14, CAR-17 : composants critiques, tests à refaire, continuité des services.
+      { href: '/configuration/resilience', label: 'Ordre de reconstruction', description: 'Séquence et durée face au RTO', icon: 'capacity' },
+      { href: '/continuity/exercises', label: 'Exercices', description: 'Tests de reprise et exercices de crise' },
       // SCM-10 : exercices de l'année, taux de réalisation, ce qui reste à exercer.
-      { href: '/continuity/programme', label: 'Programme annuel' },
+      { href: '/continuity/programme', label: 'Programme annuel', description: 'Ce qui reste à exercer' },
       // SCM-41 : état des points de préparation, pour les gestionnaires.
-      { href: '/continuity/preparation', label: 'Préparation' },
+      { href: '/continuity/preparation', label: 'Préparation', description: 'Points de préparation tenus ou suivis' },
       // SCM-42 : dossier de reconstruction à garder hors du système d'information.
-      { href: '/continuity/offline-kit', label: 'Dossier hors ligne' },
+      { href: '/continuity/offline-kit', label: 'Dossier hors ligne', description: 'À garder hors du SI' },
     ],
   },
   {

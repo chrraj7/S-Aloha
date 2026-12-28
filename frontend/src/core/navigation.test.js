@@ -14,9 +14,9 @@ const active = (tree, id, url) => {
 
 describe('NAV-01 : espaces du rail selon le rôle et les fonctionnalités', () => {
   it.each([
-    ['User', ['pilotage', 'practices', 'projects', 'compliance', 'settings']],
-    ['Manager', ['pilotage', 'practices', 'projects', 'compliance', 'settings']],
-    ['Admin', ['pilotage', 'practices', 'projects', 'compliance', 'settings']],
+    ['User', ['pilotage', 'reconstruction', 'cartography', 'compliance', 'practices', 'projects', 'settings']],
+    ['Manager', ['pilotage', 'reconstruction', 'cartography', 'compliance', 'practices', 'projects', 'settings']],
+    ['Admin', ['pilotage', 'reconstruction', 'cartography', 'compliance', 'practices', 'projects', 'settings']],
   ])('sans fonctionnalité assistée, un %s n’a pas d’Assistance', (role, ids) => {
     expect(navTree(role, new Set()).map((s) => s.id)).toEqual(ids)
   })
@@ -76,8 +76,12 @@ describe('NAV-02 : une seule entrée active, d’après l’adresse ouverte', ()
   })
 
   it('le préfixe le plus long l’emporte : une fiche d’actif reste sous le sas', () => {
-    expect(active(tree, 'practices', '/configuration/staging/3')).toEqual(['Configuration', 'Sas de staging'])
-    expect(active(tree, 'practices', '/configuration/7')).toEqual(['Configuration', 'Registre des CI'])
+    // Cartographie et Reconstruction sont à plat : la page est l'entrée, sans sous-entrée.
+    expect(active(tree, 'cartography', '/configuration/staging/3')).toEqual(['Sas de staging', null])
+    expect(active(tree, 'cartography', '/configuration/7')).toEqual(['Registre des CI', null])
+    expect(active(tree, 'cartography', '/services/4')).toEqual(['Catalogue des services', null])
+    expect(active(tree, 'reconstruction', '/configuration/resilience')).toEqual(['Ordre de reconstruction', null])
+    expect(active(tree, 'reconstruction', '/continuity/exercises/9')).toEqual(['Exercices', null])
     expect(active(tree, 'practices', '/incidents/5')).toEqual(['Incidents', 'Registre des incidents'])
   })
 
@@ -97,7 +101,11 @@ describe('NAV-02 : une seule entrée active, d’après l’adresse ouverte', ()
   })
 
   it('l’espace de rattachement suit la page, jamais l’Assistance (NAV-07)', () => {
-    expect(homeSpace(tree, at('/configuration/assisted'))).toBe('practices')
+    expect(homeSpace(tree, at('/configuration/assisted'))).toBe('cartography')
+    expect(homeSpace(tree, at('/configuration/resilience'))).toBe('reconstruction')
+    expect(homeSpace(tree, at('/services/4'))).toBe('cartography')
+    expect(homeSpace(tree, at('/agreements'))).toBe('practices')
+    expect(homeSpace(tree, at('/incidents/5'))).toBe('practices')
     expect(homeSpace(tree, at('/assessments/3'))).toBe('compliance')
     expect(homeSpace(tree, at('/projects/2'))).toBe('projects')
     expect(homeSpace(tree, at('/settings/naming'))).toBe('settings')
@@ -113,7 +121,9 @@ describe('NAV-03, NAV-05 : palette et créations', () => {
     const list = destinations(navTree('Admin', ALL))
     const hrefs = list.map((d) => d.href)
     expect(new Set(hrefs).size).toBe(hrefs.length)
-    expect(list.find((d) => d.href === '/configuration/staging').path).toBe('Pratiques › Configuration')
+    expect(list.find((d) => d.href === '/configuration/staging').path).toBe('Cartographie')
+    expect(list.find((d) => d.href === '/configuration/resilience').path).toBe('Reconstruction')
+    expect(list.find((d) => d.href === '/agreements').path).toBe('Pratiques › Niveaux de service')
     expect(list.find((d) => d.href === '/admin/health').path).toBe('Réglages › Administration')
     expect(list.find((d) => d.href === '/settings/naming').path).toBe('Réglages › Paramétrage')
     // Les raccourcis propres à l'Assistance restent trouvables.

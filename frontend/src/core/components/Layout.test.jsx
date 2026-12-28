@@ -59,8 +59,8 @@ describe('Coque : lien d’évitement', () => {
 
 describe('NAV-01 : le rail d’espaces', () => {
   it.each([
-    ['User', ['Pilotage', 'Pratiques', 'Projets', 'Conformité', 'Réglages']],
-    ['Admin', ['Pilotage', 'Pratiques', 'Projets', 'Conformité', 'Réglages']],
+    ['User', ['Pilotage', 'Reconstruction', 'Cartographie', 'Conformité', 'Pratiques', 'Projets', 'Réglages']],
+    ['Admin', ['Pilotage', 'Reconstruction', 'Cartographie', 'Conformité', 'Pratiques', 'Projets', 'Réglages']],
   ])('un %s voit les espaces %j (sans fonctionnalité assistée, pas d’Assistance)', (r, expected) => {
     role = r
     renderAt('/')
@@ -150,7 +150,7 @@ describe('NAV-04 : compteurs des files', () => {
     renderAt('/configuration')
     const staging = await within(panel()).findByRole('link', { name: /Sas de staging/ })
     await waitFor(() => expect(staging.textContent).toBe('Sas de staging12 à traiter'))
-    await waitFor(() => expect(within(panel()).getByRole('link', { name: /CMDB assistée/ }).textContent).toBe('CMDB assistée6 à traiter'))
+    await waitFor(() => expect(within(panel()).getByRole('link', { name: /CMDB assistée/ }).textContent).toBe('CMDB assistéeAssisté6 à traiter'))
   })
 
   it('un compteur à zéro ne s’affiche pas', async () => {

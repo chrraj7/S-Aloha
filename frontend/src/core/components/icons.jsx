@@ -135,6 +135,8 @@ export const MODULE_ICONS = {
 /** Icône de chaque espace du rail (modules/registry.js, SPACES). */
 export const SPACE_ICONS = {
   pilotage: IconConsole,
+  reconstruction: IconContinuity,
+  cartography: IconConfig,
   practices: IconLayers,
   projects: IconProject,
   compliance: IconCompliance,
