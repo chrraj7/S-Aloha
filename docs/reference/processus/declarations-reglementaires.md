@@ -10,7 +10,7 @@
 
 ## 1. Objectif et périmètre
 
-Un incident cyber peut imposer des **déclarations à délais légaux**. S-Aloha associe à
+Un incident cyber peut imposer des **déclarations à délais légaux**. Tafarina associe à
 l'incident une **déclaration réglementaire** par régime applicable, calcule ses
 échéances, les rappelle, et garde la trace de chaque envoi.
 
@@ -26,7 +26,7 @@ liste fermée extensible : d'autres obligations sectorielles s'ajouteront par la
 mécanique.
 
 **Hors périmètre** : l'envoi lui-même. La déclaration se fait sur le **portail de
-l'autorité** ; S-Aloha prépare le contenu, rappelle les échéances et enregistre ce qui a
+l'autorité** ; Tafarina prépare le contenu, rappelle les échéances et enregistre ce qui a
 été envoyé, quand et sous quelle référence de dossier.
 
 ## 2. Rôles et droits

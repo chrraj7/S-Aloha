@@ -1,8 +1,8 @@
 # 🧭 Résilience et NIS 2
 
-> **Sauriez-vous reconstruire votre SI ? S-Aloha vous le dit en un chiffre, et vous aide à le
+> **Sauriez-vous reconstruire votre SI ? Tafarina vous le dit en un chiffre, et vous aide à le
 > prouver.** Cette page s'adresse à qui porte la sécurité ou la continuité d'une entité soumise à
-> NIS 2 : ce que S-Aloha apporte face au point 4 de l'annexe du règlement d'exécution (UE) 2024/2690,
+> NIS 2 : ce que Tafarina apporte face au point 4 de l'annexe du règlement d'exécution (UE) 2024/2690,
 > « continuité des activités et gestion des crises », exigence par exigence, et ce qu'il n'apporte
 > pas. Le détail des règles est dans la
 > [gestion de la continuité des services](processus/gestion-de-la-continuite-des-services.md) et la
@@ -12,7 +12,7 @@
 
 ## 1. De la CMDB à la reconstruction
 
-Au cœur de S-Aloha, la CMDB : elle se tient à jour avec vous, se dessine du métier à
+Au cœur de Tafarina, la CMDB : elle se tient à jour avec vous, se dessine du métier à
 l'infrastructure, et dit en combien de temps chaque service se reconstruit. Tout ce qui suit se
 calcule à partir d'elle, **sans modèle de langage** et sans double saisie :
 
@@ -46,7 +46,7 @@ majeur, en activation réelle.
 
 ![Conduite d'une opération : étapes faites, services repris, reprise projetée face au RTO cible](../screenshots/35-conduite-d-une-operation.png)
 
-**Si S-Aloha lui-même ne répond plus.** S-Aloha vit dans le système d'information : s'il est à
+**Si Tafarina lui-même ne répond plus.** Tafarina vit dans le système d'information : s'il est à
 terre ou compromis, la conduite en direct n'est ni possible ni sûre. Le dossier de reconstruction
 se garde donc **hors ligne**, imprimé ou sur un support déconnecté, et l'opération se reporte après
 coup.
@@ -56,15 +56,15 @@ coup.
 ## 3. Le règlement, exigence par exigence
 
 Les intitulés résument l'annexe du règlement d'exécution (UE) 2024/2690, point 4, dans les termes
-de sa version française. Trois niveaux : **Outillé** (S-Aloha porte l'exigence et en garde la
-trace), **En partie** (S-Aloha y contribue, le reste revient à l'organisation), **Hors périmètre**.
+de sa version française. Trois niveaux : **Outillé** (Tafarina porte l'exigence et en garde la
+trace), **En partie** (Tafarina y contribue, le reste revient à l'organisation), **Hors périmètre**.
 
 Ce tableau dit ce que l'outil **apporte**. Il ne dit pas qu'une organisation est conforme : la
 conformité s'évalue, exigence par exigence, dans l'[évaluation NIS 2](processus/conformite-nis2.md).
 
 ### 3.1. Plan de continuité de l'activité et de rétablissement (4.1)
 
-| Point | Ce que le texte demande | Niveau | Ce que S-Aloha apporte | Règles |
+| Point | Ce que le texte demande | Niveau | Ce que Tafarina apporte | Règles |
 |---|---|---|---|---|
 | 4.1.1 | Établir et maintenir un plan de continuité de l'activité et de rétablissement | En partie | Le volet reconstruction du plan : fiche de chaque composant, ordre par service, dossier hors ligne. Le plan lui-même reste un document de l'organisation | CAR-15, CAR-16, SCM-42 |
 | 4.1.2 | Rétablir les opérations conformément au plan | Outillé | Conduite en direct d'une reprise : étapes chronométrées, reprise prononcée par qui a autorité sur le service, fin sur critères ; activation réelle depuis un incident majeur | SCM-12 à SCM-17 |
@@ -84,7 +84,7 @@ prises, étapes suivies, temps de rétablissement final. La conduite le produit 
 
 ### 3.2. Gestion des sauvegardes et des ressources redondantes (4.2)
 
-| Point | Ce que le texte demande | Niveau | Ce que S-Aloha apporte | Règles |
+| Point | Ce que le texte demande | Niveau | Ce que Tafarina apporte | Règles |
 |---|---|---|---|---|
 | 4.2.1 | Conserver des copies de sauvegarde et prévoir des ressources redondantes | Hors périmètre | Les sauvegardes ne sont pas décrites dans la CMDB, la redondance n'est pas modélisée | — |
 | 4.2.2 | Plans de sauvegarde : délai de rétablissement, complétude, stockage, contrôles d'accès, restauration, conservation | En partie | Deux volets seulement : le délai de rétablissement face aux cibles (a) et la restauration, par ses tests (e) | CAR-15, CAR-17, CAR-18 |
@@ -95,9 +95,9 @@ prises, étapes suivies, temps de rétablissement final. La conduite le produit 
 
 ### 3.3. Gestion des crises (4.3)
 
-| Point | Ce que le texte demande | Niveau | Ce que S-Aloha apporte | Règles |
+| Point | Ce que le texte demande | Niveau | Ce que Tafarina apporte | Règles |
 |---|---|---|---|---|
-| 4.3.1 | Mettre en place une procédure de gestion des crises | Hors périmètre | S-Aloha conduit la reconstruction, pas la crise | — |
+| 4.3.1 | Mettre en place une procédure de gestion des crises | Hors périmètre | Tafarina conduit la reconstruction, pas la crise | — |
 | 4.3.2 | Rôles en crise, communication avec les autorités compétentes, maintien de la sécurité en crise | En partie | Les communications obligatoires et leurs délais : un incident de sécurité ouvre ses déclarations, aux échéances calculées et rappelées. Les rôles en crise et le maintien de la sécurité restent à l'organisation | [DRG-10, DRG-11](processus/declarations-reglementaires.md) |
 | 4.3.3 | Gérer et utiliser les informations reçues des CSIRT et des autorités | Hors périmètre | — | — |
 | 4.3.4 | Tester, réexaminer et mettre à jour le plan de gestion des crises | En partie | Exercices de type Crise au registre et au programme, constats suivis ; la thématique de gestion de crise n'a pas de preuve calculée | SCM-01, SCM-07, SCM-10 |
@@ -105,13 +105,13 @@ prises, étapes suivies, temps de rétablissement final. La conduite le produit 
 ## 4. Les guides de l'ANSSI sur la remédiation
 
 La collection « Cyberattaques et remédiation » de l'ANSSI traite de la reprise de contrôle d'un
-système d'information compromis. S-Aloha n'outille pas la remédiation dans son ensemble : il outille
+système d'information compromis. Tafarina n'outille pas la remédiation dans son ensemble : il outille
 la **reconstruction** et sa préparation. Les tableaux ci-dessous reformulent ce que deux guides
 recommandent, avec la section et la page où le lire ; ils ne les citent pas.
 
 ### 4.1. *Piloter la remédiation* (décembre 2023)
 
-| Ce que le guide recommande | Où | Niveau | Ce que S-Aloha apporte | Règles |
+| Ce que le guide recommande | Où | Niveau | Ce que Tafarina apporte | Règles |
 |---|---|---|---|---|
 | Un ou plusieurs pilotes établissent le plan et en suivent l'exécution | II.3.a, p. 43 | Outillé | Un organisateur par opération, un plan d'exécution, des étapes suivies une à une | SCM-02, SCM-12, SCM-13 |
 | Des documents de suivi d'actions pour les équipes | II.3.b, p. 44 | Outillé | Chaque étape a son intervenant, son statut et ses instants | SCM-12, SCM-13 |
@@ -121,14 +121,14 @@ recommandent, avec la section et la page où le lire ; ils ne les citent pas.
 | Reprendre une activité après validation par les métiers | I.3.d, p. 29 ; II.4.e, p. 52 | Outillé | La reprise d'un service est prononcée par son responsable, ou par un gestionnaire de son périmètre | SCM-14 |
 | Définir les conditions de sortie et les niveaux de service attendus | II.4.a, p. 46-47 | En partie | L'opération se termine quand aucune étape n'est en cours et que chaque service est repris ou non repris ; les objectifs stratégiques de la remédiation ne sont pas modélisés | SCM-17 |
 | Recueillir les retours d'expérience, à chaud de préférence | II.4.d, p. 49 | Outillé | Le retour d'expérience est exigé à la clôture ; chaque constat a sa suite, dont une amélioration au registre | SCM-07, SCM-08 |
-| Tracer les actions prises, par une main courante | II.2.a, p. 35 | Outillé | Journal horodaté et signé de l'opération. Le guide le dit des mesures d'endiguement ; S-Aloha tient ce journal pour la reconstruction | SCM-15 |
-| Mener la remédiation hors du système compromis | II.6.d, p. 67 | Limite | S-Aloha vit dans le système d'information : le dossier hors ligne et la saisie après coup prennent le relais | SCM-18, SCM-42 |
+| Tracer les actions prises, par une main courante | II.2.a, p. 35 | Outillé | Journal horodaté et signé de l'opération. Le guide le dit des mesures d'endiguement ; Tafarina tient ce journal pour la reconstruction | SCM-15 |
+| Mener la remédiation hors du système compromis | II.6.d, p. 67 | Limite | Tafarina vit dans le système d'information : le dossier hors ligne et la saisie après coup prennent le relais | SCM-18, SCM-42 |
 | Prévoir une procédure de retour à l'état antérieur | II.4.e, p. 52 | Hors périmètre | — | — |
-| Endiguer, évincer, éradiquer ; comprendre l'attaque ; sélectionner et piloter des prestataires | II.2.a à c, II.6, partie III | Hors périmètre | S-Aloha conduit la reconstruction, pas l'investigation ni la réponse à l'attaque | — |
+| Endiguer, évincer, éradiquer ; comprendre l'attaque ; sélectionner et piloter des prestataires | II.2.a à c, II.6, partie III | Hors périmètre | Tafarina conduit la reconstruction, pas l'investigation ni la réponse à l'attaque | — |
 
 ### 4.2. *Préparer la remédiation* (janvier 2026)
 
-Reconstruire demande plus que des fiches techniques. S-Aloha tient **vingt-sept points de
+Reconstruire demande plus que des fiches techniques. Tafarina tient **vingt-sept points de
 préparation**, dont il embarque la structure — référence, thème, intitulé — du guide de l'ANSSI
 *Préparer la remédiation* : chaque point a son état, son responsable, sa preuve (un article de
 connaissance publié, ou une mention réservée aux gestionnaires pour un point sensible) et sa revue
@@ -141,15 +141,15 @@ Les vingt-sept points sont les sous-sections II.c à X.c du guide, sous leurs in
 premières, sur la qualification initiale d'un incident et les actions déjà entreprises (II.a,
 II.b), ne sont pas reprises : elles relèvent de la réponse à l'incident.
 
-| Ce que le guide recommande | Où | Ce que S-Aloha apporte | Règles |
+| Ce que le guide recommande | Où | Ce que Tafarina apporte | Règles |
 |---|---|---|---|
 | Garder une copie du kit de continuité hors du système d'information | III.c, p. 18 | Dossier de reconstruction hors ligne, en archive ou à imprimer ; chaque production est tracée, et relancée au-delà d'un âge que règle l'Admin (90 jours par défaut) | SCM-27, SCM-42 |
 | Traiter sur papier les informations d'un incident, quand c'est le plus sûr | I.f, p. 10 | Feuille de conduite et dossier imprimables ; l'opération se saisit après coup | SCM-12, SCM-18, SCM-42 |
-| Maintenir ces éléments dans la durée | III.c, p. 18 | Chaque point se revoit 12 mois après avoir été dit prêt. Le guide ne fixe pas de périodicité : celle-ci est un choix de S-Aloha | SCM-41 |
+| Maintenir ces éléments dans la durée | III.c, p. 18 | Chaque point se revoit 12 mois après avoir été dit prêt. Le guide ne fixe pas de périodicité : celle-ci est un choix de Tafarina | SCM-41 |
 | Employer des exercices pour trouver les limites des plans | X.b, p. 44 ; III.a, p. 16 | Programme annuel d'exercices de reprise et de crise, constats suivis | SCM-07, SCM-10 |
 | Intégrer ces éléments à la gestion de la continuité et de la reprise d'activité | I.a, p. 6 | Les points se tiennent dans la pratique de la continuité, et leur taux s'affiche au poste de pilotage | SCM-30, SCM-41 |
 
-## 5. Ce que S-Aloha ne fait pas
+## 5. Ce que Tafarina ne fait pas
 
 - **Le bilan d'impact sur l'activité** : les objectifs de rétablissement se saisissent, ils ne se
   déduisent pas.
@@ -172,7 +172,7 @@ que l'on démarre soi-même, la préparation, le dossier hors ligne et la preuve
 
 ## 7. Sources et attributions
 
-Aucun de ces organismes n'a validé S-Aloha : les citer n'emporte ni reconnaissance ni caution de
+Aucun de ces organismes n'a validé Tafarina : les citer n'emporte ni reconnaissance ni caution de
 leur part. Le détail des sources de la pratique est au
 [§ 11 de la gestion de la continuité des services](processus/gestion-de-la-continuite-des-services.md#11-sources-et-attributions).
 

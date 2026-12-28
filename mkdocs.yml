@@ -1,13 +1,13 @@
-site_name: S-Aloha
-site_url: https://chrraj7.github.io/S-Aloha/
+site_name: Tafarina
+site_url: https://tafarina-project.github.io/tafarina/
 site_description: >-
   Plateforme ITSM et ITIL libre, souveraine et on-premise : tri assisté des tickets,
   CMDB avec découverte réseau, cartographie 3 tiers, plan de reconstruction et
   conformité NIS 2 (référentiel ReCyF ANSSI).
 site_author: Leipa
 copyright: Code et documentation sous licence AGPLv3
-repo_url: https://github.com/chrraj7/S-Aloha
-repo_name: chrraj7/S-Aloha
+repo_url: https://github.com/tafarina-project/tafarina
+repo_name: tafarina-project/tafarina
 edit_uri: ''
 
 docs_dir: docs
@@ -101,14 +101,14 @@ extra:
   generator: false
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/chrraj7/S-Aloha
-      name: S-Aloha sur GitHub
+      link: https://github.com/tafarina-project/tafarina
+      name: Tafarina sur GitHub
     - icon: material/cellphone
-      link: https://github.com/chrraj7/S-Aloha-mobile
-      name: S-Aloha Mobile
+      link: https://github.com/tafarina-project/tafarina-mobile
+      name: Tafarina Mobile
     - icon: material/heart
       link: https://github.com/sponsors/chrraj7
-      name: Soutenir S-Aloha
+      name: Soutenir Tafarina
 
 markdown_extensions:
   - admonition

@@ -2,7 +2,7 @@
 
 > Petit service installé sur les postes que la découverte sans agent n'interroge pas (pare-feu
 > entrant, pas de compte WinRM ou SSH) : il relève l'inventaire du poste et l'envoie à
-> S-Aloha, qui le range au **sas de staging** comme tout actif découvert. Il **appelle, il
+> Tafarina, qui le range au **sas de staging** comme tout actif découvert. Il **appelle, il
 > n'écoute pas**, ne collecte **aucune donnée d'utilisateur** et ne parle qu'en **HTTPS**, sur
 > le réseau de l'organisation (sur site ou par son VPN). Règles : [CFG-58 à
 > CFG-64](processus/gestion-de-la-configuration.md#5-règles-de-gestion) ; décision :
@@ -19,7 +19,7 @@
 | **Où ça va** | Au sas du périmètre de son jeton, source « Agent » ; rapproché, signalé en Shadow IT ou en fin de support comme le reste ; **rien n'entre dans la CMDB** sans validation ([CFG-40, CFG-41](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) |
 | **Quand** | Au démarrage du service, puis à l'intervalle du périmètre : 24 heures par défaut, de 1 à 168, avec un aléa de 10 % ([CFG-61](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) |
 | **Plateformes** | Windows x64 (service sous `LocalService`) et Linux x64 (unité systemd sous un compte dédié) ; exécutable autonome en fichier unique, sans runtime à installer |
-| **Côté S-Aloha** | Un gestionnaire crée les jetons d'enrôlement, suit les agents et règle la fréquence (Configuration › Découverte, onglet « Agents d'inventaire », [CFG-58 à CFG-62](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) ; la console signale les agents silencieux ou en retard de version |
+| **Côté Tafarina** | Un gestionnaire crée les jetons d'enrôlement, suit les agents et règle la fréquence (Configuration › Découverte, onglet « Agents d'inventaire », [CFG-58 à CFG-62](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) ; la console signale les agents silencieux ou en retard de version |
 | **Preuve NIS 2** | L'état de la découverte (agents actifs et silencieux compris) se joint aux exigences de recensement et de maintien en condition ([NIS-25](processus/conformite-nis2.md#5-règles-de-gestion)) |
 
 ## 2. Architecture
@@ -38,7 +38,7 @@ flowchart LR
         SVC --> ID
         SVC --> CFG
     end
-    subgraph SA["S-Aloha (réseau de l'organisation)"]
+    subgraph SA["Tafarina (réseau de l'organisation)"]
         direction TB
         ENR["POST /api/agent/enroll<br/>jeton sae_… → identité saa_…"]
         REP["POST /api/agent/report<br/>Authorization: Agent id.secret"]
@@ -80,10 +80,10 @@ sans référence à l'API : il n'en connaît que les deux routes.
 sequenceDiagram
     autonumber
     actor G as Gestionnaire
-    participant UI as S-Aloha (interface)
+    participant UI as Tafarina (interface)
     participant I as Installation (admin du poste)
     participant A as Agent
-    participant API as API S-Aloha
+    participant API as API Tafarina
     G->>UI: Crée un jeton d'enrôlement pour le périmètre (durée, usages)
     UI-->>G: sae_… affiché une seule fois
     G->>I: Transmet l'adresse HTTPS et le jeton (déploiement)
@@ -157,7 +157,7 @@ sans rien envoyer : l'organisation vérifie elle-même ce qui part.
 |---|---|
 | Transport | **HTTPS seulement** : une adresse `http://` est refusée au démarrage, sans rien envoyer. Certificat validé par le magasin du système ; ou, si `caFile` est donné, par cette seule autorité (chaîne construite sur elle) ; un nom de serveur qui ne correspond pas est toujours refusé. Pas de redirection suivie |
 | Exposition | L'agent n'ouvre aucun port. Les routes `/api/agent/…` ne s'exposent pas hors du réseau de l'organisation (décision du 2026-12-05, [exploitation](exploitation.md)) |
-| Jeton d'enrôlement (`sae_…`) | Écrit dans `agent.json` par l'installation, **effacé du fichier** dès l'enrôlement réussi ; côté S-Aloha, gardé haché, à durée et usages limités, révocable |
+| Jeton d'enrôlement (`sae_…`) | Écrit dans `agent.json` par l'installation, **effacé du fichier** dès l'enrôlement réussi ; côté Tafarina, gardé haché, à durée et usages limités, révocable |
 | Identité d'agent (`saa_…`) | Windows : chiffrée par **DPAPI à la portée de la machine**, dans `%ProgramData%\S-Aloha\Agent` dont l'héritage est coupé (Administrateurs, SYSTEM, LocalService) ; Linux : `/var/lib/saloha-agent/identity.json`, **créé en 0600** dans un dossier 0700 du compte de l'agent. Elle ne sert qu'à déposer les rapports de ce poste |
 | Compte du service | Windows : `LocalService` ; Linux : compte système `saloha-agent` sans shell ni répertoire personnel, sans capacité, système de fichiers en lecture seule sauf sa configuration et son identité (`ProtectSystem=strict`), familles d'adresses restreintes |
 | Journal | Jamais le jeton ni le secret (l'identité s'écrit « agent 42 ») ; motifs d'échec sans contenu de requête ; journald sous Linux, journal des événements (Application, source `saloha-agent`) sous Windows |
@@ -166,7 +166,7 @@ sans rien envoyer : l'organisation vérifie elle-même ce qui part.
 ## 6. Installation et commandes
 
 **Prérequis** : un jeton d'enrôlement (Configuration › Découverte › Agents d'inventaire,
-gestionnaire du périmètre) et l'adresse HTTPS de S-Aloha joignable depuis le poste.
+gestionnaire du périmètre) et l'adresse HTTPS de Tafarina joignable depuis le poste.
 
 > **Disponibilité** : l'agent et son API (CFG-58 à CFG-64) sont publiés depuis la **v1.2.0** (2026-12-18) :
 > l'API dans les images `v1.2.0` et `latest` ([exploitation § Versions et images](exploitation.md#versions-et-images)),
@@ -174,15 +174,15 @@ gestionnaire du périmètre) et l'adresse HTTPS de S-Aloha joignable depuis le p
 > installation en v1.1.0 ou v1.1.1 n'a pas les routes `/api/agent/…` : la mettre à jour d'abord.
 
 **Télécharger et vérifier** ([CFG-64](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) :
-chaque [release](https://github.com/chrraj7/S-Aloha/releases) publiée depuis CFG-64 porte
+chaque [release](https://github.com/tafarina-project/tafarina/releases) publiée depuis CFG-64 porte
 `saloha-agent-<version>-linux-x64.tar.gz` (binaire, `install.sh`, unité systemd, règle
 tmpfiles), `saloha-agent-<version>-win-x64.zip` (`saloha-agent.exe`, `install.ps1`), chacun
 avec la licence et un README, et `SHA256SUMS`. Prendre la version de l'agent égale à celle de
-S-Aloha : la console signale un agent plus ancien (CFG-62).
+Tafarina : la console signale un agent plus ancien (CFG-62).
 
 ```bash
 sha256sum -c SHA256SUMS --ignore-missing
-gh attestation verify saloha-agent-X.Y.Z-linux-x64.tar.gz --repo chrraj7/S-Aloha
+gh attestation verify saloha-agent-X.Y.Z-linux-x64.tar.gz --repo tafarina-project/tafarina
 ```
 
 L'attestation de provenance prouve que l'archive sort de ce dépôt, du workflow
@@ -243,18 +243,18 @@ ces emplacements.
 `/opt/saloha-agent`, `/etc/saloha-agent`, `/var/lib/saloha-agent`, l'unité et
 `/etc/tmpfiles.d/saloha-agent.conf` ; Windows — `sc.exe stop SAlohaAgent`,
 `sc.exe delete SAlohaAgent`, puis supprimer les deux dossiers. Révoquer ensuite l'agent dans
-S-Aloha.
+Tafarina.
 
 ## 7. Dépannage
 
 | Symptôme (journal) | Cause probable | Que faire |
 |---|---|---|
-| « L'agent ne parle qu'en HTTPS » | `server` en `http://` | Donner l'adresse HTTPS de S-Aloha |
+| « L'agent ne parle qu'en HTTPS » | `server` en `http://` | Donner l'adresse HTTPS de Tafarina |
 | « certificat du serveur refusé » | Autorité interne inconnue du système, ou nom qui ne correspond pas | Fournir l'autorité (`--ca`, `-CaFile`) ; vérifier que l'adresse porte le nom du certificat |
 | « Jeton d'enrôlement refusé » | Jeton expiré, révoqué ou épuisé | Créer un jeton et le mettre dans `enrollmentToken` |
 | « Ni identité d'agent ni jeton » | Identité effacée (révoquée) sans nouveau jeton | Ajouter un jeton à la configuration |
 | « Identité d'agent refusée » | Agent révoqué, ou poste réenrôlé ailleurs | Nouveau jeton si le poste doit rester inventorié |
-| « trop tôt selon S-Aloha » | Deux rapports à moins de 30 minutes (redémarrages répétés) | Rien : l'agent attend le délai indiqué |
+| « trop tôt selon Tafarina » | Deux rapports à moins de 30 minutes (redémarrages répétés) | Rien : l'agent attend le délai indiqué |
 | Numéro de série absent (Linux) | Règle tmpfiles non appliquée | `systemd-tmpfiles --create /etc/tmpfiles.d/saloha-agent.conf` |
 | Agent « silencieux » dans la console | Poste hors du réseau de l'organisation depuis plus de 30 jours, ou service arrêté | Vérifier le service et le VPN ; `saloha-agent once` pour un essai |
 

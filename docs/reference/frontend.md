@@ -743,8 +743,8 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
   de fond.
 - **Co-marquage** ([ORG-02 à ORG-06](organisation.md), ADR-0029) : un logo d'organisation réglé
   prend la place de l'emblème dans le rail, le tiroir et la barre mobile (version pour fond
-  sombre, à défaut la claire) ; son nom passe en tête du panneau, « S-Aloha » dessous, et dans
-  le titre de l'onglet (« Papeete · S-Aloha »). Sans réglage, rien ne change.
+  sombre, à défaut la claire) ; son nom passe en tête du panneau, « Tafarina » dessous, et dans
+  le titre de l'onglet (« Papeete · Tafarina »). Sans réglage, rien ne change.
 - Favicon (`public/favicon.svg`) : un dessin à plat sur 16 unités, pour rester net dans
   l'onglet : le mur marine, la coche claire, le socle turquoise.
 
@@ -762,7 +762,7 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
   `--bg-nav`, toujours sombre : un **rail** de 64 px et un **panneau** de 216 px (280 px en
   tout). Le rail porte la marque, la loupe de la palette, « + », les espaces (icônes de
   20 px dans des boutons de 44 × 40 px), puis au pied Réglages, la cloche et l'avatar du
-  menu du compte. Le panneau porte la marque en texte (« S-Aloha », « Gestion des services
+  menu du compte. Le panneau porte la marque en texte (« Tafarina », « Gestion des services
   IT »), le titre de l'espace et « Replier le panneau », la liste de l'espace, puis le lien
   *Code source* (AGPLv3). Seule la liste défile.
 - **Entrées compactes** (34 px) : icône de 18 px et libellé ; la description du registre
@@ -874,7 +874,7 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
   quand une fonctionnalité change (ex. « Cibles SLA » tant que l'atteinte des SLA n'est pas
   mesurée, chantier F1).
 - **Organisation** ([ORG-03 à ORG-06](organisation.md)) : réglée par l'Admin, elle s'affiche en
-  tête de la carte de connexion (logo du thème actif, nom, « avec S-Aloha », message en texte
+  tête de la carte de connexion (logo du thème actif, nom, « avec Tafarina », message en texte
   brut), et son contact du support sous le bouton ; le panneau de marque et ses quatre blocs
   ne changent pas, le lien « Code source · AGPLv3 » reste (ORG-04).
 

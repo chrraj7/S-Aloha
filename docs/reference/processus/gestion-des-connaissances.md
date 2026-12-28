@@ -14,7 +14,7 @@ de l'information et des connaissances dans toute l'organisation.*
 Un **article** capitalise une solution, une procédure, une erreur connue ou une réponse
 fréquente, pour qu'elle serve à nouveau (résolution d'incident plus rapide, exécution de
 demande homogène). La pratique couvre la rédaction, la validation, la publication, la
-revue périodique et le retrait. Hors périmètre : la documentation du projet S-Aloha
+revue périodique et le retrait. Hors périmètre : la documentation du projet Tafarina
 lui-même.
 
 ## 2. Rôles et droits
