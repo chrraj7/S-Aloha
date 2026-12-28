@@ -24,7 +24,8 @@ S-Aloha devient **Tafarina** (« qui s'est relevé », en malgache ;
 [ADR-0033](docs/decisions/adr-0033-s-aloha-devient-tafarina.md)). Le nom, l'emblème et le menu
 changent ; les fonctions restent celles de la 1.3.0, avec la courbe de rétablissement d'un exercice et
 les opérations en cours au poste de pilotage. Tous les identifiants techniques sont renommés :
-malgré son numéro de version mineure, cette version casse une installation existante. **Elle suit le
+les fonctions demeurent, seule l'appellation change, mais une installation existante ne la
+reprend pas telle quelle. **Elle suit le
 [guide de mise à jour](docs/reference/exploitation.md#mise-à-jour-dune-installation-s-aloha-vers-tafarina-140)
 avant de reprendre la nouvelle configuration**, faute de quoi elle ne retrouve ni sa base ni ses
 utilisateurs. Aucune migration de la base. Images
