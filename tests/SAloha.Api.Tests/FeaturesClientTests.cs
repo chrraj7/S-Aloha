@@ -37,7 +37,8 @@ public sealed class FakeSuggestContainer : IAsyncLifetime
             switch (Behaviour)
             {
                 case Mode.Slow:
-                    try { await Task.Delay(TimeSpan.FromSeconds(5), c.RequestAborted); } catch (OperationCanceledException) { }
+                    // Bien plus long que le délai de l'API : seule sa coupure rend la main (la requête est alors abandonnée).
+                    try { await Task.Delay(TimeSpan.FromSeconds(30), c.RequestAborted); } catch (OperationCanceledException) { }
                     return Results.Json(new { category = "Trop tard", votes = 1 });
                 case Mode.Error:
                     return Results.StatusCode(500);
@@ -143,13 +144,17 @@ public class FeaturesClientTests(ApiFixture api, FakeSuggestContainer container)
     public async Task OPT_16_un_delai_depasse_rend_une_reponse_vide_en_2_secondes()
     {
         await EnableTriageAsync();
-        container.Behaviour = FakeSuggestContainer.Mode.Slow;
         using var factory = Factory(container.Url);
-        _ = factory.Services;   // démarrage de l'API hors du temps mesuré
+        // Premier appel hors du temps mesuré : démarrage de l'API, modèle de la base, première connexion
+        // au conteneur. Sur un runner chargé, ce démarrage à froid comptait dans la mesure et dépassait
+        // seul la borne haute (#871 : 4 s et 5 s relevés pour un délai de 2 s).
+        Assert.NotNull(await Suggest(factory));
+        container.Behaviour = FakeSuggestContainer.Mode.Slow;
         var watch = Stopwatch.StartNew();
         Assert.Null(await Suggest(factory));
         watch.Stop();
-        Assert.InRange(watch.Elapsed, TimeSpan.FromSeconds(1.9), TimeSpan.FromSeconds(3.5));
+        // Pas avant 2 s, et bien avant la réponse du conteneur (30 s) : la marge haute couvre un runner lent.
+        Assert.InRange(watch.Elapsed, TimeSpan.FromSeconds(1.9), TimeSpan.FromSeconds(5));
         Assert.Contains("délai de 2 s dépassé", Assert.Single(Warnings()));
     }
 
