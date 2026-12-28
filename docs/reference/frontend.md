@@ -778,14 +778,14 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
   volant** (position fixe, jamais rogné) donne son nom, sa description et ses entrées. Les
   menus « + Nouveau » et du compte s'ouvrent de même à droite du rail (`.popover`).
 - **Palette** (`.palette`) : fenêtre de 600 px au plus, au tiers haut de l'écran, sur un
-  voile `--bg-overlay` ; options groupées (Fiche, Récents, Aller à, Créer) sous un losange.
-- **Repères de section** : un **losange** devant le titre —
+  voile `--bg-overlay` ; options groupées (Fiche, Récents, Aller à, Créer) sous un carré.
+- **Repères de section** : un **carré** devant le titre —
   bleu pour Pilotage, les pratiques et Mon compte, **turquoise** pour Projets
   (`.nav-section.projects`), **violet** pour Conformité (`.nav-section.compliance`),
   **turquoise cerclé** pour les sections de l'Assistance (`.nav-section.assist`), **creux**
   pour Paramétrage (`.nav-section.settings` : « régler » n'est pas « faire »), **ambre** pour
   Administration (`.nav-section.admin`). Titres de section à 60 % d'opacité, au-dessus de
-  4,5:1 sur `--bg-nav`. Le même losange, au ton de la liste, précède le titre des listes de la
+  4,5:1 sur `--bg-nav`. Le même carré, au ton de la liste, précède le titre des listes de la
   console.
 - **Le dégradé de la marque** est réservé au liseré du lien actif et au
   soulignement de l'onglet actif (`--focus-line`) : il n'habille ni boutons ni fonds.
@@ -863,8 +863,7 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
 
 - Le panneau de marque (gauche) ne liste pas les modules. De
   haut en bas : marque, « Gestion des services IT de la DSI », titre « Piloter le service IT, de
-  l'incident à l'amélioration. », maxime malgache et sa
-  traduction, explication du nom, puis « Ce que vous y faites » : quatre blocs de
+  l'incident à l'amélioration. », explication du nom, puis « Ce que vous y faites » : quatre blocs de
   fonctionnalités (constante `FEATURES` de `Login.jsx`) : en tête les trois fonctionnalités
   assistées, que l'Admin active (tri assisté des tickets, CMDB assistée, serveur MCP ;
   [fonctionnalités optionnelles](fonctionnalites-optionnelles.md)), puis la console par rôle.

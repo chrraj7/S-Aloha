@@ -58,13 +58,9 @@ export default function Login() {
           <div className="login-message">
             <p className="login-kicker">Gestion des services IT de la DSI</p>
             <h1>Piloter le service IT, de l'incident à l'amélioration.</h1>
-            <p className="login-motto">
-              <span lang="mg">« Ny fahaiza-manao ho amin'ny tolotra tsara kokoa. »</span>
-              <span className="login-motto-fr">Le savoir-faire au service d'une meilleure offre.</span>
-            </p>
             <p className="login-pun">
-              <i lang="mg">Aloha</i> signifie « d'abord » en malgache :
-              {' '}<i lang="mg">Service alohan'ny zavatra rehetra</i>, le service avant toute chose.
+              <i lang="mg">Tafarina</i> signifie « qui s'est relevé » en malgache :
+              {' '}tomber arrive, se relever se prépare.
             </p>
           </div>
 

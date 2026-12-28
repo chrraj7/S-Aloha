@@ -57,7 +57,7 @@ Un tableau de bord en **widgets** (`reporting/charts.jsx`) :
   petit, précision dessous ; une tuile en alerte porte un liseré rouge **et** la mention
   écrite de l'alerte. Les rangées se remplissent sans trou (5 ou 6 tuiles : 3 par ligne ;
   7 ou 8 : 4).
-- **Intertitres** à losange par thème dans les onglets denses : *Conformité réglementaire*,
+- **Intertitres** à repère carré par thème dans les onglets denses : *Conformité réglementaire*,
   *Niveaux de service*, *Amélioration continue*, *Connaissances* ; *CMDB*, *Découverte et
   cycle de vie*.
 - **Score de santé** en jauge circulaire, à la couleur de son niveau.
