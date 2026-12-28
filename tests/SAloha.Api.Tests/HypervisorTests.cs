@@ -100,7 +100,7 @@ public class HypervisorTests(ApiFixture api, FakeHypervisorFixture hypervisor) :
     private async Task<List<Observation>> Proxmox(int perimeter, string secret = "secret-jeton")
     {
         await using var db = api.Database();
-        return await Collect(new ProxmoxCollector(db), perimeter, "ProxmoxToken", "inventaire@pve!saloha", secret);
+        return await Collect(new ProxmoxCollector(db), perimeter, "ProxmoxToken", "inventaire@pve!tafarina", secret);
     }
 
     [Fact]

@@ -409,7 +409,7 @@ public class DiscoveryTests(ApiFixture api)
         var hostCi = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Server("pve55", p, serial: "SN-55-H")));
         var vmCi = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Server("vm-55", p, serial: "SN-55-V")));
         var cred = await Json(await admin.PostAsJsonAsync("/api/discovery/credentials",
-            new { name = "Jeton", credentialType = "ProxmoxToken", username = "inventaire@pve!saloha", secret = "s", perimeterId = p }));
+            new { name = "Jeton", credentialType = "ProxmoxToken", username = "inventaire@pve!tafarina", secret = "s", perimeterId = p }));
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/discovery/credentials",
             new { name = "Jeton", credentialType = "ProxmoxToken", username = "inventaire", secret = "s", perimeterId = p })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsJsonAsync("/api/discovery/jobs",
@@ -484,7 +484,7 @@ public class DiscoveryTests(ApiFixture api)
         var hostCi = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Server("pve-per07r", a, serial: "SN-PER07R-H")));
         var vmCi = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Server("vm-per07r", a, serial: "SN-PER07R-V")));
         var cred = await Json(await admin.PostAsJsonAsync("/api/discovery/credentials",
-            new { name = "Jeton", credentialType = "ProxmoxToken", username = "inventaire@pve!saloha", secret = "s", perimeterId = a }));
+            new { name = "Jeton", credentialType = "ProxmoxToken", username = "inventaire@pve!tafarina", secret = "s", perimeterId = a }));
         const string target = "https://pve-per07r.test:8006";
         var job = await Json(await admin.PostAsJsonAsync("/api/discovery/jobs",
             new { name = "Proxmox per07r", scanType = "Proxmox", targetRange = target, credentialId = Id(cred), perimeterId = a }));
