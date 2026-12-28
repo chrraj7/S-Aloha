@@ -1,45 +1,45 @@
-name: s-aloha
+name: tafarina
 
 services:
   db:
     # pgvector (ADR-0022) : même PostgreSQL 16, avec l'extension « vector ».
     image: pgvector/pgvector:0.8.7-pg16
     environment:
-      POSTGRES_DB: saloha
-      POSTGRES_USER: saloha
+      POSTGRES_DB: tafarina
+      POSTGRES_USER: tafarina
       # S1 : aucun secret dans ce fichier ; à fournir par l'environnement ou un fichier .env
       # (docs/reference/exploitation.md § Secrets). Vide : PostgreSQL refuse de démarrer.
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U saloha"]
+      test: ["CMD-SHELL", "pg_isready -U tafarina"]
       interval: 5s
       retries: 10
 
   api:
-    # Dernière version publiée (`latest`) par défaut ; S_ALOHA_VERSION fige une version (v1.0.0) ou suit `main` (edge) ;
+    # Dernière version publiée (`latest`) par défaut ; TAFARINA_VERSION fige une version (v2.0.0) ; l'ancienne S_ALOHA_VERSION reste lue si elle seule est posée (ADR-0033) ;
     # « up --build » construit depuis les sources.
-    image: ghcr.io/chrraj7/s-aloha-api:${S_ALOHA_VERSION:-latest}
+    image: ghcr.io/chrraj7/s-aloha-api:${TAFARINA_VERSION:-${S_ALOHA_VERSION:-latest}}
     build: ./backend
     depends_on:
       db:
         condition: service_healthy
     environment:
-      ConnectionStrings__Default: "Host=db;Database=saloha;Username=saloha;Password=${POSTGRES_PASSWORD:-}"
+      ConnectionStrings__Default: "Host=db;Database=tafarina;Username=tafarina;Password=${POSTGRES_PASSWORD:-}"
       # --- Active Directory on-prem : à adapter ---
       Ldap__Host: "dc01.mondomaine.local"
       Ldap__Port: "389"
       Ldap__UseSsl: "false"
       Ldap__BaseDn: "DC=mondomaine,DC=local"
-      Ldap__BindUser: "CN=svc-saloha,OU=Services,DC=mondomaine,DC=local"
+      Ldap__BindUser: "CN=svc-tafarina,OU=Services,DC=mondomaine,DC=local"
       # Mot de passe du compte de service, lu dans l'environnement comme les autres secrets (S1).
       Ldap__BindPassword: "${LDAP_BIND_PASSWORD:-}"
       Ldap__UserFilter: "(&(objectClass=user)(sAMAccountName={0}))"
       # --- Mapping groupes AD -> rôles applicatifs ---
-      Ldap__Groups__Admin: "GRP-SALOHA-ADMINS"
-      Ldap__Groups__Manager: "GRP-SALOHA-MANAGERS"
-      Ldap__Groups__User: "GRP-SALOHA-USERS"
+      Ldap__Groups__Admin: "GRP-TAFARINA-ADMINS"
+      Ldap__Groups__Manager: "GRP-TAFARINA-MANAGERS"
+      Ldap__Groups__User: "GRP-TAFARINA-USERS"
       # S1 : vide, l'API refuse de démarrer hors développement (moins de 64 caractères, S7).
       Jwt__Key: "${JWT_KEY:-}"
       # --- Découverte automatique (CFG-45) : clé du coffre d'identifiants, hors de la base ---
@@ -99,7 +99,7 @@ services:
     # seulement avec le profil « fonctionnalites », puis activées par l'Admin (Administration ›
     # Fonctionnalités optionnelles). Aucune ligne « ports: » : seule l'API l'appelle. Arrêté, ses
     # fonctionnalités sont indisponibles, rien d'autre (OPT-05).
-    image: ghcr.io/chrraj7/s-aloha-features:${S_ALOHA_VERSION:-latest}
+    image: ghcr.io/chrraj7/s-aloha-features:${TAFARINA_VERSION:-${S_ALOHA_VERSION:-latest}}
     build: ./features/SAloha.Features
     profiles: ["fonctionnalites"]
     environment:
@@ -120,7 +120,7 @@ services:
     # Serveur MCP en lecture seule (ADR-0024), démarré seulement avec le profil « mcp », puis activé par
     # l'Admin. Aucune ligne « ports: » : nginx y relaie /mcp, l'API y lit /health. Il appelle le port
     # public de l'API avec le jeton personnel de chaque utilisateur, jamais avec le sien (MCP-02).
-    image: ghcr.io/chrraj7/s-aloha-mcp:${S_ALOHA_VERSION:-latest}
+    image: ghcr.io/chrraj7/s-aloha-mcp:${TAFARINA_VERSION:-${S_ALOHA_VERSION:-latest}}
     build: ./features/SAloha.Mcp
     profiles: ["mcp"]
     environment:
@@ -135,7 +135,7 @@ services:
       retries: 3
 
   web:
-    image: ghcr.io/chrraj7/s-aloha-web:${S_ALOHA_VERSION:-latest}
+    image: ghcr.io/chrraj7/s-aloha-web:${TAFARINA_VERSION:-${S_ALOHA_VERSION:-latest}}
     build: ./frontend
     depends_on:
       - api

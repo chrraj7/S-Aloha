@@ -52,7 +52,7 @@ l'organisation ; le rapport entre au sas de staging comme les autres actifs déc
 Observabilité ([ADR-0017](../decisions/adr-0017-observabilite-journal-json-et-opentelemetry.md)) : journal JSON
 hors développement, en-tête `traceparent` sur chaque réponse, traces et métriques
 OpenTelemetry exportées en OTLP si un collecteur est configuré (`Core/Observability/Telemetry.cs`,
-`ActivitySource` et `Meter` « SAloha »).
+`ActivitySource` et `Meter` « Tafarina »).
 
 ## 3. Organisation du code : socle et modules
 
@@ -285,7 +285,7 @@ Détails (registre des modules, thème, design) : [frontend.md](frontend.md).
 
 ## 8. Build et déploiement
 
-- `docker compose up -d --build` : build multi-étapes (SDK .NET → runtime ASP.NET ; node → nginx), projet compose `s-aloha`.
+- `docker compose up -d --build` : build multi-étapes (SDK .NET → runtime ASP.NET ; node → nginx), projet compose `tafarina`.
   Les images de base sont désignées par leur nom qualifié (`docker.io/library/…`), accepté par Docker et exigé par buildah.
 - Frontend exposé sur **:80**, API sur **:8080** (Swagger : `/swagger`).
 - Configuration, Active Directory, mise à jour d'une installation existante : [`exploitation.md`](exploitation.md).

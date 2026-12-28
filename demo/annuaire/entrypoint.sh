@@ -36,7 +36,7 @@ ensure_group() {
 # ensure_user <compte> <prénom> <nom> <mot de passe> [groupe]
 ensure_user() {
   if ! st user show "$1" >/dev/null 2>&1; then
-    # CN = nom de compte, pour un DN prévisible (CN=svc-saloha,CN=Users,…).
+    # CN = nom de compte, pour un DN prévisible (CN=svc-tafarina,CN=Users,…).
     st user create "$1" "$4" --given-name="$2" --surname="$3" --use-username-as-cn
     st user setexpiry "$1" --noexpiry
   fi
@@ -45,14 +45,14 @@ ensure_user() {
   fi
 }
 
-ensure_group GRP-SALOHA-ADMINS
-ensure_group GRP-SALOHA-MANAGERS
-ensure_group GRP-SALOHA-USERS
+ensure_group GRP-TAFARINA-ADMINS
+ensure_group GRP-TAFARINA-MANAGERS
+ensure_group GRP-TAFARINA-USERS
 
-ensure_user svc-saloha  Service S-Aloha "$SVC_PASSWORD"
-ensure_user demo.admin   Alice  Admin    "$DEMO_ADMIN_PASSWORD"   GRP-SALOHA-ADMINS
-ensure_user demo.manager Marc   Manager  "$DEMO_MANAGER_PASSWORD" GRP-SALOHA-MANAGERS
-ensure_user demo.user    Ursula Utilisatrice "$DEMO_USER_PASSWORD" GRP-SALOHA-USERS
+ensure_user svc-tafarina  Service S-Aloha "$SVC_PASSWORD"
+ensure_user demo.admin   Alice  Admin    "$DEMO_ADMIN_PASSWORD"   GRP-TAFARINA-ADMINS
+ensure_user demo.manager Marc   Manager  "$DEMO_MANAGER_PASSWORD" GRP-TAFARINA-MANAGERS
+ensure_user demo.user    Ursula Utilisatrice "$DEMO_USER_PASSWORD" GRP-TAFARINA-USERS
 
 echo ">> Annuaire prêt"
 exec samba -i -s "$CONF" --debug-stdout

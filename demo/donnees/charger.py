@@ -175,7 +175,7 @@ def main():
         'rootCause': 'Mise à jour du firmware sans sauvegarde préalable de la configuration'})
     raci = [{'role': 'R', 'assigneeType': 'User', 'assigneeId': 'demo.user', 'assigneeDisplayName': 'Ursula Utilisatrice'},
             {'role': 'A', 'assigneeType': 'User', 'assigneeId': 'demo.manager', 'assigneeDisplayName': 'Marc Manager'},
-            {'role': 'I', 'assigneeType': 'Group', 'assigneeId': 'GRP-SALOHA-USERS', 'assigneeDisplayName': 'GRP-SALOHA-USERS'}]
+            {'role': 'I', 'assigneeType': 'Group', 'assigneeId': 'GRP-TAFARINA-USERS', 'assigneeDisplayName': 'GRP-TAFARINA-USERS'}]
     appel('POST', f'/api/problems/{p_vpn["id"]}/actions', u, {'title': 'Restaurer la durée de vie des clés à 8 h',
         'description': 'Corriger la configuration de VPN-GW-01.', 'status': None, 'dueDate': jour(-2), 'raci': raci})
     appel('POST', f'/api/problems/{p_vpn["id"]}/actions', u, {'title': 'Sauvegarder la configuration avant toute mise à jour',

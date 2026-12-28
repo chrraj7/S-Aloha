@@ -18,7 +18,7 @@ namespace SAloha.Api.Tests;
 /// </summary>
 public sealed class FakeHypervisorFixture : IAsyncLifetime
 {
-    public const string ProxmoxToken = "PVEAPIToken=inventaire@pve!saloha=secret-jeton";
+    public const string ProxmoxToken = "PVEAPIToken=inventaire@pve!tafarina=secret-jeton";
     public const string VCenterUser = "inventaire@vsphere.local", VCenterPassword = "mot-de-passe-vc", Session = "jeton-session";
     private WebApplication _app = null!;
     public string Url { get; private set; } = "";

@@ -125,7 +125,7 @@ public class LdapService(IConfiguration config, ILogger<LdapService> logger) : I
         }
         finally
         {
-            activity?.SetTag("saloha.result", outcome);
+            activity?.SetTag("tafarina.result", outcome);
             Core.Observability.Telemetry.DirectoryLogin.Record(System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalSeconds,
                 new KeyValuePair<string, object?>("result", outcome));
         }
