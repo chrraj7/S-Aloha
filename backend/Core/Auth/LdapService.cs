@@ -1,7 +1,7 @@
 using Novell.Directory.Ldap;
-using SAloha.Api.Core.Directory;
+using Tafarina.Api.Core.Directory;
 
-namespace SAloha.Api.Core.Auth;
+namespace Tafarina.Api.Core.Auth;
 
 public class LdapService(IConfiguration config, ILogger<LdapService> logger) : IUserDirectory, IAuthenticator, IDirectoryRoster, IAccountDirectory
 {

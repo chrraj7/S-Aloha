@@ -6,7 +6,7 @@ using Lextm.SharpSnmpLib;
 using Lextm.SharpSnmpLib.Messaging;
 using Lextm.SharpSnmpLib.Security;
 
-namespace SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
+namespace Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery;
 
 /// <summary>Une interface réseau lue dans l'<c>ifTable</c> (IF-MIB, CFG-51).</summary>
 public record SnmpInterface(int Index, string Name, string Kind, bool Up, long? SpeedMbps, string? Mac)

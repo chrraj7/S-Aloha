@@ -1,6 +1,6 @@
 using System.Net.Http.Json;
 
-namespace SAloha.Api.Core.Search;
+namespace Tafarina.Api.Core.Search;
 
 /// <summary>Calcul des vecteurs (embeddings) d'une liste de textes.</summary>
 public interface IEmbeddingClient

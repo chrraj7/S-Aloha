@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Notifications;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Notifications;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.RegulatoryNotifications;
+namespace Tafarina.Api.Modules.RegulatoryNotifications;
 
 /// <summary>
 /// Déclarations réglementaires (DRG) : registre lu par tous ; qualifier, décider, enregistrer

@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
-using SAloha.Api.Core.Perimeters;
+using Tafarina.Api.Core.Perimeters;
 
-namespace SAloha.Api.Modules.ServiceConfigurationManagement;
+namespace Tafarina.Api.Modules.ServiceConfigurationManagement;
 
 /// <summary>
 /// Actif découvert (CFG-40) : attend dans le sas de staging d'être rapproché d'un CI, ou

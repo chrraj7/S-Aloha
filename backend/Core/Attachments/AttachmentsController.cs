@@ -2,13 +2,13 @@ using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Links;
-using SAloha.Api.Core.Perimeters;
-using SAloha.Api.Core.Platform;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Links;
+using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Core.Platform;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Core.Attachments;
+namespace Tafarina.Api.Core.Attachments;
 
 /// <summary>
 /// SOC-25 : pièces jointes d'un enregistrement, dans le stockage objet réglé par l'Admin

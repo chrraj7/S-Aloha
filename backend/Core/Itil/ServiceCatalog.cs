@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
+using Tafarina.Api.Core.Data;
 
-namespace SAloha.Api.Core.Itil;
+namespace Tafarina.Api.Core.Itil;
 
 /// <summary>Enregistrement rattaché à un service du catalogue (incident, problème, demande).</summary>
 public interface IServiceBound

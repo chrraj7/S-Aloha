@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
+using Tafarina.Api.Core.Data;
 
-namespace SAloha.Api.Core.Records;
+namespace Tafarina.Api.Core.Records;
 
 /// <summary>
 /// SOC-14 : ce qu'une suppression emporte, lu dans le modèle EF (dépendants supprimés en

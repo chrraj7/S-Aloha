@@ -3,7 +3,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Xml;
 
-namespace SAloha.Api.Modules.ComplianceAssessment;
+namespace Tafarina.Api.Modules.ComplianceAssessment;
 
 /// <summary>Ligne refusée d'un fichier de structure (NIS-26) : numéro de ligne (en-tête compris) et motif.</summary>
 public record StructureError(int Line, string Message);

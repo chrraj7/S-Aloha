@@ -1,13 +1,13 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Links;
-using SAloha.Api.Core.Records;
-using SAloha.Api.Core.Notifications;
-using SAloha.Api.Core.Organisation;
-using SAloha.Api.Modules.ContinualImprovement;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Links;
+using Tafarina.Api.Core.Records;
+using Tafarina.Api.Core.Notifications;
+using Tafarina.Api.Core.Organisation;
+using Tafarina.Api.Modules.ContinualImprovement;
 
-namespace SAloha.Api.Modules.ComplianceAssessment;
+namespace Tafarina.Api.Modules.ComplianceAssessment;
 
 /// <summary>
 /// Évaluations de conformité NIS 2 (docs/reference/processus/conformite-nis2.md).

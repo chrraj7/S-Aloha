@@ -4,11 +4,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Net.Http.Headers;
-using SAloha.Api.Core.Audit;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Itil;
+using Tafarina.Api.Core.Audit;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Itil;
 
-namespace SAloha.Api.Core.Organisation;
+namespace Tafarina.Api.Core.Organisation;
 
 /// <summary>
 /// Administration › Organisation (ADR-0029) : l'identité de l'organisation (ORG-01 à ORG-07) et son heure

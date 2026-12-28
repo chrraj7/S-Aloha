@@ -1,6 +1,6 @@
 using System.Security.Claims;
 
-namespace SAloha.Api.Core.Auth;
+namespace Tafarina.Api.Core.Auth;
 
 /// <summary>
 /// Identité de l'utilisateur connecté vue par les règles d'affectation :

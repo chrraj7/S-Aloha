@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Core.Perimeters;
+namespace Tafarina.Api.Core.Perimeters;
 
 /// <summary>
 /// Périmètres et affectations (docs/reference/perimetres.md) : sélecteurs pour

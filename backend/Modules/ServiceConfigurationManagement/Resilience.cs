@@ -1,9 +1,9 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Perimeters;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Perimeters;
 
-namespace SAloha.Api.Modules.ServiceConfigurationManagement;
+namespace Tafarina.Api.Modules.ServiceConfigurationManagement;
 
 /// <summary>Procédure de reconstruction citée : un article de connaissance, ou « Article d'un autre périmètre ».</summary>
 public record ProcedureRef(int Id, string Reference, string Title, bool Hidden);

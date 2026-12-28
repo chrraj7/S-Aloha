@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
+using Tafarina.Api.Core.Data;
 
-namespace SAloha.Api.Core.Notifications;
+namespace Tafarina.Api.Core.Notifications;
 
 /// <summary>
 /// Notification dans l'application (SOC-21). Le destinataire est un principal — un

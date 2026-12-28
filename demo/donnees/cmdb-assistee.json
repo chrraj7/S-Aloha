@@ -1,5 +1,5 @@
 {
-  "_lisez-moi": "Jeu d'essai fictif de la CMDB assistée (CMA-11) : 55 CI d'un même périmètre, saisis par plusieurs sources, avec les réponses attendues de chaque tâche. Une valeur attendue est une liste de réponses admises. « pieges » : paires présélectionnées (CMA-06) qui ne sont pas des doublons. « inverse » : types admis pour la même relation vue de la cible (A Héberge B vaut B Dépend de A). Lu par le calibrage (tests/SAloha.Features.Tests/CmdbCalibrationTests.cs).",
+  "_lisez-moi": "Jeu d'essai fictif de la CMDB assistée (CMA-11) : 55 CI d'un même périmètre, saisis par plusieurs sources, avec les réponses attendues de chaque tâche. Une valeur attendue est une liste de réponses admises. « pieges » : paires présélectionnées (CMA-06) qui ne sont pas des doublons. « inverse » : types admis pour la même relation vue de la cible (A Héberge B vaut B Dépend de A). Lu par le calibrage (tests/Tafarina.Features.Tests/CmdbCalibrationTests.cs).",
   "conventions": [
     { "ciType": "Serveur", "description": "SRV-<RÔLE>-<NN> : préfixe SRV, rôle en majuscules sans accent (2 à 8 lettres), numéro sur deux chiffres.", "examples": ["SRV-PAIE-01", "SRV-MAIL-02", "SRV-WEB-01"] },
     { "ciType": "Base de données", "description": "BDD-<APPLICATION> : préfixe BDD, nom court de l'application en majuscules sans accent.", "examples": ["BDD-PAIE", "BDD-ERP"] },

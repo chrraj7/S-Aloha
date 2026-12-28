@@ -3,13 +3,13 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Features;
-using SAloha.Api.Core.Notifications;
-using SAloha.Api.Core.Perimeters;
-using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Features;
+using Tafarina.Api.Core.Notifications;
+using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery;
 
-namespace SAloha.Api.Modules.ServiceConfigurationManagement.Controllers;
+namespace Tafarina.Api.Modules.ServiceConfigurationManagement.Controllers;
 
 /// <summary>
 /// Sas de staging (CFG-40, CFG-41, CFG-42) : actifs découverts à rapprocher d'un CI, à créer en

@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.ComplianceAssessment;
+namespace Tafarina.Api.Modules.ComplianceAssessment;
 
 /// <summary>
 /// Objectif de sécurité du Référentiel Cyber France (ReCyF) de l'ANSSI, qui

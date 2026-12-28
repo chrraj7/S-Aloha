@@ -1,6 +1,6 @@
 using Novell.Directory.Ldap;
 
-namespace SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
+namespace Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery;
 
 /// <summary>
 /// Comptes d'ordinateur actifs de l'annuaire (LDAP / LDAPS) : nom DNS, système et version.

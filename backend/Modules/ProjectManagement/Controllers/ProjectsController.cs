@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.ProjectManagement;
+namespace Tafarina.Api.Modules.ProjectManagement;
 
 /// <summary>
 /// Projets (docs/reference/processus/gestion-de-projet.md). Tout rôle propose

@@ -6,11 +6,11 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using NpgsqlTypes;
-using SAloha.Api.Core.Data;
+using Tafarina.Api.Core.Data;
 
 #nullable disable
 
-namespace SAloha.Api.Core.Data.Migrations;
+namespace Tafarina.Api.Core.Data.Migrations;
 
 [DbContext(typeof(AppDbContext))]
 [Migration("20261221223219_PreparationPoints")]
@@ -27,7 +27,7 @@ partial class _20261221223219_PreparationPoints
         NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-        modelBuilder.Entity("SAloha.Api.Core.Administration.DuplicateDismissal", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Administration.DuplicateDismissal", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -62,7 +62,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("DuplicateDismissals");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Administration.LastLogin", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Administration.LastLogin", b =>
             {
                 b.Property<string>("Username")
                     .HasMaxLength(200)
@@ -76,7 +76,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("LastLogins");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Attachments.Attachment", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Attachments.Attachment", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -135,7 +135,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("Attachments");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Audit.AuditEntry", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Audit.AuditEntry", b =>
             {
                 var id = b.Property<long>("Id")
                     .ValueGeneratedOnAdd()
@@ -201,7 +201,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("AuditEntries");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Auth.PersonalToken", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Auth.PersonalToken", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -265,7 +265,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("PersonalTokens");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Comments.Comment", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Comments.Comment", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -311,7 +311,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("Comments");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Features.AssistedDraftingRequest", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Features.AssistedDraftingRequest", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -399,7 +399,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("AssistedDraftingRequests");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Features.FeatureEvent", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Features.FeatureEvent", b =>
             {
                 var id = b.Property<long>("Id")
                     .ValueGeneratedOnAdd()
@@ -433,7 +433,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("FeatureEvents");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Features.LanguageModelCall", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Features.LanguageModelCall", b =>
             {
                 var id = b.Property<long>("Id")
                     .ValueGeneratedOnAdd()
@@ -501,7 +501,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("LanguageModelCalls");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Features.LanguageModelSettings", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Features.LanguageModelSettings", b =>
             {
                 b.Property<int>("Id")
                     .HasColumnType("integer");
@@ -552,7 +552,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("LanguageModelSettings");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Features.OptionalFeature", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Features.OptionalFeature", b =>
             {
                 b.Property<string>("Key")
                     .HasMaxLength(40)
@@ -576,7 +576,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("OptionalFeatures");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Features.Proposal", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Features.Proposal", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -656,7 +656,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("Proposals");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Features.ProposalCount", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Features.ProposalCount", b =>
             {
                 b.Property<string>("Month")
                     .HasMaxLength(7)
@@ -687,7 +687,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ProposalCounts");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Itil.Category", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Itil.Category", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -724,7 +724,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("Categories");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Links.ItemLink", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Links.ItemLink", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -765,7 +765,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ItemLinks");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Notifications.MailPreference", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Notifications.MailPreference", b =>
             {
                 b.Property<string>("Username")
                     .HasMaxLength(200)
@@ -805,7 +805,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("MailPreferences");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Notifications.Notification", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Notifications.Notification", b =>
             {
                 var id = b.Property<long>("Id")
                     .ValueGeneratedOnAdd()
@@ -871,7 +871,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("Notifications");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Notifications.NotificationRead", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Notifications.NotificationRead", b =>
             {
                 b.Property<long>("NotificationId")
                     .HasColumnType("bigint");
@@ -888,7 +888,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("NotificationReads");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Organisation.OrganisationLogo", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Organisation.OrganisationLogo", b =>
             {
                 b.Property<string>("Theme")
                     .HasMaxLength(6)
@@ -927,7 +927,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("OrganisationLogos");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Organisation.OrganisationSettings", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Organisation.OrganisationSettings", b =>
             {
                 b.Property<int>("Id")
                     .HasColumnType("integer");
@@ -1002,7 +1002,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("OrganisationSettings");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Perimeters.Perimeter", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Perimeters.Perimeter", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -1057,7 +1057,7 @@ partial class _20261221223219_PreparationPoints
                     });
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Perimeters.PerimeterAssignment", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Perimeters.PerimeterAssignment", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -1104,7 +1104,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("PerimeterAssignments");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Platform.MailSettings", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Platform.MailSettings", b =>
             {
                 b.Property<int>("Id")
                     .HasColumnType("integer");
@@ -1159,7 +1159,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("MailSettings");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Platform.StorageSettings", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Platform.StorageSettings", b =>
             {
                 b.Property<int>("Id")
                     .HasColumnType("integer");
@@ -1208,7 +1208,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("StorageSettings");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Search.SearchPassage", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Search.SearchPassage", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -1274,7 +1274,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("SearchPassages");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ChangeEnablement.Change", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ChangeEnablement.Change", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -1403,7 +1403,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("Changes");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ChangeEnablement.ChangeApproval", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ChangeEnablement.ChangeApproval", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -1443,7 +1443,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ChangeApprovals");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ChangeEnablement.ChangeFreeze", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ChangeEnablement.ChangeFreeze", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -1475,7 +1475,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ChangeFreezes");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ChangeEnablement.StandardChangeModel", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ChangeEnablement.StandardChangeModel", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -1545,7 +1545,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("StandardChangeModels");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.Assessment", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.Assessment", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -1636,7 +1636,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("Assessments");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.AssessmentEvidence", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.AssessmentEvidence", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -1687,7 +1687,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("AssessmentEvidences");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.AssessmentResponse", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.AssessmentResponse", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -1729,7 +1729,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("AssessmentResponses");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.ReferentialState", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.ReferentialState", b =>
             {
                 b.Property<int>("Id")
                     .HasColumnType("integer");
@@ -1758,7 +1758,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ReferentialStates");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.SecurityObjective", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.SecurityObjective", b =>
             {
                 b.Property<int>("Id")
                     .HasColumnType("integer");
@@ -1778,7 +1778,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("SecurityObjectives");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.SecurityRequirement", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.SecurityRequirement", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -1835,7 +1835,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("SecurityRequirements");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ContinualImprovement.Improvement", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ContinualImprovement.Improvement", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -1971,7 +1971,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("Improvements");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.IncidentManagement.Incident", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.IncidentManagement.Incident", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -2161,7 +2161,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("Incidents");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.IncidentManagement.ProbableOutage", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.IncidentManagement.ProbableOutage", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -2208,7 +2208,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ProbableOutages");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.IncidentManagement.ProbableOutageMember", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.IncidentManagement.ProbableOutageMember", b =>
             {
                 b.Property<int>("OutageId")
                     .HasColumnType("integer");
@@ -2223,7 +2223,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ProbableOutageMembers");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.KnowledgeManagement.KnowledgeArticle", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.KnowledgeManagement.KnowledgeArticle", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -2349,7 +2349,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("KnowledgeArticles");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.KnowledgeManagement.KnowledgeArticleVersion", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.KnowledgeManagement.KnowledgeArticleVersion", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -2402,7 +2402,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("KnowledgeArticleVersions");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.KnowledgeManagement.KnowledgeFeedback", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.KnowledgeManagement.KnowledgeFeedback", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -2432,7 +2432,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("KnowledgeFeedbacks");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.CorrectiveAction", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.CorrectiveAction", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -2492,7 +2492,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("Actions");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.Problem", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.Problem", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -2614,7 +2614,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("Problems");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.RaciAssignment", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.RaciAssignment", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -2652,7 +2652,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("RaciAssignments");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.RcaAnalysis", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.RcaAnalysis", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -2700,7 +2700,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("Analyses");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.Deliverable", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.Deliverable", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -2753,7 +2753,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("Deliverables");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.Milestone", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.Milestone", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -2793,7 +2793,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("Milestones");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.Project", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.Project", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -2925,7 +2925,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("Projects");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.ProjectIssue", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.ProjectIssue", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -2981,7 +2981,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ProjectIssues");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.ProjectPhase", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.ProjectPhase", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -3038,7 +3038,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ProjectPhases");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.ProjectRisk", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.ProjectRisk", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -3093,7 +3093,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ProjectRisks");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.Sprint", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.Sprint", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -3140,7 +3140,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("Sprints");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.WorkItem", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.WorkItem", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -3211,7 +3211,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("WorkItems");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.RegulatoryNotifications.RegulatoryNotification", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.RegulatoryNotifications.RegulatoryNotification", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -3370,7 +3370,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("RegulatoryNotifications");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.AgentEnrollmentToken", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.AgentEnrollmentToken", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -3425,7 +3425,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("AgentEnrollmentTokens");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.AssistedCmdbAnalysis", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.AssistedCmdbAnalysis", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -3495,7 +3495,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("AssistedCmdbAnalyses");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.CiRelationship", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.CiRelationship", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -3523,7 +3523,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("CiRelationships");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -3731,7 +3731,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ConfigurationItems");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -3864,7 +3864,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("DiscoveredAssets");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveredSoftware", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveredSoftware", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -3891,7 +3891,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("DiscoveredSoftware");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.Discovery.MacVendor", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery.MacVendor", b =>
             {
                 b.Property<string>("Prefix")
                     .HasMaxLength(6)
@@ -3910,7 +3910,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("MacVendors");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveryAgent", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveryAgent", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -3967,7 +3967,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("DiscoveryAgents");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveryCredential", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveryCredential", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -4026,7 +4026,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("DiscoveryCredentials");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveryJob", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveryJob", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -4107,7 +4107,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("DiscoveryJobs");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.EndOfLifeRule", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.EndOfLifeRule", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -4143,7 +4143,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("EndOfLifeRules");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.NamingConvention", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.NamingConvention", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -4182,7 +4182,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("NamingConventions");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.RelationProposal", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.RelationProposal", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -4242,7 +4242,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("RelationProposals");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.RestorationTest", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.RestorationTest", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -4286,7 +4286,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("RestorationTests");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.SshHostKey", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.SshHostKey", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -4354,7 +4354,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("SshHostKeys");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ContinuityExercise", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceContinuityManagement.ContinuityExercise", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -4476,7 +4476,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ContinuityExercises");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ContinuitySettings", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceContinuityManagement.ContinuitySettings", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -4513,7 +4513,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ContinuitySettings");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseFinding", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceContinuityManagement.ExerciseFinding", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -4573,7 +4573,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ExerciseFindings");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseLogEntry", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceContinuityManagement.ExerciseLogEntry", b =>
             {
                 var id = b.Property<long>("Id")
                     .ValueGeneratedOnAdd()
@@ -4620,7 +4620,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ExerciseLogEntries");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseParticipant", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceContinuityManagement.ExerciseParticipant", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -4657,7 +4657,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ExerciseParticipants");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseService", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceContinuityManagement.ExerciseService", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -4731,7 +4731,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ExerciseServices");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseStep", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceContinuityManagement.ExerciseStep", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -4848,7 +4848,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ExerciseSteps");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.PreparationPoint", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceContinuityManagement.PreparationPoint", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -5221,7 +5221,7 @@ partial class _20261221223219_PreparationPoints
                     });
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ProofConfirmation", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceContinuityManagement.ProofConfirmation", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -5257,7 +5257,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ProofConfirmations");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ReconstructionCapacitySnapshot", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceContinuityManagement.ReconstructionCapacitySnapshot", b =>
             {
                 var id = b.Property<long>("Id")
                     .ValueGeneratedOnAdd()
@@ -5317,7 +5317,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ReconstructionCapacitySnapshots");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ReconstructionCapacityTarget", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceContinuityManagement.ReconstructionCapacityTarget", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -5355,7 +5355,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ReconstructionCapacityTargets");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceLevelManagement.AgreementReview", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceLevelManagement.AgreementReview", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -5394,7 +5394,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("AgreementReviews");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceLevelManagement.ItService", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceLevelManagement.ItService", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -5500,7 +5500,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("Services");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceLevelManagement.ServiceLevelAgreement", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceLevelManagement.ServiceLevelAgreement", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -5619,7 +5619,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("Agreements");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceRequestManagement.RequestCatalogItem", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceRequestManagement.RequestCatalogItem", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -5671,7 +5671,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("RequestCatalogItems");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceRequestManagement.RequestCatalogTask", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceRequestManagement.RequestCatalogTask", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -5709,7 +5709,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("RequestCatalogTasks");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceRequestManagement.RequestTask", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceRequestManagement.RequestTask", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -5766,7 +5766,7 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("RequestTasks");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceRequestManagement.ServiceRequest", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceRequestManagement.ServiceRequest", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -5902,18 +5902,18 @@ partial class _20261221223219_PreparationPoints
                 b.ToTable("ServiceRequests");
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Features.AssistedDraftingRequest", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Features.AssistedDraftingRequest", b =>
             {
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Core.Perimeters.PerimeterAssignment", b =>
+        modelBuilder.Entity("Tafarina.Api.Core.Perimeters.PerimeterAssignment", b =>
             {
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", "Perimeter")
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", "Perimeter")
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -5922,41 +5922,41 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("Perimeter");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ChangeEnablement.Change", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ChangeEnablement.Change", b =>
             {
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
-                b.HasOne("SAloha.Api.Modules.ChangeEnablement.StandardChangeModel", null)
+                b.HasOne("Tafarina.Api.Modules.ChangeEnablement.StandardChangeModel", null)
                     .WithMany()
                     .HasForeignKey("StandardModelId")
                     .OnDelete(DeleteBehavior.Restrict);
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ChangeEnablement.ChangeApproval", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ChangeEnablement.ChangeApproval", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ChangeEnablement.Change", null)
+                b.HasOne("Tafarina.Api.Modules.ChangeEnablement.Change", null)
                     .WithMany()
                     .HasForeignKey("ChangeId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.Assessment", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.Assessment", b =>
             {
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.AssessmentEvidence", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.AssessmentEvidence", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ComplianceAssessment.Assessment", "Assessment")
+                b.HasOne("Tafarina.Api.Modules.ComplianceAssessment.Assessment", "Assessment")
                     .WithMany()
                     .HasForeignKey("AssessmentId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -5965,15 +5965,15 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("Assessment");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.AssessmentResponse", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.AssessmentResponse", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ComplianceAssessment.Assessment", "Assessment")
+                b.HasOne("Tafarina.Api.Modules.ComplianceAssessment.Assessment", "Assessment")
                     .WithMany("Responses")
                     .HasForeignKey("AssessmentId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
-                b.HasOne("SAloha.Api.Modules.ComplianceAssessment.SecurityRequirement", "Requirement")
+                b.HasOne("Tafarina.Api.Modules.ComplianceAssessment.SecurityRequirement", "Requirement")
                     .WithMany()
                     .HasForeignKey("RequirementId")
                     .OnDelete(DeleteBehavior.Restrict)
@@ -5984,9 +5984,9 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("Requirement");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.SecurityRequirement", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.SecurityRequirement", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ComplianceAssessment.SecurityObjective", "Objective")
+                b.HasOne("Tafarina.Api.Modules.ComplianceAssessment.SecurityObjective", "Objective")
                     .WithMany("Requirements")
                     .HasForeignKey("ObjectiveId")
                     .OnDelete(DeleteBehavior.Restrict)
@@ -5995,88 +5995,88 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("Objective");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ContinualImprovement.Improvement", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ContinualImprovement.Improvement", b =>
             {
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.IncidentManagement.Incident", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.IncidentManagement.Incident", b =>
             {
-                b.HasOne("SAloha.Api.Modules.IncidentManagement.Incident", null)
+                b.HasOne("Tafarina.Api.Modules.IncidentManagement.Incident", null)
                     .WithMany()
                     .HasForeignKey("ParentId")
                     .OnDelete(DeleteBehavior.SetNull);
 
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
-                b.HasOne("SAloha.Api.Modules.ServiceLevelManagement.ItService", null)
+                b.HasOne("Tafarina.Api.Modules.ServiceLevelManagement.ItService", null)
                     .WithMany()
                     .HasForeignKey("ServiceId")
                     .OnDelete(DeleteBehavior.SetNull);
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.IncidentManagement.ProbableOutage", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.IncidentManagement.ProbableOutage", b =>
             {
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.IncidentManagement.ProbableOutageMember", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.IncidentManagement.ProbableOutageMember", b =>
             {
-                b.HasOne("SAloha.Api.Modules.IncidentManagement.Incident", null)
+                b.HasOne("Tafarina.Api.Modules.IncidentManagement.Incident", null)
                     .WithMany()
                     .HasForeignKey("IncidentId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
-                b.HasOne("SAloha.Api.Modules.IncidentManagement.ProbableOutage", null)
+                b.HasOne("Tafarina.Api.Modules.IncidentManagement.ProbableOutage", null)
                     .WithMany("Members")
                     .HasForeignKey("OutageId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.KnowledgeManagement.KnowledgeArticle", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.KnowledgeManagement.KnowledgeArticle", b =>
             {
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.KnowledgeManagement.KnowledgeArticleVersion", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.KnowledgeManagement.KnowledgeArticleVersion", b =>
             {
-                b.HasOne("SAloha.Api.Modules.KnowledgeManagement.KnowledgeArticle", null)
+                b.HasOne("Tafarina.Api.Modules.KnowledgeManagement.KnowledgeArticle", null)
                     .WithMany()
                     .HasForeignKey("ArticleId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.KnowledgeManagement.KnowledgeFeedback", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.KnowledgeManagement.KnowledgeFeedback", b =>
             {
-                b.HasOne("SAloha.Api.Modules.KnowledgeManagement.KnowledgeArticle", null)
+                b.HasOne("Tafarina.Api.Modules.KnowledgeManagement.KnowledgeArticle", null)
                     .WithMany()
                     .HasForeignKey("ArticleId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.CorrectiveAction", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.CorrectiveAction", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ProblemManagement.Problem", "Problem")
+                b.HasOne("Tafarina.Api.Modules.ProblemManagement.Problem", "Problem")
                     .WithMany("Actions")
                     .HasForeignKey("ProblemId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -6085,23 +6085,23 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("Problem");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.Problem", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.Problem", b =>
             {
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
-                b.HasOne("SAloha.Api.Modules.ServiceLevelManagement.ItService", null)
+                b.HasOne("Tafarina.Api.Modules.ServiceLevelManagement.ItService", null)
                     .WithMany()
                     .HasForeignKey("ServiceId")
                     .OnDelete(DeleteBehavior.SetNull);
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.RaciAssignment", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.RaciAssignment", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ProblemManagement.CorrectiveAction", "Action")
+                b.HasOne("Tafarina.Api.Modules.ProblemManagement.CorrectiveAction", "Action")
                     .WithMany("Raci")
                     .HasForeignKey("CorrectiveActionId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -6110,9 +6110,9 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("Action");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.RcaAnalysis", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.RcaAnalysis", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ProblemManagement.Problem", "Problem")
+                b.HasOne("Tafarina.Api.Modules.ProblemManagement.Problem", "Problem")
                     .WithMany("Analyses")
                     .HasForeignKey("ProblemId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -6121,9 +6121,9 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("Problem");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.Deliverable", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.Deliverable", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ProjectManagement.Project", "Project")
+                b.HasOne("Tafarina.Api.Modules.ProjectManagement.Project", "Project")
                     .WithMany()
                     .HasForeignKey("ProjectId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -6132,9 +6132,9 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("Project");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.Milestone", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.Milestone", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ProjectManagement.Project", "Project")
+                b.HasOne("Tafarina.Api.Modules.ProjectManagement.Project", "Project")
                     .WithMany()
                     .HasForeignKey("ProjectId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -6143,18 +6143,18 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("Project");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.Project", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.Project", b =>
             {
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.ProjectIssue", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.ProjectIssue", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ProjectManagement.Project", "Project")
+                b.HasOne("Tafarina.Api.Modules.ProjectManagement.Project", "Project")
                     .WithMany()
                     .HasForeignKey("ProjectId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -6163,9 +6163,9 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("Project");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.ProjectPhase", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.ProjectPhase", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ProjectManagement.Project", "Project")
+                b.HasOne("Tafarina.Api.Modules.ProjectManagement.Project", "Project")
                     .WithMany()
                     .HasForeignKey("ProjectId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -6174,9 +6174,9 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("Project");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.ProjectRisk", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.ProjectRisk", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ProjectManagement.Project", "Project")
+                b.HasOne("Tafarina.Api.Modules.ProjectManagement.Project", "Project")
                     .WithMany()
                     .HasForeignKey("ProjectId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -6185,9 +6185,9 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("Project");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.Sprint", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.Sprint", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ProjectManagement.Project", "Project")
+                b.HasOne("Tafarina.Api.Modules.ProjectManagement.Project", "Project")
                     .WithMany()
                     .HasForeignKey("ProjectId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -6196,9 +6196,9 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("Project");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.WorkItem", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.WorkItem", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ProjectManagement.Project", "Project")
+                b.HasOne("Tafarina.Api.Modules.ProjectManagement.Project", "Project")
                     .WithMany()
                     .HasForeignKey("ProjectId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -6207,15 +6207,15 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("Project");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.RegulatoryNotifications.RegulatoryNotification", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.RegulatoryNotifications.RegulatoryNotification", b =>
             {
-                b.HasOne("SAloha.Api.Modules.IncidentManagement.Incident", "Incident")
+                b.HasOne("Tafarina.Api.Modules.IncidentManagement.Incident", "Incident")
                     .WithMany()
                     .HasForeignKey("IncidentId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
@@ -6224,33 +6224,33 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("Incident");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.AgentEnrollmentToken", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.AgentEnrollmentToken", b =>
             {
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.AssistedCmdbAnalysis", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.AssistedCmdbAnalysis", b =>
             {
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.CiRelationship", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.CiRelationship", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", "Source")
+                b.HasOne("Tafarina.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", "Source")
                     .WithMany("Outgoing")
                     .HasForeignKey("SourceId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
-                b.HasOne("SAloha.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", "Target")
+                b.HasOne("Tafarina.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", "Target")
                     .WithMany("Incoming")
                     .HasForeignKey("TargetId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -6261,28 +6261,28 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("Target");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", b =>
             {
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveryJob", null)
+                b.HasOne("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveryJob", null)
                     .WithMany()
                     .HasForeignKey("JobId")
                     .OnDelete(DeleteBehavior.SetNull);
 
-                b.HasOne("SAloha.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", "MatchedCi")
+                b.HasOne("Tafarina.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", "MatchedCi")
                     .WithMany()
                     .HasForeignKey("MatchedCiId")
                     .OnDelete(DeleteBehavior.SetNull);
 
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
@@ -6291,41 +6291,41 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("MatchedCi");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveredSoftware", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveredSoftware", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", null)
+                b.HasOne("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", null)
                     .WithMany("Software")
                     .HasForeignKey("AssetId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveryAgent", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveryAgent", b =>
             {
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveryCredential", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveryCredential", b =>
             {
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveryJob", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveryJob", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveryCredential", "Credential")
+                b.HasOne("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveryCredential", "Credential")
                     .WithMany()
                     .HasForeignKey("CredentialId")
                     .OnDelete(DeleteBehavior.Restrict);
 
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
@@ -6334,21 +6334,21 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("Credential");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.RelationProposal", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.RelationProposal", b =>
             {
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
-                b.HasOne("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", "SourceAsset")
+                b.HasOne("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", "SourceAsset")
                     .WithMany()
                     .HasForeignKey("SourceAssetId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
-                b.HasOne("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", "TargetAsset")
+                b.HasOne("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", "TargetAsset")
                     .WithMany()
                     .HasForeignKey("TargetAssetId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -6359,9 +6359,9 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("TargetAsset");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.RestorationTest", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.RestorationTest", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", "ConfigurationItem")
+                b.HasOne("Tafarina.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", "ConfigurationItem")
                     .WithMany()
                     .HasForeignKey("ConfigurationItemId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -6370,65 +6370,65 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("ConfigurationItem");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.SshHostKey", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.SshHostKey", b =>
             {
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ContinuityExercise", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceContinuityManagement.ContinuityExercise", b =>
             {
-                b.HasOne("SAloha.Api.Modules.IncidentManagement.Incident", null)
+                b.HasOne("Tafarina.Api.Modules.IncidentManagement.Incident", null)
                     .WithMany()
                     .HasForeignKey("IncidentId")
                     .OnDelete(DeleteBehavior.SetNull);
 
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseFinding", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceContinuityManagement.ExerciseFinding", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ServiceContinuityManagement.ContinuityExercise", null)
+                b.HasOne("Tafarina.Api.Modules.ServiceContinuityManagement.ContinuityExercise", null)
                     .WithMany()
                     .HasForeignKey("ExerciseId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseLogEntry", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceContinuityManagement.ExerciseLogEntry", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ServiceContinuityManagement.ContinuityExercise", null)
+                b.HasOne("Tafarina.Api.Modules.ServiceContinuityManagement.ContinuityExercise", null)
                     .WithMany()
                     .HasForeignKey("ExerciseId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseParticipant", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceContinuityManagement.ExerciseParticipant", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ServiceContinuityManagement.ContinuityExercise", null)
+                b.HasOne("Tafarina.Api.Modules.ServiceContinuityManagement.ContinuityExercise", null)
                     .WithMany("Participants")
                     .HasForeignKey("ExerciseId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseService", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceContinuityManagement.ExerciseService", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ServiceContinuityManagement.ContinuityExercise", null)
+                b.HasOne("Tafarina.Api.Modules.ServiceContinuityManagement.ContinuityExercise", null)
                     .WithMany("Services")
                     .HasForeignKey("ExerciseId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
-                b.HasOne("SAloha.Api.Modules.ServiceLevelManagement.ItService", "Service")
+                b.HasOne("Tafarina.Api.Modules.ServiceLevelManagement.ItService", "Service")
                     .WithMany()
                     .HasForeignKey("ServiceId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -6437,32 +6437,32 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("Service");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ExerciseStep", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceContinuityManagement.ExerciseStep", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", null)
+                b.HasOne("Tafarina.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", null)
                     .WithMany()
                     .HasForeignKey("ConfigurationItemId")
                     .OnDelete(DeleteBehavior.SetNull);
 
-                b.HasOne("SAloha.Api.Modules.ServiceContinuityManagement.ContinuityExercise", null)
+                b.HasOne("Tafarina.Api.Modules.ServiceContinuityManagement.ContinuityExercise", null)
                     .WithMany()
                     .HasForeignKey("ExerciseId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ProofConfirmation", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceContinuityManagement.ProofConfirmation", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ServiceLevelManagement.ItService", null)
+                b.HasOne("Tafarina.Api.Modules.ServiceLevelManagement.ItService", null)
                     .WithMany()
                     .HasForeignKey("ServiceId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ReconstructionCapacityTarget", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceContinuityManagement.ReconstructionCapacityTarget", b =>
             {
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", "Perimeter")
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", "Perimeter")
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -6471,9 +6471,9 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("Perimeter");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceLevelManagement.AgreementReview", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceLevelManagement.AgreementReview", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ServiceLevelManagement.ServiceLevelAgreement", "Agreement")
+                b.HasOne("Tafarina.Api.Modules.ServiceLevelManagement.ServiceLevelAgreement", "Agreement")
                     .WithMany("Reviews")
                     .HasForeignKey("AgreementId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -6482,24 +6482,24 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("Agreement");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceLevelManagement.ItService", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceLevelManagement.ItService", b =>
             {
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceLevelManagement.ServiceLevelAgreement", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceLevelManagement.ServiceLevelAgreement", b =>
             {
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
-                b.HasOne("SAloha.Api.Modules.ServiceLevelManagement.ItService", "Service")
+                b.HasOne("Tafarina.Api.Modules.ServiceLevelManagement.ItService", "Service")
                     .WithMany("Agreements")
                     .HasForeignKey("ServiceId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -6508,108 +6508,108 @@ partial class _20261221223219_PreparationPoints
                 b.Navigation("Service");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceRequestManagement.RequestCatalogItem", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceRequestManagement.RequestCatalogItem", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ServiceLevelManagement.ItService", null)
+                b.HasOne("Tafarina.Api.Modules.ServiceLevelManagement.ItService", null)
                     .WithMany()
                     .HasForeignKey("ServiceId")
                     .OnDelete(DeleteBehavior.SetNull);
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceRequestManagement.RequestCatalogTask", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceRequestManagement.RequestCatalogTask", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ServiceRequestManagement.RequestCatalogItem", null)
+                b.HasOne("Tafarina.Api.Modules.ServiceRequestManagement.RequestCatalogItem", null)
                     .WithMany("Tasks")
                     .HasForeignKey("CatalogItemId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceRequestManagement.RequestTask", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceRequestManagement.RequestTask", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ServiceRequestManagement.ServiceRequest", null)
+                b.HasOne("Tafarina.Api.Modules.ServiceRequestManagement.ServiceRequest", null)
                     .WithMany()
                     .HasForeignKey("RequestId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceRequestManagement.ServiceRequest", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceRequestManagement.ServiceRequest", b =>
             {
-                b.HasOne("SAloha.Api.Modules.ServiceRequestManagement.RequestCatalogItem", null)
+                b.HasOne("Tafarina.Api.Modules.ServiceRequestManagement.RequestCatalogItem", null)
                     .WithMany()
                     .HasForeignKey("CatalogItemId")
                     .OnDelete(DeleteBehavior.Restrict);
 
-                b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                     .WithMany()
                     .HasForeignKey("PerimeterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
-                b.HasOne("SAloha.Api.Modules.ServiceLevelManagement.ItService", null)
+                b.HasOne("Tafarina.Api.Modules.ServiceLevelManagement.ItService", null)
                     .WithMany()
                     .HasForeignKey("ServiceId")
                     .OnDelete(DeleteBehavior.SetNull);
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.Assessment", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.Assessment", b =>
             {
                 b.Navigation("Responses");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.SecurityObjective", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.SecurityObjective", b =>
             {
                 b.Navigation("Requirements");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.IncidentManagement.ProbableOutage", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.IncidentManagement.ProbableOutage", b =>
             {
                 b.Navigation("Members");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.CorrectiveAction", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.CorrectiveAction", b =>
             {
                 b.Navigation("Raci");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.Problem", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.Problem", b =>
             {
                 b.Navigation("Actions");
 
                 b.Navigation("Analyses");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", b =>
             {
                 b.Navigation("Incoming");
 
                 b.Navigation("Outgoing");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", b =>
             {
                 b.Navigation("Software");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceContinuityManagement.ContinuityExercise", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceContinuityManagement.ContinuityExercise", b =>
             {
                 b.Navigation("Participants");
 
                 b.Navigation("Services");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceLevelManagement.ItService", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceLevelManagement.ItService", b =>
             {
                 b.Navigation("Agreements");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceLevelManagement.ServiceLevelAgreement", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceLevelManagement.ServiceLevelAgreement", b =>
             {
                 b.Navigation("Reviews");
             });
 
-        modelBuilder.Entity("SAloha.Api.Modules.ServiceRequestManagement.RequestCatalogItem", b =>
+        modelBuilder.Entity("Tafarina.Api.Modules.ServiceRequestManagement.RequestCatalogItem", b =>
             {
                 b.Navigation("Tasks");
             });

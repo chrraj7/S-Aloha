@@ -5,7 +5,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
+namespace Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery;
 
 /// <summary>
 /// Agent d'inventaire (CFG-58 à CFG-62, ADR-0026) : secrets, version de l'API, et traduction

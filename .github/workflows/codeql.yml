@@ -70,8 +70,8 @@ jobs:
         run: |
           cat > codeql.slnx <<'XML'
           <Solution>
-            <Project Path="tests/SAloha.Api.Tests/SAloha.Api.Tests.csproj" />
-            <Project Path="tests/SAloha.Features.Tests/SAloha.Features.Tests.csproj" />
+            <Project Path="tests/Tafarina.Api.Tests/Tafarina.Api.Tests.csproj" />
+            <Project Path="tests/Tafarina.Features.Tests/Tafarina.Features.Tests.csproj" />
           </Solution>
           XML
           dotnet build codeql.slnx -p:UseSharedCompilation=false -p:RunAnalyzers=false

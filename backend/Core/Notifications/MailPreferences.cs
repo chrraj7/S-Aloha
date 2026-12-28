@@ -4,10 +4,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MimeKit;
-using SAloha.Api.Core.Auth;
-using SAloha.Api.Core.Data;
+using Tafarina.Api.Core.Auth;
+using Tafarina.Api.Core.Data;
 
-namespace SAloha.Api.Core.Notifications;
+namespace Tafarina.Api.Core.Notifications;
 
 /// <summary>
 /// SOC-22 : choix d'un utilisateur pour ses notifications par courriel. Le rôle et les groupes

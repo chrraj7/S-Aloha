@@ -3,13 +3,13 @@ using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Audit;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Perimeters;
-using SAloha.Api.Core.Records;
-using SAloha.Api.Modules.ServiceConfigurationManagement;
+using Tafarina.Api.Core.Audit;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Core.Records;
+using Tafarina.Api.Modules.ServiceConfigurationManagement;
 
-namespace SAloha.Api.Modules.ServiceContinuityManagement;
+namespace Tafarina.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>
 /// SCM-27 : réglages de la pratique, une seule ligne, aux valeurs proposées par défaut. Un réglage modifié vaut pour les

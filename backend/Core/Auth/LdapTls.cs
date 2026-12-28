@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using Novell.Directory.Ldap;
 using System.Security.Cryptography.X509Certificates;
 
-namespace SAloha.Api.Core.Auth;
+namespace Tafarina.Api.Core.Auth;
 
 /// <summary>
 /// Confiance en l'autorité de certification d'un annuaire interne pour LDAPS (S2).

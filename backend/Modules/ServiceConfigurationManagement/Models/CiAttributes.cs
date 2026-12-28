@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace SAloha.Api.Modules.ServiceConfigurationManagement;
+namespace Tafarina.Api.Modules.ServiceConfigurationManagement;
 
 /// <summary>Attribut défini pour un type de CI (CFG-16) : clé de l'API, libellé, nature de la valeur.</summary>
 public record CiAttribute(string Key, string Label, string Kind = CiAttributes.Text);

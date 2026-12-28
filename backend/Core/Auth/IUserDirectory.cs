@@ -1,4 +1,4 @@
-namespace SAloha.Api.Core.Auth;
+namespace Tafarina.Api.Core.Auth;
 
 /// <summary>Rôle applicatif et groupes AD directs d'un compte de l'annuaire.</summary>
 public record DirectoryAccount(string Role, IReadOnlyCollection<string> Groups);

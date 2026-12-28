@@ -6,9 +6,9 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Renci.SshNet;
 using Renci.SshNet.Common;
-using SAloha.Api.Core.Data;
+using Tafarina.Api.Core.Data;
 
-namespace SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
+namespace Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery;
 
 /// <summary>Secret d'un compte SSH (CFG-52) : mot de passe, ou clé privée et sa phrase ; chiffré au coffre.</summary>
 public record SshSecret(string? Password, string? PrivateKey, string? Passphrase)

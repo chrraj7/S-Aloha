@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
+using Tafarina.Api.Core.Data;
 
-namespace SAloha.Api.Core.Features;
+namespace Tafarina.Api.Core.Features;
 
 /// <summary>Fonctionnalités activées par l'Admin (OPT-04), lues en base et gardées 30 secondes au plus.</summary>
 public interface IFeatureGate

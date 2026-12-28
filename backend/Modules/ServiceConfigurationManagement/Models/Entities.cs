@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.ServiceConfigurationManagement;
+namespace Tafarina.Api.Modules.ServiceConfigurationManagement;
 
 /// <summary>
 /// Élément de configuration (ITIL, gestion de la configuration des
@@ -106,7 +106,7 @@ public class CiRelationship
     /// CAR-03 : une relation de données va d'une Application vers des Données (400) ; des données ont au plus une
     /// application propriétaire (409). Code HTTP et message, ou null.
     /// </summary>
-    public static async Task<(int Status, string Message)?> DataRefusalAsync(SAloha.Api.Core.Data.AppDbContext db,
+    public static async Task<(int Status, string Message)?> DataRefusalAsync(Tafarina.Api.Core.Data.AppDbContext db,
         ConfigurationItem source, ConfigurationItem target, string type)
     {
         if (!DataTypes.Contains(type)) return null;

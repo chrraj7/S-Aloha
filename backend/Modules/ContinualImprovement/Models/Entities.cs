@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.ContinualImprovement;
+namespace Tafarina.Api.Modules.ContinualImprovement;
 
 /// <summary>
 /// Initiative d'amélioration (ITIL, amélioration continue), inscrite au

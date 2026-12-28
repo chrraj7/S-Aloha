@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.RegulatoryNotifications;
+namespace Tafarina.Api.Modules.RegulatoryNotifications;
 
 /// <summary>
 /// Déclaration réglementaire d'un incident de sécurité (DRG) : une par régime (NIS 2, RGPD)

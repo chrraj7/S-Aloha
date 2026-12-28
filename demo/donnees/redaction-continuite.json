@@ -1,5 +1,5 @@
 {
-  "_lisez-moi": "Jeu d'essai fictif des trois brouillons assistés de la continuité des services (SCM-50, SCM-51) : 8 exercices planifiés pour le scénario, 8 opérations en cours pour le point de situation, 8 exercices réalisés pour le retour d'expérience. « sources » : le texte que l'API dresse pour le conteneur, dans sa forme exacte, à l'heure du fuseau du jeu ; « personnes » et « composants » : ce qui part sous un jeton ; « fiches » : ce que le brouillon peut citer ; « faits » : ce que le brouillon doit reprendre, écrit comme dans les sources. Lu par le calibrage (tests/SAloha.Features.Tests/ContinuityCalibrationTests.cs).",
+  "_lisez-moi": "Jeu d'essai fictif des trois brouillons assistés de la continuité des services (SCM-50, SCM-51) : 8 exercices planifiés pour le scénario, 8 opérations en cours pour le point de situation, 8 exercices réalisés pour le retour d'expérience. « sources » : le texte que l'API dresse pour le conteneur, dans sa forme exacte, à l'heure du fuseau du jeu ; « personnes » et « composants » : ce qui part sous un jeton ; « fiches » : ce que le brouillon peut citer ; « faits » : ce que le brouillon doit reprendre, écrit comme dans les sources. Lu par le calibrage (tests/Tafarina.Features.Tests/ContinuityCalibrationTests.cs).",
   "fuseau": "Europe/Paris",
   "scenarios": [
     {

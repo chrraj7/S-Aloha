@@ -2,10 +2,10 @@ using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery;
 
-namespace SAloha.Api.Core.Platform;
+namespace Tafarina.Api.Core.Platform;
 
 /// <summary>
 /// Stockage objet compatible S3 (Garage, ADR-0020) réglé dans la console (ADM-61) : dépôt,

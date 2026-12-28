@@ -4,13 +4,13 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Features;
-using SAloha.Api.Core.Organisation;
-using SAloha.Api.Core.Perimeters;
-using SAloha.Api.Modules.ServiceConfigurationManagement;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Features;
+using Tafarina.Api.Core.Organisation;
+using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Modules.ServiceConfigurationManagement;
 
-namespace SAloha.Api.Modules.ServiceContinuityManagement;
+namespace Tafarina.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>
 /// SCM-50 : le brouillon d'un scénario d'exercice, valeur de la proposition (JSON) : le scénario, avec sa chronologie

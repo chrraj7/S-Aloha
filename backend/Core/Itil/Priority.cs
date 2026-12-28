@@ -1,4 +1,4 @@
-namespace SAloha.Api.Core.Itil;
+namespace Tafarina.Api.Core.Itil;
 
 /// <summary>Priorité ITIL P1–P4 dérivée de la matrice impact × urgence.</summary>
 public static class Priority

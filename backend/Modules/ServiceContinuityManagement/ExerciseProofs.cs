@@ -1,9 +1,9 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Modules.ServiceConfigurationManagement;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Modules.ServiceConfigurationManagement;
 
-namespace SAloha.Api.Modules.ServiceContinuityManagement;
+namespace Tafarina.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>
 /// Dernière épreuve d'un service (SCM-34) : sa dernière Reprise réalisée à un format mesuré. Elle fait foi : complète,

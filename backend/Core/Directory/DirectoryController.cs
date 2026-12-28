@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SAloha.Api.Core.Auth;
+using Tafarina.Api.Core.Auth;
 
-namespace SAloha.Api.Core.Directory;
+namespace Tafarina.Api.Core.Directory;
 
 [ApiController]
 [Route("api/directory")]

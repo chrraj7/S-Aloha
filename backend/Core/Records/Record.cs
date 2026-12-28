@@ -1,9 +1,9 @@
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Perimeters;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Perimeters;
 
-namespace SAloha.Api.Core.Records;
+namespace Tafarina.Api.Core.Records;
 
 /// <summary>
 /// Socle commun des enregistrements de processus (incident, demande,

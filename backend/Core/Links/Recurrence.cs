@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Notifications;
-using SAloha.Api.Modules.ContinualImprovement;
-using SAloha.Api.Modules.ProblemManagement;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Notifications;
+using Tafarina.Api.Modules.ContinualImprovement;
+using Tafarina.Api.Modules.ProblemManagement;
 
-namespace SAloha.Api.Core.Links;
+namespace Tafarina.Api.Core.Links;
 
 /// <summary>
 /// PRB-23 et CSI-20 : un problème Résolu ou Clos qui reçoit un nouvel incident relié est

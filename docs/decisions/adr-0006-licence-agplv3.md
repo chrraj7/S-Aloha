@@ -22,7 +22,7 @@ S-Aloha est publié sous **GNU Affero General Public License v3, ou toute versio
 ultérieure** (SPDX `AGPL-3.0-or-later`), selon la formule recommandée par la FSF.
 
 - Le texte intégral est dans `LICENSE`, à la racine.
-- La licence est déclarée dans `frontend/package.json` et `backend/SAloha.Api.csproj`.
+- La licence est déclarée dans `frontend/package.json` et `backend/Tafarina.Api.csproj`.
 - L'interface affiche un lien **« Code source · AGPLv3 »** (page de connexion et pied de
   la barre latérale), pour satisfaire la section 13 : toute version modifiée mise à
   disposition par le réseau doit offrir son code source à ses utilisateurs. L'URL est

@@ -2,14 +2,14 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Auth;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Organisation;
-using SAloha.Api.Core.Perimeters;
-using SAloha.Api.Core.Records;
-using SAloha.Api.Modules.KnowledgeManagement;
+using Tafarina.Api.Core.Auth;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Organisation;
+using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Core.Records;
+using Tafarina.Api.Modules.KnowledgeManagement;
 
-namespace SAloha.Api.Modules.ServiceContinuityManagement;
+namespace Tafarina.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>
 /// SCM-41 : l'état d'un point de préparation dans un périmètre qui tient sa préparation — l'organisation, ou un périmètre

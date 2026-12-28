@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace SAloha.Api.Core.Comments;
+namespace Tafarina.Api.Core.Comments;
 
 /// <summary>
 /// Commentaire sur un enregistrement de pratique (SOC-24) : public, ou note de travail

@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Links;
-using SAloha.Api.Core.Perimeters;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Links;
+using Tafarina.Api.Core.Perimeters;
 
-namespace SAloha.Api.Core.Search;
+namespace Tafarina.Api.Core.Search;
 
 /// <summary>
 /// Recherche hybride dans les contenus validés (RAG-xx,

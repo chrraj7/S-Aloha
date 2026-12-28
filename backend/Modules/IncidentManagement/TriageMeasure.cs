@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Features;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Features;
 
-namespace SAloha.Api.Modules.IncidentManagement;
+namespace Tafarina.Api.Modules.IncidentManagement;
 
 /// <summary>
 /// Mesure du tri assisté par champ (TRI-10), partagée par Administration › Fonctionnalités optionnelles (toute

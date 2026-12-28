@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SAloha.Api.Core.Auth;
+namespace Tafarina.Api.Core.Auth;
 
 /// <summary><c>ReturnToken</c> : client d'API qui veut aussi le jeton dans la réponse (ADR-0018).</summary>
 public record LoginRequest(string Username, string Password, bool ReturnToken = false);

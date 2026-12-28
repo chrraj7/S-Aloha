@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
-using SAloha.Api.Core.Records;
-using SAloha.Api.Modules.ServiceLevelManagement;
+using Tafarina.Api.Core.Records;
+using Tafarina.Api.Modules.ServiceLevelManagement;
 
-namespace SAloha.Api.Modules.ServiceContinuityManagement;
+namespace Tafarina.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>
 /// Exercice de reprise ou de crise (SCM-01), au registre de la continuité des services. La description du socle porte le

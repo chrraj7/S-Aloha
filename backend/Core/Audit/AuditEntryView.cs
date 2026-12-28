@@ -1,4 +1,4 @@
-namespace SAloha.Api.Core.Audit;
+namespace Tafarina.Api.Core.Audit;
 
 /// <summary>Ligne du journal d'audit renvoyée par l'API (A2, ADR-0016).</summary>
 public record AuditEntryView(long Id, string EntityType, int EntityId, string? Reference, string Action, string? Field,

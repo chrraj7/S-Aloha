@@ -2,10 +2,10 @@ using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using SAloha.Api.Core.Attachments;
-using SAloha.Api.Core.Data;
+using Tafarina.Api.Core.Attachments;
+using Tafarina.Api.Core.Data;
 
-namespace SAloha.Api.Core.Search;
+namespace Tafarina.Api.Core.Search;
 
 /// <summary>
 /// File d'indexation : l'enregistrement d'un article, d'un problème ou d'un

@@ -33,7 +33,7 @@ lents ou en échec (annuaire, embeddings, découverte) ne se diagnostiquent qu'�
 
 - Dépendances : paquets OpenTelemetry officiels (.NET et Npgsql), versions épinglées.
 - Instrumentation explicite des appels propres à S-Aloha (`ActivitySource` et `Meter`
-  « SAloha »).
+  « Tafarina »).
 - Documentation d'exploitation : format du journal, variables OpenTelemetry.
 
 ## Alternatives envisagées

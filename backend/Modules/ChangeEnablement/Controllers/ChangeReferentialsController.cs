@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.ChangeEnablement;
+namespace Tafarina.Api.Modules.ChangeEnablement;
 
 /// <summary>
 /// CHG-25 : périodes de gel, communes à toute l'organisation. Consultées par tous (calendrier),
@@ -13,7 +13,7 @@ namespace SAloha.Api.Modules.ChangeEnablement;
 [ApiController]
 [Authorize(Policy = "User")]
 [Route("api/change-freezes")]
-public class ChangeFreezesController(AppDbContext db, SAloha.Api.Core.Organisation.OrganisationClock clock) : ControllerBase
+public class ChangeFreezesController(AppDbContext db, Tafarina.Api.Core.Organisation.OrganisationClock clock) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] DateTime? from, [FromQuery] DateTime? to)

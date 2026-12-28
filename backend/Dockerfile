@@ -16,4 +16,4 @@ COPY --from=build /app .
 # optionnelles (OPT-11), à ne jamais publier ; seules les routes /internal y répondent.
 ENV ASPNETCORE_HTTP_PORTS=8080;8081
 EXPOSE 8080 8081
-ENTRYPOINT ["dotnet", "SAloha.Api.dll"]
+ENTRYPOINT ["dotnet", "Tafarina.Api.dll"]

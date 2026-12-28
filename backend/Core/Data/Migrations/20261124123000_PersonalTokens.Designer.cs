@@ -6,11 +6,11 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using NpgsqlTypes;
-using SAloha.Api.Core.Data;
+using Tafarina.Api.Core.Data;
 
 #nullable disable
 
-namespace SAloha.Api.Core.Data.Migrations
+namespace Tafarina.Api.Core.Data.Migrations
 {
     [DbContext(typeof(AppDbContext))]
     [Migration("20261124123000_PersonalTokens")]
@@ -27,7 +27,7 @@ namespace SAloha.Api.Core.Data.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("SAloha.Api.Core.Administration.DuplicateDismissal", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Administration.DuplicateDismissal", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -62,7 +62,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("DuplicateDismissals");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Administration.LastLogin", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Administration.LastLogin", b =>
                 {
                     b.Property<string>("Username")
                         .HasMaxLength(200)
@@ -76,7 +76,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("LastLogins");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Attachments.Attachment", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Attachments.Attachment", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -135,7 +135,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("Attachments");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Audit.AuditEntry", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Audit.AuditEntry", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -201,7 +201,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("AuditEntries");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Auth.PersonalToken", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Auth.PersonalToken", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -265,7 +265,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("PersonalTokens");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Comments.Comment", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Comments.Comment", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -311,7 +311,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("Comments");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Features.FeatureEvent", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Features.FeatureEvent", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -345,7 +345,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("FeatureEvents");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Features.LanguageModelCall", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Features.LanguageModelCall", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -413,7 +413,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("LanguageModelCalls");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Features.LanguageModelSettings", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Features.LanguageModelSettings", b =>
                 {
                     b.Property<int>("Id")
                         .HasColumnType("integer");
@@ -464,7 +464,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("LanguageModelSettings");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Features.OptionalFeature", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Features.OptionalFeature", b =>
                 {
                     b.Property<string>("Key")
                         .HasMaxLength(40)
@@ -488,7 +488,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("OptionalFeatures");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Features.Proposal", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Features.Proposal", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -562,7 +562,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("Proposals");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Features.ProposalCount", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Features.ProposalCount", b =>
                 {
                     b.Property<string>("Month")
                         .HasMaxLength(7)
@@ -593,7 +593,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("ProposalCounts");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Itil.Category", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Itil.Category", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -630,7 +630,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("Categories");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Links.ItemLink", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Links.ItemLink", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -671,7 +671,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("ItemLinks");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Notifications.MailPreference", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Notifications.MailPreference", b =>
                 {
                     b.Property<string>("Username")
                         .HasMaxLength(200)
@@ -711,7 +711,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("MailPreferences");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Notifications.Notification", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Notifications.Notification", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -777,7 +777,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("Notifications");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Notifications.NotificationRead", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Notifications.NotificationRead", b =>
                 {
                     b.Property<long>("NotificationId")
                         .HasColumnType("bigint");
@@ -794,7 +794,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("NotificationReads");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Perimeters.Perimeter", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Perimeters.Perimeter", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -845,7 +845,7 @@ namespace SAloha.Api.Core.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Perimeters.PerimeterAssignment", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Perimeters.PerimeterAssignment", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -892,7 +892,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("PerimeterAssignments");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Platform.MailSettings", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Platform.MailSettings", b =>
                 {
                     b.Property<int>("Id")
                         .HasColumnType("integer");
@@ -947,7 +947,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("MailSettings");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Platform.StorageSettings", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Platform.StorageSettings", b =>
                 {
                     b.Property<int>("Id")
                         .HasColumnType("integer");
@@ -996,7 +996,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("StorageSettings");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Search.SearchPassage", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Search.SearchPassage", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1062,7 +1062,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("SearchPassages");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ChangeEnablement.Change", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ChangeEnablement.Change", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1191,7 +1191,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("Changes");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ChangeEnablement.ChangeApproval", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ChangeEnablement.ChangeApproval", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1231,7 +1231,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("ChangeApprovals");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ChangeEnablement.ChangeFreeze", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ChangeEnablement.ChangeFreeze", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1263,7 +1263,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("ChangeFreezes");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ChangeEnablement.StandardChangeModel", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ChangeEnablement.StandardChangeModel", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1333,7 +1333,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("StandardChangeModels");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.Assessment", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.Assessment", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1424,7 +1424,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("Assessments");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.AssessmentEvidence", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.AssessmentEvidence", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1472,7 +1472,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("AssessmentEvidences");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.AssessmentResponse", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.AssessmentResponse", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1514,7 +1514,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("AssessmentResponses");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.SecurityObjective", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.SecurityObjective", b =>
                 {
                     b.Property<int>("Id")
                         .HasColumnType("integer");
@@ -1534,7 +1534,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("SecurityObjectives");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.SecurityRequirement", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.SecurityRequirement", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1585,7 +1585,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("SecurityRequirements");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ContinualImprovement.Improvement", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ContinualImprovement.Improvement", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1721,7 +1721,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("Improvements");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.IncidentManagement.Incident", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.IncidentManagement.Incident", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1911,7 +1911,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("Incidents");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.IncidentManagement.ProbableOutage", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.IncidentManagement.ProbableOutage", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1958,7 +1958,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("ProbableOutages");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.IncidentManagement.ProbableOutageMember", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.IncidentManagement.ProbableOutageMember", b =>
                 {
                     b.Property<int>("OutageId")
                         .HasColumnType("integer");
@@ -1973,7 +1973,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("ProbableOutageMembers", (string)null);
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.KnowledgeManagement.KnowledgeArticle", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.KnowledgeManagement.KnowledgeArticle", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2099,7 +2099,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("KnowledgeArticles");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.KnowledgeManagement.KnowledgeArticleVersion", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.KnowledgeManagement.KnowledgeArticleVersion", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2152,7 +2152,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("KnowledgeArticleVersions");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.KnowledgeManagement.KnowledgeFeedback", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.KnowledgeManagement.KnowledgeFeedback", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2182,7 +2182,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("KnowledgeFeedbacks");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.CorrectiveAction", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.CorrectiveAction", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2242,7 +2242,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("Actions");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.Problem", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.Problem", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2364,7 +2364,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("Problems");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.RaciAssignment", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.RaciAssignment", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2402,7 +2402,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("RaciAssignments");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.RcaAnalysis", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.RcaAnalysis", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2450,7 +2450,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("Analyses");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.Deliverable", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.Deliverable", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2503,7 +2503,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("Deliverables");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.Milestone", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.Milestone", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2543,7 +2543,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("Milestones");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.Project", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.Project", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2675,7 +2675,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("Projects");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.ProjectIssue", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.ProjectIssue", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2731,7 +2731,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("ProjectIssues");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.ProjectPhase", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.ProjectPhase", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2788,7 +2788,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("ProjectPhases");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.ProjectRisk", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.ProjectRisk", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2843,7 +2843,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("ProjectRisks");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.Sprint", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.Sprint", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2890,7 +2890,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("Sprints");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.WorkItem", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.WorkItem", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2961,7 +2961,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("WorkItems");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.RegulatoryNotifications.RegulatoryNotification", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.RegulatoryNotifications.RegulatoryNotification", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3120,7 +3120,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("RegulatoryNotifications");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.AssistedCmdbAnalysis", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.AssistedCmdbAnalysis", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3190,7 +3190,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("AssistedCmdbAnalyses");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.CiRelationship", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.CiRelationship", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3218,7 +3218,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("CiRelationships");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3403,7 +3403,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("ConfigurationItems");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3536,7 +3536,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("DiscoveredAssets");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveredSoftware", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveredSoftware", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3563,7 +3563,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("DiscoveredSoftware");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.Discovery.MacVendor", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery.MacVendor", b =>
                 {
                     b.Property<string>("Prefix")
                         .HasMaxLength(6)
@@ -3582,7 +3582,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("MacVendors");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveryCredential", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveryCredential", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3641,7 +3641,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("DiscoveryCredentials");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveryJob", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveryJob", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3719,7 +3719,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("DiscoveryJobs");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.EndOfLifeRule", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.EndOfLifeRule", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3755,7 +3755,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("EndOfLifeRules");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.NamingConvention", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.NamingConvention", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3794,7 +3794,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("NamingConventions");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.RelationProposal", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.RelationProposal", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3854,7 +3854,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("RelationProposals");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.SshHostKey", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.SshHostKey", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3922,7 +3922,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("SshHostKeys");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceLevelManagement.AgreementReview", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceLevelManagement.AgreementReview", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3961,7 +3961,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("AgreementReviews");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceLevelManagement.ItService", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceLevelManagement.ItService", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -4061,7 +4061,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("Services");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceLevelManagement.ServiceLevelAgreement", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceLevelManagement.ServiceLevelAgreement", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -4180,7 +4180,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("Agreements");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceRequestManagement.RequestCatalogItem", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceRequestManagement.RequestCatalogItem", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -4232,7 +4232,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("RequestCatalogItems");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceRequestManagement.RequestCatalogTask", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceRequestManagement.RequestCatalogTask", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -4270,7 +4270,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("RequestCatalogTasks");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceRequestManagement.RequestTask", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceRequestManagement.RequestTask", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -4327,7 +4327,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("RequestTasks");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceRequestManagement.ServiceRequest", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceRequestManagement.ServiceRequest", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -4463,9 +4463,9 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("ServiceRequests");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Core.Perimeters.PerimeterAssignment", b =>
+            modelBuilder.Entity("Tafarina.Api.Core.Perimeters.PerimeterAssignment", b =>
                 {
-                    b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", "Perimeter")
+                    b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", "Perimeter")
                         .WithMany()
                         .HasForeignKey("PerimeterId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -4474,41 +4474,41 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Perimeter");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ChangeEnablement.Change", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ChangeEnablement.Change", b =>
                 {
-                    b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                         .WithMany()
                         .HasForeignKey("PerimeterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("SAloha.Api.Modules.ChangeEnablement.StandardChangeModel", null)
+                    b.HasOne("Tafarina.Api.Modules.ChangeEnablement.StandardChangeModel", null)
                         .WithMany()
                         .HasForeignKey("StandardModelId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ChangeEnablement.ChangeApproval", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ChangeEnablement.ChangeApproval", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ChangeEnablement.Change", null)
+                    b.HasOne("Tafarina.Api.Modules.ChangeEnablement.Change", null)
                         .WithMany()
                         .HasForeignKey("ChangeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.Assessment", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.Assessment", b =>
                 {
-                    b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                         .WithMany()
                         .HasForeignKey("PerimeterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.AssessmentEvidence", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.AssessmentEvidence", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ComplianceAssessment.Assessment", "Assessment")
+                    b.HasOne("Tafarina.Api.Modules.ComplianceAssessment.Assessment", "Assessment")
                         .WithMany()
                         .HasForeignKey("AssessmentId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -4517,15 +4517,15 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Assessment");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.AssessmentResponse", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.AssessmentResponse", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ComplianceAssessment.Assessment", "Assessment")
+                    b.HasOne("Tafarina.Api.Modules.ComplianceAssessment.Assessment", "Assessment")
                         .WithMany("Responses")
                         .HasForeignKey("AssessmentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SAloha.Api.Modules.ComplianceAssessment.SecurityRequirement", "Requirement")
+                    b.HasOne("Tafarina.Api.Modules.ComplianceAssessment.SecurityRequirement", "Requirement")
                         .WithMany()
                         .HasForeignKey("RequirementId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -4536,9 +4536,9 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Requirement");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.SecurityRequirement", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.SecurityRequirement", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ComplianceAssessment.SecurityObjective", "Objective")
+                    b.HasOne("Tafarina.Api.Modules.ComplianceAssessment.SecurityObjective", "Objective")
                         .WithMany("Requirements")
                         .HasForeignKey("ObjectiveId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -4547,88 +4547,88 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Objective");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ContinualImprovement.Improvement", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ContinualImprovement.Improvement", b =>
                 {
-                    b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                         .WithMany()
                         .HasForeignKey("PerimeterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.IncidentManagement.Incident", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.IncidentManagement.Incident", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.IncidentManagement.Incident", null)
+                    b.HasOne("Tafarina.Api.Modules.IncidentManagement.Incident", null)
                         .WithMany()
                         .HasForeignKey("ParentId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                         .WithMany()
                         .HasForeignKey("PerimeterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("SAloha.Api.Modules.ServiceLevelManagement.ItService", null)
+                    b.HasOne("Tafarina.Api.Modules.ServiceLevelManagement.ItService", null)
                         .WithMany()
                         .HasForeignKey("ServiceId")
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.IncidentManagement.ProbableOutage", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.IncidentManagement.ProbableOutage", b =>
                 {
-                    b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                         .WithMany()
                         .HasForeignKey("PerimeterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.IncidentManagement.ProbableOutageMember", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.IncidentManagement.ProbableOutageMember", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.IncidentManagement.Incident", null)
+                    b.HasOne("Tafarina.Api.Modules.IncidentManagement.Incident", null)
                         .WithMany()
                         .HasForeignKey("IncidentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SAloha.Api.Modules.IncidentManagement.ProbableOutage", null)
+                    b.HasOne("Tafarina.Api.Modules.IncidentManagement.ProbableOutage", null)
                         .WithMany("Members")
                         .HasForeignKey("OutageId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.KnowledgeManagement.KnowledgeArticle", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.KnowledgeManagement.KnowledgeArticle", b =>
                 {
-                    b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                         .WithMany()
                         .HasForeignKey("PerimeterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.KnowledgeManagement.KnowledgeArticleVersion", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.KnowledgeManagement.KnowledgeArticleVersion", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.KnowledgeManagement.KnowledgeArticle", null)
+                    b.HasOne("Tafarina.Api.Modules.KnowledgeManagement.KnowledgeArticle", null)
                         .WithMany()
                         .HasForeignKey("ArticleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.KnowledgeManagement.KnowledgeFeedback", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.KnowledgeManagement.KnowledgeFeedback", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.KnowledgeManagement.KnowledgeArticle", null)
+                    b.HasOne("Tafarina.Api.Modules.KnowledgeManagement.KnowledgeArticle", null)
                         .WithMany()
                         .HasForeignKey("ArticleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.CorrectiveAction", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.CorrectiveAction", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ProblemManagement.Problem", "Problem")
+                    b.HasOne("Tafarina.Api.Modules.ProblemManagement.Problem", "Problem")
                         .WithMany("Actions")
                         .HasForeignKey("ProblemId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -4637,23 +4637,23 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Problem");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.Problem", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.Problem", b =>
                 {
-                    b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                         .WithMany()
                         .HasForeignKey("PerimeterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("SAloha.Api.Modules.ServiceLevelManagement.ItService", null)
+                    b.HasOne("Tafarina.Api.Modules.ServiceLevelManagement.ItService", null)
                         .WithMany()
                         .HasForeignKey("ServiceId")
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.RaciAssignment", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.RaciAssignment", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ProblemManagement.CorrectiveAction", "Action")
+                    b.HasOne("Tafarina.Api.Modules.ProblemManagement.CorrectiveAction", "Action")
                         .WithMany("Raci")
                         .HasForeignKey("CorrectiveActionId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -4662,9 +4662,9 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Action");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.RcaAnalysis", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.RcaAnalysis", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ProblemManagement.Problem", "Problem")
+                    b.HasOne("Tafarina.Api.Modules.ProblemManagement.Problem", "Problem")
                         .WithMany("Analyses")
                         .HasForeignKey("ProblemId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -4673,9 +4673,9 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Problem");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.Deliverable", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.Deliverable", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ProjectManagement.Project", "Project")
+                    b.HasOne("Tafarina.Api.Modules.ProjectManagement.Project", "Project")
                         .WithMany()
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -4684,9 +4684,9 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Project");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.Milestone", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.Milestone", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ProjectManagement.Project", "Project")
+                    b.HasOne("Tafarina.Api.Modules.ProjectManagement.Project", "Project")
                         .WithMany()
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -4695,18 +4695,18 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Project");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.Project", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.Project", b =>
                 {
-                    b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                         .WithMany()
                         .HasForeignKey("PerimeterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.ProjectIssue", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.ProjectIssue", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ProjectManagement.Project", "Project")
+                    b.HasOne("Tafarina.Api.Modules.ProjectManagement.Project", "Project")
                         .WithMany()
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -4715,9 +4715,9 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Project");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.ProjectPhase", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.ProjectPhase", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ProjectManagement.Project", "Project")
+                    b.HasOne("Tafarina.Api.Modules.ProjectManagement.Project", "Project")
                         .WithMany()
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -4726,9 +4726,9 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Project");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.ProjectRisk", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.ProjectRisk", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ProjectManagement.Project", "Project")
+                    b.HasOne("Tafarina.Api.Modules.ProjectManagement.Project", "Project")
                         .WithMany()
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -4737,9 +4737,9 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Project");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.Sprint", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.Sprint", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ProjectManagement.Project", "Project")
+                    b.HasOne("Tafarina.Api.Modules.ProjectManagement.Project", "Project")
                         .WithMany()
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -4748,9 +4748,9 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Project");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProjectManagement.WorkItem", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProjectManagement.WorkItem", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ProjectManagement.Project", "Project")
+                    b.HasOne("Tafarina.Api.Modules.ProjectManagement.Project", "Project")
                         .WithMany()
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -4759,15 +4759,15 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Project");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.RegulatoryNotifications.RegulatoryNotification", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.RegulatoryNotifications.RegulatoryNotification", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.IncidentManagement.Incident", "Incident")
+                    b.HasOne("Tafarina.Api.Modules.IncidentManagement.Incident", "Incident")
                         .WithMany()
                         .HasForeignKey("IncidentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                         .WithMany()
                         .HasForeignKey("PerimeterId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -4776,24 +4776,24 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Incident");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.AssistedCmdbAnalysis", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.AssistedCmdbAnalysis", b =>
                 {
-                    b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                         .WithMany()
                         .HasForeignKey("PerimeterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.CiRelationship", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.CiRelationship", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", "Source")
+                    b.HasOne("Tafarina.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", "Source")
                         .WithMany("Outgoing")
                         .HasForeignKey("SourceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SAloha.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", "Target")
+                    b.HasOne("Tafarina.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", "Target")
                         .WithMany("Incoming")
                         .HasForeignKey("TargetId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -4804,28 +4804,28 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Target");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", b =>
                 {
-                    b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                         .WithMany()
                         .HasForeignKey("PerimeterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveryJob", null)
+                    b.HasOne("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveryJob", null)
                         .WithMany()
                         .HasForeignKey("JobId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("SAloha.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", "MatchedCi")
+                    b.HasOne("Tafarina.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", "MatchedCi")
                         .WithMany()
                         .HasForeignKey("MatchedCiId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                         .WithMany()
                         .HasForeignKey("PerimeterId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -4834,32 +4834,32 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("MatchedCi");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveredSoftware", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveredSoftware", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", null)
+                    b.HasOne("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", null)
                         .WithMany("Software")
                         .HasForeignKey("AssetId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveryCredential", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveryCredential", b =>
                 {
-                    b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                         .WithMany()
                         .HasForeignKey("PerimeterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveryJob", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveryJob", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveryCredential", "Credential")
+                    b.HasOne("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveryCredential", "Credential")
                         .WithMany()
                         .HasForeignKey("CredentialId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                         .WithMany()
                         .HasForeignKey("PerimeterId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -4868,21 +4868,21 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Credential");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.RelationProposal", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.RelationProposal", b =>
                 {
-                    b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                         .WithMany()
                         .HasForeignKey("PerimeterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", "SourceAsset")
+                    b.HasOne("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", "SourceAsset")
                         .WithMany()
                         .HasForeignKey("SourceAssetId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", "TargetAsset")
+                    b.HasOne("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", "TargetAsset")
                         .WithMany()
                         .HasForeignKey("TargetAssetId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -4893,18 +4893,18 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("TargetAsset");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.SshHostKey", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.SshHostKey", b =>
                 {
-                    b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                         .WithMany()
                         .HasForeignKey("PerimeterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceLevelManagement.AgreementReview", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceLevelManagement.AgreementReview", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ServiceLevelManagement.ServiceLevelAgreement", "Agreement")
+                    b.HasOne("Tafarina.Api.Modules.ServiceLevelManagement.ServiceLevelAgreement", "Agreement")
                         .WithMany("Reviews")
                         .HasForeignKey("AgreementId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -4913,24 +4913,24 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Agreement");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceLevelManagement.ItService", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceLevelManagement.ItService", b =>
                 {
-                    b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                         .WithMany()
                         .HasForeignKey("PerimeterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceLevelManagement.ServiceLevelAgreement", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceLevelManagement.ServiceLevelAgreement", b =>
                 {
-                    b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                         .WithMany()
                         .HasForeignKey("PerimeterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("SAloha.Api.Modules.ServiceLevelManagement.ItService", "Service")
+                    b.HasOne("Tafarina.Api.Modules.ServiceLevelManagement.ItService", "Service")
                         .WithMany("Agreements")
                         .HasForeignKey("ServiceId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -4939,101 +4939,101 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Service");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceRequestManagement.RequestCatalogItem", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceRequestManagement.RequestCatalogItem", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ServiceLevelManagement.ItService", null)
+                    b.HasOne("Tafarina.Api.Modules.ServiceLevelManagement.ItService", null)
                         .WithMany()
                         .HasForeignKey("ServiceId")
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceRequestManagement.RequestCatalogTask", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceRequestManagement.RequestCatalogTask", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ServiceRequestManagement.RequestCatalogItem", null)
+                    b.HasOne("Tafarina.Api.Modules.ServiceRequestManagement.RequestCatalogItem", null)
                         .WithMany("Tasks")
                         .HasForeignKey("CatalogItemId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceRequestManagement.RequestTask", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceRequestManagement.RequestTask", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ServiceRequestManagement.ServiceRequest", null)
+                    b.HasOne("Tafarina.Api.Modules.ServiceRequestManagement.ServiceRequest", null)
                         .WithMany()
                         .HasForeignKey("RequestId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceRequestManagement.ServiceRequest", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceRequestManagement.ServiceRequest", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ServiceRequestManagement.RequestCatalogItem", null)
+                    b.HasOne("Tafarina.Api.Modules.ServiceRequestManagement.RequestCatalogItem", null)
                         .WithMany()
                         .HasForeignKey("CatalogItemId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("SAloha.Api.Core.Perimeters.Perimeter", null)
+                    b.HasOne("Tafarina.Api.Core.Perimeters.Perimeter", null)
                         .WithMany()
                         .HasForeignKey("PerimeterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("SAloha.Api.Modules.ServiceLevelManagement.ItService", null)
+                    b.HasOne("Tafarina.Api.Modules.ServiceLevelManagement.ItService", null)
                         .WithMany()
                         .HasForeignKey("ServiceId")
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.Assessment", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.Assessment", b =>
                 {
                     b.Navigation("Responses");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.SecurityObjective", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ComplianceAssessment.SecurityObjective", b =>
                 {
                     b.Navigation("Requirements");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.IncidentManagement.ProbableOutage", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.IncidentManagement.ProbableOutage", b =>
                 {
                     b.Navigation("Members");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.CorrectiveAction", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.CorrectiveAction", b =>
                 {
                     b.Navigation("Raci");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.Problem", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.Problem", b =>
                 {
                     b.Navigation("Actions");
 
                     b.Navigation("Analyses");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", b =>
                 {
                     b.Navigation("Incoming");
 
                     b.Navigation("Outgoing");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset", b =>
                 {
                     b.Navigation("Software");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceLevelManagement.ItService", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceLevelManagement.ItService", b =>
                 {
                     b.Navigation("Agreements");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceLevelManagement.ServiceLevelAgreement", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceLevelManagement.ServiceLevelAgreement", b =>
                 {
                     b.Navigation("Reviews");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ServiceRequestManagement.RequestCatalogItem", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ServiceRequestManagement.RequestCatalogItem", b =>
                 {
                     b.Navigation("Tasks");
                 });

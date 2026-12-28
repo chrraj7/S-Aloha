@@ -1,17 +1,17 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Audit;
-using SAloha.Api.Core.Auth;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Features;
-using SAloha.Api.Core.Links;
-using SAloha.Api.Core.Notifications;
-using SAloha.Api.Core.Perimeters;
-using SAloha.Api.Core.Records;
-using SAloha.Api.Modules.ContinualImprovement;
+using Tafarina.Api.Core.Audit;
+using Tafarina.Api.Core.Auth;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Features;
+using Tafarina.Api.Core.Links;
+using Tafarina.Api.Core.Notifications;
+using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Core.Records;
+using Tafarina.Api.Modules.ContinualImprovement;
 
-namespace SAloha.Api.Modules.ServiceContinuityManagement;
+namespace Tafarina.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>
 /// Constats d'un exercice, leurs suites et la clôture (F20, étape 2d : SCM-07, SCM-08, constats de SCM-04). Un constat

@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace SAloha.Api.Core.Data.Migrations
+namespace Tafarina.Api.Core.Data.Migrations
 {
     /// <inheritdoc />
     public partial class AssessmentEvidenceContent : Migration

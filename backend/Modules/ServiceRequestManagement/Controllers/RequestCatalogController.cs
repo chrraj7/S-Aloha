@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.ServiceRequestManagement;
+namespace Tafarina.Api.Modules.ServiceRequestManagement;
 
 /// <summary>
 /// REQ-20 : catalogue de demandes. Consulté par tous (modèles actifs par défaut), tenu par

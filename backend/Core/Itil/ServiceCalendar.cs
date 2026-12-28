@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace SAloha.Api.Core.Itil;
+namespace Tafarina.Api.Core.Itil;
 
 /// <summary>
 /// SLM-14 : heures de service structurées d'un service — jours ouvrés (1 = lundi … 7 =

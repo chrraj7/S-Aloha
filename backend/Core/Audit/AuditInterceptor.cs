@@ -3,20 +3,20 @@ using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Links;
-using SAloha.Api.Core.Perimeters;
-using SAloha.Api.Modules.ChangeEnablement;
-using SAloha.Api.Modules.ComplianceAssessment;
-using SAloha.Api.Modules.ContinualImprovement;
-using SAloha.Api.Modules.IncidentManagement;
-using SAloha.Api.Modules.KnowledgeManagement;
-using SAloha.Api.Modules.ProblemManagement;
-using SAloha.Api.Modules.ServiceConfigurationManagement;
-using SAloha.Api.Modules.ServiceLevelManagement;
-using SAloha.Api.Modules.ServiceRequestManagement;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Links;
+using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Modules.ChangeEnablement;
+using Tafarina.Api.Modules.ComplianceAssessment;
+using Tafarina.Api.Modules.ContinualImprovement;
+using Tafarina.Api.Modules.IncidentManagement;
+using Tafarina.Api.Modules.KnowledgeManagement;
+using Tafarina.Api.Modules.ProblemManagement;
+using Tafarina.Api.Modules.ServiceConfigurationManagement;
+using Tafarina.Api.Modules.ServiceLevelManagement;
+using Tafarina.Api.Modules.ServiceRequestManagement;
 
-namespace SAloha.Api.Core.Audit;
+namespace Tafarina.Api.Core.Audit;
 
 /// <summary>
 /// Journal d'audit (SOC-20) tenu à chaque enregistrement EF : créations,

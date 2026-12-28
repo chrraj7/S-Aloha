@@ -5,11 +5,11 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
-using SAloha.Api.Core.Data;
+using Tafarina.Api.Core.Data;
 
 #nullable disable
 
-namespace SAloha.Api.Core.Data.Migrations
+namespace Tafarina.Api.Core.Data.Migrations
 {
     [DbContext(typeof(AppDbContext))]
     [Migration("20261006102245_Initial")]
@@ -25,7 +25,7 @@ namespace SAloha.Api.Core.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.CorrectiveAction", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.CorrectiveAction", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -71,7 +71,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("Actions");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.Problem", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.Problem", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -156,7 +156,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("Problems");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.RaciAssignment", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.RaciAssignment", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -194,7 +194,7 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("RaciAssignments");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.RcaAnalysis", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.RcaAnalysis", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -235,9 +235,9 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("Analyses");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.CorrectiveAction", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.CorrectiveAction", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ProblemManagement.Problem", "Problem")
+                    b.HasOne("Tafarina.Api.Modules.ProblemManagement.Problem", "Problem")
                         .WithMany("Actions")
                         .HasForeignKey("ProblemId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -246,9 +246,9 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Problem");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.RaciAssignment", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.RaciAssignment", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ProblemManagement.CorrectiveAction", "Action")
+                    b.HasOne("Tafarina.Api.Modules.ProblemManagement.CorrectiveAction", "Action")
                         .WithMany("Raci")
                         .HasForeignKey("CorrectiveActionId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -257,9 +257,9 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Action");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.RcaAnalysis", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.RcaAnalysis", b =>
                 {
-                    b.HasOne("SAloha.Api.Modules.ProblemManagement.Problem", "Problem")
+                    b.HasOne("Tafarina.Api.Modules.ProblemManagement.Problem", "Problem")
                         .WithMany("Analyses")
                         .HasForeignKey("ProblemId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -268,12 +268,12 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("Problem");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.CorrectiveAction", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.CorrectiveAction", b =>
                 {
                     b.Navigation("Raci");
                 });
 
-            modelBuilder.Entity("SAloha.Api.Modules.ProblemManagement.Problem", b =>
+            modelBuilder.Entity("Tafarina.Api.Modules.ProblemManagement.Problem", b =>
                 {
                     b.Navigation("Actions");
 

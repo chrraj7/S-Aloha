@@ -1,4 +1,4 @@
-namespace SAloha.Api.Core.Organisation;
+namespace Tafarina.Api.Core.Organisation;
 
 /// <summary>
 /// ORG-05 : un logo est un PNG ou un WebP, reconnu sur la signature du fichier (jamais sur son nom ni sur le

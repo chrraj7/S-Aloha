@@ -59,7 +59,7 @@ OpenTelemetry exportées en OTLP si un collecteur est configuré (`Core/Observab
 Tafarina est une **plateforme modulaire** : un **socle** (*Core*) transverse à tous les processus ITIL, et un **module** par processus. Les dix modules du registre sont implémentés (huit pratiques ITIL, Projets, Conformité NIS 2), tous sur un socle commun d'enregistrement (`Record`, `RecordController` ; les problèmes y sont passés le 2026-10-12, leurs analyses et actions restent des contrôleurs propres) (voir [produit.md](produit.md) et [ADR-0007](../decisions/adr-0007-pratiques-itil4-et-socle-commun-des-processus.md)).
 
 ```
-backend/                              # projet SAloha.Api (namespace SAloha.Api.*)
+backend/                              # projet Tafarina.Api (namespace Tafarina.Api.*)
 ├── Program.cs                        # DI, JWT, policies, CORS, migrations au démarrage
 ├── Core/                             # socle — ne dépend d'aucun module
 │   ├── Administration/               # AdminController (utilisateurs, santé, journal d'audit global), Duplicates (doublons, ADM-40 à ADM-42), LastLogin, Heartbeats
@@ -94,14 +94,14 @@ backend/                              # projet SAloha.Api (namespace SAloha.Api.
         # chaque module : Controllers/ et Models/ (Entities.cs : entités et DTO d'entrée ; Views.cs : DTO de réponse)
         # lectures internes d'une pratique pour le conteneur features : Controllers/Internal*Controller.cs (OPT-13)
 
-features/SAloha.Features/             # conteneur features, hors de l'API (ADR-0023), sans accès à la base
+features/Tafarina.Features/             # conteneur features, hors de l'API (ADR-0023), sans accès à la base
 ├── AssistedCmdb/                     # CMDB assistée : AssistedCmdb (analyse → lots → propositions, comptes rendus), CmdbTasks (consignes, schémas, entrée, lecture)
 ├── AssistedDrafting/                 # rédaction assistée : AssistedDrafting (demande → sources → brouillon, comptes rendus), DraftingSources (RED-05), DraftingTasks (consignes, schémas, RED-08), Facts (RED-07)
 ├── Host/                             # ContainerHost (jeton, /health), ApiClient (port interne de l'API), EventLoop (fil, une file par fonctionnalité), EmbeddingClient
 ├── LanguageModel/                    # connecteur du modèle de langage (OPT-21 à OPT-28) : LanguageModelClient, ModelGate (une requête à la fois, priorité aux demandes), Pseudonymizer (jetons), SchemaCheck (sortie), LanguageModelEssay (essai, OPT-26)
 └── TicketTriage/                     # tri assisté des tickets : TicketTriage (fil → propositions, pannes), TriageRules (vote, impact, motifs), OpenIncidents (index des ouverts, corrélation)
 
-features/SAloha.Mcp/                  # conteneur mcp, serveur MCP en lecture seule (ADR-0024) : ni base, ni secret, ni port interne
+features/Tafarina.Mcp/                  # conteneur mcp, serveur MCP en lecture seule (ADR-0024) : ni base, ni secret, ni port interne
 ├── McpHost.cs                        # /health, puis sur /mcp : origine (403), limite par jeton (429), jeton reconnu par l'API (404, 401, 503)
 ├── PublicApi.cs                      # routes publiques de lecture de l'API, avec le jeton de l'utilisateur (MCP-02)
 ├── ReadTools.cs                      # les huit outils (MCP-05, dont service_map, CAR-21, et reconstruction_capacity, SCM-52) et leur ligne de journal (MCP-09)
@@ -115,7 +115,7 @@ Les processus autres que les problèmes héritent d'un même socle :
 - **`Record`** — classe de base non mappée (une table par processus) : `Id`, `Reference`,
   `Title`, `Description`, `Status`, responsable AD (`OwnerType`, `OwnerId`,
   `OwnerDisplayName`), traçabilité (`CreatedBy`, `CreatedAt`, `UpdatedAt`).
-- **`RecordController<T, TDto, TView>`** — API CRUD commune ; `TView` est la réponse (DTO, `View(e)`), jamais l'entité ([ADR-0016](../decisions/adr-0016-reponses-de-l-api-en-dto.md)) ; un convertisseur JSON (`Core/Data/EntityGuard.cs`) refuse toute entité EF dans une réponse ou une requête, et `OpenApiTests` fige les champs des vues (`tests/SAloha.Api.Tests/openapi-reponses.json`) : liste (`status`, `q`, `owner=me` ; `page` et `size`, 25 par défaut et 200 au plus, rendent une page et son total dans l'en-tête `X-Total-Count`, sans `page`, au plus 1 000 lignes et le même total ([SOC-11](regles-metier.md)) ; `sort` choisit l'ordre — `reference`, `status` (ordre du cycle de vie), `priority` pour les incidents et les problèmes, `dueDate` pour les demandes et les améliorations, préfixe `-` pour l'ordre décroissant, une date absente en dernier ; sans `sort` ou avec une clé inconnue, du plus récent au plus ancien ; filtres propres à une pratique : `Filter`, et `MemoryFilter` pour un état calculé, appliqué avant la page),
+- **`RecordController<T, TDto, TView>`** — API CRUD commune ; `TView` est la réponse (DTO, `View(e)`), jamais l'entité ([ADR-0016](../decisions/adr-0016-reponses-de-l-api-en-dto.md)) ; un convertisseur JSON (`Core/Data/EntityGuard.cs`) refuse toute entité EF dans une réponse ou une requête, et `OpenApiTests` fige les champs des vues (`tests/Tafarina.Api.Tests/openapi-reponses.json`) : liste (`status`, `q`, `owner=me` ; `page` et `size`, 25 par défaut et 200 au plus, rendent une page et son total dans l'en-tête `X-Total-Count`, sans `page`, au plus 1 000 lignes et le même total ([SOC-11](regles-metier.md)) ; `sort` choisit l'ordre — `reference`, `status` (ordre du cycle de vie), `priority` pour les incidents et les problèmes, `dueDate` pour les demandes et les améliorations, préfixe `-` pour l'ordre décroissant, une date absente en dernier ; sans `sort` ou avec une clé inconnue, du plus récent au plus ancien ; filtres propres à une pratique : `Filter`, et `MemoryFilter` pour un état calculé, appliqué avant la page),
   détail, création avec référence (`References.CreateAsync`), modification avec contrôle
   du statut, suppression (Admin, liens compris). Un module ne déclare que son préfixe,
   ses statuts et ses règles : `Transitions` (graphe des transitions permises, SOC-05,
@@ -295,8 +295,8 @@ Détails (registre des modules, thème, design) : [frontend.md](frontend.md).
 
 | Suite | Commande | Outillage |
 |---|---|---|
-| API (intégration) | `TESTCONTAINERS_RYUK_DISABLED=true dotnet test tests/SAloha.Api.Tests` | xUnit + `WebApplicationFactory` sur un PostgreSQL jetable (Testcontainers 4.17, image `pgvector/pgvector:0.8.7-pg18`) ; **Docker requis** |
-| Conteneur `features` | `dotnet test tests/SAloha.Features.Tests` | xUnit + `WebApplicationFactory` sur l'hôte (jeton du conteneur, contrôle de santé), règles du tri assisté en fonctions pures, et tri de bout en bout contre un port interne factice de l'API (fil d'événements, lectures, propositions) ; connecteur du modèle de langage contre un serveur d'inférence factice (pseudonymisation, schéma, essais, délai, une requête à la fois) ; analyse de la CMDB assistée de bout en bout contre une API et un modèle factices, sans base ; serveur MCP (dossier `Mcp/`) par le client du SDK contre une API publique factice (transport, origine, jeton, outils, marquage, limites, journal) |
+| API (intégration) | `TESTCONTAINERS_RYUK_DISABLED=true dotnet test tests/Tafarina.Api.Tests` | xUnit + `WebApplicationFactory` sur un PostgreSQL jetable (Testcontainers 4.17, image `pgvector/pgvector:0.8.7-pg18`) ; **Docker requis** |
+| Conteneur `features` | `dotnet test tests/Tafarina.Features.Tests` | xUnit + `WebApplicationFactory` sur l'hôte (jeton du conteneur, contrôle de santé), règles du tri assisté en fonctions pures, et tri de bout en bout contre un port interne factice de l'API (fil d'événements, lectures, propositions) ; connecteur du modèle de langage contre un serveur d'inférence factice (pseudonymisation, schéma, essais, délai, une requête à la fois) ; analyse de la CMDB assistée de bout en bout contre une API et un modèle factices, sans base ; serveur MCP (dossier `Mcp/`) par le client du SDK contre une API publique factice (transport, origine, jeton, outils, marquage, limites, journal) |
 | Frontend | `cd frontend && npm test` | Vitest + Testing Library (jsdom) |
 
 - L'API, le conteneur `features` et leurs projets de tests ciblent **net11.0** ; un seul SDK suffit, en local comme

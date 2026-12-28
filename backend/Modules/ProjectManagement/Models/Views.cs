@@ -1,4 +1,4 @@
-namespace SAloha.Api.Modules.ProjectManagement;
+namespace Tafarina.Api.Modules.ProjectManagement;
 
 // Réponses de l'API (A2, ADR-0016) : DTO explicites, noms de champs inchangés pour le frontend.
 // Un champ ajouté à une entité n'est exposé qu'en l'ajoutant ici.

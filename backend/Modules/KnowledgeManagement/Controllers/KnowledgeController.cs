@@ -1,14 +1,14 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Audit;
-using SAloha.Api.Core.Auth;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Features;
-using SAloha.Api.Core.Links;
-using SAloha.Api.Core.Records;
-using SAloha.Api.Core.Notifications;
+using Tafarina.Api.Core.Audit;
+using Tafarina.Api.Core.Auth;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Features;
+using Tafarina.Api.Core.Links;
+using Tafarina.Api.Core.Records;
+using Tafarina.Api.Core.Notifications;
 
-namespace SAloha.Api.Modules.KnowledgeManagement;
+namespace Tafarina.Api.Modules.KnowledgeManagement;
 
 [Route("api/knowledge")]
 public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeArticle, KnowledgeArticleDto, KnowledgeArticleView>(db)

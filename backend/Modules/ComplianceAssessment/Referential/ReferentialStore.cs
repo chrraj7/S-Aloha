@@ -1,9 +1,9 @@
 using System.Reflection;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
+using Tafarina.Api.Core.Data;
 
-namespace SAloha.Api.Modules.ComplianceAssessment;
+namespace Tafarina.Api.Modules.ComplianceAssessment;
 
 /// <summary>
 /// Structure du ReCyF embarquée (objectifs.csv, exigences.csv), import du texte des

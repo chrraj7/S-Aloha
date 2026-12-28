@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace SAloha.Api.Core.Organisation;
+namespace Tafarina.Api.Core.Organisation;
 
 /// <summary>
 /// ORG-01 à ORG-18 : réglages de l'organisation, tenus par l'Admin dans Administration ›

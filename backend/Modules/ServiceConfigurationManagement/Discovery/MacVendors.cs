@@ -4,10 +4,10 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Modules.ComplianceAssessment;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Modules.ComplianceAssessment;
 
-namespace SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
+namespace Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery;
 
 /// <summary>
 /// CFG-50 : constructeur d'un préfixe MAC (OUI, 24 bits) du registre public de l'IEEE. La base

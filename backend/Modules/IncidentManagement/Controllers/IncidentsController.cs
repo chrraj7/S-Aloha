@@ -1,13 +1,13 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Audit;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Itil;
-using SAloha.Api.Core.Links;
-using SAloha.Api.Core.Records;
-using SAloha.Api.Core.Notifications;
+using Tafarina.Api.Core.Audit;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Itil;
+using Tafarina.Api.Core.Links;
+using Tafarina.Api.Core.Records;
+using Tafarina.Api.Core.Notifications;
 
-namespace SAloha.Api.Modules.IncidentManagement;
+namespace Tafarina.Api.Modules.IncidentManagement;
 
 [Route("api/incidents")]
 public class IncidentsController(AppDbContext db) : RecordController<Incident, IncidentDto, IncidentView>(db)
@@ -124,9 +124,9 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
         var creating = e.Id == 0;
         var entry = Db.Entry(e);
         if (!creating && entry.Property(x => x.IsMajor).OriginalValue && OriginalOwner(e, false) == e.OwnerId) return null;
-        var directory = HttpContext.RequestServices.GetRequiredService<SAloha.Api.Core.Auth.IUserDirectory>();
+        var directory = HttpContext.RequestServices.GetRequiredService<Tafarina.Api.Core.Auth.IUserDirectory>();
         bool? manager;
-        try { manager = await SAloha.Api.Core.Perimeters.PerimeterAccess.IsManagerAsync(Db, directory, e.OwnerId, e.PerimeterId); }
+        try { manager = await Tafarina.Api.Core.Perimeters.PerimeterAccess.IsManagerAsync(Db, directory, e.OwnerId, e.PerimeterId); }
         catch (Exception ex)
         {
             HttpContext.RequestServices.GetRequiredService<ILogger<IncidentsController>>()

@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
-namespace SAloha.Api.Core.Perimeters;
+namespace Tafarina.Api.Core.Perimeters;
 
 /// <summary>
 /// Périmètre : une partie de l'organisation (direction, site, entité) à laquelle

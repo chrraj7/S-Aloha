@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Search;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Search;
 
-namespace SAloha.Api.Core.Features;
+namespace Tafarina.Api.Core.Features;
 
 /// <summary>
 /// État des fonctionnalités optionnelles (OPT-01 à OPT-03, OPT-05) : conteneur contrôlé, dépendances,

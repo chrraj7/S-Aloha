@@ -2,10 +2,10 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Core.Itil;
+namespace Tafarina.Api.Core.Itil;
 
 /// <summary>ADM-50 : catégorie d'incident ou de problème, tenue par les gestionnaires (SOC-27).</summary>
 public class Category
@@ -115,8 +115,8 @@ public class CategoriesController(AppDbContext db) : ControllerBase
 /// </summary>
 [ApiController]
 [Route("internal/categories")]
-[Authorize(Policy = SAloha.Api.Core.Features.ContainerTokenHandler.Policy)]
-[SAloha.Api.Core.Features.InternalFeature(SAloha.Api.Core.Features.FeatureCatalog.AssistedTriage)]
+[Authorize(Policy = Tafarina.Api.Core.Features.ContainerTokenHandler.Policy)]
+[Tafarina.Api.Core.Features.InternalFeature(Tafarina.Api.Core.Features.FeatureCatalog.AssistedTriage)]
 public class InternalCategoriesController(AppDbContext db) : ControllerBase
 {
     [HttpGet]

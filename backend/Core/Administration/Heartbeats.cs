@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 
-namespace SAloha.Api.Core.Administration;
+namespace Tafarina.Api.Core.Administration;
 
 /// <summary>
 /// ADM-20 : dernier passage de chaque tâche de fond (relevé des notifications, planificateur de

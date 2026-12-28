@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Auth;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Links;
-using SAloha.Api.Core.Records;
-using SAloha.Api.Core.Notifications;
+using Tafarina.Api.Core.Auth;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Links;
+using Tafarina.Api.Core.Records;
+using Tafarina.Api.Core.Notifications;
 
-namespace SAloha.Api.Modules.ChangeEnablement;
+namespace Tafarina.Api.Modules.ChangeEnablement;
 
 [Route("api/changes")]
 public class ChangesController(AppDbContext db) : RecordController<Change, ChangeDto, ChangeView>(db)

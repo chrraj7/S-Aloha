@@ -1,4 +1,4 @@
-namespace SAloha.Api.Modules.ComplianceAssessment;
+namespace Tafarina.Api.Modules.ComplianceAssessment;
 
 /// <summary>
 /// Calcul du score de conformité (règles NIS-10 à NIS-14,

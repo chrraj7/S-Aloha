@@ -387,7 +387,7 @@ Socle commun dans `backend/Core` et `frontend/src/core`, un module par processus
 `Modules/` et `modules/`. Détail : [architecture](docs/reference/architecture.md).
 
 ```bash
-TESTCONTAINERS_RYUK_DISABLED=true dotnet test tests/SAloha.Api.Tests   # API, Docker requis
+TESTCONTAINERS_RYUK_DISABLED=true dotnet test tests/Tafarina.Api.Tests   # API, Docker requis
 cd frontend && npm test                                                # interface
 ```
 
