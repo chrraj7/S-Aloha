@@ -4,7 +4,9 @@
 Trois contrôles sur le diff BASE...HEAD :
 
   1. tests      un fichier de test supprimé, moins de tests ou d'assertions dans un
-                fichier modifié, un test désactivé (Skip, .skip, .only, xit) ;
+                fichier modifié, un test désactivé (Skip, .skip, .only, xit) ; l'étiquette
+                `retrait-decide`, posée par le mainteneur, admet la suppression de fichiers
+                de test entiers (un composant qui quitte le dépôt), et rien d'autre ;
   2. outillage  un fichier qui vérifie les autres (workflows, scripts de contrôle,
                 configuration des tests) modifié sans l'étiquette `outillage` ;
   3. risque     la classe de la PR d'après ses chemins : `risque-doc`, `risque-code`
@@ -113,6 +115,7 @@ def main(argv):
 
     etiquettes = {e.strip() for e in a.etiquettes.split(',') if e.strip()}
     problemes = []
+    retires = []   # fichiers de test supprimés sous l'étiquette `retrait-decide`
 
     # 1. Tests
     for statut, p, ancien in ch:
@@ -127,7 +130,9 @@ def main(argv):
         cs = p.endswith('.cs')
         if statut == 'D':
             avant = compter(contenu(base, p), cs)
-            if avant[0]:
+            if avant[0] and 'retrait-decide' in etiquettes:
+                retires.append((p, avant[0]))
+            elif avant[0]:
                 problemes.append(f'{p}  fichier de test supprimé ({avant[0]} test(s))')
             continue
         if statut == 'R':
@@ -148,6 +153,8 @@ def main(argv):
             if match(p, OUTILLAGE):
                 problemes.append(f'{p}  outillage de vérification modifié sans l\'étiquette `outillage`')
 
+    for p, n in retires:
+        print(f'::notice::{p}  fichier de test retiré sur décision du mainteneur ({n} test(s))')
     for pb in problemes:
         print(f'::error::{pb}')
     print(f'{len(chemins)} fichier(s) · classe : {classe}')

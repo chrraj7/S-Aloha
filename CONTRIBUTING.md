@@ -103,7 +103,9 @@ qui **échoue sans son changement** : le job **Preuve** rejoue ses tests sur le 
 `main` et le vérifie ([`scripts/preuve.py`](scripts/preuve.py)). Le job **Garde-fous**
 refuse qu'une PR supprime, réduise ou désactive des tests, ou modifie l'outillage de
 vérification (workflows, scripts de contrôle, configuration des tests) sans l'accord du
-mainteneur ([`scripts/garde-fous.py`](scripts/garde-fous.py)). Une refactorisation sans
+mainteneur ([`scripts/garde-fous.py`](scripts/garde-fous.py)). Quand un composant quitte le
+dépôt sur sa décision, le mainteneur pose `retrait-decide` : la suppression de fichiers de
+test entiers est alors admise, et rien d'autre. Une refactorisation sans
 effet observable le dit dans sa description : le mainteneur pose alors
 `preuve-non-requise`, puis relance le job **Preuve**, qui lit les étiquettes de la PR au
 moment où il tourne.
