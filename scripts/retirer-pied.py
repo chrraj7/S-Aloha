@@ -16,11 +16,14 @@ séparateur « --- » qui la précède.
 Un texte est toujours relu juste avant d'être corrigé : celui de l'événement peut être
 dépassé, et l'écrire effacerait une modification faite entre-temps.
 
-Sans motif, ou si le texte ne le contient pas, rien n'est fait. Seuls les textes du
-propriétaire du dépôt sont touchés : le texte d'un autre auteur (description de sa PR
-modifiée par le propriétaire, par exemple) reste tel quel (décision du 2026-12-07).
+Sans motif, ou si le texte ne le contient pas, rien n'est fait. Seuls les textes du compte
+du mainteneur sont touchés (variable AUTEUR, posée par le workflow ; à défaut, le
+propriétaire du dépôt) : le texte d'un autre auteur (description de sa PR modifiée par le
+mainteneur, par exemple) reste tel quel (décision du 2026-12-07). Le compte est nommé
+depuis le 2026-12-28 : le dépôt appartient à une organisation, et son propriétaire n'est
+plus l'auteur d'aucun texte (#872).
 
-Contrôle partagé CTL-2 (retrait du pied), version 1 : le même, en anglais, dans S-Aloha-mobile
+Contrôle partagé CTL-2 (retrait du pied), version 2 : le même, en anglais, dans S-Aloha-mobile
 (scripts/remove-footer.py, lancé par comments.yml). Une modification s'y reporte, et la version
 augmente des deux côtés.
 """
@@ -129,7 +132,8 @@ def main():
     if not motif:
         print('Secret PIED_A_RETIRER absent : rien à faire.')
         return
-    evenement, proprietaire = os.environ['GITHUB_EVENT_NAME'], DEPOT.split('/')[0]
+    evenement = os.environ['GITHUB_EVENT_NAME']
+    proprietaire = os.environ.get('AUTEUR', '').strip() or DEPOT.split('/')[0]
     if evenement not in ('schedule', 'workflow_dispatch'):
         with open(os.environ['GITHUB_EVENT_PATH']) as f:
             methode, chemin, republier = de_l_evenement(evenement, json.load(f))
