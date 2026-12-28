@@ -18,17 +18,17 @@ ci-dessous, chaque lundi.
 
 ## Non publié
 
-## [2.0.0] — 2026-12-28
+## [1.4.0] — 2026-12-28
 
 S-Aloha devient **Tafarina** (« qui s'est relevé », en malgache ;
 [ADR-0033](docs/decisions/adr-0033-s-aloha-devient-tafarina.md)). Le nom, l'emblème et le menu
 changent ; les fonctions restent celles de la 1.3.0, avec la courbe de rétablissement d'un exercice et
-les opérations en cours au poste de pilotage. Tous les identifiants techniques sont renommés, d'où
-le changement de version majeure : **une installation existante suit le
-[guide de mise à jour](docs/reference/exploitation.md#mise-à-jour-dune-installation-s-aloha-vers-tafarina-200)
+les opérations en cours au poste de pilotage. Tous les identifiants techniques sont renommés :
+malgré son numéro de version mineure, cette version casse une installation existante. **Elle suit le
+[guide de mise à jour](docs/reference/exploitation.md#mise-à-jour-dune-installation-s-aloha-vers-tafarina-140)
 avant de reprendre la nouvelle configuration**, faute de quoi elle ne retrouve ni sa base ni ses
 utilisateurs. Aucune migration de la base. Images
-`ghcr.io/tafarina-project/tafarina-{api,web,features,mcp,annuaire-demo}:v2.0.0` et `latest` ; celles de
+`ghcr.io/tafarina-project/tafarina-{api,web,features,mcp,annuaire-demo}:v1.4.0` et `latest` ; celles de
 `ghcr.io/chrraj7/s-aloha-*` s'arrêtent à la 1.3.0. L'agent d'inventaire a désormais son dépôt,
 [tafarina-agents](https://github.com/tafarina-project/tafarina-agents).
 
@@ -118,7 +118,7 @@ leur ; les réserves de la 1.3.0 demeurent.
 
 - **Code** : les projets, les dossiers et les espaces de noms `SAloha.*` deviennent `Tafarina.*` (`backend/Tafarina.Api.csproj`, `features/Tafarina.Features`, `features/Tafarina.Mcp`, `tests/Tafarina.*.Tests`). Sans effet sur une installation par les images. Qui lance l'API par sa bibliothèque écrit désormais `dotnet Tafarina.Api.dll --migrate` ; qui construit depuis les sources adapte ses chemins.
 
-- **Configuration renommée** : le projet compose (`tafarina`), la base et son utilisateur (`tafarina`), les groupes d'annuaire par défaut (`GRP-TAFARINA-*`), le compte de service (`svc-tafarina`), le domaine de démonstration (`TAFARINA.LAN`), les variables `TAFARINA_VERSION`, `TAFARINA_HOST` et `TAFARINA_TLS`, la source des traces et des mesures. **Une installation existante ne retrouve ni sa base ni ses utilisateurs si elle reprend la nouvelle configuration telle quelle** : suivre [le guide de migration](docs/reference/exploitation.md#mise-à-jour-dune-installation-s-aloha-vers-tafarina-200), après une sauvegarde de la base.
+- **Configuration renommée** : le projet compose (`tafarina`), la base et son utilisateur (`tafarina`), les groupes d'annuaire par défaut (`GRP-TAFARINA-*`), le compte de service (`svc-tafarina`), le domaine de démonstration (`TAFARINA.LAN`), les variables `TAFARINA_VERSION`, `TAFARINA_HOST` et `TAFARINA_TLS`, la source des traces et des mesures. **Une installation existante ne retrouve ni sa base ni ses utilisateurs si elle reprend la nouvelle configuration telle quelle** : suivre [le guide de migration](docs/reference/exploitation.md#mise-à-jour-dune-installation-s-aloha-vers-tafarina-140), après une sauvegarde de la base.
 - **Variables** : `S_ALOHA_VERSION`, `S_ALOHA_HOST` et `S_ALOHA_TLS` restent lues quand les nouvelles sont absentes.
 
 - **En-têtes** : `X-S-Aloha`, `X-S-Aloha-Proposal` et `X-S-Aloha-Suggestions` deviennent `X-Tafarina`, `X-Tafarina-Proposal` et `X-Tafarina-Suggestions`. Un script qui écrit dans l'API avec le cookie de session doit envoyer `X-Tafarina: 1` ; l'ancien en-tête reçoit 403.

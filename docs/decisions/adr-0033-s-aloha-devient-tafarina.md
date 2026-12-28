@@ -1,4 +1,4 @@
-# ADR-0033 — S-Aloha devient Tafarina : nouveau nom, nouvel emblème, identifiants renommés en version 2.0.0
+# ADR-0033 — S-Aloha devient Tafarina : nouveau nom, nouvel emblème, identifiants renommés en version 1.4.0
 
 <sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
 
@@ -36,7 +36,10 @@ droit. Le reste du langage visuel de l'ADR-0021 ne change pas.
 ### Les identifiants
 
 Tous les identifiants techniques prennent le nouveau nom. C'est un changement cassant : il se
-livre en version **2.0.0**, avec un guide de migration.
+livre avec un guide de migration, en version **1.4.0**. Le mainteneur a choisi le 2026-12-28 de
+rester dans la série 1.x : le produit ne change pas, seul son nom change, et un saut à 2.0.0 aurait
+annoncé davantage. La rupture est dite là où elle se lit : en tête de la section du journal des
+versions et dans le guide.
 
 | Élément | Avant | Après |
 |---|---|---|
@@ -64,8 +67,8 @@ Elles ne gardent aucun ancien nom en service ; elles évitent une casse que pers
    pourraient tourner côte à côte. Cette aide vit avec l'agent, dans son dépôt.
 2. **Version figée** : le compose lit `S_ALOHA_VERSION` quand `TAFARINA_VERSION` est absente. Sans
    cela, une installation figée passerait à `latest` sans prévenir.
-3. **Images** : la 2.0.0 n'est publiée que sous les nouveaux noms. Les anciennes images
-   s'arrêtent à la dernière 1.x : personne ne bascule vers une version cassante sans le décider.
+3. **Images** : la 1.4.0 n'est publiée que sous les nouveaux noms. Les anciennes images
+   s'arrêtent à la 1.3.0 : personne ne bascule vers une version cassante sans le décider.
 4. **Navigateur** : le thème et les épinglés sont repris des anciennes clés au premier chargement.
 
 Le reste passe par le guide de migration : base, volumes, groupes d'annuaire, sessions.
@@ -84,7 +87,7 @@ rien n'est à migrer.
 
 ## Conséquences
 
-- Une installation existante ne peut pas reprendre la configuration de la 2.0.0 telle quelle :
+- Une installation existante ne peut pas reprendre la configuration de la 1.4.0 telle quelle :
   elle suit le guide de migration, après une sauvegarde de sa base.
 - L'ancienne adresse du site répond 404 ; les adresses des dépôts sont redirigées par GitHub.
 - Les captures d'écran et l'image de partage sont à refaire.
