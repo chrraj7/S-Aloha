@@ -1138,6 +1138,59 @@ public class ContinuityExercisesTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SCM_30_le_poste_de_pilotage_montre_les_operations_en_cours_de_ses_perimetres()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        // « Messagerie » ← application ← hôte : deux étapes au plan, sans durée de reconstruction.
+        var host = await Ci(admin, $"hote-{tag}", site);
+        var app = await Ci(admin, $"appli-{tag}", site);
+        await Hosts(admin, host, app);
+        var mail = await Service(admin, $"Messagerie {tag}", site);
+        await Supports(admin, app, mail);
+
+        async Task<int> Prepared(string title)
+        {
+            var id = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise(title, site, new[] { Id(mail) }, format: "Simulation"))));
+            await Json(await admin.PostAsync($"{Url}/{id}/plan", null));
+            await Json(await manager.PutAsJsonAsync($"{Url}/{id}", Exercise(title, site, format: "Simulation", status: "Préparé",
+                scenario: "Le site est perdu.", objectives: "Tenir le RTO.", participants: new[] { new { principalType = "User", principalId = memberName } })));
+            return id;
+        }
+        var running = await Prepared($"Simulation {tag}");
+        var waiting = await Prepared($"Attente {tag}");
+        await Json(await manager.PostAsync($"{Url}/{running}/start", null));
+
+        async Task<List<JsonElement>> Operations(HttpClient c, int? perimeter) =>
+            (await Json(await c.GetAsync("/api/continuity/capacity" + (perimeter is { } p ? $"?perimeter={p}" : ""))))
+                .GetProperty("operations").EnumerateArray().ToList();
+
+        // Seule l'opération partie est en cours ; un exercice Préparé n'y figure pas.
+        var op = (await Operations(manager, site)).Single();
+        Assert.Equal(running, Id(op));
+        Assert.DoesNotContain(waiting, (await Operations(manager, site)).Select(Id));
+        Assert.False(op.GetProperty("real").GetBoolean());
+        Assert.Equal((0, 2, 1, 0), (op.GetProperty("done").GetInt32(), op.GetProperty("total").GetInt32(),
+            op.GetProperty("aimed").GetInt32(), op.GetProperty("recovered").GetInt32()));
+        // Sans durée de reconstruction, la reprise projetée est incomplète : elle n'est pas donnée pour sûre.
+        Assert.True(op.GetProperty("incomplete").GetBoolean());
+        Assert.False(op.GetProperty("startedAt").ValueKind == JsonValueKind.Null);
+
+        // L'avancement suit les étapes faites.
+        var hostStep = Id((await Json(await manager.GetAsync($"{Url}/{running}/plan"))).GetProperty("steps").EnumerateArray()
+            .Single(s => s.GetProperty("title").GetString()!.EndsWith($"hote-{tag}")));
+        await Json(await manager.PostAsync($"{Url}/{running}/steps/{hostStep}/start", null));
+        await Json(await manager.PostAsync($"{Url}/{running}/steps/{hostStep}/finish", null));
+        Assert.Equal(1, (await Operations(manager, site)).Single().GetProperty("done").GetInt32());
+
+        // L'Admin la voit sur l'ensemble ; le gestionnaire d'un autre périmètre, non.
+        Assert.Contains(running, (await Operations(admin, null)).Select(Id));
+        var (_, _, otherName, _, _) = await SiteAsync(Guid.NewGuid().ToString("N")[..6]);
+        Assert.DoesNotContain(running, (await Operations(api.Client("User", otherName), null)).Select(Id));
+    }
+
+    [Fact]
     public async Task SCM_16_activation_reelle_ouverte_depuis_un_incident_majeur()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];

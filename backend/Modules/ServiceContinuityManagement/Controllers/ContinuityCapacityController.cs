@@ -12,7 +12,7 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 namespace SAloha.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>
-/// Pilotage de la capacité de reconstruction (SCM-30, étapes 1a à 1f : SCM-31, SCM-32, SCM-34 à SCM-36) : gestionnaires, sur leurs
+/// Pilotage de la capacité de reconstruction (SCM-30, étapes 1a à 1f : SCM-31, SCM-32, SCM-34 à SCM-36 ; opérations en cours, SCM-25) : gestionnaires, sur leurs
 /// périmètres ; Admin, sur tous ou sur l'un d'eux. Calculé à chaque lecture.
 /// </summary>
 [ApiController]
@@ -53,6 +53,34 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
         return new { Rate = PreparationStates.Rate(points), ToReview = points.Count(p => p.Effective == PreparationState.ToReview), Follows = holder != perimeter };
     }
 
+    /// <summary>
+    /// SCM-30, SCM-25 : les opérations en cours du champ, exercices et activations réelles, de la plus ancienne partie à la plus
+    /// récente : avancement (étapes faites sur celles du plan), services repris sur ceux visés, et reprise projetée, celle du
+    /// dernier service visé encore à reprendre, calculée comme au tableau de conduite. <c>Incomplete</c> : une étape restante n'a
+    /// pas de durée, la reprise projetée est un minimum.
+    /// </summary>
+    private async Task<List<object>> OperationsAsync(PerimeterScope scope, List<int>? managed)
+    {
+        var exercises = await db.ContinuityExercises.AsNoTracking().Include(x => x.Services).ThenInclude(s => s.Service)
+            .Where(x => x.Status == "En cours" && (managed == null || managed.Contains(x.PerimeterId)))
+            .OrderBy(x => x.StartedAt).ThenBy(x => x.Id).ToListAsync();
+        var ids = exercises.Select(x => x.Id).ToList();
+        var steps = (await db.ExerciseSteps.AsNoTracking().Where(s => ids.Contains(s.ExerciseId)).ToListAsync()).ToLookup(s => s.ExerciseId);
+        var now = clock.UtcNow;
+        return exercises.Select(e =>
+        {
+            var table = ExerciseConductTable.Of(e, steps[e.Id].ToList(), now, scope);
+            var pending = table.Services.Where(s => s.ProjectedAt is not null).ToList();
+            return (object)new
+            {
+                e.Id, e.Reference, e.Title, e.Format, Real = e.Format == ContinuityExercise.RealActivation, e.StartedAt, table.Done, table.Total,
+                Aimed = table.Services.Count, Recovered = table.Services.Count(s => s.RecoveredAt is not null),
+                AtRisk = table.Services.Count(s => s.State is "en risque" or "dépassé"),
+                ProjectedAt = pending.Count == 0 ? null : pending.Max(s => s.ProjectedAt), Incomplete = pending.Any(s => s.Incomplete),
+            };
+        }).ToList();
+    }
+
     [HttpGet]
     public async Task<IActionResult> Get([FromQuery] int? perimeter)
     {
@@ -73,6 +101,7 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
             HighIndex = ReconstructionCapacity.Index(rows.Where(r => r.Criticality == "Élevée")),
             Formula,
             Target = target is null ? null : CapacityTargetView.From(target, index, clock.Today),
+            Operations = await OperationsAsync(scope, managed),
             Preparation = await PreparationAsync(managed),
             // SCM-30, SCM-42 : l'âge du dernier dossier hors ligne du périmètre lu.
             OfflineKit = managed is [var kitOf] ? await OfflineKit.AgeAsync(db, kitOf, clock.Today, clock.Zone) : null,

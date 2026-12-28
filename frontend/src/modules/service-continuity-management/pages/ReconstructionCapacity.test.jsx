@@ -74,6 +74,31 @@ it('montre l\'indice, sa formule, la répartition par niveau et les priorités a
   expect(rows()[0].querySelector('a').getAttribute('href')).toBe('/services/1')
 })
 
+it('montre les opérations en cours, leur avancement et leur reprise projetée, chacune vers sa fiche', async () => {
+  continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ operations: [
+    { id: 7, reference: 'EXE-2026-0007', title: 'Perte du site', format: 'Simulation', real: false, startedAt: '2026-12-28T08:00:00Z',
+      done: 1, total: 4, aimed: 2, recovered: 1, atRisk: 1, projectedAt: '2026-12-28T12:00:00Z', incomplete: true },
+    { id: 9, reference: 'EXE-2026-0009', title: 'Panne du stockage', format: 'Activation réelle', real: true, startedAt: '2026-12-28T09:00:00Z',
+      done: 3, total: 3, aimed: 1, recovered: 1, atRisk: 0, projectedAt: null, incomplete: false },
+  ] })))
+  renderAt()
+  const table = await screen.findByRole('table', { name: 'Opérations en cours' })
+  const [first, second] = within(table).getAllByRole('row').slice(1)
+  expect(first.querySelector('a').getAttribute('href')).toBe('/continuity/exercises/7')
+  expect(first.textContent).toContain('1 / 4 étapes')
+  expect(first.textContent).toContain('1 / 2 · 1 en risque ou dépassé(s)')
+  // Une étape restante sans durée : la reprise projetée est un minimum.
+  expect(first.textContent).toContain('au plus tôt')
+  expect(within(second).getByText('Activation réelle')).toBeTruthy()
+  expect(second.textContent).toContain('—')
+})
+
+it('sans opération en cours, le poste de pilotage le dit', async () => {
+  continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ operations: [] })))
+  renderAt()
+  expect(await screen.findByText('Aucune opération en cours.')).toBeTruthy()
+})
+
 it('sans service, l\'indice est sans objet', async () => {
   continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ index: null, weightedLevel: null, highIndex: null, services: [],
     byLevel: LEVELS.map((name, level) => ({ level, name, count: 0 })) })))
