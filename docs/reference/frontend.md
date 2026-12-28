@@ -174,18 +174,18 @@ sauf le registre `modules/registry.js` (lu par `Layout`).
 | `/incidents`, `/incidents/:id` | `modules/incident-management/pages/*` | Pratiques › Incidents |
 | `/requests`, `/requests/:id`, `/requests/catalog` | `modules/service-request-management/pages/*` (registre, fiche, catalogue de demandes) | Pratiques › Demandes |
 | `/changes`, `/changes/schedule`, `/changes/models`, `/changes/:id` | `modules/change-enablement/pages/*` (registre, calendrier, modèles standard `StandardChanges`, fiche) | Pratiques › Changements |
-| `/configuration`, `/configuration/:id` | `modules/service-configuration-management/pages/ConfigurationItems`, `ConfigurationItemDetail` | Pratiques › Configuration |
-| `/configuration/inventory` | `modules/service-configuration-management/pages/Inventory` | Pratiques › Configuration › Inventaire |
-| `/configuration/resilience` (`?tab=tests`, `?tab=services`) | `modules/service-configuration-management/pages/Resilience` | Pratiques › Configuration › Résilience |
-| `/configuration/map` (`?ci=&depth=` : carte d'un CI ; sinon filtres `perimeter`, `environment`, `tier`, `type`, `criticality`, `service`) | `modules/service-configuration-management/pages/Cartography` | Pratiques › Configuration › Cartographie |
-| `/configuration/staging`, `/configuration/staging/:id` | `modules/service-configuration-management/pages/Staging`, `StagingAsset` | Pratiques › Configuration › Sas de staging (gestionnaires) |
-| `/configuration/assisted` | `modules/service-configuration-management/pages/AssistedCmdb` | Pratiques › Configuration › CMDB assistée (gestionnaires, fonctionnalité activée) ; aussi Assistance › CMDB assistée |
-| `/services`, `/services/:id`, `/agreements`, `/agreements/:id` | `modules/service-level-management/pages/*` | Pratiques › Niveaux de service |
-| `/continuity/exercises`, `/continuity/exercises/:id` | `modules/service-continuity-management/pages/Exercises`, `ExerciseDetail` | Pratiques › Continuité › Registre des exercices |
-| `/continuity/exercises/:id/report` | `modules/service-continuity-management/pages/ExerciseReport` | Pratiques › Continuité › Registre des exercices (rapport d'exercice, à imprimer ; après une conduite, la courbe de rétablissement en heures depuis T0, SCM-11) |
-| `/continuity/programme` (`?year=`, `?perimeter=`) | `modules/service-continuity-management/pages/Programme` | Pratiques › Continuité › Programme annuel |
-| `/continuity/preparation` (`?perimeter=`) | `modules/service-continuity-management/pages/Preparation` | Pratiques › Continuité › Préparation (gestionnaires, SCM-41) |
-| `/continuity/offline-kit` (`?perimeter=`) | `modules/service-continuity-management/pages/OfflineKit` | Pratiques › Continuité › Dossier hors ligne (gestionnaires, SCM-42) |
+| `/configuration`, `/configuration/:id` | `modules/service-configuration-management/pages/ConfigurationItems`, `ConfigurationItemDetail` | Cartographie › Registre des CI |
+| `/configuration/inventory` | `modules/service-configuration-management/pages/Inventory` | Cartographie › Inventaire |
+| `/configuration/resilience` (`?tab=tests`, `?tab=services`) | `modules/service-configuration-management/pages/Resilience` | Reconstruction › Ordre de reconstruction |
+| `/configuration/map` (`?ci=&depth=` : carte d'un CI ; sinon filtres `perimeter`, `environment`, `tier`, `type`, `criticality`, `service`) | `modules/service-configuration-management/pages/Cartography` | Cartographie › Cartographie |
+| `/configuration/staging`, `/configuration/staging/:id` | `modules/service-configuration-management/pages/Staging`, `StagingAsset` | Cartographie › Sas de staging (gestionnaires) |
+| `/configuration/assisted` | `modules/service-configuration-management/pages/AssistedCmdb` | Cartographie › CMDB assistée (gestionnaires, fonctionnalité activée) ; aussi Assistance › CMDB assistée |
+| `/services`, `/services/:id`, `/agreements`, `/agreements/:id` | `modules/service-level-management/pages/*` | Cartographie › Catalogue des services ; Pratiques › Niveaux de service (accords) |
+| `/continuity/exercises`, `/continuity/exercises/:id` | `modules/service-continuity-management/pages/Exercises`, `ExerciseDetail` | Reconstruction › Exercices |
+| `/continuity/exercises/:id/report` | `modules/service-continuity-management/pages/ExerciseReport` | Reconstruction › Exercices (rapport d'exercice, à imprimer ; après une conduite, la courbe de rétablissement en heures depuis T0, SCM-11) |
+| `/continuity/programme` (`?year=`, `?perimeter=`) | `modules/service-continuity-management/pages/Programme` | Reconstruction › Programme annuel |
+| `/continuity/preparation` (`?perimeter=`) | `modules/service-continuity-management/pages/Preparation` | Reconstruction › Préparation (gestionnaires, SCM-41) |
+| `/continuity/offline-kit` (`?perimeter=`) | `modules/service-continuity-management/pages/OfflineKit` | Reconstruction › Dossier hors ligne (gestionnaires, SCM-42) |
 | `/knowledge`, `/knowledge/:id` | `modules/knowledge-management/pages/*` | Pratiques › Connaissances |
 | `/improvements`, `/improvements/:id` | `modules/continual-improvement/pages/*` | Pratiques › Amélioration continue |
 | `/assessments`, `/assessments/:id` | `modules/compliance-assessment/pages/Assessments`, `AssessmentDetail` | Conformité › Évaluations |
@@ -263,6 +263,11 @@ l'adresse, si bien qu'il ne revient ni au rechargement ni au retour d'une fiche.
   `short` est le libellé affiché dans le panneau (« Registre »), `label` reste son nom
   accessible ; `counter` est la clé d'un compteur de file (`staging`, `assistedCmdb`,
   NAV-04) ;
+- les espaces **Reconstruction** et **Cartographie** (`flat: true` dans `SPACES`) montrent à plat
+  les pages des modules de leur `group` (`continuity`, `configuration`) : chaque page est une
+  entrée du panneau, avec sa description et son icône (`icon`, clé de `PAGE_ICONS`), sans le
+  nom de la pratique au-dessus. « Ordre de reconstruction » y mène à `/configuration/resilience` ;
+  le catalogue des services y rejoint la Cartographie, les accords restent dans les Pratiques ;
 - `SECTIONS` — les sections de l'espace Réglages : **Mon compte** (`id: 'account'`, tous :
   Préférences, Jetons d'accès si le serveur MCP est activé), **Paramétrage**
   (`id: 'settings'`, `roles: ['Manager','Admin']`) et **Administration**
@@ -365,7 +370,7 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 
 | Règle | Énoncé | Statut |
 |---|---|---|
-| NAV-01 | **Rail d'espaces** : marque (lien vers la console), « Aller à », « + Nouveau », puis Pilotage, Pratiques, Projets, Conformité, Assistance ; au pied, Réglages, la cloche (SOC-21) et le menu du compte. Un espace sans entrée visible pour le rôle n'apparaît pas ; l'espace de la page ouverte porte le liseré au dégradé de la marque | ✅ |
+| NAV-01 | **Rail d'espaces** : marque (lien vers la console), « Aller à », « + Nouveau », puis Pilotage, Reconstruction, Cartographie, Conformité, Pratiques, Projets, Assistance ; au pied, Réglages, la cloche (SOC-21) et le menu du compte. Reconstruction et Cartographie montrent leurs pages à plat, sans le nom d'une pratique au-dessus. Un espace sans entrée visible pour le rôle n'apparaît pas ; l'espace de la page ouverte porte le liseré au dégradé de la marque | ✅ |
 | NAV-02 | **Panneau contextuel** : l'arbre de l'espace affiché, sous-entrées toujours visibles, une seule entrée active (`aria-current="page"`). L'espace affiché est celui de la page ouverte, ou celui choisi dans le rail tant qu'il contient la page ouverte ; un clic sur l'espace affiché, ou « Replier le panneau », laisse le rail seul (choix mémorisé dans le navigateur, clé `s-aloha-nav-rail`) ; le rail seul montre les entrées d'un espace dans un menu volant, au survol ou au focus | ✅ |
 | NAV-03 | **Palette « Aller à »** (Ctrl K, ⌘ K, ou la loupe du rail) : pages du menu visibles pour le rôle et les fonctionnalités, fiches récentes, créations permises ; une référence (`INC-2026-0007`, casse indifférente) ouvre sa fiche par `GET /api/links/resolve`, 404 hors de ses périmètres (PER-08). Flèches, Entrée, Échap ; fenêtre modale (`role="dialog"`, liste `listbox`) | ✅ |
 | NAV-04 | **Compteurs des files** : actifs du sas à traiter et propositions ouvertes de la CMDB assistée, à côté de leur entrée, par `GET /api/console/counters` (périmètres gérés seulement), relus en changeant de page au plus une fois par minute ; rien à zéro, rien pour qui ne gère aucun périmètre | ✅ |
