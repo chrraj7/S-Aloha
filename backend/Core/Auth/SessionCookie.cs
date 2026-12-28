@@ -1,4 +1,4 @@
-namespace SAloha.Api.Core.Auth;
+namespace Tafarina.Api.Core.Auth;
 
 /// <summary>
 /// S5 (ADR-0018) : cookie de session HttpOnly, SameSite=Strict, limité à /api, Secure dès que

@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Perimeters;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.ProjectManagement;
+namespace Tafarina.Api.Modules.ProjectManagement;
 
 /// <summary>
 /// CRUD d'un élément de projet, sous /api/projects/{projectId}/… : portée au
@@ -21,7 +21,7 @@ public abstract class ProjectPartController<T, TDto, TView>(AppDbContext db) : C
 
     protected AppDbContext Db => db;
     /// <summary>ORG-12 : l'heure de l'organisation.</summary>
-    protected SAloha.Api.Core.Organisation.OrganisationClock Clock => HttpContext.RequestServices.GetRequiredService<SAloha.Api.Core.Organisation.OrganisationClock>();
+    protected Tafarina.Api.Core.Organisation.OrganisationClock Clock => HttpContext.RequestServices.GetRequiredService<Tafarina.Api.Core.Organisation.OrganisationClock>();
     protected string Me => User.Identity?.Name ?? "";
     protected string MyDisplay => User.FindFirst("displayName")?.Value ?? Me;
 

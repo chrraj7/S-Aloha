@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace SAloha.Api.Core.Audit;
+namespace Tafarina.Api.Core.Audit;
 
 /// <summary>
 /// Ligne du journal d'audit (SOC-20) : qui a fait quoi, quand, sur quel

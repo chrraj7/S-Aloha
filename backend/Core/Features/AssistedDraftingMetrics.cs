@@ -2,9 +2,9 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
+using Tafarina.Api.Core.Data;
 
-namespace SAloha.Api.Core.Features;
+namespace Tafarina.Api.Core.Features;
 
 /// <summary>
 /// RED-11 : mesure de la rédaction assistée, en fonctions pures. Tâche d'un brouillon d'après son champ ; part du texte

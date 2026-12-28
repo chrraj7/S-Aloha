@@ -1,8 +1,8 @@
-using SAloha.Api.Core.Itil;
+using Tafarina.Api.Core.Itil;
 using System.ComponentModel.DataAnnotations;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.ProblemManagement;
+namespace Tafarina.Api.Modules.ProblemManagement;
 
 /// <summary>
 /// Problème (ITIL, gestion des problèmes) : cause d'un ou plusieurs incidents.

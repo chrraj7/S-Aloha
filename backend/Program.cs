@@ -4,12 +4,12 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using SAloha.Api.Core.Audit;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Auth;
-using SAloha.Api.Core.Observability;
-using SAloha.Api.Core.Search;
-using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
+using Tafarina.Api.Core.Audit;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Auth;
+using Tafarina.Api.Core.Observability;
+using Tafarina.Api.Core.Search;
+using Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,32 +23,32 @@ builder.Services.AddSingleton<SearchIndexInterceptor>();
 builder.Services.AddHttpClient<IEmbeddingClient, OllamaEmbeddingClient>();
 builder.Services.AddScoped<SearchIndexer>();
 builder.Services.AddScoped<HybridSearch>();
-builder.Services.AddScoped<SAloha.Api.Core.Perimeters.PerimeterAccess>();
-builder.Services.AddScoped<SAloha.Api.Core.Notifications.Notifier>();
-builder.Services.AddScoped<SAloha.Api.Core.Notifications.DatedEvents>();
-builder.Services.AddHostedService<SAloha.Api.Core.Notifications.DatedEventsWorker>();
+builder.Services.AddScoped<Tafarina.Api.Core.Perimeters.PerimeterAccess>();
+builder.Services.AddScoped<Tafarina.Api.Core.Notifications.Notifier>();
+builder.Services.AddScoped<Tafarina.Api.Core.Notifications.DatedEvents>();
+builder.Services.AddHostedService<Tafarina.Api.Core.Notifications.DatedEventsWorker>();
 builder.Services.AddHostedService<IndexWorker>();
 
 // Découverte automatique (CFG-40 à CFG-47) : collecteurs, coffre, rapprochement, file d'exécution.
-builder.Services.AddSingleton<SAloha.Api.Core.Administration.Heartbeats>();
+builder.Services.AddSingleton<Tafarina.Api.Core.Administration.Heartbeats>();
 // Fonctionnalités optionnelles (ADR-0023) : choix de l'Admin, contrôle de santé des conteneurs.
-builder.Services.AddSingleton<SAloha.Api.Core.Features.IFeatureGate, SAloha.Api.Core.Features.FeatureGate>();
-builder.Services.AddHttpClient<SAloha.Api.Core.Features.ContainerProbe>();
+builder.Services.AddSingleton<Tafarina.Api.Core.Features.IFeatureGate, Tafarina.Api.Core.Features.FeatureGate>();
+builder.Services.AddHttpClient<Tafarina.Api.Core.Features.ContainerProbe>();
 // OPT-16 : appels vers le conteneur features, bornés à 2 s et à 1 Mio de réponse.
-builder.Services.AddHttpClient<SAloha.Api.Core.Features.FeaturesClient>(c =>
-    c.MaxResponseContentBufferSize = SAloha.Api.Core.Features.FeaturesClient.MaxResponseBytes);
-builder.Services.AddScoped<SAloha.Api.Core.Features.FeatureStatus>();
-builder.Services.AddSingleton<SAloha.Api.Core.Features.FeatureEventsInterceptor>();
-builder.Services.AddHostedService<SAloha.Api.Core.Features.FeatureEventsRetention>();
-builder.Services.AddHostedService<SAloha.Api.Core.Features.ProposalsRetention>();
-builder.Services.AddScoped<SAloha.Api.Core.Administration.Duplicates>();
+builder.Services.AddHttpClient<Tafarina.Api.Core.Features.FeaturesClient>(c =>
+    c.MaxResponseContentBufferSize = Tafarina.Api.Core.Features.FeaturesClient.MaxResponseBytes);
+builder.Services.AddScoped<Tafarina.Api.Core.Features.FeatureStatus>();
+builder.Services.AddSingleton<Tafarina.Api.Core.Features.FeatureEventsInterceptor>();
+builder.Services.AddHostedService<Tafarina.Api.Core.Features.FeatureEventsRetention>();
+builder.Services.AddHostedService<Tafarina.Api.Core.Features.ProposalsRetention>();
+builder.Services.AddScoped<Tafarina.Api.Core.Administration.Duplicates>();
 builder.Services.AddSingleton<CredentialVault>();
 // ORG-10, ORG-12 : l'heure de l'organisation ; l'instant présent est remplaçable dans les tests.
-builder.Services.AddSingleton<SAloha.Api.Core.Organisation.UtcClock>();
-builder.Services.AddSingleton<SAloha.Api.Core.Organisation.OrganisationClock>();
-builder.Services.AddScoped<SAloha.Api.Core.Platform.MailSender>();
-builder.Services.AddScoped<SAloha.Api.Core.Notifications.MailDispatch>();
-builder.Services.AddScoped<SAloha.Api.Core.Platform.ObjectStorage>();
+builder.Services.AddSingleton<Tafarina.Api.Core.Organisation.UtcClock>();
+builder.Services.AddSingleton<Tafarina.Api.Core.Organisation.OrganisationClock>();
+builder.Services.AddScoped<Tafarina.Api.Core.Platform.MailSender>();
+builder.Services.AddScoped<Tafarina.Api.Core.Notifications.MailDispatch>();
+builder.Services.AddScoped<Tafarina.Api.Core.Platform.ObjectStorage>();
 builder.Services.AddSingleton<DiscoveryQueue>();
 builder.Services.AddScoped<IDiscoveryCollector, NetworkScanner>();
 builder.Services.AddScoped<IDiscoveryCollector, SnmpCollector>();
@@ -65,9 +65,9 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<AuditInterceptor>();
 builder.Services.AddHostedService<AuditRetention>();
 // O1 : rattrapage des échéances SLA en tâche de fond, sans retarder le démarrage (INC-21).
-builder.Services.AddHostedService<SAloha.Api.Modules.IncidentManagement.SlaBackfill>();
+builder.Services.AddHostedService<Tafarina.Api.Modules.IncidentManagement.SlaBackfill>();
 // SCM-32 : relevé hebdomadaire de la capacité de reconstruction.
-builder.Services.AddHostedService<SAloha.Api.Modules.ServiceContinuityManagement.CapacitySnapshotWorker>();
+builder.Services.AddHostedService<Tafarina.Api.Modules.ServiceContinuityManagement.CapacitySnapshotWorker>();
 
 // Npgsql 10 tente GSSAPI (absent de l'image) et écrit hors du journal JSON : désactivé
 // sauf choix explicite dans la chaîne de connexion.
@@ -77,14 +77,14 @@ if (!(builder.Configuration.GetConnectionString("Default") ?? "").Contains("GSS 
 builder.Services.AddDbContext<AppDbContext>((sp, o) => o
     .UseNpgsql(connection.ConnectionString)
     .AddInterceptors(sp.GetRequiredService<SearchIndexInterceptor>(), sp.GetRequiredService<AuditInterceptor>(),
-        sp.GetRequiredService<SAloha.Api.Core.Features.FeatureEventsInterceptor>()));
+        sp.GetRequiredService<Tafarina.Api.Core.Features.FeatureEventsInterceptor>()));
 
 builder.Services.AddSingleton<LdapService>();
 builder.Services.AddSingleton<IUserDirectory>(sp => sp.GetRequiredService<LdapService>());
 builder.Services.AddSingleton<IAuthenticator>(sp => sp.GetRequiredService<LdapService>());
 builder.Services.AddSingleton<IDirectoryRoster>(sp => sp.GetRequiredService<LdapService>());
 builder.Services.AddSingleton<IAccountDirectory>(sp => sp.GetRequiredService<LdapService>());
-builder.Services.AddHostedService<SAloha.Api.Core.Administration.LastLoginRetention>();
+builder.Services.AddHostedService<Tafarina.Api.Core.Administration.LastLoginRetention>();
 builder.Services.AddSingleton<TokenService>();
 
 // MCP-03 : un jeton personnel (« Bearer sat_… ») passe par son schéma ; tout le reste, par le JWT de session.
@@ -110,8 +110,8 @@ builder.Services.AddAuthentication(SessionOrToken)
         o.Events = new JwtBearerEvents { OnMessageReceived = SessionCookie.ReadToken };
     })
     // OPT-10 : le conteneur des fonctionnalités optionnelles, sur le port interne seulement (OPT-11).
-    .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, SAloha.Api.Core.Features.ContainerTokenHandler>(
-        SAloha.Api.Core.Features.ContainerTokenHandler.SchemeName, null);
+    .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, Tafarina.Api.Core.Features.ContainerTokenHandler>(
+        Tafarina.Api.Core.Features.ContainerTokenHandler.SchemeName, null);
 // Derrière nginx : HTTPS se lit dans X-Forwarded-Proto (cookie Secure) ; seul ce schéma est repris.
 builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
 {
@@ -127,13 +127,13 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy("Manager", p => p.RequireAssertion(async ctx =>
     {
         if (ctx.Resource is not HttpContext http) return false;
-        var scope = await http.RequestServices.GetRequiredService<SAloha.Api.Core.Perimeters.PerimeterAccess>().GetAsync();
+        var scope = await http.RequestServices.GetRequiredService<Tafarina.Api.Core.Perimeters.PerimeterAccess>().GetAsync();
         return scope.Global || scope.ManagedIds.Count > 0;
     }))
     .AddPolicy("User", p => p.RequireRole("Admin", "Manager", "User"))
-    .AddPolicy(SAloha.Api.Core.Features.ContainerTokenHandler.Policy, p => p
-        .AddAuthenticationSchemes(SAloha.Api.Core.Features.ContainerTokenHandler.SchemeName)
-        .RequireRole(SAloha.Api.Core.Features.ContainerTokenHandler.Role));
+    .AddPolicy(Tafarina.Api.Core.Features.ContainerTokenHandler.Policy, p => p
+        .AddAuthenticationSchemes(Tafarina.Api.Core.Features.ContainerTokenHandler.SchemeName)
+        .RequireRole(Tafarina.Api.Core.Features.ContainerTokenHandler.Role));
 
 // Les entités EF portent leurs navigations dans les deux sens (Problem ↔
 // Analyses/Actions, Action ↔ RACI). Sans IgnoreCycles, renvoyer une entité
@@ -179,7 +179,7 @@ app.UseSwagger();
 app.UseSwaggerUI();
 app.Use(Telemetry.TraceparentHeader);
 // OPT-11 : routes internes sur le port interne seulement, et rien d'autre sur ce port.
-app.Use(SAloha.Api.Core.Features.InternalPort.Guard(app.Configuration));
+app.Use(Tafarina.Api.Core.Features.InternalPort.Guard(app.Configuration));
 app.UseForwardedHeaders();
 app.UseCors();
 app.UseAuthentication();

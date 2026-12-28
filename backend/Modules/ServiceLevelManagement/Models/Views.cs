@@ -1,4 +1,4 @@
-namespace SAloha.Api.Modules.ServiceLevelManagement;
+namespace Tafarina.Api.Modules.ServiceLevelManagement;
 
 // Réponses de l'API (A2, ADR-0016) : DTO explicites, noms de champs inchangés pour le frontend.
 // Un champ ajouté à une entité n'est exposé qu'en l'ajoutant ici.

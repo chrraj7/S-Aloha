@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Notifications;
-using SAloha.Api.Core.Perimeters;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Notifications;
+using Tafarina.Api.Core.Perimeters;
 
-namespace SAloha.Api.Core.Links;
+namespace Tafarina.Api.Core.Links;
 
 public record LinkDto(string FromType, int FromId, string ToReference);
 

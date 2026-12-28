@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Auth;
-using SAloha.Api.Core.Data;
+using Tafarina.Api.Core.Auth;
+using Tafarina.Api.Core.Data;
 
-namespace SAloha.Api.Core.Perimeters;
+namespace Tafarina.Api.Core.Perimeters;
 
 /// <summary>
 /// Portée de l'utilisateur connecté : son rôle effectif sur chaque périmètre

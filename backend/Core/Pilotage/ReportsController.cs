@@ -1,17 +1,17 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Perimeters;
-using SAloha.Api.Core.Records;
-using SAloha.Api.Modules.IncidentManagement;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Core.Records;
+using Tafarina.Api.Modules.IncidentManagement;
 
-namespace SAloha.Api.Core.Pilotage;
+namespace Tafarina.Api.Core.Pilotage;
 
 [ApiController]
 [Route("api/reports")]
 [Authorize(Policy = "User")]
-public class ReportsController(AppDbContext db, PerimeterAccess access, SAloha.Api.Core.Organisation.OrganisationClock clock) : ControllerBase
+public class ReportsController(AppDbContext db, PerimeterAccess access, Tafarina.Api.Core.Organisation.OrganisationClock clock) : ControllerBase
 {
     [HttpGet("summary")]
     public async Task<IActionResult> Summary([FromQuery] int? perimeter)

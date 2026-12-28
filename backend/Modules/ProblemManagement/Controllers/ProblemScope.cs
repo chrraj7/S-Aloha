@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Perimeters;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Perimeters;
 
-namespace SAloha.Api.Modules.ProblemManagement;
+namespace Tafarina.Api.Modules.ProblemManagement;
 
 /// <summary>Analyses et actions suivent le périmètre de leur problème (PER-05, PER-06).</summary>
 public static class ProblemScope

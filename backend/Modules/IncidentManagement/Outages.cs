@@ -2,12 +2,12 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Features;
-using SAloha.Api.Core.Notifications;
-using SAloha.Api.Core.Perimeters;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Features;
+using Tafarina.Api.Core.Notifications;
+using Tafarina.Api.Core.Perimeters;
 
-namespace SAloha.Api.Modules.IncidentManagement;
+namespace Tafarina.Api.Modules.IncidentManagement;
 
 /// <summary>
 /// TRI-07 : panne probable signalée par le tri assisté. Le groupe se calcule dans le conteneur

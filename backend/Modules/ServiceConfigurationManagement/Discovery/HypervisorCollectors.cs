@@ -7,9 +7,9 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
+using Tafarina.Api.Core.Data;
 
-namespace SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
+namespace Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery;
 
 /// <summary>
 /// Client HTTPS d'une API d'hyperviseur (CFG-54). Le certificat est vérifié par l'autorité de

@@ -1,16 +1,16 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Audit;
-using SAloha.Api.Core.Auth;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Features;
-using SAloha.Api.Core.Links;
-using SAloha.Api.Core.Notifications;
-using SAloha.Api.Core.Perimeters;
+using Tafarina.Api.Core.Audit;
+using Tafarina.Api.Core.Auth;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Features;
+using Tafarina.Api.Core.Links;
+using Tafarina.Api.Core.Notifications;
+using Tafarina.Api.Core.Perimeters;
 using System.Linq.Expressions;
 
-namespace SAloha.Api.Core.Records;
+namespace Tafarina.Api.Core.Records;
 
 /// <summary>
 /// API CRUD commune des processus : liste filtrée, détail, création avec
@@ -29,7 +29,7 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
 
     protected AppDbContext Db => db;
     /// <summary>ORG-12 : l'heure de l'organisation (« aujourd'hui », bornes d'un jour).</summary>
-    protected SAloha.Api.Core.Organisation.OrganisationClock Clock => HttpContext.RequestServices.GetRequiredService<SAloha.Api.Core.Organisation.OrganisationClock>();
+    protected Tafarina.Api.Core.Organisation.OrganisationClock Clock => HttpContext.RequestServices.GetRequiredService<Tafarina.Api.Core.Organisation.OrganisationClock>();
     protected string Me => User.Identity?.Name ?? "";
     protected string MyDisplay => User.FindFirst("displayName")?.Value ?? Me;
     /// <summary>

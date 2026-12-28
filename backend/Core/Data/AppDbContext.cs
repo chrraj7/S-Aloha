@@ -1,22 +1,22 @@
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Audit;
-using SAloha.Api.Core.Comments;
-using SAloha.Api.Core.Notifications;
-using SAloha.Api.Core.Links;
-using SAloha.Api.Core.Perimeters;
-using SAloha.Api.Core.Search;
-using SAloha.Api.Modules.ChangeEnablement;
-using SAloha.Api.Modules.ComplianceAssessment;
-using SAloha.Api.Modules.ContinualImprovement;
-using SAloha.Api.Modules.IncidentManagement;
-using SAloha.Api.Modules.KnowledgeManagement;
-using SAloha.Api.Modules.ProblemManagement;
-using SAloha.Api.Modules.ProjectManagement;
-using SAloha.Api.Modules.ServiceConfigurationManagement;
-using SAloha.Api.Modules.ServiceLevelManagement;
-using SAloha.Api.Modules.ServiceRequestManagement;
+using Tafarina.Api.Core.Audit;
+using Tafarina.Api.Core.Comments;
+using Tafarina.Api.Core.Notifications;
+using Tafarina.Api.Core.Links;
+using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Core.Search;
+using Tafarina.Api.Modules.ChangeEnablement;
+using Tafarina.Api.Modules.ComplianceAssessment;
+using Tafarina.Api.Modules.ContinualImprovement;
+using Tafarina.Api.Modules.IncidentManagement;
+using Tafarina.Api.Modules.KnowledgeManagement;
+using Tafarina.Api.Modules.ProblemManagement;
+using Tafarina.Api.Modules.ProjectManagement;
+using Tafarina.Api.Modules.ServiceConfigurationManagement;
+using Tafarina.Api.Modules.ServiceLevelManagement;
+using Tafarina.Api.Modules.ServiceRequestManagement;
 
-namespace SAloha.Api.Core.Data;
+namespace Tafarina.Api.Core.Data;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {

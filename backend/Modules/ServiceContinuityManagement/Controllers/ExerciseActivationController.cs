@@ -1,14 +1,14 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Links;
-using SAloha.Api.Core.Notifications;
-using SAloha.Api.Core.Organisation;
-using SAloha.Api.Core.Perimeters;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Links;
+using Tafarina.Api.Core.Notifications;
+using Tafarina.Api.Core.Organisation;
+using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.ServiceContinuityManagement;
+namespace Tafarina.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>
 /// Activation réelle (F20, étape 4c : SCM-16) : devant un incident majeur, un gestionnaire de son périmètre ouvre une

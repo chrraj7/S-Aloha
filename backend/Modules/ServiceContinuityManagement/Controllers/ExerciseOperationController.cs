@@ -2,14 +2,14 @@ using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Auth;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Notifications;
-using SAloha.Api.Core.Organisation;
-using SAloha.Api.Core.Perimeters;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Auth;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Notifications;
+using Tafarina.Api.Core.Organisation;
+using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.ServiceContinuityManagement;
+namespace Tafarina.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>
 /// Conduite d'une opération (F20, étape 4b) : reprise d'un service prononcée par qui a autorité sur lui (SCM-14), fin de

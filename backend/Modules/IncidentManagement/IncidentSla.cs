@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Itil;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Itil;
 
-namespace SAloha.Api.Modules.IncidentManagement;
+namespace Tafarina.Api.Modules.IncidentManagement;
 
 /// <summary>
 /// INC-21 : échéance de résolution d'un incident (et de prise en charge, SLM-13) = déclaration + délai de

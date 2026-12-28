@@ -1,8 +1,8 @@
 using System.Security.Claims;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Core.Notifications;
+namespace Tafarina.Api.Core.Notifications;
 
 /// <summary>
 /// Émission des notifications (SOC-21). Les événements s'accumulent pendant la requête et

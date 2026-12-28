@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Audit;
-using SAloha.Api.Core.Data;
+using Tafarina.Api.Core.Audit;
+using Tafarina.Api.Core.Data;
 
-namespace SAloha.Api.Core.Features;
+namespace Tafarina.Api.Core.Features;
 
 /// <summary>
 /// Fonctionnalités optionnelles (OPT-01 à OPT-08, ADR-0023) : la liste des fonctionnalités activées,

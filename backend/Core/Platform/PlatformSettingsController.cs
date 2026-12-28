@@ -4,11 +4,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MimeKit;
-using SAloha.Api.Core.Audit;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
+using Tafarina.Api.Core.Audit;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery;
 
-namespace SAloha.Api.Core.Platform;
+namespace Tafarina.Api.Core.Platform;
 
 /// <summary>
 /// Administration → Messagerie et stockage (ADM-60 à ADM-63, ADR-0020) : SMTP des courriels

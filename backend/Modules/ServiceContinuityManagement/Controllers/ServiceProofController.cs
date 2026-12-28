@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Organisation;
-using SAloha.Api.Core.Perimeters;
-using SAloha.Api.Modules.ServiceConfigurationManagement;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Organisation;
+using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Modules.ServiceConfigurationManagement;
 
-namespace SAloha.Api.Modules.ServiceContinuityManagement;
+namespace Tafarina.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>
 /// Preuve de continuité d'un service (F20, étape 5b) : son niveau de préparation, sa dernière épreuve et ses écarts

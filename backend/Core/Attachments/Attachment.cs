@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text;
 
-namespace SAloha.Api.Core.Attachments;
+namespace Tafarina.Api.Core.Attachments;
 
 /// <summary>
 /// SOC-25 : pièce jointe d'un enregistrement. Le fichier est dans le stockage objet (ADR-0020,

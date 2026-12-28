@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace SAloha.Api.Core.Auth;
+namespace Tafarina.Api.Core.Auth;
 
 /// <summary>
 /// Connexion par l'annuaire ; le jeton de session est posé dans un cookie HttpOnly (S5,

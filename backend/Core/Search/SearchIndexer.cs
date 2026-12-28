@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Platform;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Platform;
 
-namespace SAloha.Api.Core.Search;
+namespace Tafarina.Api.Core.Search;
 
 /// <summary>Met à jour les passages d'un enregistrement (ou de tous) et leurs vecteurs.</summary>
 public class SearchIndexer(AppDbContext db, IEmbeddingClient embeddings, ObjectStorage storage, ILogger<SearchIndexer> logger)

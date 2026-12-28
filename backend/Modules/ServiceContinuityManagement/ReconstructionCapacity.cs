@@ -1,12 +1,12 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Perimeters;
-using SAloha.Api.Modules.ServiceConfigurationManagement;
-using SAloha.Api.Modules.ServiceLevelManagement;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Modules.ServiceConfigurationManagement;
+using Tafarina.Api.Modules.ServiceLevelManagement;
 
-namespace SAloha.Api.Modules.ServiceContinuityManagement;
+namespace Tafarina.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>Niveau de préparation d'un service (SCM-34) et ce qui lui manque pour le niveau suivant.</summary>
 public record ServiceReadiness(int Id, string Reference, string Title, string Criticality, int PerimeterId, int? RtoHours, int? RpoHours,

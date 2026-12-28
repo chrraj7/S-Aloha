@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using NpgsqlTypes;
 
-namespace SAloha.Api.Core.Search;
+namespace Tafarina.Api.Core.Search;
 
 /// <summary>
 /// Passage indexé d'un enregistrement (article publié, problème, incident

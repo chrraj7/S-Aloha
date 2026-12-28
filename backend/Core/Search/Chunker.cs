@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace SAloha.Api.Core.Search;
+namespace Tafarina.Api.Core.Search;
 
 /// <summary>
 /// Découpe un texte en passages d'au plus <c>max</c> caractères : par

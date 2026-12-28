@@ -1,12 +1,12 @@
 using System.Globalization;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Organisation;
-using SAloha.Api.Modules.ServiceConfigurationManagement;
-using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Organisation;
+using Tafarina.Api.Modules.ServiceConfigurationManagement;
+using Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery;
 
-namespace SAloha.Api.Modules.ComplianceAssessment;
+namespace Tafarina.Api.Modules.ComplianceAssessment;
 
 /// <summary>
 /// NIS-25 : preuve calculée de la découverte, jointe à une réponse sur une exigence de recensement,

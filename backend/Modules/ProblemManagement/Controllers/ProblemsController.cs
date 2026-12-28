@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Itil;
-using SAloha.Api.Core.Links;
-using SAloha.Api.Core.Records;
-using SAloha.Api.Core.Notifications;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Itil;
+using Tafarina.Api.Core.Links;
+using Tafarina.Api.Core.Records;
+using Tafarina.Api.Core.Notifications;
 
-namespace SAloha.Api.Modules.ProblemManagement;
+namespace Tafarina.Api.Modules.ProblemManagement;
 
 /// <summary>
 /// Problèmes sur le socle commun des pratiques (<see cref="RecordController{T,TDto}"/>) :

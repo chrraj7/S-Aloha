@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Audit;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Features;
-using SAloha.Api.Core.Perimeters;
+using Tafarina.Api.Core.Audit;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Features;
+using Tafarina.Api.Core.Perimeters;
 
-namespace SAloha.Api.Modules.ServiceConfigurationManagement;
+namespace Tafarina.Api.Modules.ServiceConfigurationManagement;
 
 /// <summary>
 /// CMA-02, CMA-09 : relation proposée par la CMDB assistée entre deux CI existants, « &lt;cible&gt;|&lt;type&gt; » sur le CI

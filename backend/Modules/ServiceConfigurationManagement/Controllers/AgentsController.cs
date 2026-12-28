@@ -2,11 +2,11 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Perimeters;
-using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery;
 
-namespace SAloha.Api.Modules.ServiceConfigurationManagement.Controllers;
+namespace Tafarina.Api.Modules.ServiceConfigurationManagement.Controllers;
 
 /// <summary>
 /// Agents d'inventaire, côté gestionnaires (ADR-0026) : jetons d'enrôlement (CFG-58), suivi et

@@ -4,11 +4,11 @@ using System.Net.Sockets;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Audit;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
+using Tafarina.Api.Core.Audit;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery;
 
-namespace SAloha.Api.Core.Features;
+namespace Tafarina.Api.Core.Features;
 
 /// <summary>
 /// OPT-20 : le modèle de langage des fonctionnalités optionnelles (aujourd'hui la seule CMDB assistée), réglé par

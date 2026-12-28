@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
+using Tafarina.Api.Core.Data;
 
-namespace SAloha.Api.Core.Organisation;
+namespace Tafarina.Api.Core.Organisation;
 
 /// <summary>
 /// L'instant présent, en UTC. Les tests en mettent une fixe à sa place ; l'horloge du cadre

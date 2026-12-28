@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Features;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Features;
 
-namespace SAloha.Api.Core.Auth;
+namespace Tafarina.Api.Core.Auth;
 
 /// <summary>
 /// MCP-03 : jetons d'accès personnels, créés et révoqués par leur titulaire (Préférences › Jetons

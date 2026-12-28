@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.ProblemManagement;
+namespace Tafarina.Api.Modules.ProblemManagement;
 
 /// <summary>Valeurs fermées (PRB-02) et règles RACI (PRB-17) du module Problèmes.</summary>
 public static class ProblemRules

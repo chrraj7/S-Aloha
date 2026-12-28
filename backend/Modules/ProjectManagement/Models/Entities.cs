@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.ProjectManagement;
+namespace Tafarina.Api.Modules.ProjectManagement;
 
 /// <summary>
 /// Méthodes de gestion de projet et composants qu'elles activent (PRJ-02,

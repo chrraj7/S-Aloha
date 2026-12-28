@@ -1,4 +1,4 @@
-namespace SAloha.Api.Modules.ServiceConfigurationManagement;
+namespace Tafarina.Api.Modules.ServiceConfigurationManagement;
 
 /// <summary>
 /// CFG-47 : fin de support d'un actif — la date de sa fiche, ou celle du référentiel des fins

@@ -1,14 +1,14 @@
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Organisation;
-using SAloha.Api.Modules.ChangeEnablement;
-using SAloha.Api.Modules.IncidentManagement;
-using SAloha.Api.Modules.ProblemManagement;
-using SAloha.Api.Modules.ServiceLevelManagement;
-using SAloha.Api.Modules.ServiceConfigurationManagement;
-using SAloha.Api.Modules.ServiceRequestManagement;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Organisation;
+using Tafarina.Api.Modules.ChangeEnablement;
+using Tafarina.Api.Modules.IncidentManagement;
+using Tafarina.Api.Modules.ProblemManagement;
+using Tafarina.Api.Modules.ServiceLevelManagement;
+using Tafarina.Api.Modules.ServiceConfigurationManagement;
+using Tafarina.Api.Modules.ServiceRequestManagement;
 
-namespace SAloha.Api.Core.Notifications;
+namespace Tafarina.Api.Core.Notifications;
 
 /// <summary>
 /// Événements datés (SOC-21) : ceux qu'aucune action ne déclenche, relevés par une tâche
@@ -211,7 +211,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
         count += await Modules.IncidentManagement.IncidentAutoClose.RunAsync(db, notify, now);
 
         // SLM-23, CSI-20 : mois précédent sous la cible → gestionnaires, amélioration proposée.
-        count += await SAloha.Api.Core.Itil.SlaCompliance.AlertAsync(db, notify, now, (t, id, ev) => done.Add((t, id, ev)));
+        count += await Tafarina.Api.Core.Itil.SlaCompliance.AlertAsync(db, notify, now, (t, id, ev) => done.Add((t, id, ev)));
 
         // SCM-23 : J-7 d'un exercice Préparé, exercices et retours d'expérience en retard, services à exercer, preuves à
         // confirmer, reprise projetée au-delà du RTO cible.

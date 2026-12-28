@@ -2,18 +2,18 @@ using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Audit;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Links;
-using SAloha.Api.Core.Records;
-using SAloha.Api.Modules.ChangeEnablement;
-using SAloha.Api.Modules.ContinualImprovement;
-using SAloha.Api.Modules.IncidentManagement;
-using SAloha.Api.Modules.KnowledgeManagement;
-using SAloha.Api.Modules.ProblemManagement;
-using SAloha.Api.Modules.ServiceRequestManagement;
+using Tafarina.Api.Core.Audit;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Links;
+using Tafarina.Api.Core.Records;
+using Tafarina.Api.Modules.ChangeEnablement;
+using Tafarina.Api.Modules.ContinualImprovement;
+using Tafarina.Api.Modules.IncidentManagement;
+using Tafarina.Api.Modules.KnowledgeManagement;
+using Tafarina.Api.Modules.ProblemManagement;
+using Tafarina.Api.Modules.ServiceRequestManagement;
 
-namespace SAloha.Api.Core.Administration;
+namespace Tafarina.Api.Core.Administration;
 
 /// <summary>ADM-42 : paire écartée par l'Admin (« pas un doublon »), identifiants dans l'ordre croissant.</summary>
 public class DuplicateDismissal

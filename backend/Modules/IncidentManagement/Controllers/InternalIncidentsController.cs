@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Features;
-using SAloha.Api.Core.Search;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Features;
+using Tafarina.Api.Core.Search;
 
-namespace SAloha.Api.Modules.IncidentManagement;
+namespace Tafarina.Api.Modules.IncidentManagement;
 
 /// <summary>Brouillon ou incident dont le conteneur cherche les voisins, et périmètres où chercher (OPT-13).</summary>
 public record InternalSimilarInput(string? Title, string? Description, int[]? Perimeters, int? ExcludeId, int Limit = 10);

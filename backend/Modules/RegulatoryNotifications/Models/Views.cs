@@ -1,4 +1,4 @@
-namespace SAloha.Api.Modules.RegulatoryNotifications;
+namespace Tafarina.Api.Modules.RegulatoryNotifications;
 
 // Réponses de l'API (A2, ADR-0016) : DTO explicites.
 

@@ -6,14 +6,14 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Audit;
-using SAloha.Api.Core.Auth;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Search;
-using SAloha.Api.Modules.ServiceConfigurationManagement;
-using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
+using Tafarina.Api.Core.Audit;
+using Tafarina.Api.Core.Auth;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Search;
+using Tafarina.Api.Modules.ServiceConfigurationManagement;
+using Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery;
 
-namespace SAloha.Api.Core.Administration;
+namespace Tafarina.Api.Core.Administration;
 
 /// <summary>Administration (SOC-26, Admin) : santé de la plateforme et journal d'audit global.</summary>
 [ApiController]

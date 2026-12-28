@@ -1,17 +1,17 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Features;
-using SAloha.Api.Core.Perimeters;
-using SAloha.Api.Modules.ChangeEnablement;
-using SAloha.Api.Modules.ComplianceAssessment;
-using SAloha.Api.Modules.IncidentManagement;
-using SAloha.Api.Modules.ProjectManagement;
-using SAloha.Api.Modules.ServiceConfigurationManagement;
-using SAloha.Api.Modules.ServiceRequestManagement;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Features;
+using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Modules.ChangeEnablement;
+using Tafarina.Api.Modules.ComplianceAssessment;
+using Tafarina.Api.Modules.IncidentManagement;
+using Tafarina.Api.Modules.ProjectManagement;
+using Tafarina.Api.Modules.ServiceConfigurationManagement;
+using Tafarina.Api.Modules.ServiceRequestManagement;
 
-namespace SAloha.Api.Core.Pilotage;
+namespace Tafarina.Api.Core.Pilotage;
 
 /// <summary>
 /// Tableau de bord du reporting, un point d'entrée par onglet (règles REP-xx,
@@ -23,7 +23,7 @@ namespace SAloha.Api.Core.Pilotage;
 [ApiController]
 [Route("api/reports/dashboard")]
 [Authorize(Policy = "User")]
-public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatureGate features, SAloha.Api.Core.Organisation.OrganisationClock clock) : ControllerBase
+public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatureGate features, Tafarina.Api.Core.Organisation.OrganisationClock clock) : ControllerBase
 {
     private ReportScope _scope = null!;
     private IQueryable<T> In<T>(IQueryable<T> q) where T : Records.Record => _scope.In(q);

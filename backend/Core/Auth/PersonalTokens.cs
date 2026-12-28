@@ -7,10 +7,10 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Features;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Features;
 
-namespace SAloha.Api.Core.Auth;
+namespace Tafarina.Api.Core.Auth;
 
 /// <summary>
 /// MCP-03 : jeton d'accès personnel, créé par l'utilisateur pour un client MCP. Seule son

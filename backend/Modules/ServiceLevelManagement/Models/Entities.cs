@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.ServiceLevelManagement;
+namespace Tafarina.Api.Modules.ServiceLevelManagement;
 
 /// <summary>Service du catalogue (ITIL, gestion des niveaux de service). Le titre porte le nom du service.</summary>
 public class ItService : Record
@@ -29,9 +29,9 @@ public class ItService : Record
     public int? RpoHours { get; set; }
 
     /// <summary>SLM-14 : heures de service ; un service sans fuseau suit celui de l'organisation (ORG-15).</summary>
-    public SAloha.Api.Core.Itil.ServiceCalendar Calendar(TimeZoneInfo organisationZone) =>
-        SAloha.Api.Core.Itil.ServiceCalendar.Parse(WorkingDays, OpeningTime, ClosingTime, Holidays, TimeZone, organisationZone).Calendar
-        ?? SAloha.Api.Core.Itil.ServiceCalendar.AlwaysOpen;
+    public Tafarina.Api.Core.Itil.ServiceCalendar Calendar(TimeZoneInfo organisationZone) =>
+        Tafarina.Api.Core.Itil.ServiceCalendar.Parse(WorkingDays, OpeningTime, ClosingTime, Holidays, TimeZone, organisationZone).Calendar
+        ?? Tafarina.Api.Core.Itil.ServiceCalendar.AlwaysOpen;
     public List<ServiceLevelAgreement> Agreements { get; set; } = new();
 }
 

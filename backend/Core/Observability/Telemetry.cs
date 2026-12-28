@@ -5,7 +5,7 @@ using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 
-namespace SAloha.Api.Core.Observability;
+namespace Tafarina.Api.Core.Observability;
 
 /// <summary>
 /// O2 (ADR-0017) : journal JSON hors développement, identifiant de trace sur chaque ligne et

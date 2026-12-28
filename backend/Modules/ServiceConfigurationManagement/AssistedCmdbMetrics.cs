@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Features;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Features;
 
-namespace SAloha.Api.Modules.ServiceConfigurationManagement;
+namespace Tafarina.Api.Modules.ServiceConfigurationManagement;
 
 /// <summary>
 /// CMA-10 : mesure de la CMDB assistée, par tâche, sur 30 et 90 jours : la part des propositions acceptées, corrigées,

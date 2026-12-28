@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
+using Tafarina.Api.Core.Data;
 
-namespace SAloha.Api.Modules.ComplianceAssessment;
+namespace Tafarina.Api.Modules.ComplianceAssessment;
 
 /// <summary>
 /// Référentiel NIS 2 : consultation par tous, import du texte des exigences par un

@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Perimeters;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Perimeters;
 
-namespace SAloha.Api.Modules.ServiceConfigurationManagement.Controllers;
+namespace Tafarina.Api.Modules.ServiceConfigurationManagement.Controllers;
 
 /// <summary>
 /// CFG-55 : relations proposées par la découverte. Le gestionnaire du périmètre les accepte —

@@ -1,8 +1,8 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
+using Tafarina.Api.Core.Data;
 
-namespace SAloha.Api.Modules.ComplianceAssessment;
+namespace Tafarina.Api.Modules.ComplianceAssessment;
 
 /// <summary>Exigence telle qu'une évaluation l'a évaluée (NIS-18), niveau compris (NIS-27 ; absent des évaluations figées avant).</summary>
 public record EvaluatedRequirement(int Id, string Code, int ObjectiveId, string ObjectiveTitle, string Pillar, string Theme, int Order,

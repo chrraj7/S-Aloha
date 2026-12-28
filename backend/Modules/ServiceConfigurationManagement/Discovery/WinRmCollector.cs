@@ -4,9 +4,9 @@ using System.Net.Sockets;
 using System.Security;
 using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
+using Tafarina.Api.Core.Data;
 
-namespace SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
+namespace Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery;
 
 /// <summary>
 /// Client WS-Management minimal (DSP0226) : énumération d'une classe CIM (Enumerate puis Pull)

@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Perimeters;
-using SAloha.Api.Core.Records;
-using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Core.Records;
+using Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery;
 
-namespace SAloha.Api.Modules.ServiceConfigurationManagement.Controllers;
+namespace Tafarina.Api.Modules.ServiceConfigurationManagement.Controllers;
 
 /// <summary>
 /// Tâches de scan (CFG-46) : paramétrage par les gestionnaires de leurs périmètres,

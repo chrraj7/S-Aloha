@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.KnowledgeManagement;
+namespace Tafarina.Api.Modules.KnowledgeManagement;
 
 /// <summary>
 /// Article de connaissance (ITIL, gestion des connaissances) : solution,

@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace SAloha.Api.Core.Data;
+namespace Tafarina.Api.Core.Data;
 
 /// <summary>Enregistrement porteur d'une référence unique XXX-AAAA-NNNN.</summary>
 public interface IHasReference

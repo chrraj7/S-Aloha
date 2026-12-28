@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
-using SAloha.Api.Core.Auth;
+using Tafarina.Api.Core.Auth;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Links;
-using SAloha.Api.Core.Records;
-using SAloha.Api.Core.Notifications;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Links;
+using Tafarina.Api.Core.Records;
+using Tafarina.Api.Core.Notifications;
 
-namespace SAloha.Api.Modules.ContinualImprovement;
+namespace Tafarina.Api.Modules.ContinualImprovement;
 
 [Route("api/improvements")]
 public class ImprovementsController(AppDbContext db) : RecordController<Improvement, ImprovementDto, ImprovementView>(db)

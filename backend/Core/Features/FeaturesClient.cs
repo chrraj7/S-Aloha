@@ -2,7 +2,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 
-namespace SAloha.Api.Core.Features;
+namespace Tafarina.Api.Core.Features;
 
 /// <summary>
 /// OPT-16 : appels de l'API vers le conteneur <c>features</c>, réservés aux réponses qu'un écran attend

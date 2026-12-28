@@ -2,8 +2,8 @@
 """Preuve d'une pull request : ses tests échouent-ils sans son changement ?
 
 Pour chaque côté dont la PR modifie le code (API : `backend/**/*.cs`, tests dans
-`tests/SAloha.Api.Tests` ; conteneur des fonctionnalités optionnelles : `features/**/*.cs`,
-tests dans `tests/SAloha.Features.Tests` ; interface : `frontend/src/**/*.js(x)` hors tests),
+`tests/Tafarina.Api.Tests` ; conteneur des fonctionnalités optionnelles : `features/**/*.cs`,
+tests dans `tests/Tafarina.Features.Tests` ; interface : `frontend/src/**/*.js(x)` hors tests),
 les tests ajoutés ou modifiés par la PR sont rejoués sur le code de la base (copie de travail
 jetable, tests de la PR posés dessus). Au moins un doit échouer (ou ne pas compiler : il
 dépend du code ajouté) ; qu'ils passent à la tête de la PR, les jobs « API » et
@@ -32,7 +32,7 @@ import tempfile
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 # Projets de tests .NET, par côté : l'API et le conteneur des fonctionnalités optionnelles (ADR-0023).
-PROJETS = {'api': 'tests/SAloha.Api.Tests', 'features': 'tests/SAloha.Features.Tests'}
+PROJETS = {'api': 'tests/Tafarina.Api.Tests', 'features': 'tests/Tafarina.Features.Tests'}
 COTES = ('api', 'features', 'web')
 NOMS = {'api': 'API', 'features': 'Conteneur features', 'web': 'Interface'}
 DE = {'api': 'de l API', 'features': 'du conteneur features', 'web': 'de l interface'}

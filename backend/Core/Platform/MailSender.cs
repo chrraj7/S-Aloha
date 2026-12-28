@@ -3,10 +3,10 @@ using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.EntityFrameworkCore;
 using MimeKit;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery;
 
-namespace SAloha.Api.Core.Platform;
+namespace Tafarina.Api.Core.Platform;
 
 /// <summary>
 /// Envoi des courriels par le SMTP réglé dans la console (ADM-60) : sans chiffrement,

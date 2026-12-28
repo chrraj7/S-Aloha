@@ -1,11 +1,11 @@
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Links;
-using SAloha.Api.Core.Notifications;
-using SAloha.Api.Modules.ContinualImprovement;
-using SAloha.Api.Modules.ServiceLevelManagement;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Links;
+using Tafarina.Api.Core.Notifications;
+using Tafarina.Api.Modules.ContinualImprovement;
+using Tafarina.Api.Modules.ServiceLevelManagement;
 
-namespace SAloha.Api.Core.Itil;
+namespace Tafarina.Api.Core.Itil;
 
 /// <summary>
 /// SLM-20 : respect mesuré d'un SLA, par mois (UTC). Compte les incidents du service créés

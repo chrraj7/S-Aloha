@@ -3,10 +3,10 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.ServiceLevelManagement;
+namespace Tafarina.Api.Modules.ServiceLevelManagement;
 
 /// <summary>Catalogue des services : référentiel tenu par les gestionnaires.</summary>
 [Route("api/services")]
@@ -55,7 +55,7 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
         e.RtoHours = dto.RtoHours; e.RpoHours = dto.RpoHours;
         e.ServiceHours = dto.ServiceHours ?? "";
         // SLM-14 : heures de service structurées, contrôlées avant d'être enregistrées.
-        var (_, invalid) = SAloha.Api.Core.Itil.ServiceCalendar.Parse(dto.WorkingDays, dto.OpeningTime, dto.ClosingTime, dto.Holidays, dto.TimeZone);
+        var (_, invalid) = Tafarina.Api.Core.Itil.ServiceCalendar.Parse(dto.WorkingDays, dto.OpeningTime, dto.ClosingTime, dto.Holidays, dto.TimeZone);
         if (invalid is not null) return invalid;
         static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
         e.WorkingDays = (dto.WorkingDays ?? "").Replace(" ", ""); e.OpeningTime = Blank(dto.OpeningTime);
@@ -287,8 +287,8 @@ public class AgreementsController(AppDbContext db) : RecordController<ServiceLev
         if ((from is not null && Month(from) is null) || (to is not null && Month(to) is null))
             return BadRequest(new { message = "Mois au format AAAA-MM." });
         if (first > last || first < last.AddMonths(-23)) return BadRequest(new { message = "Période de 1 à 24 mois." });
-        var months = new List<SAloha.Api.Core.Itil.SlaCompliance.Month>();
-        for (var m = first; m <= last; m = m.AddMonths(1)) months.Add(await SAloha.Api.Core.Itil.SlaCompliance.MonthAsync(Db, e, m, now));
+        var months = new List<Tafarina.Api.Core.Itil.SlaCompliance.Month>();
+        for (var m = first; m <= last; m = m.AddMonths(1)) months.Add(await Tafarina.Api.Core.Itil.SlaCompliance.MonthAsync(Db, e, m, now));
         return Ok(new { e.ComplianceTarget, e.AvailabilityTarget, Months = months });
     }
 

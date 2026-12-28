@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace SAloha.Api.Core.Records;
+namespace Tafarina.Api.Core.Records;
 
 /// <summary>Export CSV ouvert tel quel par Excel : séparateur « ; », UTF-8 avec BOM, fins de ligne CRLF.</summary>
 public static partial class CsvExport

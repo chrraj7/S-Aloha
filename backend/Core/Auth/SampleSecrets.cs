@@ -1,4 +1,4 @@
-namespace SAloha.Api.Core.Auth;
+namespace Tafarina.Api.Core.Auth;
 
 /// <summary>
 /// S7 : hors développement, l'API refuse de démarrer avec les valeurs d'exemple livrées dans

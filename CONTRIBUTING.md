@@ -48,8 +48,8 @@ issue publique : voir [SECURITY.md](SECURITY.md).
 2. Lancez les contrôles avant de pousser :
 
    ```bash
-   TESTCONTAINERS_RYUK_DISABLED=true dotnet test tests/SAloha.Api.Tests   # API, Docker requis
-   dotnet test tests/SAloha.Features.Tests                                # conteneur des fonctionnalités optionnelles
+   TESTCONTAINERS_RYUK_DISABLED=true dotnet test tests/Tafarina.Api.Tests   # API, Docker requis
+   dotnet test tests/Tafarina.Features.Tests                                # conteneur des fonctionnalités optionnelles
    dotnet format whitespace --folder                                      # blancs du code C# (.editorconfig, contrôlés par la CI)
    cd frontend && npm test && npm run build                               # interface
    python3 scripts/check-docs.py                                          # documentation

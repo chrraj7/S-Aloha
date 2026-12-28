@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace SAloha.Api.Core.Platform;
+namespace Tafarina.Api.Core.Platform;
 
 /// <summary>
 /// ADM-60 : serveur d'envoi des courriels (SMTP), réglé par l'Admin dans la console

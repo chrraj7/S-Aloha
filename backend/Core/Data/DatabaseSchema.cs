@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
-namespace SAloha.Api.Core.Data;
+namespace Tafarina.Api.Core.Data;
 
 /// <summary>
 /// Schéma tenu par les migrations EF (Core/Data/Migrations), appliquées au démarrage ou par
@@ -50,7 +50,7 @@ public static class DatabaseSchema
         else if (db.Database.GetPendingMigrations().ToList() is { Count: > 0 } pending)
             throw new InvalidOperationException(
                 $"{pending.Count} migration(s) en attente (dernière : {pending[^1]}) et Database:MigrateOnStartup désactivé : " +
-                "appliquer d'abord les migrations (dotnet SAloha.Api.dll --migrate).");
+                "appliquer d'abord les migrations (dotnet Tafarina.Api.dll --migrate).");
         // NIS-18 : figer les évaluations validées avant d'aligner la structure embarquée (ADR-0012).
         Modules.ComplianceAssessment.AssessmentReferential.FreezeValidated(db);
         Modules.ComplianceAssessment.ReferentialStore.EnsureStructure(db);

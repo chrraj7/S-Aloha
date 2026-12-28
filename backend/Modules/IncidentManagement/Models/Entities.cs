@@ -1,8 +1,8 @@
-using SAloha.Api.Core.Itil;
+using Tafarina.Api.Core.Itil;
 using System.ComponentModel.DataAnnotations;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.IncidentManagement;
+namespace Tafarina.Api.Modules.IncidentManagement;
 
 /// <summary>
 /// Incident (ITIL, gestion des incidents) : interruption ou dégradation

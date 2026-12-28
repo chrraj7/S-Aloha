@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace SAloha.Api.Modules.ServiceRequestManagement;
+namespace Tafarina.Api.Modules.ServiceRequestManagement;
 
 /// <summary>REQ-24 : tâche prédéfinie d'un modèle du catalogue, recopiée sur la demande à l'approbation.</summary>
 public class RequestCatalogTask

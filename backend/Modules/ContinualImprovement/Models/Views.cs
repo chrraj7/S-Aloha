@@ -1,4 +1,4 @@
-namespace SAloha.Api.Modules.ContinualImprovement;
+namespace Tafarina.Api.Modules.ContinualImprovement;
 
 // Réponses de l'API (A2, ADR-0016) : DTO explicites, noms de champs inchangés pour le frontend.
 // Un champ ajouté à une entité n'est exposé qu'en l'ajoutant ici.

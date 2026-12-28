@@ -3,28 +3,28 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Auth;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Features;
-using SAloha.Api.Core.Perimeters;
-using SAloha.Api.Core.Records;
-using SAloha.Api.Modules.ChangeEnablement;
-using SAloha.Api.Modules.ContinualImprovement;
-using SAloha.Api.Modules.IncidentManagement;
-using SAloha.Api.Modules.KnowledgeManagement;
-using SAloha.Api.Modules.ProblemManagement;
-using SAloha.Api.Modules.ProjectManagement;
-using SAloha.Api.Modules.ServiceConfigurationManagement;
-using SAloha.Api.Modules.ServiceLevelManagement;
-using SAloha.Api.Modules.ServiceRequestManagement;
+using Tafarina.Api.Core.Auth;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Features;
+using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Core.Records;
+using Tafarina.Api.Modules.ChangeEnablement;
+using Tafarina.Api.Modules.ContinualImprovement;
+using Tafarina.Api.Modules.IncidentManagement;
+using Tafarina.Api.Modules.KnowledgeManagement;
+using Tafarina.Api.Modules.ProblemManagement;
+using Tafarina.Api.Modules.ProjectManagement;
+using Tafarina.Api.Modules.ServiceConfigurationManagement;
+using Tafarina.Api.Modules.ServiceLevelManagement;
+using Tafarina.Api.Modules.ServiceRequestManagement;
 
-namespace SAloha.Api.Core.Pilotage;
+namespace Tafarina.Api.Core.Pilotage;
 
 /// <summary>Console personnalisée par rôle.</summary>
 [ApiController]
 [Route("api/console")]
 [Authorize(Policy = "User")]
-public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.Api.Core.Organisation.OrganisationClock clock) : ControllerBase
+public class ConsoleController(AppDbContext db, PerimeterAccess access, Tafarina.Api.Core.Organisation.OrganisationClock clock) : ControllerBase
 {
     /// <summary>
     /// Console adaptée au rôle : User = mon activité, Manager/Admin = pilotage du processus.

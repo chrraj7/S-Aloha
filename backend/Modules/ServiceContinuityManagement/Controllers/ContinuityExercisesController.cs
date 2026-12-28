@@ -2,13 +2,13 @@ using System.Globalization;
 using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Auth;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Notifications;
-using SAloha.Api.Core.Perimeters;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Auth;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Notifications;
+using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.ServiceContinuityManagement;
+namespace Tafarina.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>
 /// Registre et fiche des exercices de reprise et de crise (F20, étapes 2a et 2b : SCM-01 à SCM-04, SCM-09, SCM-12). Un exercice se crée,

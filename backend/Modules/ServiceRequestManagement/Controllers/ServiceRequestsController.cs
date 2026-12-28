@@ -1,16 +1,16 @@
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Itil;
+using Tafarina.Api.Core.Itil;
 using Microsoft.AspNetCore.Mvc;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Records;
-using SAloha.Api.Core.Notifications;
-using SAloha.Api.Core.Links;
-using SAloha.Api.Core.Auth;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Records;
+using Tafarina.Api.Core.Notifications;
+using Tafarina.Api.Core.Links;
+using Tafarina.Api.Core.Auth;
 
-namespace SAloha.Api.Modules.ServiceRequestManagement;
+namespace Tafarina.Api.Modules.ServiceRequestManagement;
 
 [Route("api/requests")]
-public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisation.OrganisationClock clock) : RecordController<ServiceRequest, ServiceRequestDto, ServiceRequestView>(db)
+public class ServiceRequestsController(AppDbContext db, Tafarina.Api.Core.Organisation.OrganisationClock clock) : RecordController<ServiceRequest, ServiceRequestDto, ServiceRequestView>(db)
 {
     protected override ServiceRequestView View(ServiceRequest e) => ServiceRequestView.From(e, clock.Today, clock.StartOfDayUtc(clock.Today));
     protected override string Code => "REQ";

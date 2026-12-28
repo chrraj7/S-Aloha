@@ -5,7 +5,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
 
-namespace SAloha.Api.Core.Data.Migrations;
+namespace Tafarina.Api.Core.Data.Migrations;
 
 /// <inheritdoc />
 public partial class _20261221223219_PreparationPoints : Migration

@@ -23,9 +23,9 @@ Ajouter un deuxième processus aurait mélangé les deux.
 
 Organiser le code en **un socle et un module par processus ITIL** :
 
-- **Backend** (projet `SAloha.Api`) : `Core/` (Auth, Directory, Data, Pilotage) et
-  `Modules/<Processus>/` (Controllers, Models). Namespaces `SAloha.Api.Core.*` et
-  `SAloha.Api.Modules.<Processus>`.
+- **Backend** (projet `Tafarina.Api`) : `Core/` (Auth, Directory, Data, Pilotage) et
+  `Modules/<Processus>/` (Controllers, Models). Namespaces `Tafarina.Api.Core.*` et
+  `Tafarina.Api.Modules.<Processus>`.
 - **Frontend** : `src/core/` (Layout, Login, Console, Reporting, composants partagés) et
   `src/modules/<processus>/` (pages et composants propres).
 - **Registre** `frontend/src/modules/registry.js` : **source unique** de la navigation et

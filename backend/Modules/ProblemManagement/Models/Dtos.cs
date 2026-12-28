@@ -1,6 +1,6 @@
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.ProblemManagement;
+namespace Tafarina.Api.Modules.ProblemManagement;
 
 public record RaciDto(string Role, string AssigneeType, string AssigneeId, string AssigneeDisplayName);
 

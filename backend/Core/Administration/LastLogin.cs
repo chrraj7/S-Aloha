@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
+using Tafarina.Api.Core.Data;
 
-namespace SAloha.Api.Core.Administration;
+namespace Tafarina.Api.Core.Administration;
 
 /// <summary>
 /// ADM-12 : date de la dernière connexion d'un compte — rien d'autre (donnée personnelle

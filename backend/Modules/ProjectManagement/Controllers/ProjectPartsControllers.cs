@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.ProjectManagement;
+namespace Tafarina.Api.Modules.ProjectManagement;
 
 /// <summary>Phases (cycle en V) et étapes de gestion (PRINCE2) — PRJ-10, PRJ-20, PRJ-21.</summary>
 [Route("api/projects/{projectId:int}/phases")]

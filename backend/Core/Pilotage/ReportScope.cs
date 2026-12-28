@@ -1,7 +1,7 @@
-using SAloha.Api.Core.Perimeters;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Core.Pilotage;
+namespace Tafarina.Api.Core.Pilotage;
 
 /// <summary>
 /// PER-09 : les indicateurs portent sur les périmètres de l'utilisateur ; l'Admin voit

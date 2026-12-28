@@ -18,7 +18,7 @@ fi
 [ $# -gt 0 ] || { echo "Usage : $0 <tag> [<tag>…] | --sans-envoi" >&2; exit 2; }
 prefixe=ghcr.io/tafarina-project/tafarina
 source=https://github.com/tafarina-project/tafarina
-images=(api:backend web:frontend annuaire-demo:demo/annuaire features:features/SAloha.Features mcp:features/SAloha.Mcp)
+images=(api:backend web:frontend annuaire-demo:demo/annuaire features:features/Tafarina.Features mcp:features/Tafarina.Mcp)
 journaux=$(mktemp -d)
 trap 'rm -rf "$journaux"' EXIT
 

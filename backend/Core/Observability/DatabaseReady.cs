@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using SAloha.Api.Core.Data;
+using Tafarina.Api.Core.Data;
 
-namespace SAloha.Api.Core.Observability;
+namespace Tafarina.Api.Core.Observability;
 
 /// <summary>
 /// O1 : disponibilité (`/health/ready`) = la base répond. Sans paquet de contrôle EF : une

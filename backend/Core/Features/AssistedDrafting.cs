@@ -5,19 +5,19 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Audit;
-using SAloha.Api.Core.Auth;
-using SAloha.Api.Core.Comments;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Links;
-using SAloha.Api.Core.Organisation;
-using SAloha.Api.Core.Perimeters;
-using SAloha.Api.Modules.IncidentManagement;
-using SAloha.Api.Modules.KnowledgeManagement;
-using SAloha.Api.Modules.ProblemManagement;
-using SAloha.Api.Modules.ServiceContinuityManagement;
+using Tafarina.Api.Core.Audit;
+using Tafarina.Api.Core.Auth;
+using Tafarina.Api.Core.Comments;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Links;
+using Tafarina.Api.Core.Organisation;
+using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Modules.IncidentManagement;
+using Tafarina.Api.Modules.KnowledgeManagement;
+using Tafarina.Api.Modules.ProblemManagement;
+using Tafarina.Api.Modules.ServiceContinuityManagement;
 
-namespace SAloha.Api.Core.Features;
+namespace Tafarina.Api.Core.Features;
 
 /// <summary>
 /// RED-01, SCM-50 : les tâches de la rédaction assistée, leur libellé, l'enregistrement visé et le champ proposé.

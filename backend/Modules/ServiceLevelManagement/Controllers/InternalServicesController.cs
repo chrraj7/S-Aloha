@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SAloha.Api.Core.Data;
-using SAloha.Api.Core.Features;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Features;
 
-namespace SAloha.Api.Modules.ServiceLevelManagement;
+namespace Tafarina.Api.Modules.ServiceLevelManagement;
 
 /// <summary>
 /// OPT-13 : le catalogue des services, dans la vue de l'API publique (ADR-0016), pour le conteneur

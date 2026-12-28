@@ -1,4 +1,4 @@
-namespace SAloha.Api.Core.Audit;
+namespace Tafarina.Api.Core.Audit;
 
 /// <summary>
 /// Transition forcée (SOC-05) : un Admin peut passer outre le graphe des

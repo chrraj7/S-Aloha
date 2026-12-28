@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace SAloha.Api.Core.Features;
+namespace Tafarina.Api.Core.Features;
 
 /// <summary>
 /// Une fonctionnalité optionnelle (OPT-01, ADR-0023) : sa clé stable, son conteneur et ses

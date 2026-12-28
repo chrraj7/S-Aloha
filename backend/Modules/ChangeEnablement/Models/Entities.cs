@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.ChangeEnablement;
+namespace Tafarina.Api.Modules.ChangeEnablement;
 
 /// <summary>
 /// Changement (ITIL, habilitation des changements) : évalué, autorisé puis

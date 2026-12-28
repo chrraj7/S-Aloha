@@ -356,13 +356,13 @@ backend/
 └── Modules/<Pratique>/Controllers/     # + lectures internes et routes minces de la pratique
                                         #   (relais des suggestions, analyses demandées, convention de nommage)
 features/                               # hors de l'API
-├── SAloha.Features/                    # conteneur features, commun aux fonctionnalités présentes et futures
+├── Tafarina.Features/                    # conteneur features, commun aux fonctionnalités présentes et futures
 │   ├── Host/                           #   client du port interne, curseur d'événements, une file
 │   │                                   #   par fonctionnalité, activation lue dans l'API
 │   ├── LanguageModel/                  #   connecteur, pseudonymisation, validation de schéma (OPT-20 à OPT-28)
 │   ├── TicketTriage/                   #   tri assisté des tickets (TRI)
 │   └── AssistedCmdb/                   #   CMDB assistée (CMA)
-└── SAloha.Mcp/                         # conteneur mcp (MCP), sans jeton propre ni port interne
+└── Tafarina.Mcp/                         # conteneur mcp (MCP), sans jeton propre ni port interne
 frontend/src/
 ├── core/
 │   ├── features.js                     # fonctionnalités activées, lues par le registre (OPT-04)
@@ -372,14 +372,14 @@ frontend/src/
     ├── incident-management/            # + suggestions, bandeau « Panne probable »
     └── service-configuration-management/  # + CMDB assistée, aide au sas
 tests/
-├── SAloha.Api.Tests/                   # socle : activée et coupée, port interne, propositions, jetons
-└── SAloha.Features.Tests/              # conteneurs, contre une API simulée et un faux serveur de modèle
+├── Tafarina.Api.Tests/                   # socle : activée et coupée, port interne, propositions, jetons
+└── Tafarina.Features.Tests/              # conteneurs, contre une API simulée et un faux serveur de modèle
 ```
 
 Compose : profils `fonctionnalites` (conteneur `features`) et `mcp`, un jeton pour le
 conteneur `features`, `/mcp` relayé par nginx ; les deux images sont publiées en `edge`
 comme les autres. Une fonctionnalité future est un dossier de plus dans
-`SAloha.Features`, sans image ni profil de plus.
+`Tafarina.Features`, sans image ni profil de plus.
 
 #### Étapes
 

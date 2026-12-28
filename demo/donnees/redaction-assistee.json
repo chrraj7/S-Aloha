@@ -1,5 +1,5 @@
 {
- "_lisez-moi": "Jeu d'essai fictif de la rédaction assistée (RED-12) : 30 incidents résolus, avec leur résolution et leurs commentaires, et 6 incidents majeurs, chacun relié à son problème, avec leur chronologie (journal d'audit, UTC), leurs enfants et leurs commentaires. « faits » : ce que le brouillon doit reprendre — pour un article, des mots de la résolution (en minuscules, cherchés sans casse) ; pour une revue, la référence de l'incident majeur et les dates et heures de sa création et de sa résolution, dans le fuseau du jeu. Lu par le calibrage (tests/SAloha.Features.Tests/DraftingCalibrationTests.cs).",
+ "_lisez-moi": "Jeu d'essai fictif de la rédaction assistée (RED-12) : 30 incidents résolus, avec leur résolution et leurs commentaires, et 6 incidents majeurs, chacun relié à son problème, avec leur chronologie (journal d'audit, UTC), leurs enfants et leurs commentaires. « faits » : ce que le brouillon doit reprendre — pour un article, des mots de la résolution (en minuscules, cherchés sans casse) ; pour une revue, la référence de l'incident majeur et les dates et heures de sa création et de sa résolution, dans le fuseau du jeu. Lu par le calibrage (tests/Tafarina.Features.Tests/DraftingCalibrationTests.cs).",
  "fuseau": "Europe/Paris",
  "incidents": [
   {

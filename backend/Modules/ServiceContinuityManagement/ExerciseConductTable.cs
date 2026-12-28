@@ -1,6 +1,6 @@
-using SAloha.Api.Core.Perimeters;
+using Tafarina.Api.Core.Perimeters;
 
-namespace SAloha.Api.Modules.ServiceContinuityManagement;
+namespace Tafarina.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>Avancement d'une vague : étapes Faites sur celles du champ.</summary>
 public record WaveProgress(int Wave, int Done, int Total);

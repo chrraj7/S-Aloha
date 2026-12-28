@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace SAloha.Api.Core.Data;
+namespace Tafarina.Api.Core.Data;
 
 /// <summary>
 /// A2 (ADR-0016) : une entité EF n'est jamais sérialisée par l'API. Ce convertisseur, branché

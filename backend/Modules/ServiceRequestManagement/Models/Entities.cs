@@ -1,8 +1,8 @@
-using SAloha.Api.Core.Itil;
+using Tafarina.Api.Core.Itil;
 using System.ComponentModel.DataAnnotations;
-using SAloha.Api.Core.Records;
+using Tafarina.Api.Core.Records;
 
-namespace SAloha.Api.Modules.ServiceRequestManagement;
+namespace Tafarina.Api.Modules.ServiceRequestManagement;
 
 /// <summary>
 /// Demande de service (ITIL, gestion des demandes de service) : demande

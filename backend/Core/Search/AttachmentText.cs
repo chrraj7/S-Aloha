@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 using System.Xml;
 using UglyToad.PdfPig;
 
-namespace SAloha.Api.Core.Search;
+namespace Tafarina.Api.Core.Search;
 
 /// <summary>
 /// RAG-12 (décision du 2026-11-09, précisée le 2026-11-24) : texte d'une pièce jointe pour l'index.

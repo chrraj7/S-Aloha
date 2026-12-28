@@ -1,4 +1,4 @@
-namespace SAloha.Api.Modules.ProjectManagement;
+namespace Tafarina.Api.Modules.ProjectManagement;
 
 /// <summary>
 /// Santé d'un projet : tolérances de délai et de coût (PRJ-31, PRJ-32) et prévision de la date
