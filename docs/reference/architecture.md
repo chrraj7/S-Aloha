@@ -29,8 +29,8 @@ dépôt à part), qui demande le jeton à la connexion et l'envoie en `Authoriza
 (§ 4). Le mobile ne porte aucune règle de gestion : l'API reste seule juge des sessions, des
 droits et des données.
 
-Hors des containers, l'**[agent d'inventaire](agent-d-inventaire.md)** (`agent/SAloha.Agent`,
-[ADR-0026](../decisions/adr-0026-agent-d-inventaire-nomade.md)) est un service installé sur
+Hors des containers, l'**[agent d'inventaire](agent-d-inventaire.md)** (développé dans le dépôt
+[tafarina-agents](https://github.com/tafarina-project/tafarina-agents), [ADR-0026](../decisions/adr-0026-agent-d-inventaire-nomade.md)) est un service installé sur
 les postes Windows et Linux de l'organisation : il s'enrôle par un jeton de périmètre, puis
 dépose l'inventaire du poste par `POST /api/agent/report`, en HTTPS sortant, sur le réseau de
 l'organisation ; le rapport entre au sas de staging comme les autres actifs découverts.
@@ -106,12 +106,6 @@ features/SAloha.Mcp/                  # conteneur mcp, serveur MCP en lecture se
 ├── PublicApi.cs                      # routes publiques de lecture de l'API, avec le jeton de l'utilisateur (MCP-02)
 ├── ReadTools.cs                      # les huit outils (MCP-05, dont service_map, CAR-21, et reconstruction_capacity, SCM-52) et leur ligne de journal (MCP-09)
 └── Shaper.cs                         # champs saisis sous « userEntered » (MCP-07), listes et textes coupés (MCP-08)
-
-agent/                                # agent d'inventaire (CFG-63, ADR-0026), installé sur les postes : voir agent-d-inventaire.md
-├── SAloha.Agent/                     # exécutable autonome : AgentWorker (service), AgentRunner (cycle), AgentApi (HTTPS), AgentConfig, IdentityStore, Schedule
-│   └── Inventory/                    # collecte : Inventory (nom, interfaces), LinuxInventory, WindowsInventory, Smbios
-├── install/                          # linux/ (install.sh, unité systemd, règle tmpfiles), windows/ (install.ps1)
-└── README.md                         # joint aux archives publiées avec chaque release (scripts/publier-agent.sh, workflow agent.yml, CFG-64)
 ```
 
 ### Socle commun des processus (`Core/Records`)
@@ -303,10 +297,9 @@ Détails (registre des modules, thème, design) : [frontend.md](frontend.md).
 |---|---|---|
 | API (intégration) | `TESTCONTAINERS_RYUK_DISABLED=true dotnet test tests/SAloha.Api.Tests` | xUnit + `WebApplicationFactory` sur un PostgreSQL jetable (Testcontainers 4.17, image `pgvector/pgvector:0.8.7-pg18`) ; **Docker requis** |
 | Conteneur `features` | `dotnet test tests/SAloha.Features.Tests` | xUnit + `WebApplicationFactory` sur l'hôte (jeton du conteneur, contrôle de santé), règles du tri assisté en fonctions pures, et tri de bout en bout contre un port interne factice de l'API (fil d'événements, lectures, propositions) ; connecteur du modèle de langage contre un serveur d'inférence factice (pseudonymisation, schéma, essais, délai, une requête à la fois) ; analyse de la CMDB assistée de bout en bout contre une API et un modèle factices, sans base ; serveur MCP (dossier `Mcp/`) par le client du SDK contre une API publique factice (transport, origine, jeton, outils, marquage, limites, journal) |
-| Agent d'inventaire | `dotnet test tests/SAloha.Agent.Tests` | xUnit, sans réseau ni base : calendrier, configuration, identité, cycle contre une API simulée, certificat, lecture de l'inventaire ; son cycle contre la vraie API est dans les tests de l'API (`AgentEndToEndTests`) — [détail](agent-d-inventaire.md#8-construction-et-tests) |
 | Frontend | `cd frontend && npm test` | Vitest + Testing Library (jsdom) |
 
-- L'API, le conteneur `features`, l'agent d'inventaire et leurs projets de tests ciblent **net11.0** ; un seul SDK suffit, en local comme
+- L'API, le conteneur `features` et leurs projets de tests ciblent **net11.0** ; un seul SDK suffit, en local comme
   en CI.
 - Les jetons sont signés par la fixture (`ApiFixture`) avec la clé de configuration :
   l'Active Directory n'est pas sollicité.
@@ -352,7 +345,7 @@ construction des images, analyse de sécurité du code et des dépendances.
 
 <!-- site:hors -->
 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) rejoue ces contrôles à chaque
-push sur `main` et sur chaque pull request, en douze jobs : **API** (formatage du code C#, tests ci-dessus, agent d'inventaire compris, et
+push sur `main` et sur chaque pull request, en douze jobs : **API** (formatage du code C#, tests ci-dessus, et
 `dotnet list package --vulnerable`), **Couverture** (les mêmes tests instrumentés, sur `main`
 seulement, taux publiés sans seuil), **Interface** (`npm ci`, tests, build,
 `npm audit` haut et critique par `scripts/check-audit-npm.py` : exception datée possible
@@ -389,10 +382,7 @@ la fois et seulement si le commit est encore la tête de `main`. Sur une pull re
 nouvelle poussée annule l'exécution en cours ; sur `main`, chaque commit garde la sienne
 jusqu'au bout, si bien que des fusions rapprochées sont toutes contrôlées. Actions épinglées
 par SHA, jeton en lecture seule (écriture des paquets pour le seul job Images edge).
-[`agent.yml`](../../.github/workflows/agent.yml) construit les archives de l'agent d'inventaire
-(`scripts/publier-agent.sh`) sur une pull request qui touche l'agent, sans rien publier ; à la
-publication d'une release par le mainteneur, il les atteste (`actions/attest-build-provenance`)
-et les joint à la release avec `SHA256SUMS` (CFG-64), seul job à écrire dans les releases. CodeQL ([`codeql.yml`](../../.github/workflows/codeql.yml) : workflows, C# compilé et JavaScript, sur
+CodeQL ([`codeql.yml`](../../.github/workflows/codeql.yml) : workflows, C# compilé et JavaScript, sur
 chaque pull request, fork compris, chaque poussée de `main` et chaque semaine) et Dependabot
 ([`.github/dependabot.yml`](../../.github/dependabot.yml)) complètent ; les mises à jour
 Dependabot mineures ou correctives se fusionnent d'elles-mêmes une fois la CI au vert

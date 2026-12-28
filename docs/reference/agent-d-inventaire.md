@@ -55,22 +55,9 @@ flowchart LR
     SVC -- "HTTPS sortant seulement" --> REP
 ```
 
-L'agent est un projet .NET à part, `agent/SAloha.Agent` (même langage que l'API, ADR-0026),
-sans référence à l'API : il n'en connaît que les deux routes.
-
-| Fichier | Rôle |
-|---|---|
-| `Program.cs` | Commandes `run` (service), `once`, `inventory`, `version` ([§ 6](#6-installation-et-commandes)) |
-| `AgentWorker.cs` | Service hébergé (service Windows, unité systemd `Type=notify`) : un cycle au démarrage, puis au rythme du calendrier |
-| `AgentRunner.cs` | Un cycle : lire la configuration, s'enrôler s'il le faut, relever l'inventaire, le déposer ; décider du délai suivant |
-| `AgentConfig.cs` | Lecture et contrôle de `agent.json` (HTTPS obligatoire) ; effacement du jeton après l'enrôlement |
-| `IdentityStore.cs` | Identité d'agent : chiffrée par DPAPI à la portée de la machine (Windows), fichier créé en 0600 (Linux) |
-| `AgentApi.cs` | Client HTTPS : enrôlement, rapport, classement des réponses ; certificat validé par le système ou par l'autorité fournie |
-| `Schedule.cs` | Intervalle à 10 % près, nouvelles tentatives à délai croissant, délai d'un 429 |
-| `Inventory/` | Collecte : commune (`Inventory.cs` : nom, interfaces), Linux, Windows, lecture de la table SMBIOS (`Smbios.cs`) |
-| `agent/README.md` | Le README joint aux archives : vérifier, installer, commandes |
-| `agent/install/` | Installation : `linux/install.sh`, unité `saloha-agent.service`, règle `saloha-agent.tmpfiles` ; `windows/install.ps1` |
-| `scripts/publier-agent.sh`, `.github/workflows/agent.yml` | Archives, sommes SHA-256 et attestation de provenance, jointes à chaque release (CFG-64) |
+L'agent est développé dans son propre dépôt, [tafarina-agents](https://github.com/tafarina-project/tafarina-agents) : son code, ses
+installateurs, ses tests et ses archives y vivent. Il ne connaît de l'API que deux routes,
+celles de l'enrôlement et du rapport.
 
 ## 3. Flux
 
@@ -165,125 +152,16 @@ sans rien envoyer : l'organisation vérifie elle-même ce qui part.
 
 ## 6. Installation et commandes
 
-**Prérequis** : un jeton d'enrôlement (Configuration › Découverte › Agents d'inventaire,
-gestionnaire du périmètre) et l'adresse HTTPS de Tafarina joignable depuis le poste.
+L'installation sous Windows et sous Linux, les commandes de l'agent, son dépannage, sa
+construction et la vérification de ses archives sont décrits dans le dépôt de l'agent :
+[README](https://github.com/tafarina-project/tafarina-agents#readme) et [documentation](https://github.com/tafarina-project/tafarina-agents/blob/main/docs/agent-d-inventaire.md). Les
+archives y sont jointes à ses versions.
 
-> **Disponibilité** : l'agent et son API (CFG-58 à CFG-64) sont publiés depuis la **v1.2.0** (2026-12-18) :
-> l'API dans les images `v1.2.0` et `latest` ([exploitation § Versions et images](exploitation.md#versions-et-images)),
-> les archives de l'agent jointes à la release, prêtes à télécharger ([§ 6](#6-installation-et-commandes)). Une
-> installation en v1.1.0 ou v1.1.1 n'a pas les routes `/api/agent/…` : la mettre à jour d'abord.
+Les versions de Tafarina jusqu'à la 1.3.0 portent encore les archives de l'agent parmi
+leurs fichiers.
 
-**Télécharger et vérifier** ([CFG-64](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) :
-chaque [release](https://github.com/tafarina-project/tafarina/releases) publiée depuis CFG-64 porte
-`saloha-agent-<version>-linux-x64.tar.gz` (binaire, `install.sh`, unité systemd, règle
-tmpfiles), `saloha-agent-<version>-win-x64.zip` (`saloha-agent.exe`, `install.ps1`), chacun
-avec la licence et un README, et `SHA256SUMS`. Prendre la version de l'agent égale à celle de
-Tafarina : la console signale un agent plus ancien (CFG-62).
+## 7. Hors de cette version
 
-```bash
-sha256sum -c SHA256SUMS --ignore-missing
-gh attestation verify saloha-agent-X.Y.Z-linux-x64.tar.gz --repo tafarina-project/tafarina
-```
-
-L'attestation de provenance prouve que l'archive sort de ce dépôt, du workflow
-`agent.yml` et du commit de la release ; l'organisation la vérifie avec la CLI GitHub
-(`gh attestation verify`) avant de déployer. Aucune signature de code n'est fournie : une organisation qui en veut une signe le binaire avec
-son propre certificat avant de déployer.
-
-**Linux x64** (root, dans le dossier extrait de l'archive) :
-
-```bash
-sudo ./install.sh --server https://saloha.exemple.org --token sae_… [--ca /chemin/autorite.pem]
-journalctl -u saloha-agent -f
-```
-
-Le script crée le compte `saloha-agent`, installe le binaire dans `/opt/saloha-agent`, écrit
-`/etc/saloha-agent/agent.json` (0600, au compte de l'agent), installe la règle tmpfiles du
-numéro de série et l'unité systemd, puis démarre le service.
-
-**Windows x64** (PowerShell en administrateur, dans le dossier extrait de l'archive) :
-
-```powershell
-.\install.ps1 -Server https://saloha.exemple.org -Token sae_... [-CaFile C:\chemin\autorite.pem]
-```
-
-Le script copie le binaire dans `%ProgramFiles%\S-Aloha\Agent`, écrit la configuration dans
-`%ProgramData%\S-Aloha\Agent` (ACL restreinte), crée la source du journal des événements et
-le service `SAlohaAgent` (démarrage automatique différé, `LocalService`, redémarrage sur
-échec), puis le démarre.
-
-**Configuration** (`agent.json`) :
-
-```json
-{
-  "server": "https://saloha.exemple.org",
-  "enrollmentToken": "sae_…",
-  "caFile": "/etc/saloha-agent/ca.pem"
-}
-```
-
-| Emplacement | Windows | Linux |
-|---|---|---|
-| Binaire | `%ProgramFiles%\S-Aloha\Agent\saloha-agent.exe` | `/opt/saloha-agent/saloha-agent` |
-| Configuration | `%ProgramData%\S-Aloha\Agent\agent.json` | `/etc/saloha-agent/agent.json` |
-| Identité | `%ProgramData%\S-Aloha\Agent\identity.dat` (DPAPI) | `/var/lib/saloha-agent/identity.json` (0600) |
-| Journal | Observateur d'événements › Application › `saloha-agent` | `journalctl -u saloha-agent` |
-
-`SALOHA_AGENT_CONFIG` et `SALOHA_AGENT_IDENTITY`, ou `--config` et `--identity`, remplacent
-ces emplacements.
-
-| Commande | Effet |
-|---|---|
-| `saloha-agent run` | Le service (commande des scripts d'installation) |
-| `saloha-agent once` | Un cycle, enrôlement compris, puis s'arrête : code 0 si le rapport est déposé ; pour vérifier une installation |
-| `saloha-agent inventory` | Affiche le rapport qui serait envoyé, sans rien envoyer |
-| `saloha-agent version` | Version de l'agent |
-
-**Désinstaller** : Linux — `systemctl disable --now saloha-agent`, puis supprimer
-`/opt/saloha-agent`, `/etc/saloha-agent`, `/var/lib/saloha-agent`, l'unité et
-`/etc/tmpfiles.d/saloha-agent.conf` ; Windows — `sc.exe stop SAlohaAgent`,
-`sc.exe delete SAlohaAgent`, puis supprimer les deux dossiers. Révoquer ensuite l'agent dans
-Tafarina.
-
-## 7. Dépannage
-
-| Symptôme (journal) | Cause probable | Que faire |
-|---|---|---|
-| « L'agent ne parle qu'en HTTPS » | `server` en `http://` | Donner l'adresse HTTPS de Tafarina |
-| « certificat du serveur refusé » | Autorité interne inconnue du système, ou nom qui ne correspond pas | Fournir l'autorité (`--ca`, `-CaFile`) ; vérifier que l'adresse porte le nom du certificat |
-| « Jeton d'enrôlement refusé » | Jeton expiré, révoqué ou épuisé | Créer un jeton et le mettre dans `enrollmentToken` |
-| « Ni identité d'agent ni jeton » | Identité effacée (révoquée) sans nouveau jeton | Ajouter un jeton à la configuration |
-| « Identité d'agent refusée » | Agent révoqué, ou poste réenrôlé ailleurs | Nouveau jeton si le poste doit rester inventorié |
-| « trop tôt selon Tafarina » | Deux rapports à moins de 30 minutes (redémarrages répétés) | Rien : l'agent attend le délai indiqué |
-| Numéro de série absent (Linux) | Règle tmpfiles non appliquée | `systemd-tmpfiles --create /etc/tmpfiles.d/saloha-agent.conf` |
-| Agent « silencieux » dans la console | Poste hors du réseau de l'organisation depuis plus de 30 jours, ou service arrêté | Vérifier le service et le VPN ; `saloha-agent once` pour un essai |
-
-## 8. Construction et tests
-
-```bash
-bash scripts/publier-agent.sh vX.Y.Z publication     # les deux archives et SHA256SUMS
-dotnet publish agent/SAloha.Agent -c Release -r linux-x64 -p:Version=X.Y.Z -o publication/linux   # le binaire seul
-dotnet test tests/SAloha.Agent.Tests
-```
-
-Avec un identifiant d'exécution, le projet est publié autonome, en fichier unique compressé
-(environ 40 Mo, 33 Mo en archive) ; sans, il se construit et se teste comme une bibliothèque.
-La version vient de `-p:Version` (celle de la release, comme les images).
-
-**Distribution** ([CFG-64](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) :
-le workflow [`agent.yml`](../../.github/workflows/agent.yml) se déclenche quand le mainteneur
-**publie une release** : `scripts/publier-agent.sh` construit les deux archives et
-`SHA256SUMS`, `actions/attest-build-provenance` atteste les archives, puis elles sont
-jointes à la release. Le workflow ne crée ni ne publie aucune release lui-même. Sur une pull
-request qui touche `agent/`, le script ou le workflow, la même construction tourne, sans rien
-publier.
-
-| Tests | Ce qu'ils prouvent |
-|---|---|
-| `tests/SAloha.Agent.Tests` (sans réseau ni base, dans la CI) | Calendrier (aléa, délai croissant, 429) ; configuration (HTTPS seulement, jeton effacé, droits du fichier gardés) ; identité en 0600, secret jamais affiché ; cycle complet contre une API simulée (enrôlement, rapport, 401, 413, 400, réseau absent), sans jeton ni secret au journal ; certificat validé par l'autorité fournie, jamais pour un autre nom ; lecture d'os-release, des paquets, des services, de la table SMBIOS, des noms Windows ; contrat exact du rapport, sans champ d'utilisateur |
-| `AgentEndToEndTests` (tests de l'API) | Le cycle de l'agent contre la vraie API : enrôlement, poste au sas du périmètre (source « Agent », numéro de série, adresse, logiciels), agent relié à son actif, 429 respecté, identité effacée après révocation |
-
-## 9. Hors de cette version
 
 - macOS et ARM (ADR-0026 : Windows x64 et Linux x64 d'abord) ; paquets `.deb`, `.rpm` ou MSI.
 - Toute exposition hors du réseau de l'organisation (écartée par la décision du 2026-12-05).
