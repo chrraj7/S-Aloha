@@ -88,7 +88,7 @@ public class McpServerTests
         await using var client = await Client(server);
         // Version du protocole du SDK retenu (ModelContextProtocol 2.4.0), consignée dans MCP-01.
         Assert.Equal("2026-07-28", client.NegotiatedProtocolVersion);
-        Assert.Equal("s-aloha", client.ServerInfo?.Name);
+        Assert.Equal("tafarina", client.ServerInfo?.Name);
         // Sans session : rien n'est gardé entre deux requêtes, ni flux GET ni fermeture DELETE.
         var http = server.CreateClient();
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", FakePublicApi.Secret);
