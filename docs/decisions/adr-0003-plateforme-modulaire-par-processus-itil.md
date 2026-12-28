@@ -3,7 +3,7 @@
 <sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
 
 - **Date** : 2026-10-06
-- **Statut** : accepté — amendé le 2026-10-06 (voir l'addendum)
+- **Statut** : accepté — amendé le 2026-10-06 (voir l'addendum) ; noms remplacés par [ADR-0033](adr-0033-s-aloha-devient-tafarina.md)
 - **Décideur** : Leipa
 
 ## Contexte

@@ -3,7 +3,7 @@
 <sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
 
 - **Date** : 2026-10-23
-- **Statut** : accepté — supersède en partie [ADR-0005](adr-0005-langage-visuel-a-jetons-en-css-natif.md)
+- **Statut** : accepté — supersède en partie [ADR-0005](adr-0005-langage-visuel-a-jetons-en-css-natif.md) ; emblème et repère de section remplacés par [ADR-0033](adr-0033-s-aloha-devient-tafarina.md)
 - **Décideur** : Leipa
 
 ## Contexte
