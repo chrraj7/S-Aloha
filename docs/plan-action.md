@@ -198,6 +198,11 @@ le 2026-12-10 (README, produit, Soutenir).
   ([S-Aloha Mobile#51](https://github.com/chrraj7/S-Aloha-mobile/pull/51) et [#52](https://github.com/chrraj7/S-Aloha-mobile/pull/52)) : enregistrements épinglés et récents, relecture des données au retour
   au premier plan. Et encore ([S-Aloha Mobile#53](https://github.com/chrraj7/S-Aloha-mobile/pull/53) et [#54](https://github.com/chrraj7/S-Aloha-mobile/pull/54)) : les listes de la console web (« My work »),
   et les incidents d'une personne ou d'une équipe trouvée dans l'annuaire.
+  Depuis, la v1.2.0 est nommée compatible dans son README ([S-Aloha Mobile#60](https://github.com/chrraj7/S-Aloha-mobile/pull/60),
+  2026-12-24 : client de l'application exécuté par Node.js contre la pile de démonstration de la v1.2.0, 111 contrôles,
+  aucun en échec, pas d'appareil) et trente-quatre tests d'écran couvrent la déclaration d'un incident, la soumission d'une
+  demande de service et la fiche d'un incident ([S-Aloha Mobile#62](https://github.com/chrraj7/S-Aloha-mobile/pull/62), 2026-12-26) ;
+  aucune fonction ajoutée ni retirée.
 
 ## 1. Bloquants fonctionnels — le processus est inutilisable
 
