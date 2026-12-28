@@ -11,7 +11,7 @@ son état actuel, et pas seulement *quel* est cet état.
 |---|---|---|---|
 | [0001](adr-0001-github-issues-source-de-verite.md) | GitHub Issues comme source de vérité pour les bugs, la sécurité et le backlog | 2026-10-06 | accepté |
 | [0002](adr-0002-documentation-dans-le-depot.md) | La documentation vit dans le dépôt ; un correctif et sa documentation tiennent dans un seul commit | 2026-10-06 | accepté |
-| [0003](adr-0003-plateforme-modulaire-par-processus-itil.md) | Plateforme modulaire par processus ITIL : socle + modules + registre | 2026-10-06 | accepté |
+| [0003](adr-0003-plateforme-modulaire-par-processus-itil.md) | Plateforme modulaire par processus ITIL : socle + modules + registre | 2026-10-06 | accepté, noms remplacés par [0033](adr-0033-s-aloha-devient-tafarina.md) |
 | [0004](adr-0004-conserver-le-stack-dotnet-react.md) | On conserve le stack .NET / React / PostgreSQL ; pas de réécriture Next.js / Tailwind | 2026-10-06 | accepté |
 | [0005](adr-0005-langage-visuel-a-jetons-en-css-natif.md) | Nouveau langage visuel à jetons clair/sombre, réalisé en CSS natif | 2026-10-06 | supersédé en partie par [0021](adr-0021-langage-visuel-v2-sombre-et-nouvel-embleme.md) |
 | [0006](adr-0006-licence-agplv3.md) | S-Aloha est publié sous licence AGPLv3 | 2026-10-06 | accepté |
@@ -29,7 +29,7 @@ son état actuel, et pas seulement *quel* est cet état.
 | [0018](adr-0018-jeton-en-cookie-httponly-et-csp.md) | Jeton de session en cookie HttpOnly, politique CSP | 2026-10-19 | accepté |
 | [0019](adr-0019-console-d-administration.md) | Administration : utilisateurs depuis l'annuaire, fusion des doublons, catégories | 2026-10-19 | accepté |
 | [0020](adr-0020-pieces-jointes-s3-et-smtp-configurables.md) | Pièces jointes sur un stockage compatible S3 (Garage), courriels par un SMTP configurable, réglés dans la console | 2026-10-23 | accepté |
-| [0021](adr-0021-langage-visuel-v2-sombre-et-nouvel-embleme.md) | Langage visuel v2 : sombre par défaut, nouvel emblème, polices servies par l'application | 2026-10-23 | accepté |
+| [0021](adr-0021-langage-visuel-v2-sombre-et-nouvel-embleme.md) | Langage visuel v2 : sombre par défaut, nouvel emblème, polices servies par l'application | 2026-10-23 | accepté, emblème et repère de section remplacés par [0033](adr-0033-s-aloha-devient-tafarina.md) |
 | [0022](adr-0022-pgvector-similarite-dans-postgresql.md) | pgvector : la similarité des vecteurs est calculée dans PostgreSQL | 2026-11-09 | accepté |
 | [0023](adr-0023-fonctionnalites-optionnelles-et-modele-de-langage.md) | Fonctionnalités optionnelles : un conteneur commun, à part des fonctions de base, activé par l'Admin ; modèle de langage par un connecteur unique, dans le SI ou hébergé | 2026-11-23 | accepté, revient sur l'ADR-0013 pour le modèle de langage |
 | [0024](adr-0024-serveur-mcp-conteneur-separe-lecture-seule.md) | Serveur MCP : conteneur séparé, lecture seule, jetons personnels | 2026-11-23 | accepté |
@@ -41,6 +41,7 @@ son état actuel, et pas seulement *quel* est cet état.
 | [0030](adr-0030-redaction-assistee.md) | Rédaction assistée : des brouillons de texte rendus en propositions, aux faits vérifiés, à la demande | 2026-12-07 | proposé |
 | [0031](adr-0031-cartographie-et-resilience.md) | Cartographie de la CMDB et résilience : une carte en couches, des données de reconstruction, React Flow | 2026-12-09 | proposé |
 | [0032](adr-0032-gestion-de-la-continuite-des-services.md) | Gestion de la continuité des services : une capacité de reconstruction pilotée en direct, éprouvée par des exercices | 2026-12-18 | proposé |
+| [0033](adr-0033-s-aloha-devient-tafarina.md) | S-Aloha devient Tafarina : nouveau nom, nouvel emblème, identifiants renommés en version 2.0.0 | 2026-12-28 | accepté, supersède en partie [0021](adr-0021-langage-visuel-v2-sombre-et-nouvel-embleme.md) et [0003](adr-0003-plateforme-modulaire-par-processus-itil.md) |
 
 Les choix fondateurs antérieurs à cette base (authentification AD LDAP → JWT, analyses
 RCA stockées en JSON) sont décrits dans [`reference/architecture.md`](../reference/architecture.md)
