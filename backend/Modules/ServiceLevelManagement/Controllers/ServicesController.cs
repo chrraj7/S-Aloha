@@ -170,13 +170,13 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
     {
         var scope = await ScopeAsync();
         var services = await Db.Services.AsNoTracking().Where(s => s.Status == "En service").OrderBy(s => s.Title).ToListAsync();
-        // Une seule lecture de la CMDB pour tous les services (#565), plan et écarts calculés ensuite en mémoire.
-        var continuity = await ServiceConfigurationManagement.Resilience.ContinuityAsync(Db, scope, services);
-        var withIssues = services.Zip(continuity, (s, c) => (Issues: c.Issues.Count, s.Title, Row: (object)new
-        {
-            s.Id, s.Reference, s.Title, s.Criticality, s.RtoHours, s.RpoHours, c.Plan.EstimatedHours, Components = c.Plan.Count,
-            MissingDurations = c.Plan.MissingDurations.Count, Cycle = c.Plan.Cycle.Count > 0, c.Plan.ExceedsRto, c.Issues,
-        })).ToList();
+        // Une seule lecture de la CMDB pour tous les services (#565) ; de chaque plan, seule la ligne de la liste est gardée.
+        var withIssues = await ServiceConfigurationManagement.Resilience.ContinuityAsync(Db, scope, services, (s, plan, issues) =>
+            (Issues: issues.Count, s.Title, Row: (object)new
+            {
+                s.Id, s.Reference, s.Title, s.Criticality, s.RtoHours, s.RpoHours, plan.EstimatedHours, Components = plan.Count,
+                MissingDurations = plan.MissingDurations.Count, Cycle = plan.Cycle.Count > 0, plan.ExceedsRto, Issues = issues,
+            }));
         return Ok(withIssues.OrderByDescending(x => x.Issues > 0).ThenBy(x => x.Title).Select(x => x.Row));
     }
 }

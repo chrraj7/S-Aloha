@@ -119,11 +119,12 @@ public static class ExerciseMeasures
     public static async Task SnapshotEstimatesAsync(AppDbContext db, ContinuityExercise e)
     {
         var services = e.Services.Where(s => s.Service is not null).Select(s => s.Service!).ToList();
-        var plans = await Resilience.ContinuityAsync(db, new PerimeterScope(true, new Dictionary<int, string>()), services);
-        foreach (var (service, (plan, _)) in services.Zip(plans))
+        var estimates = await Resilience.ContinuityAsync(db, new PerimeterScope(true, new Dictionary<int, string>()), services,
+            (_, plan, _) => plan.EstimatedHours);
+        foreach (var (service, estimated) in services.Zip(estimates))
         {
             var aimed = e.Services.First(s => s.ServiceId == service.Id);
-            (aimed.EstimatedHours, aimed.EstimateIncomplete) = (plan.EstimatedHours, plan.EstimatedHours is null);
+            (aimed.EstimatedHours, aimed.EstimateIncomplete) = (estimated, estimated is null);
         }
     }
 

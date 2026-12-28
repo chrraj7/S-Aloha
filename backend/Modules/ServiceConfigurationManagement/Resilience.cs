@@ -186,16 +186,54 @@ public static class Resilience
         return new Snapshot(graph, maps, cis, articles);
     }
 
-    /// <summary>CAR-13, CAR-16, CAR-18 pour plusieurs services sur une seule lecture de la CMDB : plan et écarts de chacun.</summary>
-    public static async Task<List<(ReconstructionPlan Plan, List<ContinuityIssue> Issues)>> ContinuityAsync(AppDbContext db,
-        PerimeterScope scope, IReadOnlyList<ServiceLevelManagement.ItService> services)
+    /// <summary>
+    /// CAR-13, CAR-16, CAR-18 pour plusieurs services, service par service : la CMDB et les fiches lues une fois (#565), puis la carte, le plan et les
+    /// écarts d'un service calculés, remis à <paramref name="keep"/>, et abandonnés avant le service suivant. Garder les cartes
+    /// et les plans de tous les services à la fois tenait, sur une grande CMDB, une copie de presque toute la CMDB par service
+    /// (liste de continuité des services) ; <paramref name="keep"/> ne garde que ce dont l'appelant a besoin.
+    /// </summary>
+    public static async Task<List<T>> ContinuityAsync<T>(AppDbContext db, PerimeterScope scope,
+        IReadOnlyList<ServiceLevelManagement.ItService> services,
+        Func<ServiceLevelManagement.ItService, ReconstructionPlan, List<ContinuityIssue>, T> keep)
     {
-        var cmdb = await LoadAsync(db, services.Select(s => s.Id).ToList());
-        return services.Select(s =>
+        var shared = await LoadSharedAsync(db, services.Select(s => s.Id));
+        var result = new List<T>(services.Count);
+        foreach (var s in services)
         {
+            var cmdb = shared.For(s.Id);
             var plan = Plan(cmdb, scope, s.Id, s.RtoHours);
-            return (plan, Coherence(cmdb, scope, s.Id, s.RtoHours, s.RpoHours, plan));
-        }).ToList();
+            result.Add(keep(s, plan, Coherence(cmdb, scope, s.Id, s.RtoHours, s.RpoHours, plan)));
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Ce que plusieurs services partagent : graphe, CI retirés, appuis, fiches des CI de leurs cartes et procédures citées,
+    /// lus une fois. Un premier parcours de chaque carte ne garde que les identifiants ; <see cref="For"/> recalcule la carte
+    /// d'un seul service, que l'appelant abandonne avant le suivant.
+    /// </summary>
+    private sealed record Shared(ImpactGraph Graph, HashSet<int> Retired, ILookup<int, int> Supporting, Dictionary<int, Ci> Cis,
+        Dictionary<int, Article> Articles)
+    {
+        public Snapshot For(int serviceId) =>
+            new(Graph, new() { [serviceId] = CmdbMap.UpstreamOfService(Supporting[serviceId], Retired, Graph) }, Cis, Articles);
+    }
+
+    private static async Task<Shared> LoadSharedAsync(AppDbContext db, IEnumerable<int> serviceIdList)
+    {
+        var serviceIds = serviceIdList.Distinct().ToList();
+        var graph = await ImpactGraph.LoadAsync(db);
+        var retired = await CmdbMap.RetiredAsync(db);
+        var supporting = (await CmdbMap.SupportsAsync(db, serviceIds)).ToLookup(s => s.ServiceId, s => s.CiId);
+        var idList = new HashSet<int>();
+        foreach (var id in serviceIds)
+            foreach (var n in CmdbMap.UpstreamOfService(supporting[id], retired, graph)) idList.Add(n.Id);
+        var ids = idList.ToList();
+        var cis = (await Cis(db, c => ids.Contains(c.Id)).ToListAsync()).ToDictionary(c => c.Id);
+        var articleIds = cis.Values.Where(c => c.ProcedureArticleId is not null).Select(c => c.ProcedureArticleId!.Value).Distinct().ToList();
+        var articles = await db.KnowledgeArticles.AsNoTracking().Where(a => articleIds.Contains(a.Id))
+            .Select(a => new Article(a.Id, a.Reference, a.Title, a.Status, a.PerimeterId)).ToDictionaryAsync(a => a.Id);
+        return new Shared(graph, retired, supporting, cis, articles);
     }
 
     /// <summary>
@@ -220,24 +258,12 @@ public static class Resilience
     public static async Task<List<T>> PreparationAsync<T>(AppDbContext db, PerimeterScope scope,
         IReadOnlyList<ServiceLevelManagement.ItService> services, DateTime today, Func<ServiceLevelManagement.ItService, Preparation, T> keep)
     {
-        var graph = await ImpactGraph.LoadAsync(db);
-        var retired = await CmdbMap.RetiredAsync(db);
-        var supporting = (await CmdbMap.SupportsAsync(db, services.Select(s => s.Id))).ToLookup(s => s.ServiceId, s => s.CiId);
-        // Un premier parcours ne garde que les identifiants, pour lire les fiches de tous les CI en une requête.
-        var idList = new HashSet<int>();
-        foreach (var id in services.Select(s => s.Id).Distinct())
-            foreach (var n in CmdbMap.UpstreamOfService(supporting[id], retired, graph)) idList.Add(n.Id);
-        var ids = idList.ToList();
-        var cis = (await Cis(db, c => ids.Contains(c.Id)).ToListAsync()).ToDictionary(c => c.Id);
-        var articleIds = cis.Values.Where(c => c.ProcedureArticleId is not null).Select(c => c.ProcedureArticleId!.Value).Distinct().ToList();
-        var articles = await db.KnowledgeArticles.AsNoTracking().Where(a => articleIds.Contains(a.Id))
-            .Select(a => new Article(a.Id, a.Reference, a.Title, a.Status, a.PerimeterId)).ToDictionaryAsync(a => a.Id);
-        var lastSuccess = await LastSuccessAsync(db, cis.Keys);
+        var shared = await LoadSharedAsync(db, services.Select(s => s.Id));
+        var lastSuccess = await LastSuccessAsync(db, shared.Cis.Keys);
         var limit = today.AddMonths(-12);
         var result = new List<T>(services.Count);
         foreach (var s in services)
-            result.Add(keep(s, Prepare(new Snapshot(graph, new() { [s.Id] = CmdbMap.UpstreamOfService(supporting[s.Id], retired, graph) }, cis, articles),
-                scope, s, lastSuccess, limit)));
+            result.Add(keep(s, Prepare(shared.For(s.Id), scope, s, lastSuccess, limit)));
         return result;
     }
 
