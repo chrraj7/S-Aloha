@@ -77,7 +77,7 @@ export default function ExerciseRealization({ exercise, onChanged }) {
   return (
     <form onSubmit={send} aria-label="Réalisation">
       <p className="muted small card-help">
-        Pour un exercice mené sans conduite dans S-Aloha.{' '}
+        Pour un exercice mené sans conduite dans Tafarina.{' '}
         {isMeasured ? 'Chaque étape Faite ou En échec enregistre un test de restauration du CI.' : 'Rien n’y est exécuté : il ne porte aucune mesure.'}
       </p>
       <Notice tone="error">{error}</Notice>

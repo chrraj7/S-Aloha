@@ -11,7 +11,7 @@ const PLACEHOLDER = '<votre jeton>'
 
 /** Ce que l'assistant peut lire (MCP-05), en mots de l'utilisateur. */
 const TOOLS = [
-  ['Chercher', 'dans les enregistrements et la connaissance, comme la recherche de S-Aloha.'],
+  ['Chercher', 'dans les enregistrements et la connaissance, comme la recherche de Tafarina.'],
   ['Ouvrir une fiche', 'par sa référence (INC-2026-0042…), avec ses liens et ses commentaires.'],
   ['Trouver des cas similaires', 'à un incident, un problème ou un article.'],
   ['Lister mon travail', 'comme la partie « Mon travail » de la console.'],
@@ -23,7 +23,7 @@ const TOOLS = [
 
 /** Exemple de configuration d'un client MCP qui lit une liste `mcpServers` en JSON. */
 export const mcpConfig = (server, token) => JSON.stringify({
-  mcpServers: { 's-aloha': { type: 'http', url: server, headers: { Authorization: `Bearer ${token}` } } },
+  mcpServers: { tafarina: { type: 'http', url: server, headers: { Authorization: `Bearer ${token}` } } },
 }, null, 2)
 
 /**
@@ -114,13 +114,13 @@ export default function AccessTokens({ admin = false }) {
           <details className="setup-details">
             <summary>Ce que l’assistant pourra lire</summary>
             <ul>{TOOLS.map(([what, hint]) => <li key={what}><b>{what}</b> : {hint}</li>)}</ul>
-            <p className="muted small">Rien ne s’écrit dans S-Aloha. L’assistant voit ce que vous voyez, avec vos droits et vos
+            <p className="muted small">Rien ne s’écrit dans Tafarina. L’assistant voit ce que vous voyez, avec vos droits et vos
               périmètres ; 60 appels par minute au plus, 20 résultats par appel.</p>
           </details>
         </li>
         <li className="card">
           <h2 className="card-title"><span className="setup-step-n" aria-hidden="true">3</span> Vérifiez</h2>
-          <p className="small">Posez une question à votre assistant, par exemple « Quels sont mes dossiers en cours dans S-Aloha ? ».
+          <p className="small">Posez une question à votre assistant, par exemple « Quels sont mes dossiers en cours dans Tafarina ? ».
             Son premier appel s’inscrit dans « Dernière utilisation ».</p>
           <p><button className="btn subtle" onClick={verify}>Vérifier</button></p>
           {check && <div className={check.ok ? 'notice ok' : 'notice warn'} role="status">{check.text}</div>}

@@ -38,7 +38,7 @@ export const nextDue = r => {
 }
 
 // Déclarations réglementaires (DRG) : obligations de déclaration des incidents de sécurité
-// (NIS 2, RGPD). S-Aloha calcule les échéances légales et garde la trace des envois faits
+// (NIS 2, RGPD). Tafarina calcule les échéances légales et garde la trace des envois faits
 // sur le portail de l'autorité.
 export const declarationConfig = {
   title: 'Déclarations réglementaires',
@@ -108,6 +108,6 @@ export const declarationConfig = {
   // ORG-14 : l'heure de l'envoi, à l'heure de l'organisation.
   stepDefaults: to => (SENT[to] ? { [SENT[to]]: toZonedInput(new Date()) } : undefined),
   stepPreview: (to, form) => (SENT[to] ? <FrozenPreview form={form} /> : null),
-  help: 'NIS 2 : alerte précoce sous 24 h, notification sous 72 h, rapport final un mois après la notification. RGPD : notification sous 72 h, motifs du retard au-delà. Chaque envoi se fait sur le portail de l’autorité ; S-Aloha en garde la date et le contenu envoyé.',
+  help: 'NIS 2 : alerte précoce sous 24 h, notification sous 72 h, rapport final un mois après la notification. RGPD : notification sous 72 h, motifs du retard au-delà. Chaque envoi se fait sur le portail de l’autorité ; Tafarina en garde la date et le contenu envoyé.',
   linkHint: 'Problème (cause racine du rapport final), changements correctifs, évaluation NIS 2…',
 }

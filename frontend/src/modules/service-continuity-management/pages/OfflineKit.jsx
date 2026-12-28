@@ -78,7 +78,7 @@ export default function OfflineKit() {
       <div className="report-head no-print">
         <div>
           <h1 className="page-title">Dossier hors ligne</h1>
-          <p className="page-sub">Ce qu’il faut pour reconstruire quand S-Aloha lui-même ne répond plus : plans de reconstruction, procédures, responsables, points de préparation.</p>
+          <p className="page-sub">Ce qu’il faut pour reconstruire quand Tafarina lui-même ne répond plus : plans de reconstruction, procédures, responsables, points de préparation.</p>
         </div>
         {perimeters.length > 1 && <div className="report-export">
           <select aria-label="Périmètre" value={perimeter} onChange={e => setParams({ perimeter: e.target.value }, { replace: true })}>

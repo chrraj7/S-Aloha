@@ -28,7 +28,7 @@ export default function Preferences() {
   return (
     <>
       <h1 className="page-title">Mes préférences</h1>
-      <p className="page-sub">{mcp ? 'Vos notifications par courriel et l’accès de votre assistant à S-Aloha.' : 'Vos notifications par courriel.'}</p>
+      <p className="page-sub">{mcp ? 'Vos notifications par courriel et l’accès de votre assistant à Tafarina.' : 'Vos notifications par courriel.'}</p>
       {!p.mailEnabled && <div className="notice warn" role="status">L’envoi de courriels n’est pas encore activé par l’administrateur : votre choix sera appliqué dès son activation.</div>}
       <Notice msg={msg} />
       <div className="card">
@@ -47,7 +47,7 @@ export default function Preferences() {
       </div>
       {/* MCP-03 : les jetons ont leur page (Réglages › Mon compte), la fonctionnalité activée seulement (OPT-04). */}
       {mcp && <div className="card gap-above">
-        <h2 className="card-title">Interroger S-Aloha depuis votre assistant</h2>
+        <h2 className="card-title">Interroger Tafarina depuis votre assistant</h2>
         <p className="muted small">Un assistant compatible MCP lit vos tickets, la connaissance ou l’impact d’un CI, avec vos droits,
           sans rien écrire. La mise en route tient en trois étapes : un jeton, la configuration, une vérification.</p>
         <Link className="btn ghost small" to="/preferences/tokens">Mettre en route ou gérer mes jetons</Link>
@@ -62,7 +62,7 @@ export function AccessTokensPage() {
   return (
     <>
       <h1 className="page-title">Jetons d’accès</h1>
-      <p className="page-sub">Un assistant compatible MCP lit S-Aloha avec vos droits, sans rien y écrire. Trois étapes pour le mettre en route ; chaque jeton se révoque ici.</p>
+      <p className="page-sub">Un assistant compatible MCP lit Tafarina avec vos droits, sans rien y écrire. Trois étapes pour le mettre en route ; chaque jeton se révoque ici.</p>
       {mcp ? <AccessTokens /> : <div className="notice info" role="status">Le serveur MCP n’est pas activé par l’administrateur.</div>}
     </>
   )

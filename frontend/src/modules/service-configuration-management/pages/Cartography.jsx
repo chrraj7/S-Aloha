@@ -44,7 +44,7 @@ export default function Cartography() {
     <>
       <h1 className="page-title">Cartographie</h1>
       <p className="page-sub">La CMDB en trois tiers : le métier, les applications et leurs données, l’infrastructure et les composants techniques.</p>
-      <CmdbMapPanel reloadKey={reloadKey} csvName={`s-aloha-cartographie-${todayIso()}.csv`}
+      <CmdbMapPanel reloadKey={reloadKey} csvName={`tafarina-cartographie-${todayIso()}.csv`}
         load={() => ci ? api.configurationItems.map(ci, depth) : api.configurationItems.cmdbMap(filters)}>
         {ci
           ? <div className="toolbar">

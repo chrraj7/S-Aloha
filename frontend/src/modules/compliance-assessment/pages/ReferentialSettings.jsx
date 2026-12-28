@@ -110,7 +110,7 @@ function StructureImport({ onSaved }) {
 }
 
 /**
- * Paramétrage → Référentiel NIS 2 (Admin). La structure du ReCyF est fournie avec S-Aloha ;
+ * Paramétrage → Référentiel NIS 2 (Admin). La structure du ReCyF est fournie avec Tafarina ;
  * le texte des exigences, dont la réutilisation commerciale est soumise à l'autorisation de
  * l'ANSSI, est importé ici (NIS-21, ADR-0012). L'Admin peut aussi importer une structure
  * complète qui remplace l'embarquée, l'exporter, y revenir (NIS-26), et régler le niveau de
@@ -142,7 +142,7 @@ export default function ReferentialSettings() {
 
   const restore = () => confirmAction({
     title: 'Revenir à la structure embarquée ?',
-    body: `Le ReCyF fourni avec S-Aloha (${ref.embeddedVersion}) redevient la version en vigueur ; les exigences absentes en sont retirées. Les évaluations validées gardent les exigences qu'elles ont évaluées.`,
+    body: `Le ReCyF fourni avec Tafarina (${ref.embeddedVersion}) redevient la version en vigueur ; les exigences absentes en sont retirées. Les évaluations validées gardent les exigences qu'elles ont évaluées.`,
     confirmLabel: 'Revenir à l\'embarquée'
   }).then(ok => ok && api.compliance.restoreEmbedded().then(load).catch(e => setError(e.message)))
 
@@ -164,13 +164,13 @@ export default function ReferentialSettings() {
         <p className="para-gap">
           {imported
             ? <>Structure <b>importée</b> : « {ref.version} »{ref.importedAt && <>, le {dateTimeFr(ref.importedAt)}</>}{ref.importedBy && <> par {ref.importedBy}</>}.</>
-            : <>Structure <b>embarquée</b>, fournie avec S-Aloha : {ref.version}.</>}
+            : <>Structure <b>embarquée</b>, fournie avec Tafarina : {ref.version}.</>}
           {' '}{ref.withLevel}/{ref.requirements} exigence(s) ont un niveau : la maturité d'une évaluation se calcule par
           niveaux quand toutes ses exigences en ont un, sinon par seuils de score.
         </p>
         {ref.newerEmbedded && (
           <Notice tone="warn">
-            S-Aloha fournit une structure embarquée plus récente ({ref.embeddedVersion}) que celle connue à l'import :
+            Tafarina fournit une structure embarquée plus récente ({ref.embeddedVersion}) que celle connue à l'import :
             revenir à la structure embarquée pour l'adopter, ou importer la vôtre à jour.
           </Notice>
         )}
@@ -191,7 +191,7 @@ export default function ReferentialSettings() {
           {ref.lastImport && <> · dernier import le {dateTimeFr(ref.lastImport)}</>}.
         </p>
         <p className="muted small card-help tab-intro">
-          S-Aloha fournit la structure du référentiel (objectifs, identifiants, cibles, et n° des mesures ISO 27002
+          Tafarina fournit la structure du référentiel (objectifs, identifiants, cibles, et n° des mesures ISO 27002
           correspondantes selon la table de correspondance de l'ANSSI, sans leurs intitulés). Le texte des exigences est publié par l'<a href={ANSSI_URL} target="_blank" rel="noreferrer">ANSSI</a>,
           dont la réutilisation commerciale est soumise à autorisation : importez-le depuis un fichier CSV (séparateur « ; »
           ou « , ») comportant une colonne « Référence » (ou « Code ») et une colonne « Contenu » (ou « Texte »).

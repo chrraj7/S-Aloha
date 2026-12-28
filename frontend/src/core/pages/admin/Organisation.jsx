@@ -119,15 +119,15 @@ function IdentityCard({ ref, onDirty }) {
   return (
     <div className="card gap-below">
       <h2 className="card-title">Identité</h2>
-      <p className="muted small">Le nom et le logo de l’organisation passent en premier, S-Aloha reste nommé : panneau de navigation, page de
-        connexion, titre de l’onglet, objet et pied des courriels, pages d’erreur. Sans nom ni logo, l’interface reste celle de S-Aloha.</p>
+      <p className="muted small">Le nom et le logo de l’organisation passent en premier, Tafarina reste nommé : panneau de navigation, page de
+        connexion, titre de l’onglet, objet et pied des courriels, pages d’erreur. Sans nom ni logo, l’interface reste celle de Tafarina.</p>
       {error && <Notice tone="error">{error}</Notice>}
       <div className="row2">
         <div className="field"><label htmlFor="org-name">Nom de l’organisation</label>
           <input id="org-name" value={f.name} onChange={set('name')} maxLength={100} placeholder="Ex. : Mairie de Papeete" /></div>
         <div className="field"><label htmlFor="org-short">Nom court</label>
           <input id="org-short" value={f.shortName} onChange={set('shortName')} maxLength={20} placeholder="Le nom, à défaut" aria-describedby="org-short-aide" />
-          <small className="field-hint" id="org-short-aide">Titre de l’onglet (« Papeete · S-Aloha ») et objet des courriels ; 20 caractères au plus.</small></div>
+          <small className="field-hint" id="org-short-aide">Titre de l’onglet (« Papeete · Tafarina ») et objet des courriels ; 20 caractères au plus.</small></div>
       </div>
       <div className="field"><label htmlFor="org-message">Message de la page de connexion</label>
         <textarea id="org-message" rows={2} value={f.loginMessage} onChange={set('loginMessage')} maxLength={300}
@@ -203,7 +203,7 @@ export default function Organisation() {
   return (
     <>
       <h1 className="page-title">Organisation</h1>
-      <p className="page-sub">L’identité et l’heure de l’organisation qui emploie S-Aloha ; chaque modification est tracée au journal d’audit.</p>
+      <p className="page-sub">L’identité et l’heure de l’organisation qui emploie Tafarina ; chaque modification est tracée au journal d’audit.</p>
       <IdentityCard ref={identity} onDirty={mark('identity')} />
       <TimeCard ref={time} onDirty={mark('time')} />
       <div className="toolbar sticky-save">

@@ -4,8 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import PlatformSettings from './PlatformSettings'
 
 const mail = { enabled: true, host: 'smtp.corp.local', port: 587, security: 'STARTTLS', username: 'relais', hasPassword: true,
-  fromAddress: 'itsm@corp.local', fromName: 'S-Aloha', updatedAt: '2026-10-23T08:00:00Z', updatedBy: 'Admin' }
-const storage = { enabled: false, endpoint: 'http://garage:3900', region: 'garage', bucket: 's-aloha', accessKey: 'GK1', hasSecretKey: false,
+  fromAddress: 'itsm@corp.local', fromName: 'Tafarina', updatedAt: '2026-10-23T08:00:00Z', updatedBy: 'Admin' }
+const storage = { enabled: false, endpoint: 'http://garage:3900', region: 'garage', bucket: 'tafarina', accessKey: 'GK1', hasSecretKey: false,
   pathStyle: true, maxFileMb: 10, updatedAt: null, updatedBy: null }
 const saveMail = vi.fn(dto => Promise.resolve({ ...mail, ...dto, hasPassword: dto.password !== '' }))
 const testMail = vi.fn(() => Promise.resolve({ ok: false, message: 'Échec de l’envoi : connexion refusée' }))
@@ -34,7 +34,7 @@ it('Stockage : la clé secrète saisie part avec les réglages', async () => {
   fireEvent.change(await screen.findByLabelText('Clé secrète'), { target: { value: 'secret' } })
   fireEvent.click(screen.getAllByText('Enregistrer')[1])
   await waitFor(() => expect(saveStorage).toHaveBeenCalled())
-  expect(saveStorage.mock.calls[0][0]).toMatchObject({ secretKey: 'secret', bucket: 's-aloha', maxFileMb: 10 })
+  expect(saveStorage.mock.calls[0][0]).toMatchObject({ secretKey: 'secret', bucket: 'tafarina', maxFileMb: 10 })
   fireEvent.click(screen.getByText('Tester le dépôt'))
   expect(await screen.findByText('Objet d’essai déposé')).toBeTruthy()
 })

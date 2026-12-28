@@ -151,7 +151,7 @@ export default function ExerciseConduct({ exercise, config, onChanged }) {
       <Notice msg={msg} />
       <p className="muted card-help">
         Démarrer fixe l’instant de départ et fige le plan : chaque étape se lance et se termine ensuite ici, et la reprise des services s’y prononce.
-        Un exercice mené sans S-Aloha s’enregistre plutôt dans l’onglet Réalisation.
+        Un exercice mené sans Tafarina s’enregistre plutôt dans l’onglet Réalisation.
       </p>
       {leads && <button type="button" className="btn" disabled={busy} onClick={() => confirmAction({
         title: 'Démarrer l’opération ?', body: 'L’instant de départ est fixé à maintenant, et le plan d’exécution est figé.', confirmLabel: 'Démarrer',
@@ -218,7 +218,7 @@ export default function ExerciseConduct({ exercise, config, onChanged }) {
         <ul className="finding-list">
           {data.log.map(l => (
             <li key={l.id}><span className="mono small">{timeFr(l.at)}</span> <span className="badge t-closed">{l.kind}</span> {l.text}
-              <span className="muted small"> — {l.automatic ? 'S-Aloha' : l.authorDisplayName || l.author}{l.enteredAfterwards && ', saisi après coup'}</span></li>))}
+              <span className="muted small"> — {l.automatic ? 'Tafarina' : l.authorDisplayName || l.author}{l.enteredAfterwards && ', saisi après coup'}</span></li>))}
         </ul>
         {open && (
           <form className="inline-form gap-above" aria-label="Écrire au journal" onSubmit={e => { e.preventDefault(); act(() => api.exercises.addLog(exercise.id, entry)).then(() => setEntry({ ...entry, text: '' })) }}>

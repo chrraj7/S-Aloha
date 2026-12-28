@@ -16,7 +16,7 @@ const FEATURES = [
     text: 'Catégorie, service, groupe et impact suggérés d\'après les incidents résolus ; pannes probables signalées.' },
   { Icon: IconConfig, title: 'Une CMDB tenue à jour',
     text: 'Renommer, normaliser, fusionner, relier : un modèle de langage propose, un gestionnaire décide.' },
-  { Icon: IconCode, title: 'S-Aloha dans votre assistant',
+  { Icon: IconCode, title: 'Tafarina dans votre assistant',
     text: 'Par le serveur MCP, en lecture seule, avec vos droits et un jeton personnel révocable.' },
   { Icon: IconConsole, title: 'Savoir quoi traiter d\'abord',
     text: 'Une console par rôle, classée par criticité : retards, incidents majeurs, décisions en attente.' },
@@ -51,7 +51,7 @@ export default function Login() {
 
         <div className="brand">
           <div className="brand-mark large"><BrandMark size={40} /></div>
-          <span className="brand-name large">S-Aloha</span>
+          <span className="brand-name large">Tafarina</span>
         </div>
 
         <div className="login-hero-body">
@@ -87,7 +87,7 @@ export default function Login() {
           <div className="login-compact-brand">
             <div className="brand-mark large"><BrandMark size={40} /></div>
             <div>
-              <p className="brand-name large">S-Aloha</p>
+              <p className="brand-name large">Tafarina</p>
               <p className="muted small">Gestion des services IT</p>
             </div>
           </div>

@@ -262,7 +262,7 @@ export default function Layout() {
   const nav = useNavigate()
   const location = useLocation()
   const role = user?.role
-  // ORG-02 à ORG-05 : co-marquage ; sans réglage, l'en-tête de S-Aloha.
+  // ORG-02 à ORG-05 : co-marquage ; sans réglage, l'en-tête de Tafarina.
   const org = useOrganisation()
   // OPT-04 : les entrées d'une fonctionnalité optionnelle n'apparaissent qu'activée.
   const features = useFeatures()
@@ -347,8 +347,8 @@ export default function Layout() {
           <div className="sidebar-glow" aria-hidden />
           <div className="space-rail">
             {/* ORG-05 : le logo de l'organisation à la place de l'emblème, s'il est réglé. */}
-            <Link to="/" className="rail-brand" aria-label={(org.name || 'S-Aloha') + ', ma console'}
-              title={org.name ? org.name + ' · S-Aloha' : 'S-Aloha · ' + SUBTITLE}><OrganisationLogo org={org} background="sombre" size={30} /></Link>
+            <Link to="/" className="rail-brand" aria-label={(org.name || 'Tafarina') + ', ma console'}
+              title={org.name ? org.name + ' · Tafarina' : 'Tafarina · ' + SUBTITLE}><OrganisationLogo org={org} background="sombre" size={30} /></Link>
             <button type="button" className="rail-btn" onClick={openPalette} aria-label="Aller à (Ctrl K)" title="Aller à… (Ctrl K)">
               <IconSearch size={20} />
             </button>
@@ -386,7 +386,7 @@ export default function Layout() {
               <button className="drawer-close" onClick={() => setDrawer(false)} aria-label="Fermer la navigation"><IconClose /></button>
               <div className="brand drawer-brand">
                 <div className="brand-mark"><OrganisationLogo org={org} background="sombre" /></div>
-                <div className="brand-text"><p className="brand-name">{org.name || 'S-Aloha'}</p><p className="brand-sub">{org.name ? 'S-Aloha' : SUBTITLE}</p></div>
+                <div className="brand-text"><p className="brand-name">{org.name || 'Tafarina'}</p><p className="brand-sub">{org.name ? 'Tafarina' : SUBTITLE}</p></div>
               </div>
               {/* NAV-09 : les espaces en rangée de boutons, le panneau dessous. */}
               <div className="drawer-spaces" role="group" aria-label="Espaces">
@@ -421,7 +421,7 @@ export default function Layout() {
         <header className="topbar">
           <button className="topbar-btn" onClick={() => setDrawer(true)} aria-label="Ouvrir la navigation"><IconMenu /></button>
           <div className="brand-mark small"><OrganisationLogo org={org} background="sombre" size={24} /></div>
-          <span className="brand-name">{org.shortName || 'S-Aloha'}</span>
+          <span className="brand-name">{org.shortName || 'Tafarina'}</span>
           <button className="topbar-btn push" onClick={openPalette} aria-label="Aller à" title="Aller à…"><IconSearch /></button>
           <NotificationBell placement="top" />
           <button className="topbar-btn" onClick={logout} aria-label="Se déconnecter" title="Se déconnecter"><IconLogout /></button>

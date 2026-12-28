@@ -119,7 +119,7 @@ export default function ExerciseReport() {
           { h: 'Instant', v: l => <>{dateTimeFr(l.at)}{l.enteredAfterwards && ' (après coup)'}</> },
           { h: 'Nature', v: l => l.kind },
           { h: 'Entrée', rowHeader: true, v: l => l.text },
-          { h: 'Auteur', v: l => (l.automatic ? 'S-Aloha' : l.authorDisplayName || l.author) },
+          { h: 'Auteur', v: l => (l.automatic ? 'Tafarina' : l.authorDisplayName || l.author) },
         ]} />
       </>}
 
@@ -133,7 +133,7 @@ export default function ExerciseReport() {
 
       <h2 className="card-title">Retour d’expérience</h2>
       <p className="pre-line">{e.feedback || '—'}</p>
-      <p className="muted small">Rapport établi depuis S-Aloha le {dateTimeFr(new Date().toISOString())}.</p>
+      <p className="muted small">Rapport établi depuis Tafarina le {dateTimeFr(new Date().toISOString())}.</p>
     </article>
   )
 }

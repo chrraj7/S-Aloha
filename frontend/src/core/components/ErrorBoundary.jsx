@@ -24,7 +24,7 @@ export default class ErrorBoundary extends React.Component {
     const app = this.props.level === 'app'
     return (
       <div className={'crash' + (app ? ' app' : '')} role="alert">
-        <h1 className="crash-title">{app ? 'S-Aloha n’a pas pu s’afficher' : 'Cette page n’a pas pu s’afficher'}</h1>
+        <h1 className="crash-title">{app ? 'Tafarina n’a pas pu s’afficher' : 'Cette page n’a pas pu s’afficher'}</h1>
         <p className="crash-text">
           Une erreur inattendue l&rsquo;a interrompue. Aucune donnée n&rsquo;est perdue :
           {app ? ' rechargez la page.' : ' rechargez la page, ou continuez ailleurs avec le menu.'}

@@ -8,7 +8,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import Login from './pages/Login'
 import Organisation from './pages/admin/Organisation'
 
-// F16, étape 1b (ADR-0029) : l'identité de l'organisation, en co-marquage avec S-Aloha (ORG-02 à ORG-07).
+// F16, étape 1b (ADR-0029) : l'identité de l'organisation, en co-marquage avec Tafarina (ORG-02 à ORG-07).
 
 const PAPEETE = {
   timeZone: 'Pacific/Tahiti', name: 'Mairie de Papeete', shortName: 'Papeete', loginMessage: 'Comptes de la mairie seulement.',
@@ -41,36 +41,36 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); setOrganisation({}) })
 
 const Boom = () => { throw new Error('panne') }
 
-it('ORG-02 : sans réglage, rien ne change — « S-Aloha », « Gestion des services IT », l’emblème, l’onglet', () => {
+it('ORG-02 : sans réglage, rien ne change — « Tafarina », « Gestion des services IT », l’emblème, l’onglet', () => {
   const { container } = render(<PanelBrand org={getOrganisation()} subtitle="Gestion des services IT" />)
-  expect(screen.getByText('S-Aloha')).toBeTruthy()
+  expect(screen.getByText('Tafarina')).toBeTruthy()
   expect(screen.getByText('Gestion des services IT')).toBeTruthy()
   expect(container.querySelector('img')).toBeNull()
   render(<OrganisationLogo org={getOrganisation()} />)
-  expect(document.title).toBe('S-Aloha')
+  expect(document.title).toBe('Tafarina')
   render(<MemoryRouter><Login /></MemoryRouter>)
   expect(document.querySelector('.login-org')).toBeNull()
   expect(document.querySelector('.support-contact')).toBeNull()
 })
 
-it('ORG-03 : le nom court (à défaut, le nom) dans l’onglet ; le nom de l’organisation en tête du panneau, S-Aloha dessous', () => {
+it('ORG-03 : le nom court (à défaut, le nom) dans l’onglet ; le nom de l’organisation en tête du panneau, Tafarina dessous', () => {
   setOrganisation(PAPEETE)
-  expect(document.title).toBe('Papeete · S-Aloha')
+  expect(document.title).toBe('Papeete · Tafarina')
   setOrganisation({ ...PAPEETE, shortName: '' })
-  expect(document.title).toBe('Mairie de Papeete · S-Aloha')
-  expect(documentTitle({ shortName: '' })).toBe('S-Aloha')
+  expect(document.title).toBe('Mairie de Papeete · Tafarina')
+  expect(documentTitle({ shortName: '' })).toBe('Tafarina')
   render(<PanelBrand org={getOrganisation()} subtitle="Gestion des services IT" />)
   expect(screen.getByText('Mairie de Papeete')).toBeTruthy()
-  expect(screen.getByText('S-Aloha')).toBeTruthy()
+  expect(screen.getByText('Tafarina')).toBeTruthy()
   expect(screen.queryByText('Gestion des services IT')).toBeNull()
 })
 
-it('ORG-04, ORG-06 : la page de connexion porte l’organisation, « avec S-Aloha », le message et le support, et garde le lien du code source', () => {
+it('ORG-04, ORG-06 : la page de connexion porte l’organisation, « avec Tafarina », le message et le support, et garde le lien du code source', () => {
   setOrganisation(PAPEETE)
   render(<MemoryRouter><Login /></MemoryRouter>)
   const card = document.querySelector('.login-card')
   expect(within(card).getByText('Mairie de Papeete')).toBeTruthy()
-  expect(within(card).getByText('avec S-Aloha')).toBeTruthy()
+  expect(within(card).getByText('avec Tafarina')).toBeTruthy()
   expect(within(card).getByText('Comptes de la mairie seulement.')).toBeTruthy()
   expect(within(card).getByRole('link', { name: 'support@papeete.example' }).getAttribute('href')).toBe('mailto:support@papeete.example')
   expect(within(card).getByRole('link', { name: '+689 40 00 00 00' }).getAttribute('href')).toBe('tel:+68940000000')
@@ -103,7 +103,7 @@ it('ORG-07 : l’identité lue sans connexion avant le premier affichage', async
   read.mockResolvedValueOnce(PAPEETE)
   await loadOrganisation()
   expect(getOrganisation()).toMatchObject({ name: 'Mairie de Papeete', shortName: 'Papeete', logos: { clair: 'a1b2c3d4e5f60718', sombre: null } })
-  expect(document.title).toBe('Papeete · S-Aloha')
+  expect(document.title).toBe('Papeete · Tafarina')
 })
 
 it('Administration › Organisation : l’identité s’enregistre seule, les logos se déposent et se retirent, l’aperçu suit la saisie', async () => {

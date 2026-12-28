@@ -238,7 +238,7 @@ function CredentialForm({ credential, onSaved, onCancel }) {
             <input id={fid + '-11'} value={f.domain} onChange={e => set({ domain: e.target.value })} placeholder="MONDOMAINE" autoComplete="off" /></div>
         </>}
         {f.credentialType === 'ProxmoxToken' && <div className="field"><label htmlFor={fid + '-12'}>Identifiant du jeton *</label>
-          <input id={fid + '-12'} value={f.username} onChange={e => set({ username: e.target.value })} placeholder="inventaire@pve!saloha" autoComplete="off" />
+          <input id={fid + '-12'} value={f.username} onChange={e => set({ username: e.target.value })} placeholder="inventaire@pve!tafarina" autoComplete="off" />
           <small className="field-hint">utilisateur@royaume!nom du jeton ; rôle PVEAuditor suffisant.</small></div>}
         {f.credentialType === 'VCenter' && <div className="field"><label htmlFor={fid + '-13'}>Compte *</label>
           <input id={fid + '-13'} value={f.username} onChange={e => set({ username: e.target.value })} placeholder="inventaire@vsphere.local" autoComplete="off" />
@@ -409,7 +409,7 @@ const VALIDITY = [1, 7, 30, 90]
 /**
  * Agents d'inventaire (CFG-58 à CFG-62, ADR-0026) : jetons d'enrôlement, affichés une seule fois ;
  * agents des périmètres gérés, avec leur actif du sas et leur motif de relance ; fréquence
- * d'envoi de chaque périmètre. L'agent joint S-Aloha depuis le réseau de l'organisation.
+ * d'envoi de chaque périmètre. L'agent joint Tafarina depuis le réseau de l'organisation.
  */
 function Agents() {
   const fid = useId()
@@ -437,7 +437,7 @@ function Agents() {
     <>
       <p className="muted small tab-intro">
         Pour les postes que la découverte n’interroge pas (pare-feu entrant, ni compte WinRM ni compte SSH) : l’agent, installé en service sur le
-        poste, envoie son inventaire au sas de staging. Il joint S-Aloha depuis le réseau de l’organisation, sur site ou par son VPN ; rien
+        poste, envoie son inventaire au sas de staging. Il joint Tafarina depuis le réseau de l’organisation, sur site ou par son VPN ; rien
         n’est exposé sur Internet. Il s’enrôle une fois avec un jeton du périmètre, puis rapporte avec sa propre identité.
       </p>
       {error && <Notice tone="error">{error}</Notice>}
@@ -483,7 +483,7 @@ function Agents() {
       ]} />
 
       <h3 className="agents-heading">Fréquence d’envoi</h3>
-      <p className="muted small">L’agent envoie au démarrage du poste, puis à cet intervalle (1 à 168 heures) ; S-Aloha {data.apiVersion && `${data.apiVersion} `}signale
+      <p className="muted small">L’agent envoie au démarrage du poste, puis à cet intervalle (1 à 168 heures) ; Tafarina {data.apiVersion && `${data.apiVersion} `}signale
         les agents d’une version antérieure.</p>
       {data.perimeters.map(p => (
         <div key={p.id} className="field agent-interval">
@@ -498,7 +498,7 @@ function Agents() {
 const IEEE_OUI_URL = 'https://standards-oui.ieee.org/oui/oui.csv'
 
 /**
- * Constructeurs par préfixe MAC (CFG-50) : la base n'est pas fournie avec S-Aloha ; l'Admin
+ * Constructeurs par préfixe MAC (CFG-50) : la base n'est pas fournie avec Tafarina ; l'Admin
  * importe le registre public de l'IEEE, et l'importe de nouveau pour la tenir à jour.
  */
 function MacVendors({ isAdmin }) {

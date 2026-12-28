@@ -11,7 +11,7 @@ const Svg = ({ size = 18, children, ...rest }) => (
   </svg>
 )
 
-/** Emblème S-Aloha (ADR-0021) : un « S » hexagonal d'un seul trait dans un
+/** Emblème Tafarina (ADR-0021) : un « S » hexagonal d'un seul trait dans un
  * hexagone en filet, et un losange au départ du trait — le « premier point » :
  * « Aloha », c'est ce qui passe avant (« Service alohan'ny zavatra rehetra »).
  * Trait en dégradé --mark-from → --mark-to (marque sur fond sombre par défaut). */

@@ -94,7 +94,7 @@ function StorageCard() {
       <div className="row3">
         <div className="field"><label htmlFor="s3-endpoint">Adresse</label><input id="s3-endpoint" value={f.endpoint} onChange={set('endpoint')} placeholder="http://garage:3900" /></div>
         <div className="field"><label htmlFor="s3-region">Région</label><input id="s3-region" value={f.region} onChange={set('region')} /></div>
-        <div className="field"><label htmlFor="s3-bucket">Bucket</label><input id="s3-bucket" value={f.bucket} onChange={set('bucket')} placeholder="s-aloha" /></div>
+        <div className="field"><label htmlFor="s3-bucket">Bucket</label><input id="s3-bucket" value={f.bucket} onChange={set('bucket')} placeholder="tafarina" /></div>
       </div>
       <div className="row2">
         <div className="field"><label htmlFor="s3-key">Clé d’accès</label><input id="s3-key" value={f.accessKey} onChange={set('accessKey')} autoComplete="off" /></div>
