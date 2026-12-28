@@ -18,9 +18,9 @@ services:
       retries: 10
 
   api:
-    # Dernière version publiée (`latest`) par défaut ; TAFARINA_VERSION fige une version (v2.0.0) ; l'ancienne S_ALOHA_VERSION reste lue si elle seule est posée (ADR-0033) ;
+    # Dernière version publiée (`latest`) par défaut ; TAFARINA_VERSION fige une version (v1.4.0) ; l'ancienne S_ALOHA_VERSION reste lue si elle seule est posée (ADR-0033) ;
     # « up --build » construit depuis les sources.
-    image: ghcr.io/chrraj7/s-aloha-api:${TAFARINA_VERSION:-${S_ALOHA_VERSION:-latest}}
+    image: ghcr.io/tafarina-project/tafarina-api:${TAFARINA_VERSION:-${S_ALOHA_VERSION:-latest}}
     build: ./backend
     depends_on:
       db:
@@ -99,7 +99,7 @@ services:
     # seulement avec le profil « fonctionnalites », puis activées par l'Admin (Administration ›
     # Fonctionnalités optionnelles). Aucune ligne « ports: » : seule l'API l'appelle. Arrêté, ses
     # fonctionnalités sont indisponibles, rien d'autre (OPT-05).
-    image: ghcr.io/chrraj7/s-aloha-features:${TAFARINA_VERSION:-${S_ALOHA_VERSION:-latest}}
+    image: ghcr.io/tafarina-project/tafarina-features:${TAFARINA_VERSION:-${S_ALOHA_VERSION:-latest}}
     build: ./features/Tafarina.Features
     profiles: ["fonctionnalites"]
     environment:
@@ -120,7 +120,7 @@ services:
     # Serveur MCP en lecture seule (ADR-0024), démarré seulement avec le profil « mcp », puis activé par
     # l'Admin. Aucune ligne « ports: » : nginx y relaie /mcp, l'API y lit /health. Il appelle le port
     # public de l'API avec le jeton personnel de chaque utilisateur, jamais avec le sien (MCP-02).
-    image: ghcr.io/chrraj7/s-aloha-mcp:${TAFARINA_VERSION:-${S_ALOHA_VERSION:-latest}}
+    image: ghcr.io/tafarina-project/tafarina-mcp:${TAFARINA_VERSION:-${S_ALOHA_VERSION:-latest}}
     build: ./features/Tafarina.Mcp
     profiles: ["mcp"]
     environment:
@@ -135,7 +135,7 @@ services:
       retries: 3
 
   web:
-    image: ghcr.io/chrraj7/s-aloha-web:${TAFARINA_VERSION:-${S_ALOHA_VERSION:-latest}}
+    image: ghcr.io/tafarina-project/tafarina-web:${TAFARINA_VERSION:-${S_ALOHA_VERSION:-latest}}
     build: ./frontend
     depends_on:
       - api

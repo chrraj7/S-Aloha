@@ -41,7 +41,7 @@ son état actuel, et pas seulement *quel* est cet état.
 | [0030](adr-0030-redaction-assistee.md) | Rédaction assistée : des brouillons de texte rendus en propositions, aux faits vérifiés, à la demande | 2026-12-07 | proposé |
 | [0031](adr-0031-cartographie-et-resilience.md) | Cartographie de la CMDB et résilience : une carte en couches, des données de reconstruction, React Flow | 2026-12-09 | proposé |
 | [0032](adr-0032-gestion-de-la-continuite-des-services.md) | Gestion de la continuité des services : une capacité de reconstruction pilotée en direct, éprouvée par des exercices | 2026-12-18 | proposé |
-| [0033](adr-0033-s-aloha-devient-tafarina.md) | S-Aloha devient Tafarina : nouveau nom, nouvel emblème, identifiants renommés en version 2.0.0 | 2026-12-28 | accepté, supersède en partie [0021](adr-0021-langage-visuel-v2-sombre-et-nouvel-embleme.md) et [0003](adr-0003-plateforme-modulaire-par-processus-itil.md) |
+| [0033](adr-0033-s-aloha-devient-tafarina.md) | S-Aloha devient Tafarina : nouveau nom, nouvel emblème, identifiants renommés en version 1.4.0 | 2026-12-28 | accepté, supersède en partie [0021](adr-0021-langage-visuel-v2-sombre-et-nouvel-embleme.md) et [0003](adr-0003-plateforme-modulaire-par-processus-itil.md) |
 
 Les choix fondateurs antérieurs à cette base (authentification AD LDAP → JWT, analyses
 RCA stockées en JSON) sont décrits dans [`reference/architecture.md`](../reference/architecture.md)

@@ -1,6 +1,7 @@
 # Journal des versions
 
-Les changements notables de chaque version, pour qui installe et met à jour S-Aloha.
+Les changements notables de chaque version, pour qui installe et met à jour Tafarina
+(S-Aloha jusqu'à la version 1.3.0).
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon
 le [versionnage sémantique](https://semver.org/lang/fr/).
 
@@ -11,11 +12,34 @@ installation.
 
 Le détail au jour le jour (sujets traités, raisons, commits) est dans les
 [journaux](docs/archives/readme.md) ; les notes complètes de chaque version dans les
-[releases](https://github.com/chrraj7/S-Aloha/releases). Les notes des
+[releases](https://github.com/tafarina-project/tafarina/releases). Les notes des
 dernières fusions attendent dans [`changelog.d/`](changelog.d/readme.md) d'être versées
 ci-dessous, chaque lundi.
 
 ## Non publié
+
+## [1.4.0] — 2026-12-28
+
+S-Aloha devient **Tafarina** (« qui s'est relevé », en malgache ;
+[ADR-0033](docs/decisions/adr-0033-s-aloha-devient-tafarina.md)). Le nom, l'emblème et le menu
+changent ; les fonctions restent celles de la 1.3.0, avec la courbe de rétablissement d'un exercice et
+les opérations en cours au poste de pilotage. Tous les identifiants techniques sont renommés :
+les fonctions demeurent, seule l'appellation change, mais une installation existante ne la
+reprend pas telle quelle. **Elle suit le
+[guide de mise à jour](docs/reference/exploitation.md#mise-à-jour-dune-installation-s-aloha-vers-tafarina-140)
+avant de reprendre la nouvelle configuration**, faute de quoi elle ne retrouve ni sa base ni ses
+utilisateurs. Aucune migration de la base. Images
+`ghcr.io/tafarina-project/tafarina-{api,web,features,mcp,annuaire-demo}:v1.4.0` et `latest` ; celles de
+`ghcr.io/chrraj7/s-aloha-*` s'arrêtent à la 1.3.0. L'agent d'inventaire a désormais son dépôt,
+[tafarina-agents](https://github.com/tafarina-project/tafarina-agents).
+
+**Réserves** : le guide de mise à jour a été suivi une fois, sur une installation d'essai tenue hors
+du compose, par la voie « restaurer dans une base neuve » ; les autres voies (garder l'ancien projet
+compose, garder l'ancienne chaîne de connexion, garder les anciens groupes) sont écrites et non
+éprouvées ; la capture d'écran de la CMDB assistée montre encore l'ancien nom ; les installateurs de
+l'agent d'inventaire, dans leur nouveau dépôt, n'ont pas été essayés sur un poste réel ; les
+décisions, les archives et les sections antérieures de ce journal gardent le nom S-Aloha, qui était le
+leur ; les réserves de la 1.3.0 demeurent.
 
 ### Ajouté
 
@@ -27,6 +51,17 @@ ci-dessous, chaque lundi.
 - **Continuité des services** : le poste de pilotage de la capacité de reconstruction montre les opérations en cours, exercices et activations réelles, avec leur avancement, leurs services repris et leur reprise projetée ; chacune mène à sa fiche (SCM-30, SCM-25).
 
 ### Modifié
+
+- **Documentation** : le README, la documentation de référence, le plan d'action et le site disent « Tafarina » et donnent les adresses de l'organisation `tafarina-project` (dépôts, site, signalement). Les identifiants techniques encore en service gardent leur nom dans les pages qui les décrivent.
+
+- **Nom dans les courriels et les exports** : l'objet et le pied des courriels, l'auteur des entrées inscrites par le système, le dossier hors ligne, les noms des fichiers exportés et le serveur MCP disent « Tafarina ».
+
+- **Nom** : le produit s'appelle Tafarina dans l'interface : titres, onglet, messages, noms des fichiers exportés, exemples de saisie ([ADR-0033](docs/decisions/adr-0033-s-aloha-devient-tafarina.md)). La page de connexion en donne le sens : « qui s'est relevé », tomber arrive, se relever se prépare.
+- **Emblème** : un mur que traverse une coche, sur un socle en L retourné, à la place du « S » hexagonal ; nouveau favicon ; les repères de section sont des carrés droits.
+- **Code source** : le lien de l'interface mène à `tafarina-project/tafarina`.
+
+- **Menu** : le rail suit l'ordre Pilotage, Reconstruction, Cartographie, Conformité, Pratiques, Projets, Assistance, Réglages. **Reconstruction** réunit l'ordre de reconstruction (la page « Résilience »), les exercices, le programme annuel, la préparation et le dossier hors ligne ; **Cartographie** réunit la carte, le catalogue des services, le registre des CI, l'inventaire, le sas et la CMDB assistée. Leurs pages s'ouvrent directement, sans passer par le nom d'une pratique. Les adresses ne changent pas.
+- **Pilotage** : la capacité de reconstruction vient juste après la console.
 
 - **Contribuer** : issues, pull requests et commits s'écrivent en français.
 
@@ -77,6 +112,23 @@ ci-dessous, chaque lundi.
 - **Continuité** : la notification « Étape confiée » nomme une étape de CI d'un autre périmètre « un CI d'un autre périmètre », comme le plan d'exécution et la notification « Étape en échec » (SCM-23).
 
 - **Reporting et continuité** : l'onglet Continuité, le poste de pilotage de la capacité de reconstruction et son relevé hebdomadaire calculent la préparation des services un service après l'autre : sur une grande CMDB, ils ne gardent plus en mémoire les cartes de tous les services à la fois (SCM-33, SCM-34).
+
+### Mise à jour
+
+- **Agent d'inventaire** : il a son propre dépôt, [tafarina-agents](https://github.com/tafarina-project/tafarina-agents). Son code, ses installateurs et ses archives y sont publiés ; les versions de Tafarina ne les portent plus parmi leurs fichiers. Le serveur ne change pas : un agent déjà installé continue de rapporter.
+
+- **Code** : les projets, les dossiers et les espaces de noms `SAloha.*` deviennent `Tafarina.*` (`backend/Tafarina.Api.csproj`, `features/Tafarina.Features`, `features/Tafarina.Mcp`, `tests/Tafarina.*.Tests`). Sans effet sur une installation par les images. Qui lance l'API par sa bibliothèque écrit désormais `dotnet Tafarina.Api.dll --migrate` ; qui construit depuis les sources adapte ses chemins.
+
+- **Configuration renommée** : le projet compose (`tafarina`), la base et son utilisateur (`tafarina`), les groupes d'annuaire par défaut (`GRP-TAFARINA-*`), le compte de service (`svc-tafarina`), le domaine de démonstration (`TAFARINA.LAN`), les variables `TAFARINA_VERSION`, `TAFARINA_HOST` et `TAFARINA_TLS`, la source des traces et des mesures. **Une installation existante ne retrouve ni sa base ni ses utilisateurs si elle reprend la nouvelle configuration telle quelle** : suivre [le guide de migration](docs/reference/exploitation.md#mise-à-jour-dune-installation-s-aloha-vers-tafarina-140), après une sauvegarde de la base.
+- **Variables** : `S_ALOHA_VERSION`, `S_ALOHA_HOST` et `S_ALOHA_TLS` restent lues quand les nouvelles sont absentes.
+
+- **En-têtes** : `X-S-Aloha`, `X-S-Aloha-Proposal` et `X-S-Aloha-Suggestions` deviennent `X-Tafarina`, `X-Tafarina-Proposal` et `X-Tafarina-Suggestions`. Un script qui écrit dans l'API avec le cookie de session doit envoyer `X-Tafarina: 1` ; l'ancien en-tête reçoit 403.
+- **Session** : le cookie s'appelle `tafarina_session` et l'émetteur par défaut des jetons est `Tafarina`. Les sessions ouvertes expirent à la mise à jour : chacun se reconnecte. Une installation qui fixe `Jwt:Issuer` ou `Jwt:Audience` garde ses valeurs.
+- **Navigateur** : le thème, le panneau replié, les épinglés et les récents sont repris des anciennes clés au premier chargement.
+- **Serveur MCP** : la clé proposée pour la configuration d'un assistant est `tafarina` ; une configuration existante sous `s-aloha` continue de fonctionner.
+- **Découverte** : les sondes HTTP s'annoncent `Tafarina-Discovery` ; une règle de pare-feu ou de détection qui nomme `S-Aloha-Discovery` est à adapter.
+
+- **Images** : elles sont publiées sous `ghcr.io/tafarina-project/tafarina-*`, et les fichiers compose les lisent sous ce nom. Celles de `ghcr.io/chrraj7/s-aloha-*` s'arrêtent à la 1.3.0, et leur `edge` à l'état de `main` du 2026-12-28 : une installation qui garde l'ancien nom ne reçoit plus rien.
 
 ## [1.3.0] — 2026-12-22
 
