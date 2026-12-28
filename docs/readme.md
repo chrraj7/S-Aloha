@@ -32,9 +32,6 @@ Ce qui est vrai en permanence, mis à jour avec le code.
 | 🔎 | [Recherche](reference/recherche.md) | Comprendre la recherche hybride : contenu indexé, cas similaires, service d'embeddings |
 | 🎛️ | [Fonctionnalités optionnelles](reference/fonctionnalites-optionnelles.md) | Activer ou couper le [tri assisté des tickets](reference/tri-assiste-des-tickets.md), la [CMDB assistée](reference/cmdb-assistee.md) et le [serveur MCP](reference/serveur-mcp.md), exécutés hors de l'API ; régler le modèle de langage |
 | 🛰️ | [Agent d'inventaire](reference/agent-d-inventaire.md) | Comprendre l'agent des postes : son architecture, ses flux, ce qu'il collecte, sa sécurité ; son code et son installation sont dans le dépôt `tafarina-agents` |
-| 🏢 | [Organisation](reference/organisation.md) | Nom, logo, message, contact du support et fuseau de l'organisation, réglés par l'Admin, en co-marquage avec S-Aloha |
-| 🧭 | [Résilience et NIS 2](reference/resilience-et-nis2.md) | Pour qui porte la sécurité ou la continuité : ce que S-Aloha apporte face au point 4 du règlement d'exécution (UE) 2024/2690, exigence par exigence, et ce qu'il n'apporte pas |
-| 🛰️ | [Agent d'inventaire](reference/agent-d-inventaire.md) | Installer l'agent sur les postes, comprendre son architecture, ses flux, ce qu'il collecte et sa sécurité |
 | 🏢 | [Organisation](reference/organisation.md) | Nom, logo, message, contact du support et fuseau de l'organisation, réglés par l'Admin, en co-marquage avec Tafarina |
 | 🧭 | [Résilience et NIS 2](reference/resilience-et-nis2.md) | Pour qui porte la sécurité ou la continuité : ce que Tafarina apporte face au point 4 du règlement d'exécution (UE) 2024/2690, exigence par exigence, et ce qu'il n'apporte pas |
 | 🕸️ | [Cartographie et résilience](reference/cartographie-et-resilience.md) | Dessiner la CMDB en trois tiers, du métier à l'infrastructure ; composants critiques, ordre et durée de reconstruction, preuve NIS 2 |
