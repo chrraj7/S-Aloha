@@ -54,7 +54,12 @@ les nouveautés de `main` ; taguée et publiée par le mainteneur le 2026-12-10 
 par service et indice de capacité de reconstruction, exercices de reprise et de crise, activation réelle depuis un incident
 majeur, dossier de reconstruction hors ligne, preuve NIS 2 enrichie), avec quatorze migrations de la base, toutes additives ;
 taguée et publiée le 2026-12-22 (images `v1.3.0` et `latest`, [journal des versions](../CHANGELOG.md)), avec ses réserves.
-La dernière version publiée est la v1.3.0.
+La **v1.4.0**, tirée de `main`, renomme le produit : S-Aloha devient Tafarina
+([ADR-0033](decisions/adr-0033-s-aloha-devient-tafarina.md)) ; nom, emblème, menu en espaces, tous les identifiants
+techniques, images sous `ghcr.io/tafarina-project/tafarina-*`, agent d'inventaire dans son dépôt ; aucune migration de la
+base, mais un [guide de mise à jour](reference/exploitation.md#mise-à-jour-dune-installation-s-aloha-vers-tafarina-140)
+à suivre ; taguée et publiée le 2026-12-28 (images `v1.4.0` et `latest`), avec ses réserves.
+La dernière version publiée est la v1.4.0.
 
 **Application mobile** : [Tafarina Mobile](https://github.com/tafarina-project/tafarina-mobile), client iOS et Android (Expo, React Native,
 TypeScript), vit dans son propre dépôt, en anglais, avec sa feuille de route ; première
@@ -160,8 +165,8 @@ le 2026-12-10 (README, produit, Soutenir).
   réglementaire, ni projet ([#570](https://github.com/tafarina-project/tafarina/pull/570)) ; deux constats de la console
   ([#569](https://github.com/tafarina-project/tafarina/pull/569)) ; les messages « Une erreur est survenue (403/404) » d'une
   page réservée ou d'une fonctionnalité coupée ([#571](https://github.com/tafarina-project/tafarina/pull/571), en double clé :
-  l'énoncé d'OPT-04 y change). Les captures 31 à 33 du README viennent encore de données hors dépôt, proches de
-  celles que la démonstration charge désormais : à refaire sur elle à la prochaine série de captures.
+  l'énoncé d'OPT-04 y change). Les captures ont été reprises le 2026-12-28 sur la démonstration, au nom de
+  Tafarina ; reste la 28 (CMDB assistée), qui montre l'ancien nom et attend un modèle de langage.
 - **Application mobile** : ~~éprouvée contre la v1.1.1~~ le 2026-12-11 : pile de démonstration de la v1.1.1
   (images publiées), client de l'application (`src/api.ts`) exécuté par Node.js pour les trois comptes de
   démonstration, par l'interface comme par le port de l'API ; connexion, restauration de session, liste des
