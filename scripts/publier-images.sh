@@ -16,8 +16,8 @@ else
 fi
 : "${VERSION:?VERSION manquante}" "${COMMIT:?COMMIT manquant}"
 [ $# -gt 0 ] || { echo "Usage : $0 <tag> [<tag>…] | --sans-envoi" >&2; exit 2; }
-prefixe=ghcr.io/chrraj7/s-aloha
-source=https://github.com/chrraj7/S-Aloha
+prefixe=ghcr.io/tafarina-project/tafarina
+source=https://github.com/tafarina-project/tafarina
 images=(api:backend web:frontend annuaire-demo:demo/annuaire features:features/SAloha.Features mcp:features/SAloha.Mcp)
 journaux=$(mktemp -d)
 trap 'rm -rf "$journaux"' EXIT

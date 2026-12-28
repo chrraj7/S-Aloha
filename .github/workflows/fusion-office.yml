@@ -17,7 +17,7 @@ jobs:
   etiquette:
     name: Étiquette fusion-office
     if: >-
-      github.actor == github.repository_owner
+      github.actor == 'chrraj7'
       && github.event.issue.pull_request
       && startsWith(github.event.comment.body, 'Fusion d''office')
     runs-on: ubuntu-latest

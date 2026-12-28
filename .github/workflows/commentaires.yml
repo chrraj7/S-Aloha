@@ -32,7 +32,7 @@ permissions:
 jobs:
   pied:
     name: Pied de page
-    if: github.event_name == 'schedule' || github.actor == github.repository_owner
+    if: github.event_name == 'schedule' || github.actor == 'chrraj7'
     runs-on: ubuntu-latest
     permissions:
       contents: read
