@@ -4,7 +4,7 @@ import { IconMoon, IconSun } from './icons'
 // Le thème initial est posé par le script en tête d'index.html, AVANT le
 // premier rendu : décidé ici, il produirait un flash clair au chargement d'une
 // session sombre. Ce composant ne fait que basculer la classe `dark`.
-const STORAGE_KEY = 's-aloha-theme'
+const STORAGE_KEY = 'tafarina-theme'
 
 /** `labelled` : ligne de menu avec son libellé (menu du compte, tiroir mobile) au lieu d'une icône seule. */
 export default function ThemeToggle({ labelled = false }) {

@@ -19,7 +19,7 @@ public class MailSettings
     [MaxLength(255)] public string? Username { get; set; }
     public string? EncryptedPassword { get; set; }
     [MaxLength(255)] public string FromAddress { get; set; } = "";
-    [MaxLength(100)] public string FromName { get; set; } = "S-Aloha";
+    [MaxLength(100)] public string FromName { get; set; } = "Tafarina";
     /// <summary>SOC-22 : adresse de l'interface (https://itsm.example.org), pour les liens des courriels ; vide : pas de lien.</summary>
     [MaxLength(255)] public string PublicUrl { get; set; } = "";
     public DateTime? UpdatedAt { get; set; }

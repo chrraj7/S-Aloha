@@ -27,9 +27,9 @@ public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch
         var digestTime = await db.OrganisationSettings.AsNoTracking().Select(s => s.DigestTime).FirstOrDefaultAsync();
         var at = TimeSpan.TryParseExact(digestTime, @"hh\:mm", System.Globalization.CultureInfo.InvariantCulture, out var t) ? t : new TimeSpan(7, 30, 0);
         var lastDigest = Organisation.OrganisationClock.LastOccurrenceIn(clock.Zone, at, now);
-        // ORG-03, ORG-06 : l'objet commence par le nom court de l'organisation ; le pied nomme S-Aloha et le support.
+        // ORG-03, ORG-06 : l'objet commence par le nom court de l'organisation ; le pied nomme Tafarina et le support.
         var organisation = await db.OrganisationSettings.AsNoTracking().FirstOrDefaultAsync();
-        var prefix = organisation is null || Organisation.OrganisationController.ShortOf(organisation) == "" ? "S-Aloha"
+        var prefix = organisation is null || Organisation.OrganisationController.ShortOf(organisation) == "" ? "Tafarina"
             : Organisation.OrganisationController.ShortOf(organisation);
         var support = Organisation.OrganisationController.SupportLine(organisation);
         foreach (var p in await db.MailPreferences.Where(x => x.Mode != MailPreference.None && x.Address != null).ToListAsync())
@@ -93,7 +93,7 @@ public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch
             if (LinkOf(s.PublicUrl, n) is { } link) b.AppendLine($"  {link}");
         }
         if (items.Count > MaxItems) b.AppendLine($"… et {items.Count - MaxItems} autre(s), dans l'application.");
-        b.AppendLine().AppendLine("Ces courriels se règlent dans S-Aloha, menu « Mes préférences ».");
+        b.AppendLine().AppendLine("Ces courriels se règlent dans Tafarina, menu « Mes préférences ».");
         if (support is not null) b.AppendLine(support);
         return b.ToString();
     }

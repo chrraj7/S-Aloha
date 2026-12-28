@@ -25,7 +25,7 @@ public class SessionCookieTests(ApiFixture api)
     public async Task S5_la_connexion_pose_un_cookie_HttpOnly_et_ne_renvoie_pas_le_jeton()
     {
         var (client, login) = await SignIn("s5.user");
-        var cookie = Assert.Single(login.Headers.GetValues("Set-Cookie"), c => c.StartsWith("saloha_session="));
+        var cookie = Assert.Single(login.Headers.GetValues("Set-Cookie"), c => c.StartsWith("tafarina_session="));
         Assert.Contains("httponly", cookie.ToLowerInvariant());
         Assert.Contains("samesite=strict", cookie.ToLowerInvariant());
         Assert.Contains("path=/api", cookie.ToLowerInvariant());
@@ -48,7 +48,7 @@ public class SessionCookieTests(ApiFixture api)
         Assert.Contains("CSRF", await refused.Content.ReadAsStringAsync());
 
         var request = new HttpRequestMessage(HttpMethod.Post, "/api/incidents") { Content = JsonContent.Create(Incident("Avec en-tête")) };
-        request.Headers.Add("X-S-Aloha", "1");
+        request.Headers.Add("X-Tafarina", "1");
         Assert.Equal(HttpStatusCode.Created, (await client.SendAsync(request)).StatusCode);
         // Un client d'API (en-tête Authorization) n'est pas concerné.
         Assert.Equal(HttpStatusCode.Created, (await api.Client("User", "s5.bearer").PostAsJsonAsync("/api/incidents", Incident("Bearer"))).StatusCode);
@@ -59,10 +59,10 @@ public class SessionCookieTests(ApiFixture api)
     {
         var (client, _) = await SignIn("s5.logout");
         var logout = new HttpRequestMessage(HttpMethod.Post, "/api/auth/logout");
-        logout.Headers.Add("X-S-Aloha", "1");
+        logout.Headers.Add("X-Tafarina", "1");
         var res = await client.SendAsync(logout);
         Assert.Equal(HttpStatusCode.NoContent, res.StatusCode);
-        Assert.Contains(res.Headers.GetValues("Set-Cookie"), c => c.StartsWith("saloha_session=;") || c.Contains("expires=Thu, 01 Jan 1970"));
+        Assert.Contains(res.Headers.GetValues("Set-Cookie"), c => c.StartsWith("tafarina_session=;") || c.Contains("expires=Thu, 01 Jan 1970"));
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/auth/me")).StatusCode);
 
         var (_, scripted) = await SignIn("s5.script", returnToken: true);

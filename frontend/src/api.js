@@ -28,7 +28,7 @@ async function request(path, options = {}) {
       // Un formulaire de fichier (pièce jointe, SOC-25) laisse le navigateur poser son type multipart.
       ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
       // Protection CSRF : exigé par l'API sur toute modification authentifiée par le cookie.
-      'X-S-Aloha': '1',
+      'X-Tafarina': '1',
       ...options.headers
     }
   })
@@ -86,9 +86,9 @@ const records = (path) => ({
   deletion: (id) => request(`${path}/${id}/deletion`),
   transitions: () => request(`${path}/transitions`),
   // OPT-15 : propositions ouvertes des fonctionnalités optionnelles ; accepter passe par la modification,
-  // avec l'en-tête X-S-Aloha-Proposal (acceptée si la valeur retenue est la proposée, corrigée sinon).
+  // avec l'en-tête X-Tafarina-Proposal (acceptée si la valeur retenue est la proposée, corrigée sinon).
   proposals: (id) => request(`${path}/${id}/proposals`),
-  applyProposal: (id, proposal, dto) => request(`${path}/${id}`, { method: 'PUT', body: JSON.stringify(dto), headers: { 'X-S-Aloha-Proposal': String(proposal) } }),
+  applyProposal: (id, proposal, dto) => request(`${path}/${id}`, { method: 'PUT', body: JSON.stringify(dto), headers: { 'X-Tafarina-Proposal': String(proposal) } }),
   rejectProposal: (id, proposal) => request(`${path}/${id}/proposals/${proposal}/reject`, { method: 'POST' })
 })
 
@@ -468,7 +468,7 @@ export const api = {
     log: id => request(`/continuity-exercises/${id}/log`),
     // SCM-51 : avec une proposition, l'entrée accepte un point de situation préparé par la rédaction assistée.
     addLog: (id, dto, proposal) => request(`/continuity-exercises/${id}/log`, { method: 'POST', body: JSON.stringify(dto),
-      ...(proposal ? { headers: { 'X-S-Aloha-Proposal': String(proposal) } } : {}) }),
+      ...(proposal ? { headers: { 'X-Tafarina-Proposal': String(proposal) } } : {}) }),
     // SCM-17 : durée mesurée d'une étape, retenue comme durée de reconstruction du CI ou écartée.
     reviewDuration: (id, stepId, retain) => request(`/continuity-exercises/${id}/steps/${stepId}/duration-review`, { method: 'POST', body: JSON.stringify({ retain }) }),
     // SCM-27 : réglages de la pratique.
@@ -489,7 +489,7 @@ export const api = {
     close: (id, feedback) => request(`/continuity-exercises/${id}/closure`, { method: 'POST', body: JSON.stringify({ feedback }) }),
     // SCM-08, SCM-51 : le retour d'expérience, gardé avant la clôture ; avec une proposition, il accepte le brouillon assisté.
     saveFeedback: (id, feedback, proposal) => request(`/continuity-exercises/${id}/feedback`, { method: 'PUT', body: JSON.stringify({ feedback }),
-      ...(proposal ? { headers: { 'X-S-Aloha-Proposal': String(proposal) } } : {}) }),
+      ...(proposal ? { headers: { 'X-Tafarina-Proposal': String(proposal) } } : {}) }),
   },
   // Continuité des services : poste de pilotage de la capacité de reconstruction (SCM-30 à SCM-36).
   continuity: {

@@ -35,7 +35,7 @@ public sealed class ApiFixture : IAsyncLifetime
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
             .UseSetting("ConnectionStrings:Default", _db.GetConnectionString())
             .UseSetting("Jwt:Key", JwtKey)
-            .UseSetting("Jwt:Issuer", "S-Aloha")
+            .UseSetting("Jwt:Issuer", "Tafarina")
             // Découverte : pas de lancement planifié (seuls les lancements des tests), coffre configuré.
             .UseSetting("Discovery:IntervalMinutes", "0")
             .UseSetting("Discovery:VaultKey", "cle-du-coffre-de-test-uniquement-0123456789")
@@ -79,8 +79,8 @@ public sealed class ApiFixture : IAsyncLifetime
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(JwtKey));
         var token = new JwtSecurityToken(
-            issuer: "S-Aloha",
-            audience: "S-Aloha",   // S8
+            issuer: "Tafarina",
+            audience: "Tafarina",   // S8
             claims: [new Claim(ClaimTypes.Name, username), new Claim("displayName", username), new Claim(ClaimTypes.Role, role),
                      .. groups.Select(g => new Claim(SAloha.Api.Core.Auth.Principals.GroupClaim, g))],
             expires: DateTime.UtcNow.AddHours(1),

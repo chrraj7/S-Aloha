@@ -144,7 +144,7 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
                 CsvExport.Cell(string.Join(" ", r.Missing)), r.NextLevelGain?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "",
                 r.LastProofOn is { } on ? $"{on:dd/MM/yyyy} ({r.LastProofFormat})" : "", r.LastRecoveryHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "",
                 CsvExport.Cell(string.Join(" ", r.Gaps)), r.ProofToConfirm ? "oui" : "");
-        return File(CsvExport.Bytes(csv), CsvExport.ContentType, "s-aloha-capacite-de-reconstruction.csv");
+        return File(CsvExport.Bytes(csv), CsvExport.ContentType, "tafarina-capacite-de-reconstruction.csv");
     }
 
     /// <summary>

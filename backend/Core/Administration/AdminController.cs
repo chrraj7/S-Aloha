@@ -342,6 +342,6 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
                 Cell(a.Field), Cell(a.OldValue), Cell(a.NewValue), Cell(a.Reason), Cell(a.Origin)
             })).Append("\r\n");
         return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(),
-            "text/csv; charset=utf-8", $"s-aloha-journal-{clock.Today:yyyy-MM-dd}.csv");
+            "text/csv; charset=utf-8", $"tafarina-journal-{clock.Today:yyyy-MM-dd}.csv");
     }
 }

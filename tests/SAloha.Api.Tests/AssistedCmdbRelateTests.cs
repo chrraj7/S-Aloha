@@ -34,7 +34,7 @@ public class AssistedCmdbRelateTests(ApiFixture api) : IAsyncLifetime
 
     private WebApplicationFactory<Program> Factory() => new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
         .UseSetting("ConnectionStrings:Default", api.Database().Database.GetConnectionString())
-        .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "S-Aloha")
+        .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "Tafarina")
         .UseSetting("Discovery:IntervalMinutes", "0").UseSetting("Discovery:VaultKey", "cle-du-coffre-de-test-uniquement-0123456789")
         .UseSetting("Features:Token", FakeFeaturesContainer.Token).UseSetting("Features:InternalPort", "8081"));
 
@@ -152,7 +152,7 @@ public class AssistedCmdbRelateTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal((Id(db1), Ref(db1)), (queue[0].GetProperty("other").GetProperty("id").GetInt32(), queue[0].GetProperty("other").GetProperty("reference").GetString()));
         // La modification du CI ne décide pas une relation (OPT-15).
         var put = new HttpRequestMessage(HttpMethod.Put, $"/api/configuration-items/{Id(app)}") { Content = JsonContent.Create(Ci($"APP-PAIE-{tag}", perimeter)) };
-        put.Headers.Add("X-S-Aloha-Proposal", relate.ToString());
+        put.Headers.Add("X-Tafarina-Proposal", relate.ToString());
         Assert.Equal(HttpStatusCode.BadRequest, (await gest.SendAsync(put)).StatusCode);
 
         // Accepter en corrigeant le type : la relation se crée, la proposition est corrigée, le journal porte l'origine.
@@ -213,7 +213,7 @@ public class AssistedCmdbRelateTests(ApiFixture api) : IAsyncLifetime
                 ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner", criticality = "Vitale",
             }),
         };
-        put.Headers.Add("X-S-Aloha-Proposal", id.ToString());
+        put.Headers.Add("X-Tafarina-Proposal", id.ToString());
         Assert.Equal("Vitale", (await Json(await gest.SendAsync(put))).GetProperty("criticality").GetString());
         await using var db = api.Database();
         Assert.Equal("Acceptée", await db.Proposals.Where(p => p.Id == id).Select(p => p.Status).SingleAsync());

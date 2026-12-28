@@ -70,7 +70,7 @@ public class StartupTests : IAsyncLifetime
         await using var api = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
             .UseSetting("ConnectionStrings:Default", cs)
             .UseSetting("Jwt:Key", ApiFixture.JwtKey)
-            .UseSetting("Jwt:Issuer", "S-Aloha")
+            .UseSetting("Jwt:Issuer", "Tafarina")
             .UseSetting("Discovery:IntervalMinutes", "0"));
         var client = api.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ApiFixture.Token("admin.o1", "Admin"));

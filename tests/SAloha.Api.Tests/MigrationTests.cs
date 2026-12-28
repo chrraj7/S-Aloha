@@ -41,7 +41,7 @@ public class MigrationTests
         var api = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
             .UseSetting("ConnectionStrings:Default", container.GetConnectionString())
             .UseSetting("Jwt:Key", ApiFixture.JwtKey)
-            .UseSetting("Jwt:Issuer", "S-Aloha"));
+            .UseSetting("Jwt:Issuer", "Tafarina"));
         return (container, api);
     }
 

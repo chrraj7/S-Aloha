@@ -189,13 +189,13 @@ public static class ProposalFields
 public static class ProposalDecisions
 {
     /// <summary>En-tête d'une modification qui applique une proposition (OPT-15).</summary>
-    public const string Header = "X-S-Aloha-Proposal";
+    public const string Header = "X-Tafarina-Proposal";
 
     /// <summary>
     /// TRI-09 : en-tête d'une création qui porte des suggestions appliquées à la saisie : JSON encodé pour l'URL,
     /// <c>[{ "feature", "field", "value" }]</c>, 10 au plus.
     /// </summary>
-    public const string SuggestionsHeader = "X-S-Aloha-Suggestions";
+    public const string SuggestionsHeader = "X-Tafarina-Suggestions";
 
     public record AppliedSuggestion(string? Feature, string? Field, string? Value);
 

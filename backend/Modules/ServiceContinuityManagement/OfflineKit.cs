@@ -118,7 +118,7 @@ public static class OfflineKit
             var s = kit.Source;
             Add("LISEZ-MOI.txt", Text($"""
                 Dossier de reconstruction hors ligne — périmètre « {kit.Perimeter} »
-                Produit le {produced} ({zone.Id}) par {kit.ProducedBy}, depuis S-Aloha.
+                Produit le {produced} ({zone.Id}) par {kit.ProducedBy}, depuis Tafarina.
 
                 {kit.Reminder}
 
@@ -203,6 +203,6 @@ public class OfflineKitController(AppDbContext db, PerimeterAccess access, Organ
         db.OfflineKitExports.Add(new OfflineKitExport { PerimeterId = perimeter.Value, ProducedAt = now, ProducedBy = Me, ProducedByDisplayName = MyDisplay });
         await db.SaveChangesAsync();
         if (format == "json") return Ok(kit);
-        return File(OfflineKit.Zip(kit, clock.Zone), "application/zip", $"s-aloha-dossier-hors-ligne-{perimeter.Value}-{clock.Today:yyyy-MM-dd}.zip");
+        return File(OfflineKit.Zip(kit, clock.Zone), "application/zip", $"tafarina-dossier-hors-ligne-{perimeter.Value}-{clock.Today:yyyy-MM-dd}.zip");
     }
 }

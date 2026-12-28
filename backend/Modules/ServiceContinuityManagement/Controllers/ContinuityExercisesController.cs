@@ -64,7 +64,7 @@ public class ContinuityExercisesController(AppDbContext db) : RecordController<C
                 CsvExport.Cell(e.Result), CsvExport.Cell(e.OwnerDisplayName ?? e.OwnerId),
                 CsvExport.Cell(string.Join(", ", e.Services.Where(s => s.Service is not null).Select(s => s.Service!.Title).Order())),
                 CsvExport.Cell(string.Join(", ", e.Participants.Select(p => p.PrincipalDisplayName).Order())));
-        return File(CsvExport.Bytes(csv), CsvExport.ContentType, "s-aloha-exercices.csv");
+        return File(CsvExport.Bytes(csv), CsvExport.ContentType, "tafarina-exercices.csv");
     }
 
     private List<int>? _services;

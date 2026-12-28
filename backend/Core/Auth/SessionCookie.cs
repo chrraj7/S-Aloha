@@ -3,14 +3,14 @@ namespace SAloha.Api.Core.Auth;
 /// <summary>
 /// S5 (ADR-0018) : cookie de session HttpOnly, SameSite=Strict, limité à /api, Secure dès que
 /// la requête arrive en HTTPS ; et protection CSRF : une requête qui modifie, authentifiée par
-/// le cookie, porte l'en-tête <c>X-S-Aloha: 1</c>, qu'un site tiers ne peut pas ajouter.
+/// le cookie, porte l'en-tête <c>X-Tafarina: 1</c>, qu'un site tiers ne peut pas ajouter.
 /// L'en-tête Authorization (clients d'API) n'est pas concerné : un navigateur ne l'envoie
 /// jamais de lui-même.
 /// </summary>
 public static class SessionCookie
 {
-    public const string Name = "saloha_session";
-    public const string CsrfHeader = "X-S-Aloha";
+    public const string Name = "tafarina_session";
+    public const string CsrfHeader = "X-Tafarina";
     private const string FromCookie = "auth.from-cookie";
 
     public static CookieOptions Options(HttpRequest request, DateTimeOffset? expires) => new()

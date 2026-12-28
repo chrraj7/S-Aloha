@@ -33,7 +33,7 @@ public class ExerciseConductController(AppDbContext db, PerimeterAccess access, 
         return (e, scope, scope.ManagerOn(e.PerimeterId) || User.Designates(e.OwnerType, e.OwnerId));
     }
 
-    /// <summary>Entrée que S-Aloha inscrit de lui-même au journal (SCM-15), signée de qui a fait le geste.</summary>
+    /// <summary>Entrée que Tafarina inscrit de lui-même au journal (SCM-15), signée de qui a fait le geste.</summary>
     private void Log(int exerciseId, DateTime at, string kind, string text) => db.ExerciseLogEntries.Add(new ExerciseLogEntry
     {
         ExerciseId = exerciseId, At = at, Kind = kind, Text = text.Length > 2000 ? text[..2000] : text, Author = Me, AuthorDisplayName = MyDisplay, Automatic = true,
@@ -100,7 +100,7 @@ public class ExerciseConductController(AppDbContext db, PerimeterAccess access, 
         return await StepViewAsync(step, scope);
     }
 
-    /// <summary>SCM-13 : une étape En cours est Faite ; S-Aloha note l'instant et qui l'a terminée.</summary>
+    /// <summary>SCM-13 : une étape En cours est Faite ; Tafarina note l'instant et qui l'a terminée.</summary>
     [HttpPost("steps/{stepId:int}/finish")]
     public async Task<IActionResult> FinishStep(int id, int stepId) => await EndStepAsync(id, stepId, "Faite");
 
@@ -171,7 +171,7 @@ public class ExerciseConductController(AppDbContext db, PerimeterAccess access, 
     /// SCM-15 : une entrée au journal, écrite par l'organisateur, un participant ou un gestionnaire du périmètre, une fois
     /// l'opération démarrée et tant que l'exercice n'est pas Clos. Une entrée ne se modifie ni ne se retire : une correction
     /// est une nouvelle entrée. SCM-18 : l'organisateur ou un gestionnaire date une entrée après coup (<c>At</c>), entre T0 et
-    /// maintenant ; elle est marquée telle. SCM-51 : avec l'en-tête <c>X-S-Aloha-Proposal</c>, l'entrée accepte un point de
+    /// maintenant ; elle est marquée telle. SCM-51 : avec l'en-tête <c>X-Tafarina-Proposal</c>, l'entrée accepte un point de
     /// situation préparé par la rédaction assistée — de nature « Point de situation », signée de qui l'accepte, le journal
     /// d'audit en garde l'origine ; texte gardé tel quel : acceptée ; modifié : corrigée.
     /// </summary>

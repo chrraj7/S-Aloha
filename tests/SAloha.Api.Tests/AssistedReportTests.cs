@@ -37,7 +37,7 @@ public class AssistedReportTests(ApiFixture api) : IAsyncLifetime
         new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
             .UseSetting("ConnectionStrings:Default", api.Database().Database.GetConnectionString())
             .UseSetting("Jwt:Key", ApiFixture.JwtKey)
-            .UseSetting("Jwt:Issuer", "S-Aloha")
+            .UseSetting("Jwt:Issuer", "Tafarina")
             .UseSetting("Discovery:IntervalMinutes", "0")
             .UseSetting("Discovery:VaultKey", "cle-du-coffre-de-test-uniquement-0123456789"));
 

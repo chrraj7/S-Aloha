@@ -13,7 +13,7 @@ frontend/
 ├── public/favicon.svg            # emblème sur tuile marine (ADR-0021)
 └── src/
     ├── main.jsx
-    ├── api.js                    # client fetch (cookie de session HttpOnly, en-tête X-S-Aloha, ADR-0018) ; 401 ⇒ retour /login
+    ├── api.js                    # client fetch (cookie de session HttpOnly, en-tête X-Tafarina, ADR-0018) ; 401 ⇒ retour /login
     ├── App.jsx                   # déclaration des routes
     ├── styles.css                # jetons, thèmes, composants — voir § Design
     ├── assets/fonts/             # Geologica, IBM Plex Sans et Mono (woff2, OFL)
@@ -371,11 +371,11 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 | Règle | Énoncé | Statut |
 |---|---|---|
 | NAV-01 | **Rail d'espaces** : marque (lien vers la console), « Aller à », « + Nouveau », puis Pilotage, Reconstruction, Cartographie, Conformité, Pratiques, Projets, Assistance ; au pied, Réglages, la cloche (SOC-21) et le menu du compte. Reconstruction et Cartographie montrent leurs pages à plat, sans le nom d'une pratique au-dessus. Un espace sans entrée visible pour le rôle n'apparaît pas ; l'espace de la page ouverte porte le liseré au dégradé de la marque | ✅ |
-| NAV-02 | **Panneau contextuel** : l'arbre de l'espace affiché, sous-entrées toujours visibles, une seule entrée active (`aria-current="page"`). L'espace affiché est celui de la page ouverte, ou celui choisi dans le rail tant qu'il contient la page ouverte ; un clic sur l'espace affiché, ou « Replier le panneau », laisse le rail seul (choix mémorisé dans le navigateur, clé `s-aloha-nav-rail`) ; le rail seul montre les entrées d'un espace dans un menu volant, au survol ou au focus | ✅ |
+| NAV-02 | **Panneau contextuel** : l'arbre de l'espace affiché, sous-entrées toujours visibles, une seule entrée active (`aria-current="page"`). L'espace affiché est celui de la page ouverte, ou celui choisi dans le rail tant qu'il contient la page ouverte ; un clic sur l'espace affiché, ou « Replier le panneau », laisse le rail seul (choix mémorisé dans le navigateur, clé `tafarina-nav-rail`) ; le rail seul montre les entrées d'un espace dans un menu volant, au survol ou au focus | ✅ |
 | NAV-03 | **Palette « Aller à »** (Ctrl K, ⌘ K, ou la loupe du rail) : pages du menu visibles pour le rôle et les fonctionnalités, fiches récentes, créations permises ; une référence (`INC-2026-0007`, casse indifférente) ouvre sa fiche par `GET /api/links/resolve`, 404 hors de ses périmètres (PER-08). Flèches, Entrée, Échap ; fenêtre modale (`role="dialog"`, liste `listbox`) | ✅ |
 | NAV-04 | **Compteurs des files** : actifs du sas à traiter et propositions ouvertes de la CMDB assistée, à côté de leur entrée, par `GET /api/console/counters` (périmètres gérés seulement), relus en changeant de page au plus une fois par minute ; rien à zéro, rien pour qui ne gère aucun périmètre | ✅ |
 | NAV-05 | **« + Nouveau »** : créations courantes permises au rôle (incident, demande, problème, changement, CI, article, amélioration, projet ; évaluation pour les gestionnaires), vers le formulaire du registre par l'adresse `?nouveau=1` ; la pastille « Assisté » marque l'incident quand le tri est activé | ✅ |
-| NAV-06 | **Épinglés et récents** dans l'espace Pilotage : « Épingler la page ouverte » (page ou fiche, 8 au plus) ; les 5 dernières fiches ouvertes. Gardés dans le navigateur (`s-aloha-nav-pinned`, `s-aloha-nav-recent`), adresses internes seulement, sans échec si le stockage est bloqué | ✅ |
+| NAV-06 | **Épinglés et récents** dans l'espace Pilotage : « Épingler la page ouverte » (page ou fiche, 8 au plus) ; les 5 dernières fiches ouvertes. Gardés dans le navigateur (`tafarina-nav-pinned`, `tafarina-nav-recent`), adresses internes seulement, sans échec si le stockage est bloqué | ✅ |
 | NAV-07 | **Espace Assistance** : une section par fonctionnalité assistée activée, des raccourcis vers des pages existantes (Déclarer un incident, Propositions à décider, Convention de nommage, Mes jetons d'accès ; pour l'Admin, la carte de la fonctionnalité). Ce n'est jamais l'espace de rattachement d'une page | ✅ |
 | NAV-08 | **Menu du compte** (avatar au pied du rail) : nom et rôle, Mes préférences, thème clair ou sombre, déconnexion, code source (AGPLv3) ; Échap ou un clic ailleurs le ferme. Le lien « Code source » reste aussi au pied du panneau | ✅ |
 | NAV-09 | **Tiroir mobile** (< 1024 px) : les espaces en rangée de boutons, le panneau dessous, puis le compte ; il se ferme en suivant un lien. La barre supérieure garde la loupe (palette), la cloche et la déconnexion | ✅ |
@@ -578,7 +578,7 @@ assistées) n'est pas un onglet : un groupe de boutons à bascule (`aria-pressed
 |---|---|---|---|
 | Informations | Champs du § 3 en lecture par blocs, « Modifier » par bloc ; actions de transition (§ 4) en boutons nommés par l'étape (« Prendre en charge », « Autoriser »…) dans l'en-tête ; colonne de contexte | § 3 et § 4 de chaque pratique | ✅ |
 | Suppression (« ⋯ Plus ») | « Supprimer… » (Admin ; analyse ou action d'un problème : Manager) ; boîte de dialogue `core/components/DeleteDialog.jsx` qui rappelle la référence et liste ce qui part avec, focus sur « Annuler », Échap pour fermer | SOC-14 | ✅ |
-| Propositions (Informations) | Fonctionnalité optionnelle activée seulement (OPT-04) : encadré commun des propositions ouvertes (`core/components/Proposals.jsx`), une ligne par champ, accepter (par la modification de la fiche, en-tête `X-S-Aloha-Proposal`), corriger, rejeter ; bandeau « Panne probable » de la fiche incident (`OutageBanner`, TRI-07) | OPT-15, TRI-07, TRI-09 | ✅ |
+| Propositions (Informations) | Fonctionnalité optionnelle activée seulement (OPT-04) : encadré commun des propositions ouvertes (`core/components/Proposals.jsx`), une ligne par champ, accepter (par la modification de la fiche, en-tête `X-Tafarina-Proposal`), corriger, rejeter ; bandeau « Panne probable » de la fiche incident (`OutageBanner`, TRI-07) | OPT-15, TRI-07, TRI-09 | ✅ |
 | Propre à la pratique | Analyse de cause racine et Actions correctives (problème), Relations et impact (CI), Accords (SLA) (service), Conflits (changement) | PRB-05, CFG-04, SLM-02, CHG-09 | ✅ |
 | Liens | Enregistrements reliés, toutes pratiques ; onglet dédié ; un enregistrement d'un autre périmètre est listé masqué, sans lien ni retrait (PER-08) | SOC-12, PER-08 | ✅ |
 | Commentaires | Fil chronologique, public ou note de travail (marquée, invisible du demandeur) ; `core/components/Comments.jsx` | SOC-24 | ✅ |
@@ -779,7 +779,7 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
   **pastille « Assisté »** (`.nav-pill`) : capitales turquoise cerclées, sur l'entrée qu'une
   fonctionnalité assistée activée alimente.
 - **Rail seul** (bureau) : panneau replié, choix mémorisé (`localStorage`, clé
-  `s-aloha-nav-rail` ; confort seulement). Au survol ou au focus d'un espace, un **menu
+  `tafarina-nav-rail` ; confort seulement). Au survol ou au focus d'un espace, un **menu
   volant** (position fixe, jamais rogné) donne son nom, sa description et ses entrées. Les
   menus « + Nouveau » et du compte s'ouvrent de même à droite du rail (`.popover`).
 - **Palette** (`.palette`) : fenêtre de 600 px au plus, au tiers haut de l'écran, sur un
@@ -888,7 +888,7 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
 - Le thème est une classe `dark` sur `<html>`.
 - Il est posé **avant le premier rendu** par un script en tête d'`index.html` : **sombre par
   défaut**, sauf si l'utilisateur a choisi le mode clair (`localStorage`, clé
-  `s-aloha-theme`) — [ADR-0021](../decisions/adr-0021-langage-visuel-v2-sombre-et-nouvel-embleme.md).
+  `tafarina-theme`) — [ADR-0021](../decisions/adr-0021-langage-visuel-v2-sombre-et-nouvel-embleme.md).
   Décidé dans React, il ferait flasher l'écran au chargement.
 - `ThemeToggle` ne fait que basculer la classe et enregistrer le choix ; si le stockage est
   indisponible (navigation privée), le thème reste en mémoire pour la session.
@@ -954,7 +954,7 @@ lignes modifiables sur place) restent écrits à la main tant qu'ils ne sont pas
   (S5, [ADR-0018](../decisions/adr-0018-jeton-en-cookie-httponly-et-csp.md)). Le navigateur ne
   garde que le **profil affiché** (`user`, non secret) en `sessionStorage` ; un nouvel onglet
   ou un rechargement retrouve la session par `GET /api/auth/me` (`Private` dans `App.jsx`).
-- Chaque requête (`api.js`) porte l'en-tête `X-S-Aloha: 1`, exigé par l'API sur toute
+- Chaque requête (`api.js`) porte l'en-tête `X-Tafarina: 1`, exigé par l'API sur toute
   modification (protection CSRF).
 - Déconnexion : `POST /api/auth/logout` (cookie effacé), puis profil oublié.
 - Une réponse **403** ou **404** sans message de l'API se dit en clair : « Accès réservé : votre

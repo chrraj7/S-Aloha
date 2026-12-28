@@ -26,7 +26,7 @@ import {
 // un rail d'espaces toujours visible et un panneau qui montre l'arbre de l'espace choisi.
 
 const SUBTITLE = 'Gestion des services IT'
-const RAIL_KEY = 's-aloha-nav-rail'
+const RAIL_KEY = 'tafarina-nav-rail'
 
 /** Panneau replié (rail seul), mémorisé dans ce navigateur (confort, pas une donnée). */
 function useRailOnly() {

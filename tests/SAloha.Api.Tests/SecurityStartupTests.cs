@@ -55,7 +55,7 @@ public class SecurityStartupTests(ApiFixture api)
 
     private static string Token(string? audience, string key = ApiFixture.JwtKey)
     {
-        var token = new JwtSecurityToken(issuer: "S-Aloha", audience: audience,
+        var token = new JwtSecurityToken(issuer: "Tafarina", audience: audience,
             claims: [new Claim(ClaimTypes.Name, "s8.user"), new Claim(ClaimTypes.Role, "User")],
             expires: DateTime.UtcNow.AddHours(1),
             signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)), SecurityAlgorithms.HmacSha256));
@@ -71,7 +71,7 @@ public class SecurityStartupTests(ApiFixture api)
             c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             return (await c.GetAsync("/api/incidents")).StatusCode;
         }
-        Assert.Equal(HttpStatusCode.OK, await Get(Token("S-Aloha")));
+        Assert.Equal(HttpStatusCode.OK, await Get(Token("Tafarina")));
         Assert.Equal(HttpStatusCode.Unauthorized, await Get(Token(null)));
         Assert.Equal(HttpStatusCode.Unauthorized, await Get(Token("autre-service")));
     }

@@ -112,7 +112,7 @@ public class LanguageModelSettingsTests(ApiFixture api) : IAsyncLifetime
         using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
             .UseSetting("ConnectionStrings:Default", api.Database().Database.GetConnectionString())
             .UseSetting("Jwt:Key", ApiFixture.JwtKey)
-            .UseSetting("Jwt:Issuer", "S-Aloha")
+            .UseSetting("Jwt:Issuer", "Tafarina")
             .UseSetting("Discovery:IntervalMinutes", "0")
             .UseSetting("Discovery:VaultKey", "cle-du-coffre-de-test-uniquement-0123456789")
             .UseSetting("Features:Token", FakeFeaturesContainer.Token)
@@ -146,7 +146,7 @@ public class LanguageModelSettingsTests(ApiFixture api) : IAsyncLifetime
         await using (var db = api.Database()) await db.OptionalFeatures.ExecuteDeleteAsync();
         using var off = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
             .UseSetting("ConnectionStrings:Default", api.Database().Database.GetConnectionString())
-            .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "S-Aloha")
+            .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "Tafarina")
             .UseSetting("Discovery:IntervalMinutes", "0").UseSetting("Discovery:VaultKey", "cle-du-coffre-de-test-uniquement-0123456789")
             .UseSetting("Features:Token", FakeFeaturesContainer.Token).UseSetting("Features:InternalPort", "8081"));
         var refused = await off.Server.SendAsync(c =>
@@ -169,7 +169,7 @@ public class LanguageModelSettingsTests(ApiFixture api) : IAsyncLifetime
         }
         using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
             .UseSetting("ConnectionStrings:Default", api.Database().Database.GetConnectionString())
-            .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "S-Aloha")
+            .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "Tafarina")
             .UseSetting("Discovery:IntervalMinutes", "0").UseSetting("Discovery:VaultKey", "cle-du-coffre-de-test-uniquement-0123456789")
             .UseSetting("Features:Token", FakeFeaturesContainer.Token).UseSetting("Features:InternalPort", "8081"));
         var context = await factory.Server.SendAsync(c =>

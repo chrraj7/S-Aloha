@@ -56,7 +56,7 @@ public sealed partial class LanguageModelClient(IHttpClientFactory factory, ApiC
     public const string Valid = "valide", NonConforming = "non conforme", Timeout = "délai", Error = "erreur";
     private const int MaxAttempts = 2;
 
-    private static readonly HttpRequestOptionsKey<bool> HostedOption = new("s-aloha-hosted");
+    private static readonly HttpRequestOptionsKey<bool> HostedOption = new("tafarina-hosted");
     private readonly ModelGate gate = new();
     /// <summary>Serveurs qui refusent <c>response_format</c> : le schéma ne passe plus que par les consignes.</summary>
     private readonly HashSet<string> withoutFormat = [];

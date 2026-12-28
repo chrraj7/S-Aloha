@@ -68,7 +68,7 @@ public class ExercisePlanController(AppDbContext db, PerimeterAccess access, Not
             csv.Line(s.Wave.ToString(CultureInfo.InvariantCulture) + (s.InCycle ? " (cycle)" : ""), CsvExport.Cell(s.Title),
                 s.PlannedHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "", CsvExport.Cell(s.ProcedureTitle), CsvExport.Cell(s.RecoverySite),
                 CsvExport.Cell(s.AssigneeDisplayName), CsvExport.Cell(s.Status), CsvExport.Cell(s.ExclusionReason));
-        return File(CsvExport.Bytes(csv), CsvExport.ContentType, $"s-aloha-feuille-de-conduite-{e.Reference}.csv");
+        return File(CsvExport.Bytes(csv), CsvExport.ContentType, $"tafarina-feuille-de-conduite-{e.Reference}.csv");
     }
 
     /// <summary>SCM-12 : dresse le plan depuis les cartes des services visés, ou le redresse après un changement de la CMDB.</summary>

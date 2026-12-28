@@ -48,7 +48,7 @@ public class AssistedCmdbAnalysesTests(ApiFixture api) : IAsyncLifetime
     /// <summary>Un hôte neuf relit l'état des fonctionnalités (la garde le garde en mémoire).</summary>
     private WebApplicationFactory<Program> Factory(int maxItems = 500) => new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
         .UseSetting("ConnectionStrings:Default", api.Database().Database.GetConnectionString())
-        .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "S-Aloha")
+        .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "Tafarina")
         .UseSetting("Discovery:IntervalMinutes", "0").UseSetting("Discovery:VaultKey", "cle-du-coffre-de-test-uniquement-0123456789")
         .UseSetting("AssistedCmdb:MaxItems", maxItems.ToString()));
 

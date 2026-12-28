@@ -119,7 +119,7 @@ it('épingler la page ouverte, la retrouver dans Pilotage, la retirer', () => {
   expect(within(panel).getByText('Épinglez une page ou une fiche pour la retrouver ici.')).toBeTruthy()
   fireEvent.click(within(panel).getByRole('button', { name: 'Épingler la page ouverte' }))
   expect(within(panel).getAllByRole('link', { name: /Coupures VPN/ })).toHaveLength(2)
-  expect(JSON.parse(localStorage.getItem('s-aloha-nav-pinned'))).toEqual([{ href: '/problems/12', label: 'Coupures VPN', reference: 'PRB-2026-0012' }])
+  expect(JSON.parse(localStorage.getItem('tafarina-nav-pinned'))).toEqual([{ href: '/problems/12', label: 'Coupures VPN', reference: 'PRB-2026-0012' }])
   fireEvent.click(within(panel).getByRole('button', { name: 'Retirer « Coupures VPN » des épinglés' }))
   expect(within(panel).getAllByRole('link', { name: /Coupures VPN/ })).toHaveLength(1)
 })

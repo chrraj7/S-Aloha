@@ -20,7 +20,7 @@ public class MailNotificationsTests(ApiFixture api, FakeSmtpServer smtp) : IClas
 
     private Task<HttpResponseMessage> Smtp(bool enabled) => api.Client("Admin", "admin.soc22").PutAsJsonAsync("/api/admin/settings/mail", new
     {
-        enabled, host = "127.0.0.1", port = smtp.Port, security = "Aucun", fromAddress = "itsm@corp.local", fromName = "S-Aloha", publicUrl = "https://itsm.corp.local/"
+        enabled, host = "127.0.0.1", port = smtp.Port, security = "Aucun", fromAddress = "itsm@corp.local", fromName = "Tafarina", publicUrl = "https://itsm.corp.local/"
     });
 
     private async Task Run() => await Json(await api.Client("Admin", "admin.soc22").PostAsync("/api/notifications/run", null));

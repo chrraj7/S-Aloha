@@ -141,7 +141,7 @@ Les processus autres que les problèmes héritent d'un même socle :
   nouvelle tentative sur collision de l'index unique) ; utilisée aussi par les problèmes.
 - **Propositions des fonctionnalités optionnelles** ([OPT-15](fonctionnalites-optionnelles.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)) — chaque
   registre sert `GET …/{id}/proposals` et `POST …/{id}/proposals/{proposition}/reject` ; un `PUT`
-  qui porte `X-S-Aloha-Proposal` applique la proposition par le chemin normal (droits, `Fill`,
+  qui porte `X-Tafarina-Proposal` applique la proposition par le chemin normal (droits, `Fill`,
   transitions, conflits), sous l'origine de la fonctionnalité au journal d'audit
   (`AuditOrigin.Use`), puis la marque acceptée ou corrigée. La suppression emporte les propositions.
 
@@ -173,13 +173,13 @@ sequenceDiagram
     A->>AD: bind compte de service, recherche de l'utilisateur
     A->>AD: bind avec le DN et le mot de passe de l'utilisateur
     AD-->>A: OK + groupes memberOf
-    A-->>N: cookie HttpOnly saloha_session (JWT), profil affiché
-    N->>A: requêtes avec le cookie et l'en-tête X-S-Aloha
+    A-->>N: cookie HttpOnly tafarina_session (JWT), profil affiché
+    N->>A: requêtes avec le cookie et l'en-tête X-Tafarina
 ```
 
 1. `POST /api/auth/login` : l'API se connecte à l'AD avec le **compte de service** (`Ldap:BindUser`), recherche l'utilisateur (`Ldap:UserFilter`), puis valide le mot de passe par un **bind avec le DN de l'utilisateur**.
 2. Les groupes `memberOf` sont comparés au mapping `Ldap:Groups` (Admin > Manager > User). Aucun groupe correspondant ⇒ connexion refusée.
-3. Un **JWT** est émis avec le rôle en claim ; il porte le `sAMAccountName` renvoyé par l'annuaire, non l'identifiant tel que tapé (de même que `LoginResponse.username`). Les comparaisons d'identifiants (console « Mes … », filtre `assignee` de `GET /api/actions`) ignorent la casse. Le jeton porte aussi les **groupes AD directs** de l'utilisateur (claims `adgroup`, nom court) : « les miens » (`owner=me`, console, actions dont je suis R, A, C ou I) comprend ce qui est confié à l'un de ses groupes (SOC-10, PRB-26 ; `Core/Auth/Principals.cs`). Il est posé dans un **cookie** `saloha_session` `HttpOnly`, `SameSite=Strict`, limité à `/api`, `Secure` en HTTPS (`X-Forwarded-Proto` derrière nginx) : le frontend ne le lit jamais ; il ne garde que le profil affiché, et retrouve la session par `GET /api/auth/me`. Une modification portée par le cookie exige l'en-tête `X-S-Aloha: 1` (CSRF, 403 sinon). Un client d'API (script, [application mobile](https://github.com/tafarina-project/tafarina-mobile)) demande le jeton à la connexion (`returnToken`) et l'envoie en `Authorization: Bearer` ([ADR-0018](../decisions/adr-0018-jeton-en-cookie-httponly-et-csp.md)).
+3. Un **JWT** est émis avec le rôle en claim ; il porte le `sAMAccountName` renvoyé par l'annuaire, non l'identifiant tel que tapé (de même que `LoginResponse.username`). Les comparaisons d'identifiants (console « Mes … », filtre `assignee` de `GET /api/actions`) ignorent la casse. Le jeton porte aussi les **groupes AD directs** de l'utilisateur (claims `adgroup`, nom court) : « les miens » (`owner=me`, console, actions dont je suis R, A, C ou I) comprend ce qui est confié à l'un de ses groupes (SOC-10, PRB-26 ; `Core/Auth/Principals.cs`). Il est posé dans un **cookie** `tafarina_session` `HttpOnly`, `SameSite=Strict`, limité à `/api`, `Secure` en HTTPS (`X-Forwarded-Proto` derrière nginx) : le frontend ne le lit jamais ; il ne garde que le profil affiché, et retrouve la session par `GET /api/auth/me`. Une modification portée par le cookie exige l'en-tête `X-Tafarina: 1` (CSRF, 403 sinon). Un client d'API (script, [application mobile](https://github.com/tafarina-project/tafarina-mobile)) demande le jeton à la connexion (`returnToken`) et l'envoie en `Authorization: Bearer` ([ADR-0018](../decisions/adr-0018-jeton-en-cookie-httponly-et-csp.md)).
 4. Côté API, trois policies imbriquées : `User` (tous les rôles), `Manager` (Manager + Admin), `Admin`.
 5. La console (`GET /api/console`) compose sa réponse **côté serveur** selon le rôle du jeton ; le frontend n'y reçoit que les blocs autorisés, classés pour mettre l'actionnable en premier.
 
@@ -207,7 +207,7 @@ les entités EF sont renvoyées avec leurs navigations (`Analysis → Problem �
 | GET `/api/incidents/{id}/triage` | User, incident visible, tri activé (404 sinon) | Panne probable de l'incident pour le bandeau : nombre, depuis, lien, membres visibles, parent proposé, déclaration majeure possible (TRI-07) | Modules/IncidentManagement |
 | POST `/api/triage/suggest` | User, tri activé (404 sinon) | Suggestions à la saisie d'un incident, relayées au conteneur `features` en 2 s au plus (OPT-16), dans les périmètres de l'agent ; sources et incidents proches visibles seulement (TRI-02, TRI-11) | Modules/IncidentManagement |
 | GET `/internal/incidents/{id}`, `/internal/incidents/open`, POST `/internal/search/similar` ; GET `/internal/configuration-items?ids=`, `/internal/services`, `/internal/categories?practice=` | Jeton du conteneur `features`, port interne, fonctionnalité qui s'en sert activée (403 sinon : `[InternalFeature]`) | Lectures du tri assisté dans les vues de l'API publique : incident et CI reliés, voisins résolus dans les périmètres donnés, CI, services, catégories (OPT-13, [tri § 5](tri-assiste-des-tickets.md#5-api)) | Modules/IncidentManagement, Modules/ServiceConfigurationManagement, Modules/ServiceLevelManagement, Core/Itil |
-| GET `/api/<pratique>/{id}/proposals`, POST `…/{id}/proposals/{proposition}/reject` ; PUT `/api/<pratique>/{id}` avec `X-S-Aloha-Proposal` | User, droit de modifier | Propositions d'un enregistrement, rejet, acceptation par la route de la pratique (OPT-15) | Core/Records |
+| GET `/api/<pratique>/{id}/proposals`, POST `…/{id}/proposals/{proposition}/reject` ; PUT `/api/<pratique>/{id}` avec `X-Tafarina-Proposal` | User, droit de modifier | Propositions d'un enregistrement, rejet, acceptation par la route de la pratique (OPT-15) | Core/Records |
 | GET `/internal/events` | Jeton du conteneur `features`, port interne 8081 seulement | Fil d'événements des fonctionnalités optionnelles, curseur, purge à 7 jours (OPT-10 à OPT-12) | Core/Features |
 | GET `/api/features` | User | Clés des fonctionnalités optionnelles activées, lues par le registre de l'interface (OPT-04) | Core/Features |
 | GET, POST `/api/me/tokens`, DELETE `/api/me/tokens/{id}`, GET `/api/me/tokens/current` ; GET `/api/admin/tokens`, DELETE `/api/admin/tokens/{id}` | User ; aucune pour `current` ; Admin — serveur MCP activé (404 sinon) | Jetons d'accès personnels du serveur MCP : création, liste, révocation (MCP-03, MCP-04, MCP-09) ; le jeton présenté, pour le conteneur `mcp`, 401 sans jeton personnel valide (MCP-01) | Core/Auth |

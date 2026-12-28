@@ -172,7 +172,7 @@ public class ExerciseFindingsController(AppDbContext db, PerimeterAccess access,
 
     /// <summary>
     /// SCM-08, SCM-51 : le retour d'expérience d'un exercice Réalisé, rédigé avant la clôture par l'organisateur ou un
-    /// gestionnaire du périmètre ; la clôture le reprend. Avec l'en-tête <c>X-S-Aloha-Proposal</c>, il accepte le brouillon
+    /// gestionnaire du périmètre ; la clôture le reprend. Avec l'en-tête <c>X-Tafarina-Proposal</c>, il accepte le brouillon
     /// de la rédaction assistée : sous le nom de qui accepte, le journal d'audit en garde l'origine ; texte gardé tel quel :
     /// acceptée ; modifié : corrigée.
     /// </summary>

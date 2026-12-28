@@ -13,7 +13,16 @@
     // explicite du mode clair, mémorisé par la bascule.
     (function () {
       var t = null
-      try { t = localStorage.getItem('s-aloha-theme') } catch (e) {}
+      try {
+        // ADR-0033 : le thème, le rail, les épinglés et les récents gardés sous l'ancien nom sont repris une fois.
+        ;['theme', 'nav-rail', 'nav-pinned', 'nav-recent'].forEach(function (k) {
+          var v = localStorage.getItem('s-aloha-' + k)
+          if (v === null) return
+          if (localStorage.getItem('tafarina-' + k) === null) localStorage.setItem('tafarina-' + k, v)
+          localStorage.removeItem('s-aloha-' + k)
+        })
+        t = localStorage.getItem('tafarina-theme')
+      } catch (e) {}
       if (t !== 'light') document.documentElement.classList.add('dark')
     })()
   </script>

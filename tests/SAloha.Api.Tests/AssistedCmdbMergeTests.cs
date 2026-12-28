@@ -34,7 +34,7 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
 
     private WebApplicationFactory<Program> Factory() => new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
         .UseSetting("ConnectionStrings:Default", api.Database().Database.GetConnectionString())
-        .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "S-Aloha")
+        .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "Tafarina")
         .UseSetting("Discovery:IntervalMinutes", "0").UseSetting("Discovery:VaultKey", "cle-du-coffre-de-test-uniquement-0123456789")
         .UseSetting("Features:Token", FakeFeaturesContainer.Token).UseSetting("Features:InternalPort", "8081"));
 
@@ -221,7 +221,7 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await As(factory, "gest.ailleurs", "User").PostAsJsonAsync($"{Queue}/{merge}/merge", new { keepId = Id(b) })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await As(factory, $"agent.{tag}", "User").PostAsJsonAsync($"{Queue}/{merge}/merge", new { keepId = Id(b) })).StatusCode);
         var put = new HttpRequestMessage(HttpMethod.Put, $"/api/configuration-items/{Id(a)}") { Content = JsonContent.Create(Ci($"srvpaie1-{tag}", perimeter)) };
-        put.Headers.Add("X-S-Aloha-Proposal", merge.ToString());
+        put.Headers.Add("X-Tafarina-Proposal", merge.ToString());
         Assert.Equal(HttpStatusCode.BadRequest, (await gest.SendAsync(put)).StatusCode);
 
         // Un CI passé dans un autre environnement depuis : refusée (400) ; revenu, la proposition est périmée (409).

@@ -23,10 +23,10 @@
   (`Jwt:Audience`, S8) et la signature, durée `Jwt:ExpiryHours` (8 h par défaut). Pas de révocation : un jeton
   reste valide jusqu'à expiration, même si l'utilisateur est retiré du groupe AD.
 - **Côté navigateur** (S5, [ADR-0018](../decisions/adr-0018-jeton-en-cookie-httponly-et-csp.md)) : le
-  jeton vit dans le cookie `saloha_session`, `HttpOnly` (illisible par un script de la
+  jeton vit dans le cookie `tafarina_session`, `HttpOnly` (illisible par un script de la
   page), `SameSite=Strict`, limité à `/api`, `Secure` dès que la requête arrive en HTTPS ;
   déconnexion par `POST /api/auth/logout`. **CSRF** : une modification authentifiée par le
-  cookie sans l'en-tête `X-S-Aloha: 1` reçoit 403. Les clients d'API (scripts, application mobile) obtiennent le
+  cookie sans l'en-tête `X-Tafarina: 1` reçoit 403. Les clients d'API (scripts, application mobile) obtiennent le
   jeton sur demande (`returnToken`) et l'envoient en `Authorization: Bearer`.
 - **Application mobile** ([Tafarina Mobile](https://github.com/tafarina-project/tafarina-mobile)) : le jeton est gardé dans le stockage
   sécurisé du système (Expo SecureStore : trousseau iOS, Keystore Android), jamais en clair ;
