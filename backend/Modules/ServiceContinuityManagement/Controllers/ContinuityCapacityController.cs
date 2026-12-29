@@ -84,11 +84,12 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
     /// <summary>
     /// SCM-30, SCM-37 : les preuves du champ — les services qu'on attend éprouvés (un RTO cible, SCM-21), ceux dont la dernière
     /// épreuve date de moins de 12 mois, ceux dont elle a tenu le RTO cible, et ceux dont la preuve est à confirmer. Un
-    /// comptage des lignes déjà calculées : rien n'est relu.
+    /// comptage des lignes déjà calculées : rien n'est relu. Les éprouvés se comptent parmi les attendus, comme la
+    /// couverture des indicateurs (SCM-33, <c>Proven</c>).
     /// </summary>
     private static object Proofs(List<ServiceReadiness> rows, DateTime today)
     {
-        var recent = rows.Where(r => r.LastProofOn > today.AddMonths(-12)).ToList();
+        var recent = rows.Where(r => r.RtoHours is not null && r.LastProofOn > today.AddMonths(-12)).ToList();
         return new
         {
             Expected = rows.Count(r => r.RtoHours is not null), Proven = recent.Count,
