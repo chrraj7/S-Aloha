@@ -69,6 +69,7 @@ Chaque rôle dispose de sa propre console (page d'accueil « Ma console »), **o
 | **Relances** | Actions en retard toutes équipes, changements à relancer (CHG-30, CHG-31), demandes et projets en retard (à relancer) | Manager, Admin |
 | | Erreurs connues sans action corrective | Manager, Admin |
 | | Demandes en retard (REQ-30) | Manager, Admin |
+| | Améliorations En cours dont l'échéance est passée, de la plus ancienne échéance à la plus récente (CSI-21) | Manager, Admin |
 | | Projets hors tolérance (délai, coût, fin prévue) ou à jalons en retard (PRJ-34) | Manager, Admin ; le chef de projet pour les siens |
 | | Revues échues : articles Publié et SLA En vigueur dont la date de revue est passée, évaluations NIS 2 validées à renouveler (NIS-16) | Manager, Admin |
 | **Mon travail** | Mes actions en cours (non en retard) | Tous |

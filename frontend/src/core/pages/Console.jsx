@@ -175,6 +175,8 @@ export default function Console() {
     { k: 'expiringAgreements', title: 'SLA expirant', hint: 'SLA en vigueur dont la fin de validité tombe dans les 30 jours : le renouveler ou le laisser expirer.' },
     // REQ-30
     { k: 'overdueRequests', title: 'Demandes en retard', hint: 'Échéance dépassée : relancer le responsable.' },
+    // CSI-21
+    { k: 'overdueImprovements', title: 'Améliorations en retard', hint: 'En cours, échéance dépassée : relancer le porteur, ou revoir l’échéance.' },
     // PRJ-34
     { k: 'projectAlerts', title: 'Projets à relancer', hint: 'Hors tolérance (délai, coût, fin prévue) ou jalons en retard.' },
     // NIS-23

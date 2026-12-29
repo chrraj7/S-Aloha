@@ -84,6 +84,26 @@ describe('Console : SLA expirant (SLM-24)', () => {
   })
 })
 
+describe('Console : améliorations en retard (CSI-21)', () => {
+  it('montre dans Relances les améliorations En cours dont l’échéance est passée', async () => {
+    data.management.overdueImprovements = [item('improvement', 12, 'AMI-2026-0012', 'Supervision des sauvegardes', 'Échéance le 20/12/2026')]
+    try {
+      render(<MemoryRouter><Console /></MemoryRouter>)
+      expect(await screen.findByText('Améliorations en retard')).toBeTruthy()
+      deplier('Améliorations en retard')
+      expect(screen.getByText('Supervision des sauvegardes')).toBeTruthy()
+      expect(screen.getByText('Échéance le 20/12/2026')).toBeTruthy()
+      const tile = label => screen.getByText(label, { selector: '.c-tile-l' }).parentElement.querySelector('.c-tile-n').textContent
+      expect(tile('Relances')).toBe('6')
+    } finally { delete data.management.overdueImprovements }
+  })
+  it('sans amélioration en retard, le motif n’apparaît pas', async () => {
+    render(<MemoryRouter><Console /></MemoryRouter>)
+    await screen.findByText('Projets à relancer')
+    expect(screen.queryByText('Améliorations en retard')).toBeNull()
+  })
+})
+
 describe('Console : lien « À suivre » sous les tuiles (audit de design, A31)', () => {
   it('ne montre pas le lien quand le groupe est vide', async () => {
     render(<MemoryRouter><Console /></MemoryRouter>)

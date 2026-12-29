@@ -112,6 +112,44 @@ public class ImprovementLifecycleTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task CSI_21_amelioration_en_retard_dans_les_relances_des_gestionnaires()
+    {
+        var m = api.Client("Manager", "chef.csi21r");
+        DateTime today;
+        await using (var db = api.Database())
+            today = Tafarina.Api.Core.Organisation.OrganisationClock.TodayIn(await Tafarina.Api.Core.Organisation.OrganisationClock.ZoneAsync(db), DateTime.UtcNow);
+        // Une amélioration En cours à l'échéance donnée.
+        async Task<JsonElement> InProgress(string title, DateTime due)
+        {
+            var a = await Json(await m.PostAsJsonAsync("/api/improvements", Ami(title, owner: "porteur.csi21r")));
+            await Json(await m.PutAsJsonAsync($"/api/improvements/{Id(a)}", Ami(title, "Validée", value: 2, effort: 2, owner: "porteur.csi21r")));
+            await Json(await m.PutAsJsonAsync($"/api/improvements/{Id(a)}", Ami(title, "En cours", value: 2, effort: 2, owner: "porteur.csi21r", due: due)));
+            return a;
+        }
+        async Task<List<JsonElement>> Overdue() =>
+            (await Json(await m.GetAsync("/api/console"))).GetProperty("management").GetProperty("overdueImprovements").EnumerateArray().ToList();
+
+        var late = await InProgress("Supervision des sauvegardes", today.AddDays(-3));
+        var dueToday = await InProgress("Revue des accès", today);
+        var older = await InProgress("Plan de formation", today.AddDays(-10));
+        var rows = (await Overdue()).Where(r => r.GetProperty("id").GetInt32() is var id && (id == Id(late) || id == Id(dueToday) || id == Id(older))).ToList();
+        // En retard à partir du lendemain de l'échéance (PRB-19) : celle du jour n'y est pas ; la plus ancienne échéance d'abord.
+        Assert.Equal(new[] { Id(older), Id(late) }, rows.Select(Id));
+        Assert.Equal("improvement", rows[1].GetProperty("type").GetString());
+        Assert.Equal($"Échéance le {today.AddDays(-3):dd/MM/yyyy}", rows[1].GetProperty("status").GetString());
+        // Réalisée, elle n'est plus à relancer.
+        await using (var db = api.Database())
+        {
+            (await db.Improvements.SingleAsync(i => i.Id == Id(late))).Status = "Réalisée";
+            await db.SaveChangesAsync();
+        }
+        Assert.DoesNotContain(await Overdue(), r => r.GetProperty("id").GetInt32() == Id(late));
+        // Le porteur, simple utilisateur, n'a pas de bloc de pilotage : il reçoit la notification (CSI-21 ci-dessus).
+        var mine = await Json(await api.Client("User", "porteur.csi21r").GetAsync("/api/console"));
+        Assert.Equal(JsonValueKind.Null, mine.GetProperty("management").ValueKind);
+    }
+
+    [Fact]
     public async Task PRB_23_CSI_20_recurrence_apres_correctif()
     {
         var m = api.Client("Manager", "chef.prb23");
