@@ -7,12 +7,13 @@ using Tafarina.Api.Core.Data;
 using Tafarina.Api.Core.Organisation;
 using Tafarina.Api.Core.Perimeters;
 using Tafarina.Api.Core.Records;
+using Tafarina.Api.Modules.ContinualImprovement;
 using Tafarina.Api.Modules.ServiceConfigurationManagement;
 
 namespace Tafarina.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>
-/// Pilotage de la capacité de reconstruction (SCM-30, étapes 1a à 1f : SCM-31, SCM-32, SCM-34 à SCM-36 ; opérations en cours, SCM-25 ; preuves, SCM-37 ; périmètres exercés en crise, SCM-21) : gestionnaires, sur leurs
+/// Pilotage de la capacité de reconstruction (SCM-30, étapes 1a à 1f : SCM-31, SCM-32, SCM-34 à SCM-36 ; opérations en cours, SCM-25 ; preuves, SCM-37 ; périmètres exercés en crise, SCM-21 ; constats sans suite et suites en retard, SCM-07) : gestionnaires, sur leurs
 /// périmètres ; Admin, sur tous ou sur l'un d'eux. Calculé à chaque lecture.
 /// </summary>
 [ApiController]
@@ -117,6 +118,33 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
         return new { Perimeters = perimeters.Count, Exercised = perimeters.Count - missing.Count, Missing = missing };
     }
 
+    /// <summary>
+    /// SCM-30, SCM-07 : les constats sans suite et les suites en retard du champ, comptés comme aux indicateurs (SCM-33) et à la
+    /// preuve NIS 2 (SCM-24) : les constats des exercices non annulés qui n'ont pas de suite, chaque exercice avec le nombre des
+    /// siens ; les améliorations reliées à un constat dont l'échéance est passée, ni Réalisées ni Abandonnées.
+    /// </summary>
+    private async Task<object> FindingsAsync(List<int>? managed)
+    {
+        var exercises = await db.ContinuityExercises.AsNoTracking().Where(e => e.Status != "Annulé" && (managed == null || managed.Contains(e.PerimeterId)))
+            .Select(e => new { e.Id, e.Reference, e.Title }).ToListAsync();
+        var ids = exercises.Select(e => e.Id).ToList();
+        var findings = await db.ExerciseFindings.AsNoTracking().Where(f => ids.Contains(f.ExerciseId))
+            .Select(f => new { f.ExerciseId, f.FollowUp, f.LinkedType, f.LinkedId }).ToListAsync();
+        var open = findings.Where(f => f.FollowUp == null).GroupBy(f => f.ExerciseId).ToDictionary(g => g.Key, g => g.Count());
+        var linked = findings.Where(f => f.LinkedType == "improvement" && f.LinkedId != null).Select(f => f.LinkedId!.Value).Distinct().ToList();
+        var today = clock.Today;
+        var late = linked.Count == 0 ? [] : await db.Improvements.AsNoTracking()
+            .Where(i => linked.Contains(i.Id) && i.DueDate < today && !Improvement.Done.Contains(i.Status))
+            .OrderBy(i => i.DueDate).ThenBy(i => i.Reference).Select(i => new { i.Id, i.Reference, i.Title, i.DueDate }).ToListAsync();
+        return new
+        {
+            Open = open.Values.Sum(),
+            Exercises = exercises.Where(e => open.ContainsKey(e.Id)).OrderBy(e => e.Reference)
+                .Select(e => new { e.Id, e.Reference, e.Title, Open = open[e.Id] }).ToList(),
+            Late = late.Count, Improvements = late,
+        };
+    }
+
     [HttpGet]
     public async Task<IActionResult> Get([FromQuery] int? perimeter)
     {
@@ -140,6 +168,7 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
             Operations = await OperationsAsync(scope, managed),
             Proofs = Proofs(rows, clock.Today),
             Crises = await CrisesAsync(managed),
+            Findings = await FindingsAsync(managed),
             Preparation = await PreparationAsync(managed),
             // SCM-30, SCM-42 : l'âge du dernier dossier hors ligne du périmètre lu.
             OfflineKit = managed is [var kitOf] ? await OfflineKit.AgeAsync(db, kitOf, clock.Today, clock.Zone) : null,
