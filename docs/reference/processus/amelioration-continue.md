@@ -113,7 +113,7 @@ stateDiagram-v2
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
 | CSI-20 | **Amélioration proposée par le système** depuis un SLA sous la cible (SLM-23) ou un problème récurrent (PRB-23) : brouillon Proposée, source et lien renseignés, à valider par un gestionnaire | ✅ (problème récurrent, avec PRB-23 ; SLA sous la cible, avec SLM-20 et SLM-23) | |
-| CSI-21 | Une amélioration **En cours** dont l'échéance est passée remonte en relance à son porteur (même règle de date que PRB-19) | ✅ (notification au porteur, relevé périodique) |  |
+| CSI-21 | Une amélioration **En cours** dont l'échéance est passée remonte en relance à son porteur (même règle de date que PRB-19) | ✅ (notification au porteur, relevé périodique ; « Améliorations en retard » dans les Relances des gestionnaires, 2026-12-29) |  |
 | CSI-22 | **Revue du registre** : les améliorations Proposée depuis plus de 30 jours remontent dans « Décisions » des gestionnaires, avec le nombre de jours (« revue du registre ») | ✅ | 2 |
 | CSI-23 | Notifications (SOC-21) : proposition → gestionnaires ; validation ou abandon → proposant et porteur | ✅ | |
 
@@ -130,8 +130,9 @@ stateDiagram-v2
 ## 8. Console et indicateurs
 
 Console ✅ : améliorations Proposée dans « Décisions » (gestionnaires) ; mes améliorations
-ouvertes et contrôles de durabilité arrivés à leur date (Mon travail, CSI-15). À venir :
-échéances dépassées (Relances, CSI-21).
+ouvertes et contrôles de durabilité arrivés à leur date (Mon travail, CSI-15) ; améliorations
+En cours dont l'échéance est passée, « Améliorations en retard » (Relances, gestionnaires des
+périmètres, CSI-21, 2026-12-29).
 
 | Indicateur | Calcul | Statut |
 |---|---|---|

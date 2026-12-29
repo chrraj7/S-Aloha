@@ -402,6 +402,14 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, Tafarina
                 if (tasks.Count > 0) assistedCmdb = new { Total = tasks.Sum(t => t.Count), Tasks = tasks };
             }
 
+            // CSI-21 : améliorations En cours dont l'échéance est passée, comme la notification au porteur (« Relances ») : en
+            // retard à partir du lendemain de l'échéance (PRB-19), de la plus ancienne échéance à la plus récente.
+            var overdueImprovements = (await Page("overdueImprovements", db.Improvements.AsNoTracking()
+                    .Where(i => i.Status == "En cours" && i.DueDate != null && i.DueDate < today && (all || managed.Contains(i.PerimeterId)))
+                    .OrderBy(i => i.DueDate).ThenBy(i => i.Id)
+                    .Select(i => new { i.Id, i.Reference, i.Title, i.DueDate })))
+                .Select(i => new Item("improvement", i.Id, i.Reference, i.Title, $"Échéance le {i.DueDate:dd/MM/yyyy}")).ToList();
+
             // CFG-62 : agents d'inventaire silencieux depuis plus de 30 jours ou en retard de version (« Relances »).
             var agentsToFollow = (await db.DiscoveryAgents.AsNoTracking()
                     .Where(a => a.RevokedAt == null && (all || managed.Contains(a.PerimeterId))).OrderBy(a => a.Hostname).ToListAsync())
@@ -414,7 +422,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, Tafarina
                 Staging = staging, ProbableOutages = outages, HostKeyChanges = hostKeyChanges, AgentsToFollow = agentsToFollow, AssistedCmdb = assistedCmdb, ToQualify = toQualify, InAnalysisNoRootCause = inAnalysisNoRootCause,
                 KnownErrorsNoAction = knownErrorsNoAction, OverdueActions = overdue,
                 MajorIncidents = majorIncidents, Decisions = decisions, ReviewsDue = reviewsDue,
-                OverdueRequests = overdueRequests, Regulatory = regulatory, ExpiringAgreements = expiringAgreements,
+                OverdueRequests = overdueRequests, OverdueImprovements = overdueImprovements, Regulatory = regulatory, ExpiringAgreements = expiringAgreements,
                 // NIS-23 : exigences du référentiel NIS 2 encore sans texte (Admin, qui l'importe).
                 ReferentialWithoutText = User.IsInRole("Admin")
                                    ? await db.SecurityRequirements.CountAsync(r => !r.Retired && (r.Text == null || r.Text == "")) : 0,
