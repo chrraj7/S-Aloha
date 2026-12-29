@@ -18,7 +18,7 @@ services:
       retries: 10
 
   api:
-    # Dernière version publiée (`latest`) par défaut ; TAFARINA_VERSION fige une version (v1.4.0) ; l'ancienne S_ALOHA_VERSION reste lue si elle seule est posée (ADR-0033) ;
+    # Dernière version publiée (`latest`) par défaut ; TAFARINA_VERSION fige une version (v1.5.0) ; l'ancienne S_ALOHA_VERSION reste lue si elle seule est posée (ADR-0033) ;
     # « up --build » construit depuis les sources.
     image: ghcr.io/tafarina-project/tafarina-api:${TAFARINA_VERSION:-${S_ALOHA_VERSION:-latest}}
     build: ./backend
