@@ -136,9 +136,12 @@ l'enrôlement ; l'identité d'agent est chiffrée par DPAPI de la machine (Windo
 un fichier 0600 de son compte (Linux). Il tourne sous `LocalService` ou un compte système
 dédié, en lecture seule hors de sa configuration (unité systemd durcie, `ProtectHome=true`) ;
 il ne collecte aucune donnée d'utilisateur et son journal ne contient aucun secret. Ses
-archives sont jointes à chaque release avec leurs sommes SHA-256 et une **attestation de
-provenance** de la CI (`gh attestation verify`), sans signature de code : l'organisation
-vérifie, signe si elle le souhaite, et déploie par ses outils (CFG-64).
+archives sont jointes aux versions de son propre dépôt,
+[tafarina-agents](https://github.com/tafarina-project/tafarina-agents), avec leurs sommes
+SHA-256 et une **attestation de provenance** de sa CI
+(`gh attestation verify <archive> --repo tafarina-project/tafarina-agents`), sans signature de
+code : l'organisation vérifie, signe si elle le souhaite, et déploie par ses outils (CFG-64) ;
+les versions de Tafarina ne les portent plus depuis la 1.4.0.
 
 ## Points de durcissement avant production
 
