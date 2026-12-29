@@ -146,12 +146,21 @@ public class InventoryAgentTests(ApiFixture api)
             Assert.NotNull(agents.Single(a => a.Id == second.Id).AssetId);
         }
 
-        // Dix refus dans la minute : 429, même avec un jeton valable.
+        // Dix refus dans la minute : 429, même avec un jeton valable. La fenêtre est la minute
+        // d'horloge (CFG-59) : une boucle à cheval sur deux minutes repart de zéro et le onzième
+        // appel passe ; elle commence donc loin de la fin de la minute.
         AgentEnrollGuard.Reset();
+        await LoinDeLaFinDeLaMinute();
         for (var i = 0; i < AgentEnrollGuard.MaxFailures; i++)
             Assert.Equal(HttpStatusCode.Unauthorized, (await anon.PostAsJsonAsync("/api/agent/enroll", Enrollment("sae_faux"))).StatusCode);
         Assert.Equal((HttpStatusCode)429, (await anon.PostAsJsonAsync("/api/agent/enroll", Enrollment(token, "pc-05"))).StatusCode);
         AgentEnrollGuard.Reset();
+    }
+
+    private static async Task LoinDeLaFinDeLaMinute()
+    {
+        var reste = TimeSpan.FromMinutes(1) - TimeSpan.FromTicks(DateTime.UtcNow.Ticks % TimeSpan.TicksPerMinute);
+        if (reste < TimeSpan.FromSeconds(10)) await Task.Delay(reste + TimeSpan.FromMilliseconds(100));
     }
 
     [Fact]
