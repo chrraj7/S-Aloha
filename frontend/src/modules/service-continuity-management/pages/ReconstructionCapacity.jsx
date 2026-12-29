@@ -2,7 +2,7 @@
 // des services par niveau (SCM-34), priorités, gain d'indice et simulation (SCM-31, SCM-36), relu toutes les 60 secondes
 // tant que la page est à l'écran (SCM-26), puis l'évolution relevée chaque lundi (SCM-32) ; les opérations en cours, exercices
 // et activations réelles, avec leur avancement et leur reprise projetée (SCM-25) ; les preuves, éprouvées depuis 12 mois, tenues
-// dans le RTO cible ou à confirmer (SCM-37).
+// dans le RTO cible ou à confirmer (SCM-37) ; les périmètres exercés en crise depuis 12 mois (SCM-21).
 import React, { useCallback, useEffect, useState } from 'react'
 import { ago } from '../config'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -55,6 +55,20 @@ function Proofs({ proofs, services }) {
       {toConfirm.length === 0 ? 'aucune preuve à confirmer' : <>
         {plural(toConfirm.length, 'preuve à confirmer', 'preuves à confirmer')} :{' '}
         {toConfirm.map((s, k) => <React.Fragment key={s.id}>{k > 0 && ', '}<Link to={'/services/' + s.id}>{s.reference} {s.title}</Link></React.Fragment>)}
+      </>}.
+    </p>
+  )
+}
+
+/** SCM-30, SCM-21 : les périmètres du champ exercés en crise depuis 12 mois ; chacun des autres mène à son programme annuel. */
+function Crises({ crises }) {
+  return (
+    <p className="card-help">
+      <b>Crise</b> : {crises.exercised} périmètre(s) exercé(s) en crise depuis 12 mois sur {crises.perimeters}
+      {crises.missing.length > 0 && <> ; sans Crise réalisée depuis 12 mois :{' '}
+        {crises.missing.map((p, k) => <React.Fragment key={p.id}>{k > 0 && ', '}
+          <Link to={`/continuity/programme?perimeter=${p.id}`}>{p.name}</Link> ({p.lastCrisisOn ? `dernière le ${calendarFr(p.lastCrisisOn)}` : 'jamais'})
+        </React.Fragment>)}
       </>}.
     </p>
   )
@@ -194,6 +208,7 @@ export default function ReconstructionCapacity() {
           </div>
           <Operations operations={data.operations ?? []} />
           {data.proofs && <Proofs proofs={data.proofs} services={services} />}
+          {data.crises && <Crises crises={data.crises} />}
           {/* SCM-30, SCM-41 : l'organisation — le taux de préparation du périmètre lu, sur l'état qu'il tient ou qu'il suit. */}
           {data.preparation && <p className="card-help">
             <b>Préparation</b> : {data.preparation.rate.percent == null ? 'aucun point à préparer' : `${numberFr(data.preparation.rate.percent, 1)} %`}

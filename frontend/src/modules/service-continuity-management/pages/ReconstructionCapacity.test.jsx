@@ -111,6 +111,22 @@ it('sans épreuve ni preuve à confirmer, les preuves le disent', async () => {
   expect(line.textContent).toBe('Preuves : 0 service(s) éprouvé(s) depuis 12 mois sur 1 doté(s) d’un RTO cible ; aucune preuve à confirmer.')
 })
 
+it('montre les périmètres exercés en crise, et chacun des autres vers son programme annuel', async () => {
+  continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ crises: { perimeters: 3, exercised: 1, missing: [
+    { id: 4, name: 'Siège', lastCrisisOn: '2025-06-12T00:00:00Z' }, { id: 5, name: 'Usine', lastCrisisOn: null }] } })))
+  renderAt()
+  const line = (await screen.findByText('Crise')).closest('p')
+  expect(line.textContent).toBe('Crise : 1 périmètre(s) exercé(s) en crise depuis 12 mois sur 3 ; sans Crise réalisée depuis 12 mois : Siège (dernière le 12/06/2025), Usine (jamais).')
+  expect(within(line).getAllByRole('link').map(a => a.getAttribute('href'))).toEqual(['/continuity/programme?perimeter=4', '/continuity/programme?perimeter=5'])
+})
+
+it('tous les périmètres exercés en crise, la ligne n\'en nomme aucun', async () => {
+  continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ crises: { perimeters: 2, exercised: 2, missing: [] } })))
+  renderAt()
+  const line = (await screen.findByText('Crise')).closest('p')
+  expect(line.textContent).toBe('Crise : 2 périmètre(s) exercé(s) en crise depuis 12 mois sur 2.')
+})
+
 it('sans opération en cours, le poste de pilotage le dit', async () => {
   continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ operations: [] })))
   renderAt()
