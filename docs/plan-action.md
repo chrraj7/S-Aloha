@@ -59,7 +59,10 @@ La **v1.4.0**, tirée de `main`, renomme le produit : S-Aloha devient Tafarina
 techniques, images sous `ghcr.io/tafarina-project/tafarina-*`, agent d'inventaire dans son dépôt ; aucune migration de la
 base, mais un [guide de mise à jour](reference/exploitation.md#mise-à-jour-dune-installation-s-aloha-vers-tafarina-140)
 à suivre ; taguée et publiée le 2026-12-28 (images `v1.4.0` et `latest`), avec ses réserves.
-La dernière version publiée est la v1.4.0.
+La **v1.5.0**, tirée de `main`, complète le poste de pilotage de la reconstruction et fournit
+Sompitra à la place de Garage ([ADR-0035](decisions/adr-0035-sompitra-stockage-des-pieces-jointes.md)) ; aucune
+migration de la base ; taguée et publiée le 2026-12-29 (images `v1.5.0` et `latest`), avec ses réserves.
+La dernière version publiée est la v1.5.0.
 
 **Application mobile** : [Tafarina Mobile](https://github.com/tafarina-project/tafarina-mobile), client iOS et Android (Expo, React Native,
 TypeScript), vit dans son propre dépôt, en anglais, avec sa feuille de route ; première
