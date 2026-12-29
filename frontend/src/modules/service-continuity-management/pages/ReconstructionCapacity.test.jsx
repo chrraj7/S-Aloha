@@ -93,6 +93,24 @@ it('montre les opérations en cours, leur avancement et leur reprise projetée, 
   expect(second.textContent).toContain('—')
 })
 
+it('montre les preuves du champ, et chaque service dont la preuve est à confirmer vers sa fiche', async () => {
+  const proven = { ...service(4, 'Annuaire', 'Élevée', 5, '', null, 4), missing: [], proofToConfirm: true }
+  continuity.capacity.mockImplementation(() => Promise.resolve(capacity({
+    proofs: { expected: 2, proven: 1, withinRto: 1, toConfirm: 1 }, services: [...capacity().services, proven] })))
+  renderAt()
+  const line = (await screen.findByText('Preuves')).closest('p')
+  expect(line.textContent).toContain('1 service(s) éprouvé(s) depuis 12 mois sur 2 doté(s) d’un RTO cible, dont 1 dans le RTO cible')
+  expect(line.textContent).toContain('1 preuve à confirmer : SVC-2026-0004 Annuaire')
+  expect(within(line).getByRole('link').getAttribute('href')).toBe('/services/4')
+})
+
+it('sans épreuve ni preuve à confirmer, les preuves le disent', async () => {
+  continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ proofs: { expected: 1, proven: 0, withinRto: 0, toConfirm: 0 } })))
+  renderAt()
+  const line = (await screen.findByText('Preuves')).closest('p')
+  expect(line.textContent).toBe('Preuves : 0 service(s) éprouvé(s) depuis 12 mois sur 1 doté(s) d’un RTO cible ; aucune preuve à confirmer.')
+})
+
 it('sans opération en cours, le poste de pilotage le dit', async () => {
   continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ operations: [] })))
   renderAt()

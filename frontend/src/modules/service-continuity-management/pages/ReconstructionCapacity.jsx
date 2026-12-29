@@ -1,7 +1,8 @@
 // Pilotage › Capacité de reconstruction (F20, étape 1e) : le poste de pilotage — indice et objectif (SCM-35), répartition
 // des services par niveau (SCM-34), priorités, gain d'indice et simulation (SCM-31, SCM-36), relu toutes les 60 secondes
 // tant que la page est à l'écran (SCM-26), puis l'évolution relevée chaque lundi (SCM-32) ; les opérations en cours, exercices
-// et activations réelles, avec leur avancement et leur reprise projetée (SCM-25). Les preuves viennent avec leurs étapes.
+// et activations réelles, avec leur avancement et leur reprise projetée (SCM-25) ; les preuves, éprouvées depuis 12 mois, tenues
+// dans le RTO cible ou à confirmer (SCM-37).
 import React, { useCallback, useEffect, useState } from 'react'
 import { ago } from '../config'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -41,6 +42,21 @@ function Operations({ operations }) {
           { h: 'Reprise projetée', v: o => o.projectedAt ? `${o.incomplete ? 'au plus tôt ' : ''}${dateTimeFr(o.projectedAt)}` : <span className="muted">—</span> },
         ]} />)}
     </section>
+  )
+}
+
+/** SCM-30, SCM-37 : les preuves du champ ; chaque service dont la preuve est à confirmer mène à sa fiche. */
+function Proofs({ proofs, services }) {
+  const toConfirm = services.filter(s => s.proofToConfirm)
+  return (
+    <p className="card-help">
+      <b>Preuves</b> : {proofs.proven} service(s) éprouvé(s) depuis 12 mois sur {proofs.expected} doté(s) d’un RTO cible
+      {proofs.proven > 0 && `, dont ${proofs.withinRto} dans le RTO cible`} ;{' '}
+      {toConfirm.length === 0 ? 'aucune preuve à confirmer' : <>
+        {plural(toConfirm.length, 'preuve à confirmer', 'preuves à confirmer')} :{' '}
+        {toConfirm.map((s, k) => <React.Fragment key={s.id}>{k > 0 && ', '}<Link to={'/services/' + s.id}>{s.reference} {s.title}</Link></React.Fragment>)}
+      </>}.
+    </p>
   )
 }
 
@@ -177,6 +193,7 @@ export default function ReconstructionCapacity() {
                 : targetPerimeter ? 'Aucun objectif fixé' : 'Se fixe par périmètre'} />
           </div>
           <Operations operations={data.operations ?? []} />
+          {data.proofs && <Proofs proofs={data.proofs} services={services} />}
           {/* SCM-30, SCM-41 : l'organisation — le taux de préparation du périmètre lu, sur l'état qu'il tient ou qu'il suit. */}
           {data.preparation && <p className="card-help">
             <b>Préparation</b> : {data.preparation.rate.percent == null ? 'aucun point à préparer' : `${numberFr(data.preparation.rate.percent, 1)} %`}

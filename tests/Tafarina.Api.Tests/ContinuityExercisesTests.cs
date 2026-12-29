@@ -1191,6 +1191,65 @@ public class ContinuityExercisesTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SCM_30_le_poste_de_pilotage_montre_les_preuves_de_ses_services()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        // Un service de niveau 4, prêt à être éprouvé, et un second sans épreuve ; tous deux ont un RTO cible de 4 heures.
+        var article = await Json(await admin.PostAsJsonAsync("/api/knowledge", new
+        {
+            title = $"Reconstruire {tag}", description = "Procédure", articleType = "Solution", content = "1. Restaurer", keywords = "pra", perimeterId = site,
+        }));
+        var srv = await Ci(admin, $"srv-{tag}", site);
+        await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(srv)}/reconstruction", new { rebuildHours = 2, procedureArticleId = Id(article) }));
+        await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(srv)}/restoration-tests", new { testedOn = (await TodayAsync()).AddDays(-5), result = "Réussi" }));
+        var svc = await Service(admin, $"Messagerie {tag}", site);
+        await Supports(admin, srv, svc);
+        await Service(admin, $"Paie {tag}", site);
+
+        async Task Proof(decimal hours)
+        {
+            var id = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Simulation {tag} {hours}", site, new[] { Id(svc) }, format: "Simulation"))));
+            var step = Id((await Json(await manager.PostAsync($"{Url}/{id}/plan", null))).GetProperty("steps").EnumerateArray().Single());
+            await Json(await manager.PutAsJsonAsync($"{Url}/{id}", Exercise($"Simulation {tag} {hours}", site, format: "Simulation", status: "Préparé",
+                scenario: "S", objectives: "O", participants: new[] { new { principalType = "User", principalId = memberName } })));
+            await Json(await manager.PostAsJsonAsync($"{Url}/{id}/realization", await WithPresences(manager, id, new
+            {
+                performedOn = await TodayAsync(), durationHours = hours, result = "Atteint",
+                services = new[] { new { serviceId = Id(svc), recoveryHours = hours, dataLossHours = 0.5 } }, steps = new[] { new { stepId = step, outcome = "Faite" } },
+            })));
+        }
+        async Task<(int Expected, int Proven, int WithinRto, int ToConfirm)> Proofs()
+        {
+            var p = (await Json(await manager.GetAsync($"/api/continuity/capacity?perimeter={site}"))).GetProperty("proofs");
+            return (p.GetProperty("expected").GetInt32(), p.GetProperty("proven").GetInt32(), p.GetProperty("withinRto").GetInt32(), p.GetProperty("toConfirm").GetInt32());
+        }
+
+        Assert.Equal((2, 0, 0, 0), await Proofs());
+        // Une épreuve de 3 heures, dans le RTO cible : un service éprouvé depuis 12 mois, son temps de reprise tenu.
+        await Proof(3);
+        Assert.Equal((2, 1, 1, 0), await Proofs());
+        // SCM-37 : un changement Normal mis en œuvre depuis sur un CI de sa carte — sa preuve est à confirmer.
+        await using (var db = api.Database())
+        {
+            var change = new Tafarina.Api.Modules.ChangeEnablement.Change
+            {
+                Reference = $"CHG-P-{tag}", Title = $"Mise à jour du serveur {tag}", Status = "Mis en œuvre", ChangeType = "Normal", PerimeterId = site,
+                ImplementedAt = DateTime.UtcNow, CreatedBy = managerName,
+            };
+            db.Changes.Add(change);
+            await db.SaveChangesAsync();
+            db.ItemLinks.Add(new Tafarina.Api.Core.Links.ItemLink { FromType = "change", FromId = change.Id, ToType = "ci", ToId = Id(srv), CreatedBy = managerName });
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal((2, 1, 1, 1), await Proofs());
+        // Une nouvelle épreuve de 6 heures, au-delà du RTO cible : toujours éprouvé depuis 12 mois, mais le temps de reprise n'est plus tenu.
+        await Proof(6);
+        Assert.Equal((2, 1, 0, 0), await Proofs());
+    }
+
+    [Fact]
     public async Task SCM_16_activation_reelle_ouverte_depuis_un_incident_majeur()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];

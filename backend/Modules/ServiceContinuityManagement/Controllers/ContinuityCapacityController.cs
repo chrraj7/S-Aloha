@@ -12,7 +12,7 @@ using Tafarina.Api.Modules.ServiceConfigurationManagement;
 namespace Tafarina.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>
-/// Pilotage de la capacité de reconstruction (SCM-30, étapes 1a à 1f : SCM-31, SCM-32, SCM-34 à SCM-36 ; opérations en cours, SCM-25) : gestionnaires, sur leurs
+/// Pilotage de la capacité de reconstruction (SCM-30, étapes 1a à 1f : SCM-31, SCM-32, SCM-34 à SCM-36 ; opérations en cours, SCM-25 ; preuves, SCM-37) : gestionnaires, sur leurs
 /// périmètres ; Admin, sur tous ou sur l'un d'eux. Calculé à chaque lecture.
 /// </summary>
 [ApiController]
@@ -81,6 +81,21 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
         }).ToList();
     }
 
+    /// <summary>
+    /// SCM-30, SCM-37 : les preuves du champ — les services qu'on attend éprouvés (un RTO cible, SCM-21), ceux dont la dernière
+    /// épreuve date de moins de 12 mois, ceux dont elle a tenu le RTO cible, et ceux dont la preuve est à confirmer. Un
+    /// comptage des lignes déjà calculées : rien n'est relu.
+    /// </summary>
+    private static object Proofs(List<ServiceReadiness> rows, DateTime today)
+    {
+        var recent = rows.Where(r => r.LastProofOn > today.AddMonths(-12)).ToList();
+        return new
+        {
+            Expected = rows.Count(r => r.RtoHours is not null), Proven = recent.Count,
+            WithinRto = recent.Count(r => r.LastRecoveryHours <= r.RtoHours), ToConfirm = rows.Count(r => r.ProofToConfirm),
+        };
+    }
+
     [HttpGet]
     public async Task<IActionResult> Get([FromQuery] int? perimeter)
     {
@@ -102,6 +117,7 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
             Formula,
             Target = target is null ? null : CapacityTargetView.From(target, index, clock.Today),
             Operations = await OperationsAsync(scope, managed),
+            Proofs = Proofs(rows, clock.Today),
             Preparation = await PreparationAsync(managed),
             // SCM-30, SCM-42 : l'âge du dernier dossier hors ligne du périmètre lu.
             OfflineKit = managed is [var kitOf] ? await OfflineKit.AgeAsync(db, kitOf, clock.Today, clock.Zone) : null,
