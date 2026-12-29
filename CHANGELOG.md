@@ -20,7 +20,21 @@ ci-dessous, chaque lundi.
 
 ### Ajouté
 
+- **Continuité des services** : le poste de pilotage de la capacité de reconstruction montre les périmètres exercés en crise depuis 12 mois sur ceux de son champ, et chacun des autres, avec la date de sa dernière Crise, vers son programme annuel (SCM-30, SCM-21).
+
 - **Continuité des services** : le poste de pilotage de la capacité de reconstruction montre les preuves de son champ : les services éprouvés depuis 12 mois sur ceux qui ont un RTO cible, ceux dont l'épreuve a tenu le RTO cible, et ceux dont la preuve est à confirmer, chacun vers sa fiche (SCM-30, SCM-37).
+
+### Modifié
+
+- **Projets** : les statuts des registres (phases, jalons, livrables, risques, incidents projet) s'affichent par le composant commun des statuts, avec les mêmes couleurs qu'avant.
+
+- **Construction de l'API** : deux avertissements levés (CS0108 et CS8604), sans changement de comportement ni de réponse.
+
+- **Documentation** : un journal et deux commentaires de test ne citent plus de nom interne à l'équipe.
+
+### Corrigé
+
+- **Documentation** : le README et la page Sécurité renvoient au dépôt tafarina-agents pour les archives de l'agent d'inventaire, leurs sommes et leur attestation de provenance, que les versions de Tafarina ne portent plus depuis la 1.4.0.
 
 ## [1.4.0] — 2026-12-28
 
