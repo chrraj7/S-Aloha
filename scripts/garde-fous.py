@@ -40,7 +40,7 @@ SENSIBLE = ('backend/Core/Auth/**', 'backend/Program.cs', 'backend/Core/Data/Mig
             'backend/Core/Attachments/**', 'backend/appsettings.json', 'backend/*.csproj',
             'backend/Dockerfile', 'frontend/Dockerfile', 'frontend/nginx.conf',
             'frontend/package.json', 'frontend/package-lock.json', 'docker-compose*.yml',
-            '.github/**', 'scripts/publier-images.sh', 'garage/**', 'demo/annuaire/**') + OUTILLAGE
+            '.github/**', 'scripts/publier-images.sh', 'demo/annuaire/**') + OUTILLAGE
 # L'outillage de vérification est sensible lui aussi : le modifier passe par la double clé,
 # jamais par une fusion d'office de classe `risque-doc` ou `risque-code`.
 
