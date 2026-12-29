@@ -179,8 +179,8 @@ règle par règle, avec ce qu'elle demande pour tourner
   vCenter) avec sas de staging, rapprochement des CI, détection du Shadow IT, coffre
   d'identifiants chiffré, et relations « Héberge » et « Se connecte à » proposées au
   gestionnaire ; **[agent d'inventaire](docs/reference/agent-d-inventaire.md)** pour les
-  postes Windows et Linux que la découverte sans agent n'interroge pas (service léger, HTTPS
-  sortant, aucune donnée d'utilisateur), publié par son propre dépôt,
+  postes Windows et Linux que la découverte sans agent n'interroge pas (service en Rust de
+  3,3 Mo, HTTPS sortant, aucune donnée d'utilisateur), publié par son propre dépôt,
   [tafarina-agents](https://github.com/tafarina-project/tafarina-agents), dont chaque
   version porte les archives, leurs sommes SHA-256 et une attestation de provenance.
 

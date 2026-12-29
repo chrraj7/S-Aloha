@@ -16,9 +16,22 @@ pour les postes qu'elle n'interroge pas (pare-feu entrant, pas de compte WinRM o
 Depuis le 2026-12-28, l'agent a son propre dépôt,
 [tafarina-agents](https://github.com/tafarina-project/tafarina-agents). Il ne partage aucun code
 avec l'API, dont il ne connaît que deux routes : l'argument qui avait fait choisir .NET ne tient
-plus. Son coût, lui, reste : l'agent tourne en permanence sur chaque poste et embarque tout
-l'environnement d'exécution de .NET. Pour un relevé d'inventaire sur la même machine, l'agent 1.4.0
-occupe 70 Mo de mémoire et son binaire pèse 40 Mo ; réécrit en Rust, 8 Mo et 3 Mo.
+plus.
+
+Son coût, lui, reste. L'agent tourne en permanence sur chaque poste de l'organisation pour un travail
+d'une fraction de seconde par jour : ce qu'il occupe le reste du temps compte plus que tout, et se
+multiplie par le nombre de postes. Or il embarque tout l'environnement d'exécution de .NET. L'agent a
+été réécrit en Rust, et les deux versions mesurées sous Linux, sur la même machine :
+
+| | 1.4.0 (C#, .NET) | 1.4.1 (Rust) | Gain |
+|---|---:|---:|---:|
+| Mémoire du service en attente | 96 Mo | 2,3 Mo | 40 fois moins |
+| Mémoire au plus haut d'un relevé | 73 Mo | 8,4 Mo | 9 fois moins |
+| Temps de processeur d'un relevé | 149 ms | 20 ms | 7 fois moins |
+| Taille du binaire | 40,7 Mo | 3,3 Mo | 12 fois moins |
+
+Les conditions de la mesure et ses limites sont dans la
+[documentation de l'agent](https://github.com/tafarina-project/tafarina-agents/blob/main/docs/agent-d-inventaire.md#pourquoi-rust).
 
 ## Décision
 
@@ -65,8 +78,9 @@ La spécification est dans [gestion de la configuration](../reference/processus/
 
 ## Alternatives envisagées
 
-- **Garder .NET** — aucun travail, mais 40 Mo de binaire et 70 Mo de mémoire par poste pour un
-  service qui envoie un rapport par jour.
+- **Garder .NET** — aucun travail, mais 96 Mo de mémoire en attente et 40,7 Mo de binaire par poste
+  pour un service qui envoie un rapport par jour. La compilation native de .NET aurait sans doute
+  réduit l'écart ; elle n'a pas été mesurée.
 - **Agents existants** (osquery, agent GLPI) dont l'API lirait les rapports — une dépendance de plus
   à installer et à suivre, et des formats qui ne sont pas ceux du sas.
 - **Jeton de périmètre utilisé pour chaque rapport** — une fuite exposerait tout le périmètre
