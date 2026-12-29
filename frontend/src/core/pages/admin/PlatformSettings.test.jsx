@@ -46,3 +46,9 @@ it('constat 81 : l’introduction parle à l’utilisateur, sans nom de réglage
   expect(intro.textContent).not.toContain('VaultKey')
 })
 
+it('ADR-0035 : la carte du stockage donne Sompitra en exemple', async () => {
+  render(<PlatformSettings />)
+  expect((await screen.findByLabelText('Adresse')).getAttribute('placeholder')).toBe('http://sompitra:3900')
+  expect(screen.getByText(/compatible S3, Sompitra par exemple/)).toBeTruthy()
+  expect(screen.getByLabelText(/Adressage par chemin \(Sompitra/)).toBeTruthy()
+})
