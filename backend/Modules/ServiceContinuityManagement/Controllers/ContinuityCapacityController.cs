@@ -12,7 +12,7 @@ using Tafarina.Api.Modules.ServiceConfigurationManagement;
 namespace Tafarina.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>
-/// Pilotage de la capacité de reconstruction (SCM-30, étapes 1a à 1f : SCM-31, SCM-32, SCM-34 à SCM-36 ; opérations en cours, SCM-25 ; preuves, SCM-37) : gestionnaires, sur leurs
+/// Pilotage de la capacité de reconstruction (SCM-30, étapes 1a à 1f : SCM-31, SCM-32, SCM-34 à SCM-36 ; opérations en cours, SCM-25 ; preuves, SCM-37 ; périmètres exercés en crise, SCM-21) : gestionnaires, sur leurs
 /// périmètres ; Admin, sur tous ou sur l'un d'eux. Calculé à chaque lecture.
 /// </summary>
 [ApiController]
@@ -97,6 +97,26 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
         };
     }
 
+    /// <summary>
+    /// SCM-30, SCM-21 : les périmètres du champ exercés en crise depuis 12 mois — une Crise Réalisée ou Close, tout format
+    /// confondu, comptée à sa date de réalisation, comme la relance « Crise à exercer » de SCM-21 — et ceux qui ne l'ont pas
+    /// été, chacun avec la date de sa dernière Crise (null : jamais).
+    /// </summary>
+    private async Task<object> CrisesAsync(List<int>? managed)
+    {
+        var year = clock.Today.AddMonths(-12);
+        var perimeters = await db.Perimeters.AsNoTracking().Where(p => p.DeletedAt == null && (managed == null || managed.Contains(p.Id)))
+            .OrderBy(p => p.Name).Select(p => new { p.Id, p.Name }).ToListAsync();
+        var ids = perimeters.Select(p => p.Id).ToList();
+        var last = (await db.ContinuityExercises.AsNoTracking()
+                .Where(e => e.Type == "Crise" && (e.Status == "Réalisé" || e.Status == "Clos") && ids.Contains(e.PerimeterId))
+                .GroupBy(e => e.PerimeterId).Select(g => new { g.Key, On = g.Max(e => e.PerformedOn) }).ToListAsync())
+            .ToDictionary(x => x.Key, x => x.On);
+        var missing = perimeters.Where(p => !(last.GetValueOrDefault(p.Id) > year))
+            .Select(p => new { p.Id, p.Name, LastCrisisOn = last.GetValueOrDefault(p.Id) }).ToList();
+        return new { Perimeters = perimeters.Count, Exercised = perimeters.Count - missing.Count, Missing = missing };
+    }
+
     [HttpGet]
     public async Task<IActionResult> Get([FromQuery] int? perimeter)
     {
@@ -119,6 +139,7 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
             Target = target is null ? null : CapacityTargetView.From(target, index, clock.Today),
             Operations = await OperationsAsync(scope, managed),
             Proofs = Proofs(rows, clock.Today),
+            Crises = await CrisesAsync(managed),
             Preparation = await PreparationAsync(managed),
             // SCM-30, SCM-42 : l'âge du dernier dossier hors ligne du périmètre lu.
             OfflineKit = managed is [var kitOf] ? await OfflineKit.AgeAsync(db, kitOf, clock.Today, clock.Zone) : null,

@@ -1250,6 +1250,51 @@ public class ContinuityExercisesTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SCM_30_le_poste_de_pilotage_montre_les_perimetres_exerces_en_crise()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        // Un second site, géré par le même gestionnaire : le champ sans périmètre choisi compte les deux.
+        var other = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = $"Site {tag} bis" })));
+        await using (var db = api.Database())
+        {
+            db.PerimeterAssignments.Add(new PerimeterAssignment
+            {
+                PerimeterId = other, PrincipalType = "User", PrincipalId = managerName, PrincipalDisplayName = managerName, Role = "Manager",
+            });
+            await db.SaveChangesAsync();
+        }
+        async Task<(int Perimeters, int Exercised, string Missing)> Crises(string query = "")
+        {
+            var c = (await Json(await manager.GetAsync($"/api/continuity/capacity{query}"))).GetProperty("crises");
+            return (c.GetProperty("perimeters").GetInt32(), c.GetProperty("exercised").GetInt32(),
+                string.Join(" ", c.GetProperty("missing").EnumerateArray().Select(Id)));
+        }
+        async Task<int> Prepared(int perimeter, string title)
+        {
+            var id = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise(title, perimeter, type: "Crise"))));
+            await Json(await manager.PutAsJsonAsync($"{Url}/{id}", Exercise(title, perimeter, type: "Crise", status: "Préparé", scenario: "S", objectives: "O",
+                participants: new[] { new { principalType = "User", principalId = memberName } })));
+            return id;
+        }
+
+        Assert.Equal((2, 0, $"{site} {other}"), await Crises());
+        // Une Crise préparée, pas encore réalisée, ne compte pas.
+        await Prepared(other, $"Crise {tag} bis");
+        Assert.Equal((2, 0, $"{site} {other}"), await Crises());
+        // Une Crise Sur table réalisée aujourd'hui sur le premier site : il est exercé, le second reste à exercer.
+        var done = await Prepared(site, $"Crise {tag}");
+        await Json(await manager.PostAsJsonAsync($"{Url}/{done}/realization",
+            await WithPresences(manager, done, new { performedOn = await TodayAsync(), durationHours = 2, result = "Atteint" })));
+        Assert.Equal((2, 1, $"{other}"), await Crises());
+        var missing = (await Json(await manager.GetAsync("/api/continuity/capacity"))).GetProperty("crises").GetProperty("missing").EnumerateArray().Single();
+        Assert.Equal(($"Site {tag} bis", JsonValueKind.Null), (missing.GetProperty("name").GetString(), missing.GetProperty("lastCrisisOn").ValueKind));
+        // Sur le seul premier site : exercé, rien ne manque.
+        Assert.Equal((1, 1, ""), await Crises($"?perimeter={site}"));
+    }
+
+    [Fact]
     public async Task SCM_16_activation_reelle_ouverte_depuis_un_incident_majeur()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
