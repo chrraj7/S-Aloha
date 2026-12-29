@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Tafarina.Api.Core.Perimeters;
+using Tafarina.Api.Modules.ComplianceAssessment;
 using Tafarina.Api.Modules.ServiceContinuityManagement;
 using Tafarina.Api.Modules.ServiceLevelManagement;
 
@@ -1354,6 +1355,79 @@ public class ContinuityExercisesTests(ApiFixture api)
             await db.SaveChangesAsync();
         }
         Assert.Equal((0, "", 0, ""), await Findings());
+    }
+
+    [Fact]
+    public async Task SCM_30_le_poste_de_pilotage_montre_le_declare_de_la_derniere_evaluation_NIS2_validee()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, _) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var other = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = $"Autre {tag}" })));
+        // Le déclaré du site : la référence de son évaluation, puis le score de chaque thématique, « - » sans réponse notée.
+        async Task<string> Declared()
+        {
+            var lines = (await Json(await manager.GetAsync($"/api/continuity/capacity?perimeter={site}"))).GetProperty("declared");
+            var d = Assert.Single(lines.EnumerateArray());
+            Assert.Equal(site, d.GetProperty("perimeterId").GetInt32());
+            if (d.GetProperty("assessment").ValueKind == JsonValueKind.Null) return "aucune";
+            return d.GetProperty("assessment").GetProperty("reference").GetString() + " " + string.Join(" ", d.GetProperty("themes").EnumerateArray()
+                .Select(t => t.GetProperty("percent") is { ValueKind: JsonValueKind.Number } p ? p.GetDouble().ToString(System.Globalization.CultureInfo.InvariantCulture) : "-"));
+        }
+        // Une évaluation du périmètre donné, ses réponses par thématique (un score par exigence, dans l'ordre du questionnaire).
+        async Task<(int Id, string Reference)> Evaluate(int perimeter, Dictionary<string, int?[]> answers)
+        {
+            var created = await Json(await admin.PostAsJsonAsync("/api/assessments", new
+            {
+                title = $"NIS 2 {tag}", description = "Périmètre évalué", entityCategory = Tafarina.Api.Modules.ComplianceAssessment.Assessment.Essential, perimeterId = perimeter,
+            }));
+            var id = Id(created);
+            var themes = (await Json(await admin.GetAsync($"/api/assessments/{id}/questionnaire"))).GetProperty("objectives").EnumerateArray()
+                .SelectMany(o => o.GetProperty("themes").EnumerateArray()).ToList();
+            foreach (var (theme, scores) in answers)
+            {
+                var requirements = themes.Where(t => t.GetProperty("theme").GetString() == theme)
+                    .SelectMany(t => t.GetProperty("requirements").EnumerateArray()).Select(Id).ToList();
+                for (var k = 0; k < scores.Length; k++)
+                    await Json(await admin.PutAsJsonAsync($"/api/assessments/{id}/responses/{requirements[k]}", scores[k] is { } score
+                        ? new { score = (int?)score, notApplicable = false, justification = "" } : new { score = (int?)null, notApplicable = true, justification = "Hors champ" }));
+            }
+            return (id, created.GetProperty("reference").GetString()!);
+        }
+        // Validée à la date donnée : ses exigences sont figées comme à la validation (NIS-18).
+        async Task Validate(int id, DateTime at)
+        {
+            await using var db = api.Database();
+            var a = await db.Assessments.SingleAsync(x => x.Id == id);
+            (a.Status, a.ValidatedAt, a.ValidatedBy) = ("Validée", at, "Validation de test");
+            await AssessmentReferential.AlignAsync(db, a);
+            await db.SaveChangesAsync();
+        }
+
+        // Rien de validé : le site n'a rien déclaré.
+        Assert.Equal("aucune", await Declared());
+        // Continuité : 3 et 0, 50 % ; crise : 2, 66,7 % ; exercices : une seule réponse, non applicable, aucun score.
+        var first = await Evaluate(site, new()
+        {
+            ["Continuité et reprise d'activité"] = [3, 0], ["Gestion de crise"] = [2], ["Exercices, tests et entraînements"] = [null],
+        });
+        Assert.Equal("aucune", await Declared());
+        await Validate(first.Id, DateTime.UtcNow.AddDays(-30));
+        Assert.Equal($"{first.Reference} 50 66.7 -", await Declared());
+        // Une évaluation plus récente, encore en cours, ne remplace pas la dernière validée ; validée, elle la remplace.
+        var second = await Evaluate(site, new() { ["Continuité et reprise d'activité"] = [3], ["Exercices, tests et entraînements"] = [1] });
+        Assert.Equal($"{first.Reference} 50 66.7 -", await Declared());
+        await Validate(second.Id, DateTime.UtcNow.AddDays(-1));
+        Assert.Equal($"{second.Reference} 100 - 33.3", await Declared());
+        // L'évaluation validée d'un autre périmètre, plus récente encore, ne compte pas pour le site.
+        var elsewhere = await Evaluate(other, new() { ["Gestion de crise"] = [3] });
+        await Validate(elsewhere.Id, DateTime.UtcNow);
+        Assert.Equal($"{second.Reference} 100 - 33.3", await Declared());
+        // L'Admin, sur l'ensemble, voit chaque périmètre avec la sienne.
+        var all = (await Json(await admin.GetAsync("/api/continuity/capacity"))).GetProperty("declared").EnumerateArray()
+            .Where(d => d.GetProperty("perimeterId").GetInt32() is var p && (p == site || p == other))
+            .ToDictionary(d => d.GetProperty("perimeterId").GetInt32(), d => d.GetProperty("assessment").GetProperty("id").GetInt32());
+        Assert.Equal(new Dictionary<int, int> { [site] = second.Id, [other] = elsewhere.Id }, all);
     }
 
     [Fact]
