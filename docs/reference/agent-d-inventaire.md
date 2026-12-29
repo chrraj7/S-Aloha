@@ -18,7 +18,8 @@
 | **Ce qu'il envoie** | Nom, système, type, constructeur, modèle, numéro de série, interfaces réseau, logiciels installés, services démarrés ([§ 4](#4-données-collectées)) |
 | **Où ça va** | Au sas du périmètre de son jeton, source « Agent » ; rapproché, signalé en Shadow IT ou en fin de support comme le reste ; **rien n'entre dans la CMDB** sans validation ([CFG-40, CFG-41](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) |
 | **Quand** | Au démarrage du service, puis à l'intervalle du périmètre : 24 heures par défaut, de 1 à 168, avec un aléa de 10 % ([CFG-61](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) |
-| **Plateformes** | Windows x64 (service sous `LocalService`) et Linux x64 (unité systemd sous un compte dédié) ; exécutable autonome en fichier unique, sans runtime à installer |
+| **Plateformes** | Windows x64 (service sous `LocalService`) et Linux x64 (unité systemd sous un compte dédié) ; exécutable autonome de 3,3 Mo, écrit en Rust, sans runtime à installer |
+| **Empreinte** | Sous Linux, 2,3 Mo de mémoire en attente et 8,4 Mo au plus haut d'un relevé, contre 96 et 73 Mo pour l'agent 1.4.0 en C# : la raison du passage à Rust ([mesures](https://github.com/tafarina-project/tafarina-agents/blob/main/docs/agent-d-inventaire.md#pourquoi-rust), [ADR-0034](../decisions/adr-0034-agent-d-inventaire-en-rust.md)) |
 | **Côté Tafarina** | Un gestionnaire crée les jetons d'enrôlement, suit les agents et règle la fréquence (Configuration › Découverte, onglet « Agents d'inventaire », [CFG-58 à CFG-62](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) ; la console signale les agents silencieux ou en retard de version |
 | **Preuve NIS 2** | L'état de la découverte (agents actifs et silencieux compris) se joint aux exigences de recensement et de maintien en condition ([NIS-25](processus/conformite-nis2.md#5-règles-de-gestion)) |
 
