@@ -1,6 +1,8 @@
 using System.Net.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using Microsoft.Extensions.Configuration;
+using Novell.Directory.Ldap;
 using Tafarina.Api.Core.Auth;
 
 namespace Tafarina.Api.Tests;
@@ -118,5 +120,39 @@ public class LdapTlsTests : IDisposable
         File.WriteAllText(vide, "pas un certificat");
         var invalide = Assert.Throws<InvalidOperationException>(() => LdapTls.Validator(vide));
         Assert.Contains("aucun certificat", invalide.Message);
+    }
+
+    private static IConfiguration Config(string? caCertificatePath) => new ConfigurationBuilder()
+        .AddInMemoryCollection(new Dictionary<string, string?> { ["Ldap:CaCertificatePath"] = caCertificatePath })
+        .Build();
+
+    [Fact]
+    public void L_autorite_configuree_est_branchee_par_les_options_de_connexion()
+    {
+        // #899 : l'autorité passe par LdapConnectionOptions, la voie que la bibliothèque garde,
+        // et non plus par le délégué obsolète de LdapConnection ; ce qu'elle accepte ne change pas.
+        var (ca, leaf) = Chain("CA de l'annuaire", "dc01.mondomaine.local");
+        var (_, intrus) = Chain("Autre CA", "dc01.mondomaine.local");
+        var options = LdapTls.Options(true, Config(WritePem("ca.pem", ca)));
+        Assert.True(options.Ssl);
+        var validator = options.RemoteCertificateValidationCallback!;
+        Assert.True(validator(this, leaf, null, SslPolicyErrors.RemoteCertificateChainErrors));
+        Assert.False(validator(this, intrus, null, SslPolicyErrors.RemoteCertificateChainErrors));
+        Assert.False(validator(this, leaf, null, SslPolicyErrors.RemoteCertificateNameMismatch));
+        using var conn = new LdapConnection(options);
+        Assert.True(conn.SecureSocketLayer);
+    }
+
+    [Fact]
+    public void Sans_LDAPS_ou_sans_autorite_les_options_gardent_la_validation_du_systeme()
+    {
+        var sansAutorite = LdapTls.Options(true, Config(null));
+        Assert.True(sansAutorite.Ssl);
+        Assert.Null(sansAutorite.RemoteCertificateValidationCallback);
+        // Hors LDAPS, le réglage n'est pas lu : un fichier absent ne bloque pas la connexion en clair.
+        var horsLdaps = LdapTls.Options(false, Config(Path.Combine(_dir, "absent.pem")));
+        Assert.False(horsLdaps.Ssl);
+        Assert.Null(horsLdaps.RemoteCertificateValidationCallback);
+        Assert.Throws<InvalidOperationException>(() => LdapTls.Options(true, Config(Path.Combine(_dir, "absent.pem"))));
     }
 }
