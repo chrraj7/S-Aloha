@@ -1431,6 +1431,61 @@ public class ContinuityExercisesTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SCM_30_une_suite_en_retard_d_un_perimetre_qu_on_ne_voit_pas_est_comptee_sans_etre_nommee()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var other = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = $"Autre {tag}" })));
+        var id = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Crise {tag}", site, type: "Crise"))));
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}", Exercise($"Crise {tag}", site, type: "Crise", status: "Préparé", scenario: "S", objectives: "O",
+            participants: new[] { new { principalType = "User", principalId = memberName } })));
+        await Json(await manager.PostAsJsonAsync($"{Url}/{id}/realization",
+            await WithPresences(manager, id, new { performedOn = await TodayAsync(), durationHours = 2, result = "Partiellement atteint" })));
+        var finding = Id(await Json(await manager.PostAsJsonAsync($"{Url}/{id}/findings", new { text = "Aucune cellule de crise désignée.", severity = "Majeur" })));
+        var improvement = (await Json(await manager.PostAsync($"{Url}/{id}/findings/{finding}/improvement", null))).GetProperty("linkedId").GetInt32();
+        await using (var db = api.Database())
+        {
+            var i = await db.Improvements.SingleAsync(x => x.Id == improvement);
+            (i.Title, i.DueDate) = ($"Titre confidentiel {tag}", (await TodayAsync()).AddDays(-1));
+            await db.SaveChangesAsync();
+        }
+        async Task<(string Body, JsonElement Findings)> Read()
+        {
+            var body = await (await manager.GetAsync($"/api/continuity/capacity?perimeter={site}")).Content.ReadAsStringAsync();
+            return (body, JsonDocument.Parse(body).RootElement.GetProperty("findings"));
+        }
+
+        // Témoin : vue du gestionnaire, la suite en retard est nommée, vers sa fiche.
+        var (_, seen) = await Read();
+        Assert.Equal(1, seen.GetProperty("late").GetInt32());
+        var named = Assert.Single(seen.GetProperty("improvements").EnumerateArray());
+        Assert.Equal(improvement, Id(named));
+        Assert.Contains("confidentiel", named.GetProperty("title").GetString());
+
+        // L'amélioration passe dans un périmètre que le gestionnaire ne voit pas : sa fiche lui est refusée…
+        await using (var db = api.Database())
+        {
+            (await db.Improvements.SingleAsync(x => x.Id == improvement)).PerimeterId = other;
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal(HttpStatusCode.NotFound, (await manager.GetAsync($"/api/improvements/{improvement}")).StatusCode);
+        // … et le poste de pilotage la compte toujours, comme les indicateurs (SCM-33), sans la nommer ni y mener.
+        var (body, hidden) = await Read();
+        Assert.DoesNotContain("confidentiel", body);
+        Assert.Equal(1, hidden.GetProperty("late").GetInt32());
+        var row = Assert.Single(hidden.GetProperty("improvements").EnumerateArray());
+        Assert.Equal(0, Id(row));
+        Assert.Equal("", row.GetProperty("reference").GetString());
+        Assert.Equal("Amélioration d'un autre périmètre", row.GetProperty("title").GetString());
+        Assert.Equal(JsonValueKind.Null, row.GetProperty("dueDate").ValueKind);
+        Assert.True(row.GetProperty("hidden").GetBoolean());
+        // L'Admin, qui voit tout, la lit nommée.
+        var all = (await Json(await admin.GetAsync($"/api/continuity/capacity?perimeter={site}"))).GetProperty("findings");
+        Assert.Equal(improvement, Id(Assert.Single(all.GetProperty("improvements").EnumerateArray())));
+    }
+
+    [Fact]
     public async Task SCM_16_activation_reelle_ouverte_depuis_un_incident_majeur()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];

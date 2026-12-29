@@ -137,6 +137,17 @@ it('montre les constats sans suite et les suites en retard, chacun vers sa fiche
   expect(within(line).getAllByRole('link').map(a => a.getAttribute('href'))).toEqual(['/continuity/exercises/7', '/continuity/exercises/9', '/improvements/12'])
 })
 
+it('une suite en retard d\'un périmètre qu\'on ne voit pas est comptée, sans lien ni échéance', async () => {
+  continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ findings: {
+    open: 0, exercises: [], late: 2, improvements: [
+      { id: 12, reference: 'AMI-2026-0012', title: 'Désigner la cellule de crise', dueDate: '2026-12-20T00:00:00Z', hidden: false },
+      { id: 0, reference: '', title: 'Amélioration d\'un autre périmètre', dueDate: null, hidden: true }] } })))
+  renderAt()
+  const line = (await screen.findByText('Constats')).closest('p')
+  expect(line.textContent).toBe('Constats : aucun constat sans suite ; 2 suite(s) en retard : AMI-2026-0012 Désigner la cellule de crise (échéance le 20/12/2026), Amélioration d\'un autre périmètre.')
+  expect(within(line).getAllByRole('link').map(a => a.getAttribute('href'))).toEqual(['/improvements/12'])
+})
+
 it('sans constat ouvert ni suite en retard, la ligne le dit', async () => {
   continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ findings: { open: 0, exercises: [], late: 0, improvements: [] } })))
   renderAt()

@@ -91,8 +91,9 @@ function Findings({ findings }) {
       </>} ;{' '}
       {findings.late === 0 ? 'aucune suite en retard' : <>
         {findings.late} suite(s) en retard :{' '}
-        {findings.improvements.map((i, k) => <React.Fragment key={i.id}>{k > 0 && ', '}
-          <Link to={'/improvements/' + i.id}>{i.reference} {i.title}</Link> (échéance le {calendarFr(i.dueDate)})
+        {findings.improvements.map((i, k) => <React.Fragment key={i.hidden ? 'masquée-' + k : i.id}>{k > 0 && ', '}
+          {/* PER-08 : une amélioration d'un périmètre qu'on ne voit pas est comptée, sans nom, sans échéance ni lien. */}
+          {i.hidden ? i.title : <><Link to={'/improvements/' + i.id}>{i.reference} {i.title}</Link> (échéance le {calendarFr(i.dueDate)})</>}
         </React.Fragment>)}
       </>}.
     </p>
