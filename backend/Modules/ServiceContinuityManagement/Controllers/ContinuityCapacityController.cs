@@ -7,13 +7,14 @@ using Tafarina.Api.Core.Data;
 using Tafarina.Api.Core.Organisation;
 using Tafarina.Api.Core.Perimeters;
 using Tafarina.Api.Core.Records;
+using Tafarina.Api.Modules.ComplianceAssessment;
 using Tafarina.Api.Modules.ContinualImprovement;
 using Tafarina.Api.Modules.ServiceConfigurationManagement;
 
 namespace Tafarina.Api.Modules.ServiceContinuityManagement;
 
 /// <summary>
-/// Pilotage de la capacité de reconstruction (SCM-30, étapes 1a à 1f : SCM-31, SCM-32, SCM-34 à SCM-36 ; opérations en cours, SCM-25 ; preuves, SCM-37 ; périmètres exercés en crise, SCM-21 ; constats sans suite et suites en retard, SCM-07) : gestionnaires, sur leurs
+/// Pilotage de la capacité de reconstruction (SCM-30, étapes 1a à 1f : SCM-31, SCM-32, SCM-34 à SCM-36 ; opérations en cours, SCM-25 ; preuves, SCM-37 ; périmètres exercés en crise, SCM-21 ; constats sans suite et suites en retard, SCM-07 ; déclaré de la dernière évaluation NIS 2 validée, NIS-10) : gestionnaires, sur leurs
 /// périmètres ; Admin, sur tous ou sur l'un d'eux. Calculé à chaque lecture.
 /// </summary>
 [ApiController]
@@ -145,6 +146,58 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
         };
     }
 
+    /// <summary>
+    /// SCM-30 : les thématiques NIS 2 dont le poste de pilotage montre le déclaré, à côté du calculé — la continuité, la crise et
+    /// les exercices, dans cet ordre. Comparées comme la preuve de la résilience (<see cref="ResilienceEvidence"/>) : une
+    /// structure importée peut écrire un nom autrement (casse, espaces).
+    /// </summary>
+    public static readonly string[] DeclaredThemes = ["Continuité et reprise d'activité", "Gestion de crise", "Exercices, tests et entraînements"];
+
+    /// <summary>
+    /// SCM-30, NIS-10 : le déclaré — pour chaque périmètre du champ, sa dernière évaluation NIS 2 validée et, pour chacune des
+    /// thématiques de <see cref="DeclaredThemes"/>, son score, calculé comme la synthèse de l'évaluation sur les exigences
+    /// figées à la validation (NIS-18) ; null sans réponse notée ou sans exigence de la thématique. Un périmètre sans évaluation
+    /// validée figure avec <c>Assessment</c> à null : le poste de pilotage dit qu'il n'a rien déclaré.
+    /// </summary>
+    private async Task<List<object>> DeclaredAsync(List<int>? managed)
+    {
+        var perimeters = await db.Perimeters.AsNoTracking().Where(p => p.DeletedAt == null && (managed == null || managed.Contains(p.Id)))
+            .OrderBy(p => p.Name).Select(p => new { p.Id, p.Name }).ToListAsync();
+        var ids = perimeters.Select(p => p.Id).ToList();
+        var validated = await db.Assessments.AsNoTracking().Where(a => a.Status == "Validée" && ids.Contains(a.PerimeterId))
+            .OrderByDescending(a => a.ValidatedAt).ThenByDescending(a => a.Id).ToListAsync();
+        var last = validated.GroupBy(a => a.PerimeterId).ToDictionary(g => g.Key, g => g.First());
+        var lastIds = last.Values.Select(a => a.Id).ToList();
+        var responses = (await db.AssessmentResponses.AsNoTracking().Where(r => lastIds.Contains(r.AssessmentId)).ToListAsync())
+            .ToLookup(r => r.AssessmentId);
+        var declared = new List<object>();
+        foreach (var p in perimeters)
+        {
+            if (!last.TryGetValue(p.Id, out var a))
+            {
+                declared.Add(new { PerimeterId = p.Id, PerimeterName = p.Name, Assessment = (object?)null, Themes = Array.Empty<object>() });
+                continue;
+            }
+            var requirements = await AssessmentReferential.RequirementsAsync(db, a);
+            var scores = responses[a.Id].ToDictionary(r => r.RequirementId, r => r.NotApplicable ? null : r.Score);
+            declared.Add(new
+            {
+                PerimeterId = p.Id, PerimeterName = p.Name,
+                Assessment = (object?)new { a.Id, a.Reference, a.Title, a.ValidatedAt },
+                Themes = DeclaredThemes.Select(theme =>
+                {
+                    var own = requirements.Where(r => StructureFile.Norm(r.Theme) == StructureFile.Norm(theme)).ToList();
+                    return (object)new
+                    {
+                        Theme = theme, Percent = Scoring.Percent(own.Select(r => scores.GetValueOrDefault(r.Id))),
+                        Applicable = own.Count, Rated = own.Count(r => scores.GetValueOrDefault(r.Id) is not null),
+                    };
+                }).ToArray(),
+            });
+        }
+        return declared;
+    }
+
     [HttpGet]
     public async Task<IActionResult> Get([FromQuery] int? perimeter)
     {
@@ -169,6 +222,7 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
             Proofs = Proofs(rows, clock.Today),
             Crises = await CrisesAsync(managed),
             Findings = await FindingsAsync(managed),
+            Declared = await DeclaredAsync(managed),
             Preparation = await PreparationAsync(managed),
             // SCM-30, SCM-42 : l'âge du dernier dossier hors ligne du périmètre lu.
             OfflineKit = managed is [var kitOf] ? await OfflineKit.AgeAsync(db, kitOf, clock.Today, clock.Zone) : null,
