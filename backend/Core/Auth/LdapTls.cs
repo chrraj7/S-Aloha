@@ -31,15 +31,23 @@ public static class LdapTls
     }
 
     /// <summary>
-    /// Branche l'autorité configurée sur une connexion LDAPS (sans effet hors LDAPS ou sans
-    /// <c>Ldap:CaCertificatePath</c>). Lève <see cref="InvalidOperationException"/> si le fichier est
-    /// introuvable ou invalide.
+    /// Options d'une connexion LDAP : LDAPS si <paramref name="useSsl"/>, avec l'autorité configurée
+    /// (sans effet hors LDAPS ou sans <c>Ldap:CaCertificatePath</c> : validation par défaut du système).
+    /// Lève <see cref="InvalidOperationException"/> si le fichier est introuvable ou invalide.
     /// </summary>
-    public static void Apply(LdapConnection conn, IConfiguration config)
+    /// <remarks>
+    /// Novell.Directory.Ldap 4.1 déclare obsolète le délégué <c>UserDefinedServerCertValidationDelegate</c>
+    /// de <see cref="LdapConnection"/> ; ses options le remplacent, et la bibliothèque les consulte
+    /// avant lui à la poignée de main TLS (#899).
+    /// </remarks>
+    public static LdapConnectionOptions Options(bool useSsl, IConfiguration config)
     {
-        if (!conn.SecureSocketLayer) return;
+        var options = new LdapConnectionOptions();
+        if (!useSsl) return options;
+        options.UseSsl();
         if (Validator(config["Ldap:CaCertificatePath"]) is { } validator)
-            conn.UserDefinedServerCertValidationDelegate += new Novell.Directory.Ldap.RemoteCertificateValidationCallback(validator.Invoke);
+            options.ConfigureRemoteCertificateValidationCallback(validator);
+        return options;
     }
 
     /// <summary>Charge le fichier PEM ; une erreur claire plutôt qu'un échec LDAPS obscur.</summary>
