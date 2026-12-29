@@ -127,6 +127,23 @@ it('tous les périmètres exercés en crise, la ligne n\'en nomme aucun', async 
   expect(line.textContent).toBe('Crise : 2 périmètre(s) exercé(s) en crise depuis 12 mois sur 2.')
 })
 
+it('montre les constats sans suite et les suites en retard, chacun vers sa fiche', async () => {
+  continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ findings: {
+    open: 3, exercises: [{ id: 7, reference: 'EXE-2026-0007', title: 'Crise annuaire', open: 2 }, { id: 9, reference: 'EXE-2026-0009', title: 'Reprise paie', open: 1 }],
+    late: 1, improvements: [{ id: 12, reference: 'AMI-2026-0012', title: 'Désigner la cellule de crise', dueDate: '2026-12-20T00:00:00Z' }] } })))
+  renderAt()
+  const line = (await screen.findByText('Constats')).closest('p')
+  expect(line.textContent).toBe('Constats : 3 constat(s) sans suite : EXE-2026-0007 Crise annuaire (2), EXE-2026-0009 Reprise paie (1) ; 1 suite(s) en retard : AMI-2026-0012 Désigner la cellule de crise (échéance le 20/12/2026).')
+  expect(within(line).getAllByRole('link').map(a => a.getAttribute('href'))).toEqual(['/continuity/exercises/7', '/continuity/exercises/9', '/improvements/12'])
+})
+
+it('sans constat ouvert ni suite en retard, la ligne le dit', async () => {
+  continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ findings: { open: 0, exercises: [], late: 0, improvements: [] } })))
+  renderAt()
+  const line = (await screen.findByText('Constats')).closest('p')
+  expect(line.textContent).toBe('Constats : aucun constat sans suite ; aucune suite en retard.')
+})
+
 it('sans opération en cours, le poste de pilotage le dit', async () => {
   continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ operations: [] })))
   renderAt()

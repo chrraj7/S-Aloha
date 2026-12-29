@@ -1295,6 +1295,68 @@ public class ContinuityExercisesTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SCM_30_le_poste_de_pilotage_montre_les_constats_sans_suite_et_les_suites_en_retard()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (_, site, managerName, _, memberName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        async Task<(int Open, string Exercises, int Late, string Improvements)> Findings()
+        {
+            var f = (await Json(await manager.GetAsync($"/api/continuity/capacity?perimeter={site}"))).GetProperty("findings");
+            return (f.GetProperty("open").GetInt32(), string.Join(" ", f.GetProperty("exercises").EnumerateArray().Select(e => $"{Id(e)}:{e.GetProperty("open").GetInt32()}")),
+                f.GetProperty("late").GetInt32(), string.Join(" ", f.GetProperty("improvements").EnumerateArray().Select(Id)));
+        }
+        async Task<int> Realized(string title)
+        {
+            var id = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise(title, site, type: "Crise"))));
+            await Json(await manager.PutAsJsonAsync($"{Url}/{id}", Exercise(title, site, type: "Crise", status: "Préparé", scenario: "S", objectives: "O",
+                participants: new[] { new { principalType = "User", principalId = memberName } })));
+            await Json(await manager.PostAsJsonAsync($"{Url}/{id}/realization",
+                await WithPresences(manager, id, new { performedOn = await TodayAsync(), durationHours = 2, result = "Partiellement atteint" })));
+            return id;
+        }
+
+        Assert.Equal((0, "", 0, ""), await Findings());
+        // Deux constats sans suite sur un exercice réalisé : il est nommé, avec leur nombre.
+        var id = await Realized($"Crise {tag}");
+        var findings = $"{Url}/{id}/findings";
+        var minor = Id(await Json(await manager.PostAsJsonAsync(findings, new { text = "Les numéros d'astreinte étaient périmés." })));
+        var major = Id(await Json(await manager.PostAsJsonAsync(findings, new { text = "Aucune cellule de crise désignée.", severity = "Majeur" })));
+        Assert.Equal((2, $"{id}:2", 0, ""), await Findings());
+        // Un constat accepté a sa suite ; l'autre reçoit une amélioration, sans échéance : rien n'est en retard.
+        await Json(await manager.PutAsJsonAsync($"{findings}/{minor}", new { accepted = true, acceptanceReason = "Liste refaite depuis." }));
+        var improvement = (await Json(await manager.PostAsync($"{findings}/{major}/improvement", null))).GetProperty("linkedId").GetInt32();
+        Assert.Equal((0, "", 0, ""), await Findings());
+        // L'échéance de l'amélioration passe : la suite est en retard ; réalisée, elle ne l'est plus.
+        var today = await TodayAsync();
+        await using (var db = api.Database())
+        {
+            var i = await db.Improvements.SingleAsync(x => x.Id == improvement);
+            i.DueDate = today.AddDays(-1);
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal((0, "", 1, $"{improvement}"), await Findings());
+        await using (var db = api.Database())
+        {
+            var i = await db.Improvements.SingleAsync(x => x.Id == improvement);
+            i.Status = "Réalisée";
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal((0, "", 0, ""), await Findings());
+        // Un exercice annulé n'a plus de suite à donner : son constat ne compte pas.
+        var cancelled = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Crise {tag} bis", site, type: "Crise"))));
+        await Json(await manager.PostAsJsonAsync($"{Url}/{cancelled}/findings", new { text = "Constat d'un exercice abandonné." }));
+        Assert.Equal((1, $"{cancelled}:1", 0, ""), await Findings());
+        await using (var db = api.Database())
+        {
+            var e = await db.ContinuityExercises.SingleAsync(x => x.Id == cancelled);
+            e.Status = "Annulé";
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal((0, "", 0, ""), await Findings());
+    }
+
+    [Fact]
     public async Task SCM_16_activation_reelle_ouverte_depuis_un_incident_majeur()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];

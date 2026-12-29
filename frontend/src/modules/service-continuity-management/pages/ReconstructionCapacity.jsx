@@ -2,7 +2,8 @@
 // des services par niveau (SCM-34), priorités, gain d'indice et simulation (SCM-31, SCM-36), relu toutes les 60 secondes
 // tant que la page est à l'écran (SCM-26), puis l'évolution relevée chaque lundi (SCM-32) ; les opérations en cours, exercices
 // et activations réelles, avec leur avancement et leur reprise projetée (SCM-25) ; les preuves, éprouvées depuis 12 mois, tenues
-// dans le RTO cible ou à confirmer (SCM-37) ; les périmètres exercés en crise depuis 12 mois (SCM-21).
+// dans le RTO cible ou à confirmer (SCM-37) ; les périmètres exercés en crise depuis 12 mois (SCM-21) ; les constats sans suite
+// et les suites en retard (SCM-07).
 import React, { useCallback, useEffect, useState } from 'react'
 import { ago } from '../config'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -68,6 +69,30 @@ function Crises({ crises }) {
       {crises.missing.length > 0 && <> ; sans Crise réalisée depuis 12 mois :{' '}
         {crises.missing.map((p, k) => <React.Fragment key={p.id}>{k > 0 && ', '}
           <Link to={`/continuity/programme?perimeter=${p.id}`}>{p.name}</Link> ({p.lastCrisisOn ? `dernière le ${calendarFr(p.lastCrisisOn)}` : 'jamais'})
+        </React.Fragment>)}
+      </>}.
+    </p>
+  )
+}
+
+/**
+ * SCM-30, SCM-07 : les constats sans suite, chaque exercice qui en porte vers sa fiche, et les suites en retard, chaque
+ * amélioration vers la sienne.
+ */
+function Findings({ findings }) {
+  return (
+    <p className="card-help">
+      <b>Constats</b> :{' '}
+      {findings.open === 0 ? 'aucun constat sans suite' : <>
+        {findings.open} constat(s) sans suite :{' '}
+        {findings.exercises.map((e, k) => <React.Fragment key={e.id}>{k > 0 && ', '}
+          <Link to={'/continuity/exercises/' + e.id}>{e.reference} {e.title}</Link> ({e.open})
+        </React.Fragment>)}
+      </>} ;{' '}
+      {findings.late === 0 ? 'aucune suite en retard' : <>
+        {findings.late} suite(s) en retard :{' '}
+        {findings.improvements.map((i, k) => <React.Fragment key={i.id}>{k > 0 && ', '}
+          <Link to={'/improvements/' + i.id}>{i.reference} {i.title}</Link> (échéance le {calendarFr(i.dueDate)})
         </React.Fragment>)}
       </>}.
     </p>
@@ -209,6 +234,7 @@ export default function ReconstructionCapacity() {
           <Operations operations={data.operations ?? []} />
           {data.proofs && <Proofs proofs={data.proofs} services={services} />}
           {data.crises && <Crises crises={data.crises} />}
+          {data.findings && <Findings findings={data.findings} />}
           {/* SCM-30, SCM-41 : l'organisation — le taux de préparation du périmètre lu, sur l'état qu'il tient ou qu'il suit. */}
           {data.preparation && <p className="card-help">
             <b>Préparation</b> : {data.preparation.rate.percent == null ? 'aucun point à préparer' : `${numberFr(data.preparation.rate.percent, 1)} %`}
