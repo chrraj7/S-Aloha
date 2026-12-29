@@ -2,10 +2,11 @@ import React from 'react'
 import { api } from '../../../api'
 import { dateTimeFr, calendarFr, todayIso } from '../../../core/fields'
 import PartTable from './PartTable'
+import StatusBadge from '../../../core/components/StatusBadge'
 import useIsLead from '../rights'
 
-const badge = (text, tone) => <span className={'badge t-' + tone}>{text}</span>
-const PHASE_TONE = { 'À venir': 'new', 'En cours': 'progress', 'Terminée': 'done' }
+// Tonalités déclarées, une liste par registre : le statut s'affiche par StatusBadge (constat 87).
+const PHASE_STATUSES = [{ value: 'À venir', tone: 'new' }, { value: 'En cours', tone: 'progress' }, { value: 'Terminée', tone: 'done' }]
 
 /** Phases (cycle en V) ou étapes de gestion (PRINCE2) — PRJ-10, PRJ-20, PRJ-21. */
 export function Phases({ project, stages, onChanged }) {
@@ -34,10 +35,12 @@ export function Phases({ project, stages, onChanged }) {
         { h: '#', v: r => r.order },
         { h: stages ? 'Étape' : 'Phase', v: r => <b>{r.name}</b> },
         { h: 'Prévu', v: r => `${calendarFr(r.plannedStart)} → ${calendarFr(r.plannedEnd)}` },
-        { h: 'Statut', v: r => <>{badge(r.status, PHASE_TONE[r.status])}{r.approvedAt && <div className="muted small">Validée par {r.approvedBy}, {dateTimeFr(r.approvedAt)}</div>}</> },
+        { h: 'Statut', v: r => <><StatusBadge statuses={PHASE_STATUSES} status={r.status} />{r.approvedAt && <div className="muted small">Validée par {r.approvedBy}, {dateTimeFr(r.approvedAt)}</div>}</> },
       ]} />
   )
 }
+
+const MILESTONE_STATES = [{ value: 'Atteint', tone: 'done' }, { value: 'En retard', tone: 'bad' }, { value: 'À venir', tone: 'new' }]
 
 export function Milestones({ project, onChanged }) {
   const lead = useIsLead(project)
@@ -55,13 +58,14 @@ export function Milestones({ project, onChanged }) {
       columns={[
         { h: 'Jalon', v: r => <b>{r.name}</b> },
         { h: 'Échéance', v: r => calendarFr(r.dueDate) },
-        { h: 'État', v: r => r.achievedAt ? badge('Atteint', 'done')
-          : r.dueDate && r.dueDate.slice(0, 10) < today ? badge('En retard', 'bad') : badge('À venir', 'new') },
+        { h: 'État', v: r => <StatusBadge statuses={MILESTONE_STATES}
+          status={r.achievedAt ? 'Atteint' : r.dueDate && r.dueDate.slice(0, 10) < today ? 'En retard' : 'À venir'} /> },
       ]} />
   )
 }
 
-const DELIVERABLE_TONE = { 'À produire': 'new', 'En cours': 'progress', 'Livré': 'wait', 'Validé': 'done' }
+const DELIVERABLE_STATUSES = [{ value: 'À produire', tone: 'new' }, { value: 'En cours', tone: 'progress' },
+  { value: 'Livré', tone: 'wait' }, { value: 'Validé', tone: 'done' }]
 
 /** Livrables — PRJ-11 : seul le chef de projet ou un gestionnaire valide. */
 export function Deliverables({ project, onChanged }) {
@@ -80,10 +84,12 @@ export function Deliverables({ project, onChanged }) {
       columns={[
         { h: 'Livrable', v: r => <b>{r.name}</b> },
         { h: 'Échéance', v: r => calendarFr(r.dueDate) },
-        { h: 'Statut', v: r => <>{badge(r.status, DELIVERABLE_TONE[r.status])}{r.validatedBy && <div className="muted small">par {r.validatedBy}</div>}</> },
+        { h: 'Statut', v: r => <><StatusBadge statuses={DELIVERABLE_STATUSES} status={r.status} />{r.validatedBy && <div className="muted small">par {r.validatedBy}</div>}</> },
       ]} />
   )
 }
+
+const RISK_STATUSES = [{ value: 'Ouvert', tone: 'progress' }, { value: 'Clos', tone: 'closed' }]
 
 /** Registre des risques — PRJ-15 : score = probabilité × impact, critique à partir de 15. */
 export function Risks({ project, onChanged }) {
@@ -105,13 +111,15 @@ export function Risks({ project, onChanged }) {
       columns={[
         { h: 'Risque', v: r => <b>{r.title}</b> },
         { h: 'Score', v: r => <span title={`Probabilité ${r.probability} × impact ${r.impact}`}>
-          {r.score >= 15 && r.status === 'Ouvert' ? badge(`${r.score} critique`, 'bad') : r.score}</span> },
+          {r.score >= 15 && r.status === 'Ouvert' ? <span className="badge t-bad">{r.score} critique</span> : r.score}</span> },
         { h: 'Réponse', v: r => r.response },
         { h: 'Propriétaire', v: r => r.ownerDisplayName || '—' },
-        { h: 'Statut', v: r => badge(r.status, r.status === 'Ouvert' ? 'progress' : 'closed') },
+        { h: 'Statut', v: r => <StatusBadge statuses={RISK_STATUSES} status={r.status} /> },
       ]} />
   )
 }
+
+const ISSUE_STATUSES = [{ value: 'Ouvert', tone: 'progress' }, { value: 'En traitement', tone: 'progress' }, { value: 'Clos', tone: 'closed' }]
 
 /** Registre des incidents projet (PRINCE2 « issues ») — distincts des incidents ITIL. */
 export function Issues({ project, onChanged }) {
@@ -132,7 +140,7 @@ export function Issues({ project, onChanged }) {
         { h: 'Intitulé', v: r => <b>{r.title}</b> },
         { h: 'Type', v: r => r.type },
         { h: 'Gravité', v: r => r.severity },
-        { h: 'Statut', v: r => badge(r.status, r.status === 'Clos' ? 'closed' : 'progress') },
+        { h: 'Statut', v: r => <StatusBadge statuses={ISSUE_STATUSES} status={r.status} /> },
       ]} />
   )
 }
