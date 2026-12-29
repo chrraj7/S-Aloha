@@ -67,7 +67,7 @@ public sealed class FakeSmtpServer : IAsyncLifetime
     public Task DisposeAsync() { _stop.Cancel(); _listener.Stop(); return Task.CompletedTask; }
 }
 
-/// <summary>Stockage S3 factice, adressage par chemin, comme Garage : objets en mémoire, clé d'accès vérifiée.</summary>
+/// <summary>Stockage S3 factice, adressage par chemin, comme Sompitra : objets en mémoire, clé d'accès vérifiée.</summary>
 public sealed class FakeS3Server : IAsyncLifetime
 {
     public const string AccessKey = "GKessai0123", Bucket = "pieces-jointes";
@@ -178,7 +178,7 @@ public class PlatformSettingsTests(ApiFixture api, FakeSmtpServer smtp, FakeS3Se
 
     private object Storage(string? secret, bool enabled = true, string? bucket = FakeS3Server.Bucket, string accessKey = FakeS3Server.AccessKey) => new
     {
-        enabled, endpoint = s3.Url, region = "garage", bucket, accessKey, secretKey = secret, pathStyle = true, maxFileMb = 10
+        enabled, endpoint = s3.Url, region = "us-east-1", bucket, accessKey, secretKey = secret, pathStyle = true, maxFileMb = 10
     };
 
     [Fact]
@@ -207,5 +207,18 @@ public class PlatformSettingsTests(ApiFixture api, FakeSmtpServer smtp, FakeS3Se
         await Json(await Admin.PutAsJsonAsync("/api/admin/settings/storage", Storage(null, accessKey: "GKinconnue")));
         Assert.False((await Json(await Admin.PostAsync("/api/admin/settings/storage/test", null))).GetProperty("ok").GetBoolean());
         await Json(await Admin.PutAsJsonAsync("/api/admin/settings/storage", Storage(null, enabled: false)));
+    }
+
+    [Fact]
+    public async Task ADR_0035_region_vide_et_exemple_d_adresse_sont_ceux_de_sompitra()
+    {
+        var saved = await Json(await Admin.PutAsJsonAsync("/api/admin/settings/storage",
+            new { enabled = false, endpoint = "http://sompitra:3900", region = " ", bucket = "tafarina", accessKey = "", maxFileMb = 10 }));
+        Assert.Equal("us-east-1", saved.GetProperty("region").GetString());
+
+        var refused = await Admin.PutAsJsonAsync("/api/admin/settings/storage",
+            new { enabled = false, endpoint = "file:///etc", bucket = "tafarina", accessKey = "", maxFileMb = 10 });
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("http://sompitra:3900", await refused.Content.ReadAsStringAsync());
     }
 }

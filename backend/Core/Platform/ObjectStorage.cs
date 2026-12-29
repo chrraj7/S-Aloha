@@ -8,7 +8,7 @@ using Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery;
 namespace Tafarina.Api.Core.Platform;
 
 /// <summary>
-/// Stockage objet compatible S3 (Garage, ADR-0020) réglé dans la console (ADM-61) : dépôt,
+/// Stockage objet compatible S3 (ADR-0020) réglé dans la console (ADM-61) : dépôt,
 /// lecture et suppression d'objets dans le bucket configuré.
 /// </summary>
 public class ObjectStorage(AppDbContext db, CredentialVault vault)
@@ -28,7 +28,7 @@ public class ObjectStorage(AppDbContext db, CredentialVault vault)
             ForcePathStyle = s.PathStyle,
             Timeout = TimeSpan.FromSeconds(30),
             MaxErrorRetry = 1,
-            // Garage et la plupart des stockages compatibles n'acceptent pas les sommes de contrôle
+            // La plupart des stockages compatibles n'acceptent pas les sommes de contrôle
             // ajoutées par défaut depuis la version 4 du SDK : seulement quand l'opération l'exige.
             RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
             ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED,

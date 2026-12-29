@@ -17,11 +17,11 @@ flowchart LR
     A -- "EF Core" --> D[("db<br/>PostgreSQL 16 · pgvector")]
     A -- "LDAP(S) 389/636" --> AD[["Active Directory<br/>on-prem"]]
     A -. "HTTP 11434, facultatif" .-> E["embeddings<br/>Ollama · bge-m3"]
-    A -. "S3, facultatif" .-> G["garage<br/>pièces jointes"]
+    A -. "S3, facultatif" .-> G["sompitra<br/>pièces jointes"]
     AG(["Agent d'inventaire<br/>postes Windows · Linux"]) -. "HTTPS sortant, /api/agent/, facultatif" .-> W
 ```
 
-Quatre containers de base, orchestrés par `docker-compose.yml` : **web** (nginx sert le build React et proxifie `/api/` vers l'API), **api** (ASP.NET Core 11), **db** (PostgreSQL 16 avec l'extension pgvector, [ADR-0022](../decisions/adr-0022-pgvector-similarite-dans-postgresql.md), volume persistant `pgdata`) et **embeddings** (Ollama, modèle `bge-m3`, réseau interne seulement), facultatif : sans lui, la recherche reste lexicale ([recherche](recherche.md), [ADR-0013](../decisions/adr-0013-recherche-hybride-service-embeddings-separe.md)). Trois autres ne démarrent qu'avec leur profil : **garage** (`pieces-jointes`, stockage compatible S3 des pièces jointes, [ADR-0020](../decisions/adr-0020-pieces-jointes-s3-et-smtp-configurables.md)), **features** (`fonctionnalites`, tri assisté et CMDB assistée, qui n'appelle que le port interne de l'API) et **mcp** (`mcp`, serveur MCP en lecture seule, relayé par nginx sur `/mcp`) ([fonctionnalités optionnelles](fonctionnalites-optionnelles.md)).
+Quatre containers de base, orchestrés par `docker-compose.yml` : **web** (nginx sert le build React et proxifie `/api/` vers l'API), **api** (ASP.NET Core 11), **db** (PostgreSQL 16 avec l'extension pgvector, [ADR-0022](../decisions/adr-0022-pgvector-similarite-dans-postgresql.md), volume persistant `pgdata`) et **embeddings** (Ollama, modèle `bge-m3`, réseau interne seulement), facultatif : sans lui, la recherche reste lexicale ([recherche](recherche.md), [ADR-0013](../decisions/adr-0013-recherche-hybride-service-embeddings-separe.md)). Trois autres ne démarrent qu'avec leur profil : **sompitra** (`pieces-jointes`, stockage compatible S3 des pièces jointes, [ADR-0035](../decisions/adr-0035-sompitra-stockage-des-pieces-jointes.md)), **features** (`fonctionnalites`, tri assisté et CMDB assistée, qui n'appelle que le port interne de l'API) et **mcp** (`mcp`, serveur MCP en lecture seule, relayé par nginx sur `/mcp`) ([fonctionnalités optionnelles](fonctionnalites-optionnelles.md)).
 
 Deux clients utilisent l'API : l'interface web, par le cookie de session, et l'application
 mobile [Tafarina Mobile](https://github.com/tafarina-project/tafarina-mobile) (iOS et Android, Expo,

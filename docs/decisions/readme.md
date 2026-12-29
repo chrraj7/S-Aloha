@@ -28,7 +28,7 @@ son état actuel, et pas seulement *quel* est cet état.
 | [0017](adr-0017-observabilite-journal-json-et-opentelemetry.md) | Observabilité : journal JSON, OpenTelemetry optionnel | 2026-10-19 | accepté |
 | [0018](adr-0018-jeton-en-cookie-httponly-et-csp.md) | Jeton de session en cookie HttpOnly, politique CSP | 2026-10-19 | accepté |
 | [0019](adr-0019-console-d-administration.md) | Administration : utilisateurs depuis l'annuaire, fusion des doublons, catégories | 2026-10-19 | accepté |
-| [0020](adr-0020-pieces-jointes-s3-et-smtp-configurables.md) | Pièces jointes sur un stockage compatible S3 (Garage), courriels par un SMTP configurable, réglés dans la console | 2026-10-23 | accepté |
+| [0020](adr-0020-pieces-jointes-s3-et-smtp-configurables.md) | Pièces jointes sur un stockage compatible S3 (Garage), courriels par un SMTP configurable, réglés dans la console | 2026-10-23 | accepté, stockage de référence remplacé par [0035](adr-0035-sompitra-stockage-des-pieces-jointes.md) |
 | [0021](adr-0021-langage-visuel-v2-sombre-et-nouvel-embleme.md) | Langage visuel v2 : sombre par défaut, nouvel emblème, polices servies par l'application | 2026-10-23 | accepté, emblème et repère de section remplacés par [0033](adr-0033-s-aloha-devient-tafarina.md) |
 | [0022](adr-0022-pgvector-similarite-dans-postgresql.md) | pgvector : la similarité des vecteurs est calculée dans PostgreSQL | 2026-11-09 | accepté |
 | [0023](adr-0023-fonctionnalites-optionnelles-et-modele-de-langage.md) | Fonctionnalités optionnelles : un conteneur commun, à part des fonctions de base, activé par l'Admin ; modèle de langage par un connecteur unique, dans le SI ou hébergé | 2026-11-23 | accepté, revient sur l'ADR-0013 pour le modèle de langage |
@@ -43,6 +43,7 @@ son état actuel, et pas seulement *quel* est cet état.
 | [0032](adr-0032-gestion-de-la-continuite-des-services.md) | Gestion de la continuité des services : une capacité de reconstruction pilotée en direct, éprouvée par des exercices | 2026-12-18 | proposé |
 | [0033](adr-0033-s-aloha-devient-tafarina.md) | S-Aloha devient Tafarina : nouveau nom, nouvel emblème, identifiants renommés en version 1.4.0 | 2026-12-28 | accepté, supersède en partie [0021](adr-0021-langage-visuel-v2-sombre-et-nouvel-embleme.md) et [0003](adr-0003-plateforme-modulaire-par-processus-itil.md) |
 | [0034](adr-0034-agent-d-inventaire-en-rust.md) | Agent d'inventaire : exécutable autonome en Rust, rapport HTTPS sortant vers le sas, enrôlement par jeton de périmètre | 2026-12-29 | accepté, remplace [0026](adr-0026-agent-d-inventaire-nomade.md) |
+| [0035](adr-0035-sompitra-stockage-des-pieces-jointes.md) | Sompitra, moteur S3 réduit au besoin, fourni pour les pièces jointes à la place de Garage | 2026-12-29 | accepté |
 
 Les choix fondateurs antérieurs à cette base (authentification AD LDAP → JWT, analyses
 RCA stockées en JSON) sont décrits dans [`reference/architecture.md`](../reference/architecture.md)

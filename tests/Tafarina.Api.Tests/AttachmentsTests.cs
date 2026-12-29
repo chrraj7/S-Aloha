@@ -22,7 +22,7 @@ public class AttachmentsTests(ApiFixture api, FakeS3Server s3) : IClassFixture<F
 
     private Task<HttpResponseMessage> Storage(bool enabled, int maxFileMb = 1) => api.Client("Admin", "admin.soc25").PutAsJsonAsync("/api/admin/settings/storage", new
     {
-        enabled, endpoint = s3.Url, region = "garage", bucket = FakeS3Server.Bucket, accessKey = FakeS3Server.AccessKey, secretKey = "cle-secrete-s3", pathStyle = true, maxFileMb
+        enabled, endpoint = s3.Url, region = "us-east-1", bucket = FakeS3Server.Bucket, accessKey = FakeS3Server.AccessKey, secretKey = "cle-secrete-s3", pathStyle = true, maxFileMb
     });
 
     private static Task<HttpResponseMessage> Upload(HttpClient c, int incident, string name, byte[] bytes)

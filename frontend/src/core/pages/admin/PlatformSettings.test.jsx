@@ -5,7 +5,7 @@ import PlatformSettings from './PlatformSettings'
 
 const mail = { enabled: true, host: 'smtp.corp.local', port: 587, security: 'STARTTLS', username: 'relais', hasPassword: true,
   fromAddress: 'itsm@corp.local', fromName: 'Tafarina', updatedAt: '2026-10-23T08:00:00Z', updatedBy: 'Admin' }
-const storage = { enabled: false, endpoint: 'http://garage:3900', region: 'garage', bucket: 'tafarina', accessKey: 'GK1', hasSecretKey: false,
+const storage = { enabled: false, endpoint: 'http://sompitra:3900', region: 'us-east-1', bucket: 'tafarina', accessKey: 'GK1', hasSecretKey: false,
   pathStyle: true, maxFileMb: 10, updatedAt: null, updatedBy: null }
 const saveMail = vi.fn(dto => Promise.resolve({ ...mail, ...dto, hasPassword: dto.password !== '' }))
 const testMail = vi.fn(() => Promise.resolve({ ok: false, message: 'Échec de l’envoi : connexion refusée' }))
@@ -46,3 +46,9 @@ it('constat 81 : l’introduction parle à l’utilisateur, sans nom de réglage
   expect(intro.textContent).not.toContain('VaultKey')
 })
 
+it('ADR-0035 : la carte du stockage donne Sompitra en exemple', async () => {
+  render(<PlatformSettings />)
+  expect((await screen.findByLabelText('Adresse')).getAttribute('placeholder')).toBe('http://sompitra:3900')
+  expect(screen.getByText(/compatible S3, Sompitra par exemple/)).toBeTruthy()
+  expect(screen.getByLabelText(/Adressage par chemin \(Sompitra/)).toBeTruthy()
+})

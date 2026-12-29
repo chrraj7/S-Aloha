@@ -118,9 +118,9 @@ public partial class PlatformSettingsController(AppDbContext db, CredentialVault
         var endpoint = dto.Endpoint?.Trim().TrimEnd('/') ?? "";
         var bucket = dto.Bucket?.Trim() ?? "";
         var accessKey = dto.AccessKey?.Trim() ?? "";
-        var region = string.IsNullOrWhiteSpace(dto.Region) ? "garage" : dto.Region.Trim();
+        var region = string.IsNullOrWhiteSpace(dto.Region) ? "us-east-1" : dto.Region.Trim();
         if (endpoint != "" && (!Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https") || uri.Query != "" || uri.UserInfo != ""))
-            return BadRequest("Adresse du stockage invalide : une URL http(s), par exemple http://garage:3900.");
+            return BadRequest("Adresse du stockage invalide : une URL http(s), par exemple http://sompitra:3900.");
         if (bucket != "" && !BucketName().IsMatch(bucket)) return BadRequest("Nom de bucket invalide (3 à 63 caractères : minuscules, chiffres, points, tirets).");
         if (dto.MaxFileMb is < 1 or > 100) return BadRequest("Taille maximale d'une pièce jointe entre 1 et 100 Mo.");
         if (!string.IsNullOrEmpty(dto.SecretKey) && !vault.Configured) return BadRequest(CredentialVault.NotConfigured);

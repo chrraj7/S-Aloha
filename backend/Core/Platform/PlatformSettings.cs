@@ -27,7 +27,7 @@ public class MailSettings
 }
 
 /// <summary>
-/// ADM-61 : stockage objet compatible S3 (Garage) des pièces jointes (ADR-0020). Une seule
+/// ADM-61 : stockage objet compatible S3 des pièces jointes (ADR-0020). Une seule
 /// ligne ; la clé secrète est chiffrée par le coffre.
 /// </summary>
 public class StorageSettings
@@ -35,11 +35,11 @@ public class StorageSettings
     public int Id { get; set; } = 1;
     public bool Enabled { get; set; }
     [MaxLength(255)] public string Endpoint { get; set; } = "";
-    [MaxLength(50)] public string Region { get; set; } = "garage";
+    [MaxLength(50)] public string Region { get; set; } = "us-east-1";
     [MaxLength(63)] public string Bucket { get; set; } = "";
     [MaxLength(128)] public string AccessKey { get; set; } = "";
     public string? EncryptedSecretKey { get; set; }
-    /// <summary>Adressage par chemin (<c>endpoint/bucket/clé</c>), celui de Garage ; sinon par sous-domaine.</summary>
+    /// <summary>Adressage par chemin (<c>endpoint/bucket/clé</c>), celui de Sompitra ; sinon par sous-domaine.</summary>
     public bool PathStyle { get; set; } = true;
     /// <summary>Taille maximale d'une pièce jointe, en Mo (SOC-25).</summary>
     public int MaxFileMb { get; set; } = 10;

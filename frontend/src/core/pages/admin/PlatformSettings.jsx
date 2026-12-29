@@ -71,7 +71,7 @@ function MailCard() {
   )
 }
 
-/** ADM-61, ADM-63 : stockage objet compatible S3 (Garage) des pièces jointes. */
+/** ADM-61, ADM-63 : stockage objet compatible S3 des pièces jointes. */
 function StorageCard() {
   const [f, setF] = useState(null)
   const [secret, setSecret] = useState(null)
@@ -87,12 +87,12 @@ function StorageCard() {
   return (
     <div className="card">
       <h2 className="card-title">Pièces jointes (stockage S3)</h2>
-      <p className="muted small">Stockage objet compatible S3, Garage par exemple : les fichiers joints aux enregistrements y sont déposés, hors de la base.</p>
+      <p className="muted small">Stockage objet compatible S3, Sompitra par exemple : les fichiers joints aux enregistrements y sont déposés, hors de la base.</p>
       {error && <Notice tone="error">{error}</Notice>}
       <label className="inline-check">
         <input type="checkbox" checked={f.enabled} onChange={set('enabled')} /> Pièces jointes activées</label>
       <div className="row3">
-        <div className="field"><label htmlFor="s3-endpoint">Adresse</label><input id="s3-endpoint" value={f.endpoint} onChange={set('endpoint')} placeholder="http://garage:3900" /></div>
+        <div className="field"><label htmlFor="s3-endpoint">Adresse</label><input id="s3-endpoint" value={f.endpoint} onChange={set('endpoint')} placeholder="http://sompitra:3900" /></div>
         <div className="field"><label htmlFor="s3-region">Région</label><input id="s3-region" value={f.region} onChange={set('region')} /></div>
         <div className="field"><label htmlFor="s3-bucket">Bucket</label><input id="s3-bucket" value={f.bucket} onChange={set('bucket')} placeholder="tafarina" /></div>
       </div>
@@ -104,7 +104,7 @@ function StorageCard() {
         <div className="field"><label htmlFor="s3-max">Taille maximale d’un fichier (Mo)</label>
           <input id="s3-max" type="number" min="1" max="100" value={f.maxFileMb} onChange={set('maxFileMb')} /></div>
         <div className="field"><label className="inline-check">
-          <input type="checkbox" checked={f.pathStyle} onChange={set('pathStyle')} /> Adressage par chemin (Garage, MinIO)</label></div>
+          <input type="checkbox" checked={f.pathStyle} onChange={set('pathStyle')} /> Adressage par chemin (Sompitra, MinIO)</label></div>
       </div>
       <button className="btn" onClick={save}>Enregistrer</button>{' '}
       <button className="btn ghost" onClick={test}>Tester le dépôt</button>

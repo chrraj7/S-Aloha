@@ -3,7 +3,7 @@
 <sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
 
 - **Date** : 2026-10-23
-- **Statut** : accepté le 2026-10-23
+- **Statut** : accepté le 2026-10-23 ; stockage de référence remplacé par [ADR-0035](adr-0035-sompitra-stockage-des-pieces-jointes.md)
 - **Décideur** : Leipa
 
 ## Contexte
