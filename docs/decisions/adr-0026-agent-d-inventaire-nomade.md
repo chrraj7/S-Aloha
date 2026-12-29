@@ -3,7 +3,7 @@
 <sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
 
 - **Date** : 2026-11-24
-- **Statut** : accepté le 2026-12-05, sur le réseau de l'organisation seulement (voir la décision du mainteneur) ; depuis le 2026-12-28, l'agent est développé dans le dépôt [tafarina-agents](https://github.com/tafarina-project/tafarina-agents)
+- **Statut** : remplacé par [ADR-0034](adr-0034-agent-d-inventaire-en-rust.md) le 2026-12-29 ; accepté le 2026-12-05, sur le réseau de l'organisation seulement (voir la décision du mainteneur) ; depuis le 2026-12-28, l'agent est développé dans le dépôt [tafarina-agents](https://github.com/tafarina-project/tafarina-agents)
 - **Décideur** : Leipa
 
 ## Contexte

@@ -6,7 +6,7 @@
 > n'écoute pas**, ne collecte **aucune donnée d'utilisateur** et ne parle qu'en **HTTPS**, sur
 > le réseau de l'organisation (sur site ou par son VPN). Règles : [CFG-58 à
 > CFG-64](processus/gestion-de-la-configuration.md#5-règles-de-gestion) ; décision :
-> [ADR-0026](../decisions/adr-0026-agent-d-inventaire-nomade.md).
+> [ADR-0034](../decisions/adr-0034-agent-d-inventaire-en-rust.md).
 
 <sub>[← Gestion de la configuration](processus/gestion-de-la-configuration.md) · [Exploitation](exploitation.md) · [Sécurité](securite.md) · [Architecture](architecture.md)</sub>
 
@@ -117,7 +117,7 @@ stateDiagram-v2
 
 - **Suivi** ([CFG-62](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) : l'onglet « Agents d'inventaire » liste les agents des périmètres gérés avec leur actif du sas ; la console relance un agent **silencieux depuis plus de 30 jours** ou d'une **version antérieure à celle de l'API**.
 - **Révocation** : par le gestionnaire, agent par agent ; le rapport suivant reçoit 401 et l'agent efface son identité. Un jeton révoqué n'enrôle plus, sans toucher aux agents déjà enrôlés.
-- **Mise à jour** : pas de mise à jour automatique (ADR-0026) ; l'organisation déploie le nouveau binaire par ses outils (GPO, Intune, gestionnaire de paquets, script) : remplacer le fichier, puis redémarrer le service. L'identité et la configuration sont gardées ; relancer le script d'installation demande un nouveau jeton et réenrôle le poste.
+- **Mise à jour** : pas de mise à jour automatique (ADR-0034) ; l'organisation déploie le nouveau binaire par ses outils (GPO, Intune, gestionnaire de paquets, script) : remplacer le fichier, puis redémarrer le service. L'identité et la configuration sont gardées ; relancer le script d'installation demande un nouveau jeton et réenrôle le poste.
 
 ## 4. Données collectées
 
@@ -163,5 +163,5 @@ leurs fichiers.
 ## 7. Hors de cette version
 
 
-- macOS et ARM (ADR-0026 : Windows x64 et Linux x64 d'abord) ; paquets `.deb`, `.rpm` ou MSI.
+- macOS et ARM (ADR-0034 : Windows x64 et Linux x64 d'abord) ; paquets `.deb`, `.rpm` ou MSI.
 - Toute exposition hors du réseau de l'organisation (écartée par la décision du 2026-12-05).
