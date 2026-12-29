@@ -18,13 +18,39 @@ ci-dessous, chaque lundi.
 
 ## Non publié
 
+## [1.5.0] — 2026-12-29
+
+Le poste de pilotage de la capacité de reconstruction se complète : ce qui est prouvé, les périmètres
+exercés en crise, les constats d'exercice sans suite et les suites en retard. La console des
+gestionnaires relance les améliorations dont l'échéance est passée. Pour les pièces jointes,
+`docker-compose.yml` fournit désormais [Sompitra](https://github.com/tafarina-project/sompitra) à la
+place de Garage ([ADR-0035](docs/decisions/adr-0035-sompitra-stockage-des-pieces-jointes.md)) :
+**une installation qui se sert du Garage fourni copie ses fichiers avant de changer de version**.
+Aucune migration de la base. Images
+`ghcr.io/tafarina-project/tafarina-{api,web,features,mcp,annuaire-demo}:v1.5.0` et `latest`.
+
+**Réserves** : Sompitra en est à sa première version ; il a tenu les arrêts brutaux du processus, une
+vraie coupure de courant n'a pas été essayée ; les scores NIS 2 déclarés sont rendus par l'API, la
+page ne les affiche pas encore ; les installateurs de l'agent d'inventaire 1.4.1 n'ont pas été
+essayés sur un poste Windows réel ; les réserves de la 1.4.0 demeurent.
+
 ### Ajouté
+
+- **Amélioration continue** : la console des gestionnaires montre dans « Relances » les améliorations En cours dont l'échéance est passée, de la plus ancienne échéance à la plus récente, chacune vers sa fiche (CSI-21).
+
+- **Continuité des services** : le poste de pilotage de la capacité de reconstruction montre les constats d'exercice sans suite, chaque exercice qui en porte vers sa fiche, et les suites en retard, chaque amélioration vers la sienne (SCM-30, SCM-07).
+
+- **Continuité des services** : la lecture du poste de pilotage de la capacité de reconstruction (`GET /api/continuity/capacity`) rend le déclaré : pour chaque périmètre, sa dernière évaluation NIS 2 validée et les scores de ses thématiques de continuité, de crise et d'exercices (SCM-30, NIS-10). La page ne l'affiche pas encore.
 
 - **Continuité des services** : le poste de pilotage de la capacité de reconstruction montre les périmètres exercés en crise depuis 12 mois sur ceux de son champ, et chacun des autres, avec la date de sa dernière Crise, vers son programme annuel (SCM-30, SCM-21).
 
 - **Continuité des services** : le poste de pilotage de la capacité de reconstruction montre les preuves de son champ : les services éprouvés depuis 12 mois sur ceux qui ont un RTO cible, ceux dont l'épreuve a tenu le RTO cible, et ceux dont la preuve est à confirmer, chacun vers sa fiche (SCM-30, SCM-37).
 
 ### Modifié
+
+- **Construction de l'API** : l'avertissement CS0618 de la validation LDAPS est levé ; l'autorité de l'annuaire passe par les options de connexion de la bibliothèque LDAP, sans changement de ce qui est accepté.
+
+- **Pièces jointes** : `docker-compose.yml` fournit [Sompitra](https://github.com/tafarina-project/sompitra) à la place de Garage (profil `pieces-jointes`). Il se met en service avec une seule clé secrète. Tout autre stockage compatible S3 reste possible (ADR-0035).
 
 - **Projets** : les statuts des registres (phases, jalons, livrables, risques, incidents projet) s'affichent par le composant commun des statuts, avec les mêmes couleurs qu'avant.
 
@@ -34,7 +60,23 @@ ci-dessous, chaque lundi.
 
 ### Corrigé
 
+- **Continuité des services** : au poste de pilotage de la capacité de reconstruction, une suite en retard dont l'amélioration est dans un périmètre que le lecteur ne voit pas est comptée sans être nommée, ni datée, ni reliée à sa fiche, comme les autres listes entre périmètres (SCM-30, PER-08).
+
 - **Documentation** : le README et la page Sécurité renvoient au dépôt tafarina-agents pour les archives de l'agent d'inventaire, leurs sommes et leur attestation de provenance, que les versions de Tafarina ne portent plus depuis la 1.4.0.
+
+### Mise à jour
+
+- **Avant de commencer** : sauvegarder la base. La mise à jour se fait directement depuis la 1.4.0 ; une installation plus ancienne suit d'abord le [guide de la 1.4.0](docs/reference/exploitation.md#mise-à-jour-dune-installation-s-aloha-vers-tafarina-140).
+
+- **Une installation qui se sert du Garage fourni** doit copier ses fichiers avant de changer de version : [exploitation, § Pièces jointes et courriels](docs/reference/exploitation.md#pièces-jointes-et-courriels). Celle qui a son propre stockage S3 n'a rien à faire.
+
+- **Images** : `docker compose pull` puis `docker compose up -d` (défaut `latest`), ou `TAFARINA_VERSION=v1.5.0` pour figer cette version.
+
+- **Fichier compose** : le service `garage`, ses volumes et `GARAGE_RPC_SECRET` laissent la place au service `sompitra`, au volume `pieces-jointes` et à `SOMPITRA_SECRET_KEY`. Rien à fournir sans le profil `pieces-jointes`. Qui tient sa propre copie du fichier et garde Garage n'a rien à changer.
+
+- **Base** : aucune migration.
+
+- **Agent d'inventaire** : un agent déjà installé continue de rapporter. La version 1.4.1, réécrite en Rust, est dans [tafarina-agents](https://github.com/tafarina-project/tafarina-agents/releases) ; rien ne presse.
 
 ## [1.4.0] — 2026-12-28
 
