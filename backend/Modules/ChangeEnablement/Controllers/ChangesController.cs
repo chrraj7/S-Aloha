@@ -371,19 +371,19 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
         (await ScopeAsync()).Global ? null
             : (await (await InScopeAsync(Db.Changes.AsNoTracking())).Select(c => c.Id).ToListAsync()).ToHashSet();
 
-    private static List<Conflict> Visible(List<Conflict> list, HashSet<int>? visible) =>
+    private static List<ScheduleConflict> Visible(List<ScheduleConflict> list, HashSet<int>? visible) =>
         visible is null ? list : list.Select(c => visible.Contains(c.ChangeId) ? c
             : c with { ChangeId = 0, ChangeReference = "Autre périmètre", ChangeTitle = "Changement d'un autre périmètre" }).ToList();
 
     /// <summary>Conflit : un autre changement planifié sur le même CI, sur un créneau qui chevauche.</summary>
-    public record Conflict(int CiId, string CiReference, string CiTitle, int ChangeId, string ChangeReference, string ChangeTitle);
+    public record ScheduleConflict(int CiId, string CiReference, string CiTitle, int ChangeId, string ChangeReference, string ChangeTitle);
 
     /// <summary>
     /// Deux changements non rejetés sont en conflit s'ils sont liés à un même
     /// CI (liens inter-processus) et que leurs créneaux se chevauchent. Sans
     /// fin planifiée, un changement occupe une heure.
     /// </summary>
-    private async Task<Dictionary<int, List<Conflict>>> ConflictsAsync((int Id, DateTime Start, DateTime? End)? draft = null)
+    private async Task<Dictionary<int, List<ScheduleConflict>>> ConflictsAsync((int Id, DateTime Start, DateTime? End)? draft = null)
     {
         var planned = (await Db.Changes.AsNoTracking()
                 .Where(c => c.PlannedStart != null && c.Status != "Rejeté")
@@ -403,7 +403,7 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
 
         var ciIds = touches.Select(t => t.Ci).Distinct().ToList();
         var cis = await ItemLinks.ByType("ci")!.Query(Db).Where(c => ciIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id);
-        var result = new Dictionary<int, List<Conflict>>();
+        var result = new Dictionary<int, List<ScheduleConflict>>();
         foreach (var onCi in touches.Where(t => cis.ContainsKey(t.Ci)).GroupBy(t => t.Ci))
         {
             var ci = cis[onCi.Key];
@@ -415,7 +415,7 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
                     if (pa.Start < pb.End && pb.Start < pa.End)
                     {
                         if (!result.TryGetValue(a, out var list)) result[a] = list = [];
-                        list.Add(new Conflict(ci.Id, ci.Reference, ci.Title, b, pb.Reference, pb.Title));
+                        list.Add(new ScheduleConflict(ci.Id, ci.Reference, ci.Title, b, pb.Reference, pb.Title));
                     }
                 }
         }

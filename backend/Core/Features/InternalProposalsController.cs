@@ -29,12 +29,12 @@ public class InternalProposalsController(AppDbContext db, IFeatureGate gate) : C
         if (field is null || field.Feature != feature.Key)
             return BadRequest(new { message = $"Champ non proposable par « {feature.Name} » : {input.TargetType}.{input.Field}." });
         var target = await ProposalFields.LoadAsync(db, field.TargetType, input.TargetId);
-        if (ProposalFields.Stamp(target) is not { } record) return NotFound(new { message = "Enregistrement introuvable." });
+        if (target is null || ProposalFields.Stamp(target) is not { } record) return NotFound(new { message = "Enregistrement introuvable." });
         var after = input.After?.Trim() ?? "";
         if (after.Length > field.MaxLength)
             return BadRequest(new { message = $"Valeur proposée : {field.MaxLength / 1000} {field.MaxLength % 1000:000} caractères au plus." });
-        if (await field.Validate(db, target!, after) is { } error) return BadRequest(new { message = error });
-        if (field.Draft) return await DraftAsync(field, target!, record, after, input);
+        if (await field.Validate(db, target, after) is { } error) return BadRequest(new { message = error });
+        if (field.Draft) return await DraftAsync(field, target, record, after, input);
         if (field.Pair) return await PairAsync(feature.Key, field, record, after, input);
         var before = field.Read(target);
         if (string.Equals(before, after, StringComparison.Ordinal))
