@@ -34,7 +34,7 @@ son état actuel, et pas seulement *quel* est cet état.
 | [0023](adr-0023-fonctionnalites-optionnelles-et-modele-de-langage.md) | Fonctionnalités optionnelles : un conteneur commun, à part des fonctions de base, activé par l'Admin ; modèle de langage par un connecteur unique, dans le SI ou hébergé | 2026-11-23 | accepté, revient sur l'ADR-0013 pour le modèle de langage |
 | [0024](adr-0024-serveur-mcp-conteneur-separe-lecture-seule.md) | Serveur MCP : conteneur séparé, lecture seule, jetons personnels | 2026-11-23 | accepté |
 | [0025](adr-0025-referentiels-de-conformite-importes.md) | Référentiels de conformité importés par l'organisation : rien dans le dépôt, colonnes, échelle et niveaux réglés à l'import | 2026-11-24 | rejeté le 2026-12-05 (voir [0028](adr-0028-referentiel-nis2-configurable.md)) |
-| [0026](adr-0026-agent-d-inventaire-nomade.md) | Agent d'inventaire nomade : exécutable .NET autonome, rapport HTTPS sortant vers le sas, enrôlement par jeton de périmètre | 2026-11-24 | accepté le 2026-12-05, réseau de l'organisation seulement, agent développé dans le dépôt `tafarina-agents` depuis le 2026-12-28 |
+| [0026](adr-0026-agent-d-inventaire-nomade.md) | Agent d'inventaire nomade : exécutable .NET autonome, rapport HTTPS sortant vers le sas, enrôlement par jeton de périmètre | 2026-11-24 | remplacé par [0034](adr-0034-agent-d-inventaire-en-rust.md) |
 | [0027](adr-0027-navigation-en-espaces.md) | Navigation en espaces : un rail d'espaces et un panneau contextuel, une palette « Aller à » | 2026-11-30 | accepté |
 | [0028](adr-0028-referentiel-nis2-configurable.md) | Référentiel NIS 2 configurable : structure importable en CSV ou XLSX, niveaux par exigence, maturité par niveaux | 2026-12-05 | accepté |
 | [0029](adr-0029-identite-et-heure-de-l-organisation.md) | Identité et heure de l'organisation, réglées par l'Admin : co-marquage, un fuseau de référence pour les calculs et l'affichage | 2026-12-07 | proposé |
@@ -42,6 +42,7 @@ son état actuel, et pas seulement *quel* est cet état.
 | [0031](adr-0031-cartographie-et-resilience.md) | Cartographie de la CMDB et résilience : une carte en couches, des données de reconstruction, React Flow | 2026-12-09 | proposé |
 | [0032](adr-0032-gestion-de-la-continuite-des-services.md) | Gestion de la continuité des services : une capacité de reconstruction pilotée en direct, éprouvée par des exercices | 2026-12-18 | proposé |
 | [0033](adr-0033-s-aloha-devient-tafarina.md) | S-Aloha devient Tafarina : nouveau nom, nouvel emblème, identifiants renommés en version 1.4.0 | 2026-12-28 | accepté, supersède en partie [0021](adr-0021-langage-visuel-v2-sombre-et-nouvel-embleme.md) et [0003](adr-0003-plateforme-modulaire-par-processus-itil.md) |
+| [0034](adr-0034-agent-d-inventaire-en-rust.md) | Agent d'inventaire : exécutable autonome en Rust, rapport HTTPS sortant vers le sas, enrôlement par jeton de périmètre | 2026-12-29 | accepté, remplace [0026](adr-0026-agent-d-inventaire-nomade.md) |
 
 Les choix fondateurs antérieurs à cette base (authentification AD LDAP → JWT, analyses
 RCA stockées en JSON) sont décrits dans [`reference/architecture.md`](../reference/architecture.md)

@@ -60,7 +60,7 @@ preuves NIS 2 de la découverte (CFG-58 à CFG-64, NIS-25 ; F13 phase 4). Le 202
 abandonné (ses 15 règles retirées, [ADR-0025](../../decisions/adr-0025-referentiels-de-conformite-importes.md)
 rejeté) au profit du référentiel NIS 2 configurable, NIS-26 à NIS-28 en lot 3
 ([ADR-0028](../../decisions/adr-0028-referentiel-nis2-configurable.md)), faites le même jour (#507) ; l'agent est confirmé, sur le réseau
-de l'organisation seulement ([ADR-0026](../../decisions/adr-0026-agent-d-inventaire-nomade.md)), et son API (CFG-58 à CFG-62) faite le
+de l'organisation seulement ([ADR-0034](../../decisions/adr-0034-agent-d-inventaire-en-rust.md)), et son API (CFG-58 à CFG-62) faite le
 même jour (#509) ; NIS-25, l'exécutable de l'agent (CFG-63) et sa distribution (CFG-64) sont faits le 2026-12-07 : toutes les règles spécifiées sont faites. Le même jour, les 16 règles de
 l'[organisation](../organisation.md) (ORG, identité et heure réglées par l'Admin,
 [ADR-0029](../../decisions/adr-0029-identite-et-heure-de-l-organisation.md), proposé) sont spécifiées, toutes en lot 3 ; ORG-10, ORG-12,
