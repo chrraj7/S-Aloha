@@ -207,7 +207,9 @@ le 2026-12-10 (README, produit, Soutenir).
   2026-12-24 : client de l'application exécuté par Node.js contre la pile de démonstration de la v1.2.0, 111 contrôles,
   aucun en échec, pas d'appareil) et trente-quatre tests d'écran couvrent la déclaration d'un incident, la soumission d'une
   demande de service et la fiche d'un incident ([Tafarina Mobile#62](https://github.com/tafarina-project/tafarina-mobile/pull/62), 2026-12-26) ;
-  aucune fonction ajoutée ni retirée.
+  l'application prend le nom de Tafarina le 2026-12-28 (nom, emblème, identifiants,
+  [Tafarina Mobile#64](https://github.com/tafarina-project/tafarina-mobile/pull/64), et l'en-tête `X-Tafarina`,
+  [#67](https://github.com/tafarina-project/tafarina-mobile/pull/67)) ; aucune fonction ajoutée ni retirée.
 
 ## 1. Bloquants fonctionnels — le processus est inutilisable
 
