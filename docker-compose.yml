@@ -80,19 +80,20 @@ services:
     # bge-m3 occupe ~1,2 Go une fois chargé ; marge pour les pics de calcul.
     mem_limit: 3g
 
-  garage:
-    # Pièces jointes (SOC-25, ADR-0020) : stockage compatible S3, démarré seulement avec le
+  sompitra:
+    # Pièces jointes (SOC-25, ADR-0035) : stockage compatible S3, démarré seulement avec le
     # profil « pieces-jointes ». Réglage dans Administration › Messagerie et stockage :
-    # adresse http://garage:3900, région garage (docs/reference/exploitation.md).
-    image: dxflrs/garage:v2.6.0
+    # adresse http://sompitra:3900, région us-east-1, bucket tafarina (docs/reference/exploitation.md).
+    image: ghcr.io/tafarina-project/sompitra:v0.1.0
     profiles: ["pieces-jointes"]
     environment:
-      # Obligatoire avec le profil (sinon Garage refuse de démarrer) : openssl rand -hex 32.
-      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:-}
+      SOMPITRA_ACCESS_KEY: ${SOMPITRA_ACCESS_KEY:-tafarina}
+      # Obligatoire avec le profil (sinon Sompitra refuse de démarrer) : openssl rand -hex 32.
+      SOMPITRA_SECRET_KEY: ${SOMPITRA_SECRET_KEY:-}
+    read_only: true
+    cap_drop: ["ALL"]
     volumes:
-      - ./garage/garage.toml:/etc/garage.toml:ro
-      - garage-meta:/var/lib/garage/meta
-      - garage-data:/var/lib/garage/data
+      - pieces-jointes:/data
 
   features:
     # Fonctionnalités optionnelles hors de l'API (tri assisté des tickets, CMDB assistée), démarrées
@@ -145,5 +146,4 @@ services:
 volumes:
   pgdata:
   ollama:
-  garage-meta:
-  garage-data:
+  pieces-jointes:

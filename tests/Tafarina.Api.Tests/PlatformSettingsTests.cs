@@ -67,7 +67,7 @@ public sealed class FakeSmtpServer : IAsyncLifetime
     public Task DisposeAsync() { _stop.Cancel(); _listener.Stop(); return Task.CompletedTask; }
 }
 
-/// <summary>Stockage S3 factice, adressage par chemin, comme Garage : objets en mémoire, clé d'accès vérifiée.</summary>
+/// <summary>Stockage S3 factice, adressage par chemin, comme Sompitra : objets en mémoire, clé d'accès vérifiée.</summary>
 public sealed class FakeS3Server : IAsyncLifetime
 {
     public const string AccessKey = "GKessai0123", Bucket = "pieces-jointes";
@@ -178,7 +178,7 @@ public class PlatformSettingsTests(ApiFixture api, FakeSmtpServer smtp, FakeS3Se
 
     private object Storage(string? secret, bool enabled = true, string? bucket = FakeS3Server.Bucket, string accessKey = FakeS3Server.AccessKey) => new
     {
-        enabled, endpoint = s3.Url, region = "garage", bucket, accessKey, secretKey = secret, pathStyle = true, maxFileMb = 10
+        enabled, endpoint = s3.Url, region = "us-east-1", bucket, accessKey, secretKey = secret, pathStyle = true, maxFileMb = 10
     };
 
     [Fact]
