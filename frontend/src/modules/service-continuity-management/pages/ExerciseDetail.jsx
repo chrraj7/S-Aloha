@@ -47,7 +47,8 @@ export function Participants({ config, exercise, onChanged }) {
             <AssigneeIcon type={p.principalType} /> {p.principalDisplayName}
             {p.present === true && <span className="muted small"> · présent</span>}
             {p.present === false && <span className="muted small"> · absent</span>}
-            {editable && <button type="button" disabled={busy} onClick={() => save(list.filter(x => !same(x, p)))}
+            {/* SCM-04 : sa présence notée, un participant ne se retire plus. */}
+            {editable && p.present == null && <button type="button" disabled={busy} onClick={() => save(list.filter(x => !same(x, p)))}
               title="Retirer" aria-label={`Retirer ${p.principalDisplayName}`}>×</button>}
           </span>))}
       </div>

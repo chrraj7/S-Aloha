@@ -7,6 +7,7 @@ import { fromZonedInput, toZonedInput, zoneLabel } from '../fields'
 /*
  * Formulaire décrit par une liste de champs (configuration des modules) :
  *   { key, label, type, options, required, default, full, create, readOnly, managerOnly, placeholder, rows }
+ * `readOnly` : champ figé, toujours ou selon l'enregistrement (fonction `(form, record)` : exercice démarré, SCM-12).
  * type : text (défaut), textarea, select, date, datetime, number, checkbox,
  *        person (utilisateur/groupe AD : clés `key` et `nameKey`, `typeKey` facultatif),
  *        checklist (plusieurs choix parmi `options` [{ value, label }], envoyés en tableau ; `read(record)` : les
@@ -180,7 +181,7 @@ export default function RecordForm({ fields, form, onChange, disabled, creating,
         fd.type === 'heading'
           ? <h4 key={fd.key} className="form-heading">{fd.label}{fd.hint && <small>{fd.hint}</small>}</h4>
           : <Field key={fd.key} fd={fd} form={form} onChange={onChange} record={record}
-            disabled={disabled || fd.readOnly || (managerOnly(fd, form) && !isManager)} />)}
+            disabled={disabled || (typeof fd.readOnly === 'function' ? fd.readOnly(form, record) : !!fd.readOnly) || (managerOnly(fd, form) && !isManager)} />)}
     </div>
   )
 }

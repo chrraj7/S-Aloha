@@ -69,6 +69,8 @@ public class ContinuityExercisesController(AppDbContext db) : RecordController<C
 
     private List<int>? _services;
     private List<ExerciseParticipant>? _participants;
+    /// <summary>Statut d'avant l'écriture, quand l'exercice est démarré (En cours ou Réalisé) ; null sinon.</summary>
+    private string? _started;
 
     protected override string? Apply(ContinuityExercise e, ContinuityExerciseDto dto, bool creating)
     {
@@ -84,6 +86,11 @@ public class ContinuityExercisesController(AppDbContext db) : RecordController<C
         if ((dto.Format == ContinuityExercise.RealActivation) != activation)
             return activation ? "Une activation réelle garde son format." : "Une activation réelle ne se planifie pas : elle s'ouvre depuis un incident majeur.";
         if (!activation && dto.PlannedOn is null) return "Donner la date prévue de l'exercice.";
+        // SCM-12 : démarré, l'exercice garde ce qu'il a mis en jeu ; un autre exercice se planifie.
+        var was = creating ? null : Db.Entry(e).Property(x => x.Status).OriginalValue;
+        _started = was is "En cours" or "Réalisé" ? was : null;
+        if (_started is not null && (dto.Type != Db.Entry(e).Property(x => x.Type).OriginalValue || dto.Format != Db.Entry(e).Property(x => x.Format).OriginalValue))
+            return "Démarré, un exercice garde son type et son format : un autre exercice se planifie.";
         // SCM-02 : l'organisateur est une personne ; par défaut, qui crée l'exercice. Sans organisateur envoyé, il ne change pas.
         if (e.OwnerId is null)
         {
@@ -124,6 +131,7 @@ public class ContinuityExercisesController(AppDbContext db) : RecordController<C
 
     protected override async Task<string?> ValidateAsync(ContinuityExercise e)
     {
+        if (_started is not null && await StartedChangeAsync(e) is { } frozen) return frozen;
         // SCM-03 : une Reprise vise au moins un service du catalogue En service ; une Crise peut n'en viser aucun.
         if (_services is { Count: > 0 } ids)
         {
@@ -147,6 +155,28 @@ public class ContinuityExercisesController(AppDbContext db) : RecordController<C
                 return null;
             }
             if (manager != true) return $"L'organisateur doit être gestionnaire du périmètre de l'exercice : {e.OwnerDisplayName ?? e.OwnerId} ne l'est pas.";
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// SCM-12 : démarré, l'exercice garde ses services visés, sauf une activation réelle En cours (SCM-16). SCM-04 : un participant
+    /// dont la présence est notée ne se retire plus ; seule l'Admin la corrige, avec un motif (<c>PUT …/presences</c>).
+    /// </summary>
+    private async Task<string?> StartedChangeAsync(ContinuityExercise e)
+    {
+        var growing = _started == "En cours" && e.Format == ContinuityExercise.RealActivation;
+        if (_services is not null && !growing)
+        {
+            var current = await Db.Set<ExerciseService>().AsNoTracking().Where(s => s.ExerciseId == e.Id).Select(s => s.ServiceId).ToListAsync();
+            if (!current.ToHashSet().SetEquals(_services)) return "Démarré, un exercice garde ses services visés : son plan est figé.";
+        }
+        if (_participants is not null)
+        {
+            var noted = await Db.Set<ExerciseParticipant>().AsNoTracking().Where(p => p.ExerciseId == e.Id && p.Present != null).ToListAsync();
+            if (noted.FirstOrDefault(p => !_participants.Any(w => w.PrincipalType == p.PrincipalType
+                    && string.Equals(w.PrincipalId, p.PrincipalId, StringComparison.OrdinalIgnoreCase))) is { } gone)
+                return $"La présence de {gone.PrincipalDisplayName} est notée : il reste participant de l'exercice.";
         }
         return null;
     }

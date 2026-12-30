@@ -81,6 +81,21 @@ it('clos, l\'exercice est figé ; sans participant, la fiche dit qu\'il en faut 
   expect(screen.getByText(/Aucun participant désigné/)).toBeTruthy()
 })
 
+it('SCM-12, SCM-04 : démarré, l’exercice fige type, format et services ; un participant à la présence notée ne se retire plus', () => {
+  const ro = (key, e) => config.fields.find(f => f.key === key).readOnly({}, e)
+  for (const status of ['Planifié', 'Préparé']) expect(['type', 'format', 'serviceIds'].map(k => ro(k, exercise({ status })))).toEqual([false, false, false])
+  for (const status of ['En cours', 'Réalisé']) expect(['type', 'format', 'serviceIds'].map(k => ro(k, exercise({ status })))).toEqual([true, true, true])
+  // SCM-16 : une activation réelle En cours ajoute des services.
+  expect(ro('serviceIds', exercise({ status: 'En cours', format: 'Activation réelle' }))).toBe(false)
+  expect(ro('serviceIds', exercise({ status: 'Réalisé', format: 'Activation réelle' }))).toBe(true)
+  renderFor(exercise({ status: 'Réalisé', participants: [
+    { principalType: 'User', principalId: 'fara.rasoa', principalDisplayName: 'Fara Rasoa', present: false },
+    { principalType: 'Group', principalId: 'Astreinte', principalDisplayName: 'Astreinte', present: null },
+  ] }))
+  expect(screen.queryByRole('button', { name: 'Retirer Fara Rasoa' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Retirer Astreinte' })).toBeTruthy()
+})
+
 it('SCM-04 : une présence notée ne se corrige que par l’Admin, sur un exercice Réalisé, avec un motif', async () => {
   const realized = exercise({ status: 'Réalisé', participants: [{ principalType: 'User', principalId: 'fara.rasoa', principalDisplayName: 'Fara Rasoa', present: false }] })
   renderFor(realized)

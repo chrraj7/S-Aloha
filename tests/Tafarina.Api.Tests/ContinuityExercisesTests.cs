@@ -417,6 +417,54 @@ public class ContinuityExercisesTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SCM_12_SCM_04_demarre_un_exercice_garde_type_format_services_et_participants_notes()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var (paie, rh) = (Id(await Service(admin, $"Paie {tag}", site)), Id(await Service(admin, $"RH {tag}", site)));
+        var people = new[] { new { principalType = "User", principalId = memberName }, new { principalType = "User", principalId = $"absent.{tag}" } };
+        object Sheet(string type = "Reprise", string format = "Sur table", int[]? services = null, object? participants = null, string objectives = "Dérouler le plan.") =>
+            Exercise($"Exercice {tag}", site, services ?? new[] { paie }, type: type, format: format, scenario: "Le site est perdu.", objectives: objectives,
+                participants: participants);
+        async Task<int> PreparedAsync()
+        {
+            var id = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Exercice {tag}", site, new[] { paie }))));
+            await Json(await manager.PutAsJsonAsync($"{Url}/{id}",
+                Exercise($"Exercice {tag}", site, new[] { paie }, status: "Préparé", scenario: "Le site est perdu.", objectives: "Dérouler le plan.", participants: people)));
+            return id;
+        }
+
+        // Préparé, tout se change encore : le type, les services visés.
+        var prepared = await PreparedAsync();
+        await Json(await manager.PutAsJsonAsync($"{Url}/{prepared}", Sheet(type: "Crise", services: new[] { paie, rh })));
+
+        // En cours : le type, le format et les services visés sont figés (SCM-12).
+        var running = await PreparedAsync();
+        await Json(await manager.PostAsync($"{Url}/{running}/start", null));
+        Assert.Contains("garde son type et son format", await Refusal(await manager.PutAsJsonAsync($"{Url}/{running}", Sheet(format: "Simulation"))));
+        Assert.Contains("garde son type et son format", await Refusal(await manager.PutAsJsonAsync($"{Url}/{running}", Sheet(type: "Crise"))));
+        Assert.Contains("garde ses services visés", await Refusal(await manager.PutAsJsonAsync($"{Url}/{running}", Sheet(services: new[] { paie, rh }))));
+        // Témoin : le reste de la fiche s'écrit encore, services renvoyés tels quels.
+        Assert.Equal("Tenir le RTO.", (await Json(await manager.PutAsJsonAsync($"{Url}/{running}", Sheet(objectives: "Tenir le RTO."))))
+            .GetProperty("objectives").GetString());
+
+        // Réalisé : de même, et un participant dont la présence est notée ne se retire plus (SCM-04).
+        var done = await PreparedAsync();
+        await Json(await manager.PostAsJsonAsync($"{Url}/{done}/realization", new
+        {
+            performedOn = await TodayAsync(), durationHours = 2m, result = "Atteint",
+            presences = new[] { new { principalType = "User", principalId = memberName, present = true }, new { principalType = "User", principalId = $"absent.{tag}", present = false } },
+        }));
+        Assert.Contains("garde son type et son format", await Refusal(await manager.PutAsJsonAsync($"{Url}/{done}", Sheet(format: "Simulation"))));
+        Assert.Contains("garde ses services visés", await Refusal(await manager.PutAsJsonAsync($"{Url}/{done}", Sheet(services: new[] { rh }))));
+        Assert.Contains("est notée : il reste participant", await Refusal(await manager.PutAsJsonAsync($"{Url}/{done}", Sheet(participants: new[] { people[0] }))));
+        var read = await Json(await manager.GetAsync($"{Url}/{done}"));
+        Assert.Equal(("Sur table", 1, 2), (read.GetProperty("format").GetString(), read.GetProperty("services").GetArrayLength(), read.GetProperty("participants").GetArrayLength()));
+        Assert.Contains(read.GetProperty("participants").EnumerateArray(), p => p.GetProperty("present").ValueKind == JsonValueKind.False);
+    }
+
+    [Fact]
     public async Task SCM_06_la_realisation_d_une_reprise_mesuree_enregistre_les_tests_de_restauration()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
