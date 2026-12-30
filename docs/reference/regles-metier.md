@@ -204,7 +204,7 @@ S'appliquent à toutes les pratiques : toutes reposent sur le socle `Core/Record
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
-| SOC-01 | **Référence** `XXX-AAAA-NNNN` par processus (PRB, INC, REQ, CHG, CI, SVC, SLA, KB, AMI) : plus grand numéro de l'année + 1 ; un numéro supprimé n'est pas réattribué, sauf s'il était le dernier de l'année ; en cas de création simultanée, nouvelle tentative (jusqu'à 10) | ✅ | |
+| SOC-01 | **Référence** `XXX-AAAA-NNNN` par processus (PRB, INC, REQ, CHG, CI, SVC, SLA, KB, AMI) : plus grand numéro de l'année + 1 ; un numéro supprimé n'est pas réattribué, sauf s'il était le dernier de l'année ; en cas de création simultanée, nouvelle tentative (jusqu'à 10) | ✅ ; au-delà de 9 999 dans l'année, le numéro prend un chiffre de plus et la suite continue (`AMI-2026-10000`, puis `AMI-2026-10001`) (#923) | |
 | SOC-02 | **Valeurs fermées** : statut, type, risque, impact… hors liste ⇒ 400 avec la liste des valeurs admises. Le titre est obligatoire | ✅ | 1 |
 | SOC-03 | **Statut de création** imposé par le processus (on ne crée pas un changement « Autorisé ») ; exceptions : CI et services, inventaires dont le statut est choisi à la saisie | ✅ | |
 | SOC-04 | **Transitions** : statuts réservés aux gestionnaires ⇒ 403 pour un User ; conditions propres à chaque processus ⇒ 400 avec le motif. Une pratique sans tableau § 4 garde des transitions libres | ✅ | |

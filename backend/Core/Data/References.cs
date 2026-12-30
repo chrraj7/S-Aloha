@@ -54,10 +54,13 @@ public static class References
     private static async Task<string> NextAsync<T>(DbSet<T> set, string code, int year) where T : class, IHasReference
     {
         var prefix = $"{code}-{year}-";
-        // Numéro sur 4 chiffres complétés de zéros : l'ordre alphabétique est
-        // l'ordre numérique jusqu'à 9999 enregistrements dans l'année.
+        // Numéro sur 4 chiffres au moins, complétés de zéros : à préfixe égal, la
+        // longueur puis l'ordre alphabétique donnent l'ordre numérique, au-delà de
+        // 9999 enregistrements dans l'année compris (alphabétiquement, 9999 passe
+        // après 10000, qui serait reproposé sans fin).
         var last = await set.Where(x => x.Reference.StartsWith(prefix))
-            .OrderByDescending(x => x.Reference).Select(x => x.Reference).FirstOrDefaultAsync();
+            .OrderByDescending(x => x.Reference.Length).ThenByDescending(x => x.Reference)
+            .Select(x => x.Reference).FirstOrDefaultAsync();
         var n = last is null ? 0 : int.Parse(last[prefix.Length..]);
         return $"{prefix}{n + 1:D4}";
     }
