@@ -162,7 +162,8 @@ export default function Reporting() {
         tabs={tabs.map(t => {
           const b = t.badge && badges[t.badge]
           return { id: t.id, label: t.label, content: <>{t.short ? <><span aria-hidden="true" title={t.label}>{t.short}</span><span className="sr-only">{t.label}</span></> : t.label}
-            {b?.count > 0 && <span className={`tab-badge ${b.tone}`} aria-label={`${b.count} alerte(s)`}>{b.count}</span>}</> }
+            {/* #917 : l'espace sépare le libellé du compte dans le nom lu, « Incidents 3 alerte(s) », comme les onglets d'une fiche (#580). */}
+            {b?.count > 0 && <>{' '}<span className={`tab-badge ${b.tone}`} aria-label={`${b.count} alerte(s)`}>{b.count}</span></>}</> }
         })} />
 
       <p className="print-only report-print-head">
