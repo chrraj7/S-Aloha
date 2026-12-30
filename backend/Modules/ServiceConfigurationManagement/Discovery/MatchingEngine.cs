@@ -83,13 +83,17 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
 
     /// <summary>
     /// Fait entrer des observations au sas d'un périmètre : celles d'une tâche de scan, ou le
-    /// rapport d'un agent d'inventaire, sans tâche (CFG-60).
+    /// rapport d'un agent d'inventaire, sans tâche (CFG-60). Avec <paramref name="agent"/>, le rapport
+    /// ne décrit que le poste enrôlé : ce qui désigne un autre équipement est un conflit, à trancher.
     /// </summary>
-    public async Task<IngestResult> IngestAsync(int perimeterId, int? jobId, IEnumerable<Observation> observations, CancellationToken ct = default)
+    public async Task<IngestResult> IngestAsync(int perimeterId, int? jobId, IEnumerable<Observation> observations, CancellationToken ct = default,
+        DiscoveryAgent? agent = null)
     {
         var staged = await db.Set<DiscoveredAsset>().Where(x => x.PerimeterId == perimeterId).ToListAsync(ct);
         int seen = 0, added = 0, auto = 0, conflicts = 0;
         var touched = new HashSet<DiscoveredAsset>();
+        var refused = new List<DiscoveredAsset>();
+        Observation? reported = null;
         var hosted = new List<(DiscoveredAsset Asset, string Host, string? Reason)>();
         var flows = new List<(DiscoveredAsset Asset, IReadOnlyList<Flow> Flows, string Source)>();
         foreach (var raw in observations)
@@ -104,6 +108,26 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
             if (o.IpAddress is null && o.Hostname is null && o.MacAddress is null && o.SerialNumber is null) continue;
             seen++;
             var asset = FindStaged(staged, o);
+            if (agent is not null)
+            {
+                reported = o;
+                if (ForeignReport(agent, o, asset) is { } foreign)
+                {
+                    // Rien du rapport n'entre au sas : seul l'actif du poste enrôlé porte le motif.
+                    asset = staged.FirstOrDefault(x => x.Id == agent.AssetId) ?? staged.FirstOrDefault(x => ShortName(x.Hostname) == ShortName(agent.Hostname));
+                    if (asset is null)
+                    {
+                        asset = new DiscoveredAsset { PerimeterId = perimeterId, FirstSeenAt = DateTime.UtcNow, Hostname = agent.Hostname, Sources = o.Source };
+                        db.Set<DiscoveredAsset>().Add(asset);
+                        added++;
+                    }
+                    asset.LastSeenAt = DateTime.UtcNow;
+                    if (asset.Status != DiscoveredAsset.Ignored) MarkConflict(asset, foreign);
+                    refused.Add(asset);
+                    conflicts++;
+                    continue;
+                }
+            }
             if (asset is null)
             {
                 asset = new DiscoveredAsset { PerimeterId = perimeterId, FirstSeenAt = DateTime.UtcNow };
@@ -130,10 +154,21 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
                 && await db.ConfigurationItems.FirstOrDefaultAsync(
                     c => c.Id == ciId && c.Status != "Retiré" && c.PerimeterId == asset.PerimeterId, ct) is { } current)
             {
+                // Premier rapport d'un agent sur un actif déjà rapproché par un scan : même contrôle qu'au rapprochement.
+                if (agent is not null && asset.Id != agent.AssetId && Divergence(current, reported!) is { } other)
+                { MarkConflict(asset, other); conflicts++; continue; }
                 if (await ApplyAsync(current, asset) is { } reason) { MarkConflict(asset, reason); conflicts++; }
                 continue;
             }
             var match = await FindAsync(asset);
+            if (agent is not null && match is { Action: "UpdateExisting", Ci: { } found })
+            {
+                // Un CI tenu par un autre actif du sas, ou un nom seul que la MAC contredit : au gestionnaire de décider.
+                var holder = staged.FirstOrDefault(x => x != asset && x.Status == DiscoveredAsset.Reconciled && x.MatchedCiId == found.Id);
+                var doubt = holder is not null ? $"{found.Reference} est déjà rapproché de {holder.Hostname ?? holder.IpAddress ?? "un autre actif"}."
+                    : match.Rule == "Hostname" ? Divergence(found, reported!) : null;
+                if (doubt is not null) match = match with { Action = "Conflict", Conflict = doubt };
+            }
             asset.ConfidenceScore = match.Score;
             asset.MatchRule = match.Rule;
             asset.SuggestedAction = match.Action;
@@ -150,7 +185,7 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
         await db.SaveChangesAsync(ct);
         if (hosted.Count > 0) await ProposeHostingAsync(perimeterId, touched, hosted, ct);
         if (flows.Count > 0) await ProposeFlowsAsync(perimeterId, flows, ct);
-        return new IngestResult(seen, added, auto, conflicts) { Assets = touched.ToList() };
+        return new IngestResult(seen, added, auto, conflicts) { Assets = [.. touched, .. refused] };
     }
 
     /// <summary>
@@ -241,6 +276,34 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
         var names = await db.MacVendors.AsNoTracking().Where(v => prefixes.Contains(v.Prefix)).ToDictionaryAsync(v => v.Prefix, v => v.Organization, ct);
         foreach (var (asset, prefix) in waiting)
             if (names.TryGetValue(prefix!, out var name)) asset.Vendor = name;
+    }
+
+    private static string? ShortName(string? host) => host?.Split('.')[0].ToLowerInvariant();
+
+    /// <summary>
+    /// CFG-60 : un agent ne parle que du poste où il est enrôlé. Motif de conflit si son rapport porte un
+    /// autre nom d'hôte, ou l'identité (série, MAC) d'un actif du sas qui a un autre nom ; null sinon.
+    /// </summary>
+    private static string? ForeignReport(DiscoveryAgent agent, Observation o, DiscoveredAsset? staged)
+    {
+        var enrolled = ShortName(agent.Hostname);
+        if (ShortName(o.Hostname) != enrolled)
+            return $"L'agent enrôlé sur {agent.Hostname} se présente comme {o.Hostname} : le réenrôler si le poste a été renommé.";
+        return staged?.Hostname is { } name && staged.Id != agent.AssetId && ShortName(name) != enrolled
+            ? $"L'agent enrôlé sur {agent.Hostname} donne le numéro de série ou l'adresse MAC de {name} : vérifier le poste."
+            : null;
+    }
+
+    /// <summary>Numéro de série ou adresses MAC du rapport différents de ceux du CI ; null s'ils concordent ou manquent.</summary>
+    private static string? Divergence(ConfigurationItem ci, Observation o)
+    {
+        if (o.SerialNumber is { } serial && ci.SerialNumber is { } known && !string.Equals(serial, known, StringComparison.OrdinalIgnoreCase))
+            return $"Rapport d'agent rapproché de {ci.Reference} par le nom, mais numéro de série différent : {serial} découvert, {known} en CMDB.";
+        if (ci.MacAddress is not { } mac || o.MacAddress is null || o.MacAddress == mac) return null;
+        // Un poste a plusieurs cartes : celle du CI peut être une autre que la principale.
+        var cards = (o.Interfaces ?? "").Split('\n').SelectMany(l => l.Split(" · ")).Select(CiRules.NormalizeMac);
+        return cards.Contains(mac) ? null
+            : $"Rapport d'agent rapproché de {ci.Reference} par le nom, mais aucune carte n'a l'adresse MAC {mac} de la CMDB.";
     }
 
     private static DiscoveredAsset? FindStaged(List<DiscoveredAsset> staged, Observation o)

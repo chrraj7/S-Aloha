@@ -153,20 +153,20 @@ public class AgentController(AppDbContext db, MatchingEngine matching) : Control
     public async Task<IActionResult> Enroll(AgentEnrollDto dto)
     {
         var now = DateTime.UtcNow;
-        if (AgentEnrollGuard.Blocked(Address, now))
-        {
-            Response.Headers.RetryAfter = (60 - now.Second).ToString();
-            return StatusCode(StatusCodes.Status429TooManyRequests);
-        }
         var hash = AgentReports.HashOf((dto.Token ?? "").Trim());
-        var token = await db.AgentEnrollmentTokens.FirstOrDefaultAsync(t => t.Hash == hash);
-        if (token is null || token.State(now) != AgentEnrollmentToken.Active)
-        {
-            AgentEnrollGuard.Failed(Address, now);
-            return Unauthorized();
-        }
+        // Le jeton d'abord : les refus des autres postes, vus sous la même adresse derrière un proxy,
+        // n'arrêtent pas un déploiement au jeton valable.
+        var token = await db.AgentEnrollmentTokens.AsNoTracking().FirstOrDefaultAsync(t => t.Hash == hash);
+        if (token is null || token.State(now) != AgentEnrollmentToken.Active) return Refused(now);
         var hostname = (dto.Hostname ?? "").Trim().TrimEnd('.').ToLowerInvariant();
         if (hostname.Length is 0 or > 200) return BadRequest(new { message = "Nom d'hôte requis (200 caractères au plus)." });
+
+        // L'usage se prend en base, d'un seul geste : des enrôlements simultanés ne dépassent pas MaxUses.
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var taken = await db.AgentEnrollmentTokens
+            .Where(t => t.Id == token.Id && t.RevokedAt == null && t.ExpiresAt > now && t.Uses < t.MaxUses)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.Uses, t => t.Uses + 1));
+        if (taken == 0) return Refused(now);
 
         // Réenrôlé dans le même périmètre : l'identité précédente est révoquée, son actif gardé.
         var previous = await db.DiscoveryAgents.Where(a => a.PerimeterId == token.PerimeterId && a.Hostname == hostname && a.RevokedAt == null)
@@ -181,15 +181,28 @@ public class AgentController(AppDbContext db, MatchingEngine matching) : Control
             SecretHash = AgentReports.HashOf(secret), AssetId = previous.FirstOrDefault()?.AssetId
         };
         db.DiscoveryAgents.Add(agent);
-        token.Uses++;
         await db.SaveChangesAsync();
+        await transaction.CommitAsync();
         var interval = await IntervalAsync(agent.PerimeterId);
         return StatusCode(StatusCodes.Status201Created, new { AgentId = agent.Id, Secret = secret, IntervalHours = interval });
     }
 
+    /// <summary>CFG-59 : 401 sans détail ; 429 au-delà de dix refus dans la minute pour cette adresse.</summary>
+    private StatusCodeResult Refused(DateTime now)
+    {
+        if (AgentEnrollGuard.Blocked(Address, now))
+        {
+            Response.Headers.RetryAfter = (60 - now.Second).ToString();
+            return StatusCode(StatusCodes.Status429TooManyRequests);
+        }
+        AgentEnrollGuard.Failed(Address, now);
+        return Unauthorized();
+    }
+
     /// <summary>
-    /// CFG-60 : le rapport entre au sas du périmètre de l'agent, source « Agent », rapproché comme
-    /// les autres ; rien n'est écrit dans la CMDB. La réponse donne l'intervalle d'envoi (CFG-61).
+    /// CFG-60 : le rapport entre au sas du périmètre de l'agent, source « Agent », et n'y décrit que
+    /// le poste enrôlé ; rapproché d'un CI (CFG-41), il en tient à jour l'identification technique,
+    /// au nom de l'agent dans le journal d'audit. La réponse donne l'intervalle d'envoi (CFG-61).
     /// </summary>
     [HttpPost("report")]
     public async Task<IActionResult> Report(CancellationToken ct)
@@ -219,7 +232,8 @@ public class AgentController(AppDbContext db, MatchingEngine matching) : Control
         if (report is null || string.IsNullOrWhiteSpace(report.Hostname))
             return BadRequest(new { message = "Rapport sans nom d'hôte." });
 
-        var result = await matching.IngestAsync(agent.PerimeterId, null, [AgentReports.ToObservation(report)], ct);
+        HttpContext.Items[Tafarina.Api.Core.Audit.AuditInterceptor.AuthorKey] = Cut($"agent {agent.Hostname}", 100);
+        var result = await matching.IngestAsync(agent.PerimeterId, null, [AgentReports.ToObservation(report)], ct, agent);
         agent.AssetId = result.Assets.FirstOrDefault()?.Id ?? agent.AssetId;
         agent.LastReportAt = now;
         agent.OperatingSystem = Cut(string.Join(' ', new[] { report.OperatingSystem, report.OsVersion }.Where(x => !string.IsNullOrWhiteSpace(x))), 150)

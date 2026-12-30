@@ -30,6 +30,8 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
     public const string ForcedReasonKey = "audit.forced-reason";
     /// <summary>Clé de HttpContext.Items : motif des transitions de la requête, sans forçage (fusion de CI, CMA-05).</summary>
     public const string ReasonKey = "audit.reason";
+    /// <summary>Clé de HttpContext.Items : auteur d'une écriture sans session (agent d'inventaire, CFG-60).</summary>
+    public const string AuthorKey = "audit.author";
     private const int MaxValue = 2000;
 
     /// <summary>Ligne en attente ; <c>Entity</c> donne l'identifiant d'une création après l'enregistrement.</summary>
@@ -264,7 +266,7 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
         try
         {
             var user = http.HttpContext?.User;
-            var author = user?.Identity?.Name ?? "système";
+            var author = user?.Identity?.Name ?? http.HttpContext?.Items[AuthorKey] as string ?? "système";
             var authorDisplay = user?.FindFirst("displayName")?.Value ?? author;
 
             var resolved = drafts.Select(d => d with
