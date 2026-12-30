@@ -155,6 +155,32 @@ it('sans constat ouvert ni suite en retard, la ligne le dit', async () => {
   expect(line.textContent).toBe('Constats : aucun constat sans suite ; aucune suite en retard.')
 })
 
+const THEMES = ['Continuité et reprise d\'activité', 'Gestion de crise', 'Exercices, tests et entraînements']
+const declaredTheme = (theme, percent, applicable, rated) => ({ theme, percent, applicable, rated })
+
+it('montre, à côté du calculé, le déclaré de la dernière évaluation NIS 2 validée de chaque périmètre', async () => {
+  continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ declared: [
+    { perimeterId: 3, perimeterName: 'Siège', assessment: { id: 14, reference: 'EVA-2026-0014', title: 'Évaluation annuelle', validatedAt: '2026-11-30T10:00:00Z' },
+      themes: [declaredTheme(THEMES[0], 66.7, 4, 3), declaredTheme(THEMES[1], null, 2, 0), declaredTheme(THEMES[2], 100, 1, 1)] },
+    { perimeterId: 5, perimeterName: 'Usine', assessment: null, themes: [] }] })))
+  renderAt()
+  const table = await screen.findByRole('table', { name: 'Déclaré de la dernière évaluation NIS 2 validée' })
+  const [head, siege, usine] = within(table).getAllByRole('row')
+  expect(within(head).getAllByRole('columnheader').map(c => c.textContent)).toEqual(['Périmètre', 'Évaluation validée', ...THEMES])
+  expect(within(siege).getAllByRole('cell').map(c => c.textContent))
+    .toEqual(['EVA-2026-0014 Évaluation annuelle · validée le 30/11/2026', '66,7 % (3 / 4)', 'non noté', '100,0 % (1 / 1)'])
+  expect(within(siege).getByRole('link').getAttribute('href')).toBe('/assessments/14')
+  expect(within(usine).getAllByRole('cell').map(c => c.textContent)).toEqual(['Aucune évaluation validée', '—', '—', '—'])
+})
+
+it('sans évaluation validée dans le champ, le déclaré le dit sans colonne de thématique', async () => {
+  continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ declared: [{ perimeterId: 3, perimeterName: 'Siège', assessment: null, themes: [] }] })))
+  renderAt()
+  const table = await screen.findByRole('table', { name: 'Déclaré de la dernière évaluation NIS 2 validée' })
+  expect(within(table).getAllByRole('columnheader').map(c => c.textContent)).toEqual(['Périmètre', 'Évaluation validée'])
+  expect(within(table).getByText('Aucune évaluation validée')).toBeTruthy()
+})
+
 it('sans opération en cours, le poste de pilotage le dit', async () => {
   continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ operations: [] })))
   renderAt()

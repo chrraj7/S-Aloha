@@ -3,12 +3,12 @@
 // tant que la page est à l'écran (SCM-26), puis l'évolution relevée chaque lundi (SCM-32) ; les opérations en cours, exercices
 // et activations réelles, avec leur avancement et leur reprise projetée (SCM-25) ; les preuves, éprouvées depuis 12 mois, tenues
 // dans le RTO cible ou à confirmer (SCM-37) ; les périmètres exercés en crise depuis 12 mois (SCM-21) ; les constats sans suite
-// et les suites en retard (SCM-07).
+// et les suites en retard (SCM-07) ; à côté du calculé, le déclaré de la dernière évaluation NIS 2 validée (NIS-10).
 import React, { useCallback, useEffect, useState } from 'react'
 import { ago } from '../config'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, getUser } from '../../../api'
-import { calendarFr, dateTimeFr, numberFr, timeFr, todayIso } from '../../../core/fields'
+import { calendarFr, dateFr, dateTimeFr, numberFr, timeFr, todayIso } from '../../../core/fields'
 import usePerimeters, { perimeterName } from '../../../core/usePerimeters'
 import DataTable from '../../../core/components/DataTable'
 import Loading from '../../../core/components/Loading'
@@ -97,6 +97,32 @@ function Findings({ findings }) {
         </React.Fragment>)}
       </>}.
     </p>
+  )
+}
+
+/**
+ * SCM-30, NIS-10 : à côté du calculé, le déclaré — par périmètre du champ, sa dernière évaluation NIS 2 validée, vers sa fiche,
+ * et les scores de ses thématiques de continuité, de crise et d'exercices, dans l'ordre que l'API leur donne.
+ */
+function Declared({ declared }) {
+  const themes = declared.find(d => d.assessment)?.themes.map(t => t.theme) ?? []
+  const score = t => t.percent == null
+    ? <span className="muted">{t.applicable === 0 ? 'sans exigence' : 'non noté'}</span>
+    : <>{numberFr(t.percent, 1)} %<span className="muted small"> ({t.rated} / {t.applicable})</span></>
+  return (
+    <section className="card" aria-label="Déclaré">
+      <h2 className="card-title tight">Déclaré</h2>
+      <p className="muted small">Scores des thématiques de la dernière évaluation NIS 2 validée de chaque périmètre, sur les exigences figées à sa validation, entre parenthèses les exigences notées sur celles de la thématique.</p>
+      <DataTable compact caption="Déclaré de la dernière évaluation NIS 2 validée" rows={declared} rowKey={d => d.perimeterId}
+        empty="Aucun périmètre dans ce champ." columns={[
+          { h: 'Périmètre', rowHeader: true, v: d => d.perimeterName },
+          { h: 'Évaluation validée', v: d => d.assessment
+            ? <><Link to={'/assessments/' + d.assessment.id}>{d.assessment.reference} {d.assessment.title}</Link>
+              {d.assessment.validatedAt && <span className="muted small"> · validée le {dateFr(d.assessment.validatedAt)}</span>}</>
+            : <span className="muted">Aucune évaluation validée</span> },
+          ...themes.map((theme, k) => ({ key: 'theme' + k, h: theme, v: d => d.assessment ? score(d.themes[k]) : <span className="muted">—</span> })),
+        ]} />
+    </section>
   )
 }
 
@@ -249,6 +275,7 @@ export default function ReconstructionCapacity() {
             {data.offlineKit.overdue && <b> — au-delà de {data.offlineKit.maxDays} jours, à produire de nouveau</b>}.{' '}
             <Link to={`/continuity/offline-kit?perimeter=${perimeter}`}>Ouvrir le dossier</Link>
           </p>}
+          {data.declared && <Declared declared={data.declared} />}
           <p className="muted small card-help">
             Indice = {data.formula}. Les niveaux vont de 0 à 5 et se cumulent. L’indice se lit dans le temps : il ne compare pas deux
             organisations et ne garantit rien.

@@ -37,7 +37,7 @@
 | [Organisation](../organisation.md) | ORG | 16 | 0 | 0 | 0 |
 | [Rédaction assistée](../redaction-assistee.md) | RED | 13 | 0 | 0 | 1 |
 | [Cartographie et résilience](../cartographie-et-resilience.md) | CAR | 21 | 0 | 0 | 0 |
-| [Gestion de la continuité des services](gestion-de-la-continuite-des-services.md) | SCM | 38 | 0 | 0 | 2 |
+| [Gestion de la continuité des services](gestion-de-la-continuite-des-services.md) | SCM | 39 | 0 | 0 | 1 |
 | **Total** | | **545** | **0** | **0** | **3** |
 
 <!-- site:hors -->
