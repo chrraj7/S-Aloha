@@ -23,6 +23,7 @@ namespace Tafarina.Api.Core.Pilotage;
 [ApiController]
 [Route("api/reports/dashboard")]
 [Authorize(Policy = "User")]
+[DashboardPeriod]
 public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatureGate features, Tafarina.Api.Core.Organisation.OrganisationClock clock) : ControllerBase
 {
     private ReportScope _scope = null!;

@@ -257,6 +257,25 @@ public class DashboardTests(ApiFixture api)
     }
 
     [Theory]
+    [InlineData("from=2026-03-02&to=2026-03-01", false)]          // début après la fin
+    [InlineData("from=2024-01-01&to=2026-12-31", false)]          // plus de deux ans
+    [InlineData("from=0001-01-02", false)]
+    [InlineData("to=9999-12-31", false)]
+    [InlineData("from=2026-03-01&to=2026-03-01", true)]           // un jour
+    [InlineData("from=2025-01-01&to=2026-12-31", true)]           // deux années pleines
+    [InlineData("to=2026-03-01", true)]
+    public async Task REP_09_la_periode_va_d_un_jour_a_deux_ans(string query, bool accepted)
+    {
+        var user = api.Client("User");
+        foreach (var tab in new[] { "overview", "incidents", "requests", "problems", "changes-projects", "compliance", "configuration" })
+        {
+            var res = await user.GetAsync($"/api/reports/dashboard/{tab}?{query}");
+            Assert.Equal(accepted ? HttpStatusCode.OK : HttpStatusCode.BadRequest, res.StatusCode);
+            if (!accepted) Assert.StartsWith("Période du tableau de bord", JsonDocument.Parse(await res.Content.ReadAsStringAsync()).RootElement.GetProperty("message").GetString());
+        }
+    }
+
+    [Theory]
     [InlineData("changes-projects", "kpis")]
     [InlineData("compliance", "knowledge")]
     [InlineData("requests", "scores")]
