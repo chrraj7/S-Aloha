@@ -33,10 +33,12 @@ function Relations({ ci, onChanged }) {
       {rows.length > 0 && (
         <DataTable wrap={false} cards={false} headless className="ci-relations" rows={rows} columns={[
           { h: 'Relation', v: r => {
-            const other = <Link to={'/configuration/' + r.other.id}><b>{r.other.reference}</b> {r.other.title}</Link>
+            // PER-08 : un CI d'un autre périmètre est cité sans lien (id 0, sans référence).
+            const other = r.other.id === 0 ? <span className="secondary">{r.other.title}</span>
+              : <Link to={'/configuration/' + r.other.id}><b>{r.other.reference}</b> {r.other.title}</Link>
             return r.before ? <>{other} {r.text}</> : <>{r.text} {other}</>
           } },
-          { h: 'Retirer', style: { textAlign: 'right' }, v: r => (
+          { h: 'Retirer', style: { textAlign: 'right' }, v: r => r.other.id === 0 ? null : (
             <button className="btn ghost small danger" onClick={() => remove(r.id)} title="Retirer la relation"
               aria-label={`Retirer la relation avec ${r.other.reference}`}>×</button>) },
         ]} />

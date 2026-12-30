@@ -66,6 +66,49 @@ public class PerimeterViewsTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task PER_08_la_fiche_d_un_CI_masque_la_relation_vers_un_CI_d_un_autre_perimetre()
+    {
+        var (siege, usine, tiana, _) = await Setup("per08r");
+        var admin = api.Client();
+        object Ci(string title, int perimeter) => new
+        {
+            title, ciType = "Serveur", environment = "Production", status = "En service", perimeterId = perimeter,
+            ownerType = "User", ownerId = "owner.per08r", ownerDisplayName = "Owner"
+        };
+        var mine = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci("srv-siege-per08r", siege)));
+        var voisin = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci("srv-voisin-per08r", siege)));
+        var other = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci("srv-usine-per08r", usine)));
+        var amont = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci("app-usine-per08r", usine)));
+        async Task<JsonElement> Relate(JsonElement from, JsonElement to) => await Json(await admin.PostAsJsonAsync(
+            $"/api/configuration-items/{Id(from)}/relations", new { targetReference = Ref(to), type = "Dépend de" }));
+        var toOther = await Relate(mine, other);
+        await Relate(mine, voisin);   // témoin : un CI du même périmètre reste décrit
+        await Relate(amont, mine);
+        Assert.Equal(HttpStatusCode.NotFound, (await tiana.GetAsync($"/api/configuration-items/{Id(other)}")).StatusCode);
+
+        var fiche = await Json(await tiana.GetAsync($"/api/configuration-items/{Id(mine)}"));
+        var outgoing = fiche.GetProperty("outgoing").EnumerateArray().ToList();
+        Assert.Equal(2, outgoing.Count);
+        Assert.Equal(Ref(voisin), Ref(outgoing.Single(r => r.GetProperty("targetId").GetInt32() != 0).GetProperty("target")));
+        var hidden = outgoing.Single(r => r.GetProperty("targetId").GetInt32() == 0).GetProperty("target");
+        Assert.Equal(0, Id(hidden));
+        Assert.Equal("", Ref(hidden));
+        Assert.Equal("CI d'un autre périmètre", hidden.GetProperty("title").GetString());
+        var incoming = fiche.GetProperty("incoming").EnumerateArray().Single();
+        Assert.Equal(0, incoming.GetProperty("sourceId").GetInt32());
+        Assert.Equal("CI d'un autre périmètre", incoming.GetProperty("source").GetProperty("title").GetString());
+        var body = await tiana.GetStringAsync($"/api/configuration-items/{Id(mine)}");
+        Assert.DoesNotContain("usine-per08r", body);
+        Assert.DoesNotContain(Ref(other), body);
+        Assert.DoesNotContain(Ref(amont), body);
+        // Masquée, la relation ne se retire pas (PER-08) ; l'Admin, lui, lit les deux extrémités.
+        Assert.Equal(HttpStatusCode.NotFound, (await tiana.DeleteAsync($"/api/configuration-items/relations/{toOther.GetProperty("id").GetInt32()}")).StatusCode);
+        var full = await Json(await admin.GetAsync($"/api/configuration-items/{Id(mine)}"));
+        Assert.Contains(full.GetProperty("outgoing").EnumerateArray(), r => Ref(r.GetProperty("target")) == Ref(other));
+        Assert.Equal(Ref(amont), Ref(full.GetProperty("incoming").EnumerateArray().Single().GetProperty("source")));
+    }
+
+    [Fact]
     public async Task PER_08_la_synthese_d_une_evaluation_masque_l_action_d_un_autre_perimetre()
     {
         var (siege, _, tiana, lova) = await Setup("per08n");
