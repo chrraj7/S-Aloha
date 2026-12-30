@@ -146,14 +146,17 @@ public class InventoryAgentTests(ApiFixture api)
             Assert.NotNull(agents.Single(a => a.Id == second.Id).AssetId);
         }
 
-        // Dix refus dans la minute : 429, même avec un jeton valable. La fenêtre est la minute
+        // Dix refus dans la minute : 429 aux jetons refusés ; un jeton valable passe. La fenêtre est la minute
         // d'horloge (CFG-59) : une boucle à cheval sur deux minutes repart de zéro et le onzième
         // appel passe ; elle commence donc loin de la fin de la minute.
         AgentEnrollGuard.Reset();
         await LoinDeLaFinDeLaMinute();
         for (var i = 0; i < AgentEnrollGuard.MaxFailures; i++)
             Assert.Equal(HttpStatusCode.Unauthorized, (await anon.PostAsJsonAsync("/api/agent/enroll", Enrollment("sae_faux"))).StatusCode);
-        Assert.Equal((HttpStatusCode)429, (await anon.PostAsJsonAsync("/api/agent/enroll", Enrollment(token, "pc-05"))).StatusCode);
+        var blocked = await anon.PostAsJsonAsync("/api/agent/enroll", Enrollment("sae_faux"));
+        Assert.Equal((HttpStatusCode)429, blocked.StatusCode);
+        Assert.True(int.Parse(blocked.Headers.GetValues("Retry-After").Single()) > 0);
+        Assert.Equal(HttpStatusCode.Created, (await anon.PostAsJsonAsync("/api/agent/enroll", Enrollment(token, "pc-05"))).StatusCode);
         AgentEnrollGuard.Reset();
     }
 
@@ -216,11 +219,108 @@ public class InventoryAgentTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task CFG_59_des_enrolements_simultanes_ne_depassent_pas_le_nombre_permis()
+    {
+        AgentEnrollGuard.Reset();
+        var (p, manager) = await Perimeter("cfg59s");
+        var token = await Token(manager, p, maxUses: 2);
+        var answers = await Task.WhenAll(Enumerable.Range(1, 8).Select(i =>
+            api.AnonymousClient().PostAsJsonAsync("/api/agent/enroll", Enrollment(token, $"pc-s{i}"))));
+        Assert.Equal(2, answers.Count(a => a.StatusCode == HttpStatusCode.Created));
+        Assert.Equal(6, answers.Count(a => a.StatusCode == HttpStatusCode.Unauthorized));
+        await using var db = api.Database();
+        Assert.Equal(2, await db.DiscoveryAgents.CountAsync(a => a.PerimeterId == p));
+        Assert.Equal(2, (await db.AgentEnrollmentTokens.SingleAsync(t => t.PerimeterId == p)).Uses);
+        AgentEnrollGuard.Reset();
+    }
+
+    private static object ReportOf(string hostname, string? serial, string mac, string ip) => new
+    {
+        hostname, operatingSystem = "Windows 11 Pro", kind = "workstation", serialNumber = serial,
+        interfaces = new[] { new { name = "Ethernet", mac, addresses = new[] { ip } } }
+    };
+
+    private static async Task<JsonElement> Server(HttpClient manager, int perimeter, string title, string? serial, string? mac) =>
+        await Json(await manager.PostAsJsonAsync("/api/configuration-items", new
+        {
+            title, ciType = "Serveur", environment = "Production", perimeterId = perimeter, serialNumber = serial, macAddress = mac,
+            ipAddress = "10.60.0.10", operatingSystem = "Debian 13", ownerType = "User", ownerId = "owner.cfg60", ownerDisplayName = "Owner"
+        }));
+
+    private static async Task<(string? Ip, string? Os)> Technical(HttpClient c, JsonElement ci)
+    {
+        var e = await Json(await c.GetAsync($"/api/configuration-items/{Id(ci)}"));
+        return (e.GetProperty("ipAddress").GetString(), e.GetProperty("operatingSystem").GetString());
+    }
+
+    [Theory]
+    [InlineData("srv-paie", null, "00:1A:2B:3C:60:99")]                 // le nom d'un autre
+    [InlineData("srv-paie", "SN-PAIE", "00:1A:2B:3C:60:01")]            // toute son identité
+    [InlineData("pc-60", "SN-PAIE", "00:1A:2B:3C:60:99")]               // son nom à lui, la série d'un autre
+    public async Task CFG_60_un_agent_ne_decrit_que_le_poste_enrole(string hostname, string? serial, string mac)
+    {
+        AgentEnrollGuard.Reset();
+        var (p, manager) = await Perimeter($"cfg60-{Guid.NewGuid():N}"[..16]);
+        var name = $"srv-paie-{p}";
+        var server = await Server(manager, p, name, $"SN-PAIE-{p}", "00:1A:2B:3C:60:01");
+        var known = serial is null ? null : $"{serial}-{p}";
+        // Le serveur est déjà connu du sas, rapproché de son CI par un scan.
+        await using (var db = api.Database())
+        {
+            db.Add(new Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset
+            {
+                PerimeterId = p, Hostname = name, SerialNumber = $"SN-PAIE-{p}", MacAddress = "00:1A:2B:3C:60:01", IpAddress = "10.60.0.10",
+                DetectedOs = "Debian 13", Sources = "Ssh", MatchedCiId = Id(server),
+                Status = Tafarina.Api.Modules.ServiceConfigurationManagement.DiscoveredAsset.Reconciled
+            });
+            await db.SaveChangesAsync();
+        }
+        var agent = await Enroll(await Token(manager, p), "pc-60");
+        await Json(await AgentClient(agent).PostAsJsonAsync("/api/agent/report", ReportOf(hostname == "srv-paie" ? name : hostname, known, mac, "10.60.0.66")));
+
+        Assert.Equal(("10.60.0.10", "Debian 13"), await Technical(manager, server));
+        var assets = (await Json(await manager.GetAsync($"/api/discovery/staging?perimeter={p}"))).EnumerateArray().ToList();
+        Assert.Equal(2, assets.Count);
+        var scanned = assets.Single(a => a.GetProperty("hostname").GetString() == name);
+        Assert.Equal(("Rapproché", "10.60.0.10"), (scanned.GetProperty("status").GetString(), scanned.GetProperty("ipAddress").GetString()));
+        var own = assets.Single(a => a.GetProperty("hostname").GetString() == "pc-60");
+        Assert.Equal("En conflit", own.GetProperty("status").GetString());
+        Assert.Contains("L'agent enrôlé sur pc-60", own.GetProperty("conflictReason").GetString());
+
+        // Revenu à son identité, le poste reprend son actif.
+        await Rewind(agent.Id, TimeSpan.FromMinutes(31));
+        await Json(await AgentClient(agent).PostAsJsonAsync("/api/agent/report", ReportOf("pc-60", $"SN-60-{p}", "00:1A:2B:3C:60:60", "10.60.0.66")));
+        own = (await Json(await manager.GetAsync($"/api/discovery/staging?perimeter={p}"))).EnumerateArray()
+            .Single(a => a.GetProperty("hostname").GetString() == "pc-60");
+        Assert.Equal("À rapprocher", own.GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task CFG_60_le_rapport_du_poste_tient_son_CI_a_jour_au_nom_de_l_agent()
+    {
+        AgentEnrollGuard.Reset();
+        var (p, manager) = await Perimeter("cfg60j");
+        // Même nom, mais aucune carte ne porte la MAC du CI : au gestionnaire de décider.
+        var doubtful = await Server(manager, p, "pc-61", null, "00:1A:2B:3C:61:01");
+        var first = await Enroll(await Token(manager, p), "pc-61");
+        await Json(await AgentClient(first).PostAsJsonAsync("/api/agent/report", ReportOf("pc-61", null, "00:1A:2B:3C:61:99", "10.61.0.5")));
+        Assert.Equal(("10.60.0.10", "Debian 13"), await Technical(manager, doubtful));
+
+        // Même nom et même MAC : rapproché, et l'historique du CI nomme l'agent.
+        var ci = await Server(manager, p, "pc-62", null, "00:1A:2B:3C:62:01");
+        var second = await Enroll(await Token(manager, p), "pc-62");
+        await Json(await AgentClient(second).PostAsJsonAsync("/api/agent/report", ReportOf("pc-62", null, "00:1A:2B:3C:62:01", "10.62.0.5")));
+        Assert.Equal(("10.62.0.5", "Windows 11 Pro"), await Technical(manager, ci));
+        var history = (await Json(await manager.GetAsync($"/api/audit?type=ci&id={Id(ci)}"))).EnumerateArray().ToList();
+        Assert.Contains(history, a => a.GetProperty("field").GetString() == "ipAddress" && a.GetProperty("author").GetString() == "agent pc-62");
+    }
+
+    [Fact]
     public async Task CFG_62_un_agent_silencieux_est_signale_au_gestionnaire()
     {
         AgentEnrollGuard.Reset();
         var (p, manager) = await Perimeter("cfg62");
-        var agent = await Enroll(await Token(manager, p), "pc-silence");
+        var agent = await Enroll(await Token(manager, p));
         await Json(await AgentClient(agent).PostAsJsonAsync("/api/agent/report", Report("SN-AGT-62")));
 
         var list = await Json(await manager.GetAsync("/api/discovery/agents"));
