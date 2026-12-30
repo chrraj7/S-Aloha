@@ -201,8 +201,13 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
         // CHG-22 : autoriser un changement en conflit de calendrier exige un commentaire de l'autorité.
         if (entering && status == "Autorisé" && e.Id != 0 && e.ConflictComment is null
             && (await ConflictsAsync()).GetValueOrDefault(e.Id) is { Count: > 0 } conflicts)
-            return $"Conflit de calendrier avec {string.Join(", ", conflicts.Select(c => $"{c.ChangeReference} (CI {c.CiReference})").Distinct())} : "
+        {
+            // PER-08 : un changement d'un autre périmètre est compté sans être nommé, comme dans /conflicts.
+            var cited = Visible(conflicts, await VisibleChangeIdsAsync())
+                .Select(c => $"{(c.ChangeId == 0 ? "un changement d'un autre périmètre" : c.ChangeReference)} (CI {c.CiReference})").Distinct();
+            return $"Conflit de calendrier avec {string.Join(", ", cited)} : "
                    + "commenter l'autorisation (pourquoi le conflit est acceptable ou comment il sera géré).";
+        }
         // CHG-21 : séparation des tâches — le demandeur n'autorise pas son propre changement (sauf Admin).
         if (entering && status == "Autorisé" && e.Id != 0 && !User.IsInRole("Admin")
             && string.Equals(e.CreatedBy, Me, StringComparison.OrdinalIgnoreCase))
