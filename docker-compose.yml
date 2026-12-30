@@ -92,7 +92,7 @@ services:
     # Pièces jointes (SOC-25, ADR-0035) : stockage compatible S3, démarré seulement avec le
     # profil « pieces-jointes ». Réglage dans Administration › Messagerie et stockage :
     # adresse http://sompitra:3900, région us-east-1, bucket tafarina (docs/reference/exploitation.md).
-    image: ghcr.io/tafarina-project/sompitra:v0.1.1
+    image: ghcr.io/tafarina-project/sompitra:v0.1.2
     profiles: ["pieces-jointes"]
     environment:
       SOMPITRA_ACCESS_KEY: ${SOMPITRA_ACCESS_KEY:-tafarina}
