@@ -18,6 +18,67 @@ ci-dessous, chaque lundi.
 
 ## Non publié
 
+## [1.5.1] — 2026-12-30
+
+Version de sécurité : **mise à jour recommandée à toute installation**. Des lectures d'un périmètre à
+l'autre sont fermées (catalogue des services, relations d'un CI, historique, conflits de calendrier),
+ainsi que les notes de travail au demandeur qui se désigne responsable. Un agent d'inventaire ne
+décrit que son poste, un hyperviseur au certificat validé n'accepte plus un certificat qui ne l'est pas,
+et les conteneurs tournent sans droits root. Le poste de pilotage de la capacité de reconstruction
+montre en plus les scores NIS 2 déclarés. Une migration de la base, additive. Images
+`ghcr.io/tafarina-project/tafarina-{api,web,features,mcp,annuaire-demo}:v1.5.1` et `latest`.
+
+**Réserves** : la validation du certificat d'un hyperviseur n'a pas été essayée sur un Proxmox VE ou un
+vCenter réel ; après 9 999 fiches d'une même pratique dans l'année, plus aucune ne se crée
+([#923](https://github.com/tafarina-project/tafarina/issues/923)) ; l'essai de marche de sept jours de
+Sompitra 0.1.2 se termine le 2027-01-06 ; les réserves de la 1.5.0 demeurent, sauf l'affichage des
+scores NIS 2 déclarés, fait.
+
+### Ajouté
+
+- **Continuité des services** : le poste de pilotage de la capacité de reconstruction montre, à côté du calculé, le déclaré : pour chaque périmètre, sa dernière évaluation NIS 2 validée, vers sa fiche, et les scores de ses thématiques de continuité, de crise et d'exercices (SCM-30, NIS-10).
+
+### Corrigé
+
+- **Accessibilité** : le nom lu d'un onglet du tableau de bord qui porte une pastille d'alertes sépare le libellé du compte (« Incidents 3 alerte(s) », et non « Incidents3 alerte(s) »), comme les onglets d'une fiche (#917).
+
+### Sécurité
+
+- **Agents d'inventaire** : un agent ne décrit que le poste où il est enrôlé, un rapport qui désigne un autre équipement est un conflit à trancher ; ses mises à jour de la CMDB sont à son nom dans le journal d'audit ; le nombre d'enrôlements d'un jeton tient sous des enrôlements simultanés (CFG-59, CFG-60). Un poste renommé est à réenrôler.
+
+- **Découverte, hyperviseurs** : un hôte dont le certificat a été validé par l'autorité n'accepte plus ensuite de certificat non validé sans l'accord de l'Admin ; le nom DNS d'une API se retient jusqu'à 255 caractères (CFG-54). Migration de schéma additive.
+
+- **Conteneurs** : `api`, `features` et `mcp` tournent sans droits root, sans capacité et en lecture seule sauf `/tmp` ; l'image de l'interface installe les versions verrouillées. Un fichier monté dans l'API doit être lisible de l'utilisateur 1654.
+
+- **Commentaires** : le demandeur devenu responsable lit les notes de travail si un autre que lui l'a désigné (SOC-24) ; le journal d'audit trace un changement de compte responsable sous un même nom affiché.
+
+- **Catalogue des services** : la fiche d'un service, partagée avec toute l'organisation, ne cite plus que les SLA des périmètres de l'utilisateur (PER-05).
+
+- **Historique** : une ligne de lien ou de relation vers un enregistrement d'un autre périmètre le cite « Enregistrement d'un autre périmètre », sans sa référence (SOC-20, PER-08).
+- **Changements** : le refus d'autoriser un changement en conflit de calendrier compte un changement d'un autre périmètre sans le nommer (CHG-22, PER-08).
+
+- **CMDB** : sur la fiche d'un CI, une relation vers un CI d'un autre périmètre est citée « CI d'un autre périmètre », sans référence, titre ni lien, et ne se retire pas, comme sur la carte (PER-08, CAR-08).
+
+- **Tableau de bord** : la période va d'un jour à deux ans ; une période inversée, plus longue ou hors des années 2000 à 2100 répond 400 avec le motif (REP-09).
+
+- **Pièces jointes** : `docker-compose.yml` fournit [Sompitra 0.1.2](https://github.com/tafarina-project/sompitra/releases/tag/v0.1.2). Des clients muets ou lents ne bloquent plus le stockage, une demande qu'il ne sait pas honorer est refusée au lieu d'être mal servie, et les fichiers déposés sont réservés au compte du service et à root (SOC-25).
+
+### Mise à jour
+
+- **Avant de commencer** : sauvegarder la base. La mise à jour se fait directement depuis la 1.5.0 ou la 1.4.0 ; depuis la 1.4.0, suivre aussi les consignes de la 1.5.0 ci-dessous.
+
+- **Images** : `docker compose pull` puis `docker compose up -d` (défaut `latest`), ou `TAFARINA_VERSION=v1.5.1` pour figer cette version. La base se migre au premier démarrage : une colonne s'élargit, rien ne se perd.
+
+- **Fichier compose** : prendre le nouveau `docker-compose.yml`, qui met `api`, `features` et `mcp` en lecture seule et sans capacité. Qui tient sa propre copie peut la garder : les images fonctionnent aussi sans ces réglages, sauf la commande `ping` de la découverte, qui demande `net.ipv4.ping_group_range` ; sans elle, le balayage se contente du sondage TCP.
+
+- **Fichier monté dans l'API** (autorité de l'annuaire, par exemple) : il doit être lisible de l'utilisateur 1654 (`chmod 644`), sinon la connexion répond « Annuaire injoignable ».
+
+- **Agents d'inventaire** : rien à réinstaller ; la version 1.4.1 de l'agent reste la dernière, même si la page des agents la signale comme antérieure. Un poste renommé depuis son enrôlement est à réenrôler ; d'ici là, son rapport attend un gestionnaire, « En conflit ».
+
+- **Appels directs à l'API** : une période de plus de deux ans, inversée ou hors des années 2000 à 2100 répond désormais 400 au tableau de bord.
+
+- **Profil `pieces-jointes`** : `docker compose --profile pieces-jointes up -d sompitra` après avoir pris le nouveau `docker-compose.yml` ; même volume, mêmes réglages. Une sauvegarde du volume lancée avec un autre compte que root ou 10001 ne lit plus les nouveaux fichiers.
+
 ## [1.5.0] — 2026-12-29
 
 Le poste de pilotage de la capacité de reconstruction se complète : ce qui est prouvé, les périmètres
