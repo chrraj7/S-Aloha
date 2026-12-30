@@ -29,7 +29,7 @@
 | [Gestion de projet](gestion-de-projet.md) | PRJ | 24 | 0 | 0 | 0 |
 | [Périmètres](../perimetres.md) | PER | 13 | 0 | 0 | 0 |
 | [Recherche](../recherche.md) | RAG | 13 | 0 | 0 | 0 |
-| [Reporting](../reporting.md) | REP | 44 | 0 | 0 | 0 |
+| [Reporting](../reporting.md) | REP | 45 | 0 | 0 | 0 |
 | [Fonctionnalités optionnelles](../fonctionnalites-optionnelles.md) | OPT | 25 | 0 | 0 | 0 |
 | [Tri assisté des tickets](../tri-assiste-des-tickets.md) | TRI | 15 | 0 | 0 | 0 |
 | [CMDB assistée](../cmdb-assistee.md) | CMA | 13 | 0 | 0 | 0 |
@@ -38,7 +38,7 @@
 | [Rédaction assistée](../redaction-assistee.md) | RED | 13 | 0 | 0 | 1 |
 | [Cartographie et résilience](../cartographie-et-resilience.md) | CAR | 21 | 0 | 0 | 0 |
 | [Gestion de la continuité des services](gestion-de-la-continuite-des-services.md) | SCM | 39 | 0 | 0 | 1 |
-| **Total** | | **545** | **0** | **0** | **3** |
+| **Total** | | **546** | **0** | **0** | **3** |
 
 <!-- site:hors -->
 *Comptes au 2026-12-14 (main `02f0d93`), sur les tableaux de règles (hors indicateurs du § 8
