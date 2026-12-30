@@ -18,6 +18,9 @@ export const SCENARIO_KINDS = [
 export const measured = e => e.type === 'Reprise' && e.format !== 'Sur table'
 /** Clos ou annulé, un exercice ne change plus. */
 export const frozen = e => ['Clos', 'Annulé'].includes(e.status)
+/** SCM-12 : démarré, un exercice garde son type, son format et ses services visés (une activation réelle En cours en ajoute, SCM-16). */
+export const started = e => ['En cours', 'Réalisé'].includes(e?.status)
+const servicesFixed = e => started(e) && !(e.format === ACTIVATION && e.status === 'En cours')
 
 /** L'âge d'un fait en jours, dit comme on le dit : aujourd'hui, hier, il y a 12 jours. */
 export const ago = days => (days === 0 ? 'aujourd’hui' : days === 1 ? 'hier' : `il y a ${days} jours`)
@@ -45,16 +48,17 @@ export const exerciseConfig = (services = []) => ({
   ],
   fields: [
     titleField('Titre', 'Ex. : Perte du site principal, reprise de la messagerie'),
-    { key: 'type', label: 'Type', type: 'select', required: true, default: 'Reprise', options: TYPES,
+    { key: 'type', label: 'Type', type: 'select', required: true, default: 'Reprise', options: TYPES, readOnly: (form, record) => started(record),
       hint: 'Reprise : des services sont remis en marche. Crise : l’organisation est mise en situation.' },
     // SCM-16 : une activation réelle garde son format, qui ne se choisit pas ailleurs.
     { key: 'format', label: 'Format', type: 'select', required: true, default: 'Sur table',
-      options: (form, record) => (record?.format === ACTIVATION ? [ACTIVATION] : FORMATS),
+      options: (form, record) => (record?.format === ACTIVATION ? [ACTIVATION] : FORMATS), readOnly: (form, record) => started(record),
       hint: 'Sur table : le plan se discute, rien n’est exécuté. Simulation et grandeur réelle : il s’exécute, et se mesure.' },
     { key: 'scenarioKind', label: 'Nature du scénario', type: 'select', required: true, default: 'Autre', options: SCENARIO_KINDS },
     { key: 'plannedOn', label: 'Date prévue', type: 'date', required: true, when: (form, record) => record?.format !== ACTIVATION },
     ownerField('Organisateur'),
     { key: 'serviceIds', label: 'Services visés', type: 'checklist', numeric: true, read: r => r.services?.map(s => s.id),
+      readOnly: (form, record) => servicesFixed(record),
       options: services.filter(s => s.status !== 'En conception').map(s => ({ value: s.id, label: serviceLabel(s) })),
       emptyOptions: 'Aucun service En service au catalogue.', hint: 'Une Reprise vise au moins un service ; une Crise peut n’en viser aucun.' },
     { key: 'scenario', label: 'Scénario', type: 'textarea', rows: 3, requiredIn: ['Préparé'], placeholder: 'La situation simulée.' },
