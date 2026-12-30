@@ -16,6 +16,8 @@ public class AuditEntry
     public const string Deletion = "Suppression";
     public const string LinkAdded = "Lien ajouté";
     public const string LinkRemoved = "Lien retiré";
+    /// <summary>Champs d'un changement de responsable : son nom affiché, ou son compte quand le nom reste le même.</summary>
+    public const string OwnerName = "ownerDisplayName", OwnerKey = "ownerId";
 
     /// <summary>OPT-08 : origine d'une modification ; « Saisie » sauf quand elle applique une proposition.</summary>
     public const string Saisie = "Saisie", AssistedTriage = "Tri assisté des tickets", AssistedCmdb = "CMDB assistée",
