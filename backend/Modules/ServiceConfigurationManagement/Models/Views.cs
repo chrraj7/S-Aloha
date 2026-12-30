@@ -7,6 +7,8 @@ namespace Tafarina.Api.Modules.ServiceConfigurationManagement;
 public record CiSummary(int Id, string Reference, string Title, string CiType, string Status)
 {
     public static CiSummary? Of(ConfigurationItem? e) => e is null ? null : new(e.Id, e.Reference, e.Title, e.CiType, e.Status);
+    /// <summary>PER-08, CAR-08 : un CI d'un autre périmètre, cité sans être décrit.</summary>
+    public static readonly CiSummary Hidden = new(0, "", "CI d'un autre périmètre", "", "");
 }
 
 public record ConfigurationItemView(

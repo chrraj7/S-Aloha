@@ -14,7 +14,17 @@ namespace Tafarina.Api.Modules.ServiceConfigurationManagement;
 [Route("api/configuration-items")]
 public class ConfigurationItemsController(AppDbContext db) : RecordController<ConfigurationItem, ConfigurationItemDto, ConfigurationItemView>(db)
 {
-    protected override ConfigurationItemView View(ConfigurationItem e) => ConfigurationItemView.From(e);
+    // PER-08 : une relation vers un CI d'un autre périmètre se lit sans le décrire, comme sur la carte (CAR-08). La
+    // portée est chargée par la vérification de visibilité qui précède toujours la vue ; sans elle, rien n'est décrit.
+    protected override ConfigurationItemView View(ConfigurationItem e) => ConfigurationItemView.From(e) with
+    {
+        Outgoing = e.Outgoing.Select(r => Shown(r.Target) ? CiRelationshipView.From(r)
+            : CiRelationshipView.From(r) with { TargetId = 0, Target = CiSummary.Hidden }).ToList(),
+        Incoming = e.Incoming.Select(r => Shown(r.Source) ? CiRelationshipView.From(r)
+            : CiRelationshipView.From(r) with { SourceId = 0, Source = CiSummary.Hidden }).ToList()
+    };
+
+    private bool Shown(ConfigurationItem? other) => other is null || Access.Loaded?.Sees(other.PerimeterId) == true;
     protected override string Code => "CI";
     protected override string LinkType => "ci";
     protected override string[] Statuses => ConfigurationItem.Statuses;
@@ -548,7 +558,8 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     public async Task<IActionResult> RemoveRelation(int relationId)
     {
         var rel = await Db.CiRelationships.FindAsync(relationId);
-        if (rel is null || !await VisibleAsync(rel.SourceId)) return NotFound();
+        // PER-08 : une relation vers un CI d'un autre périmètre est masquée, elle ne se retire pas.
+        if (rel is null || !await VisibleAsync(rel.SourceId) || !await VisibleAsync(rel.TargetId)) return NotFound();
         Db.CiRelationships.Remove(rel);
         await Db.SaveChangesAsync();
         return NoContent();
