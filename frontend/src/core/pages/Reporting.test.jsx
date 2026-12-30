@@ -59,11 +59,18 @@ it('ouvre sur la synthèse : score de santé, alerte des incidents majeurs, badg
   expect(screen.getByText('Alerte : à traiter en priorité')).toBeTruthy()
   // Libellé court à l'écran, nom complet pour les lecteurs d'écran (les deux dans le texte).
   const tabs = screen.getAllByRole('tab').map(t => t.textContent)
-  expect(tabs).toEqual(['SynthèseSynthèse globale', 'Incidents3', 'Demandes', 'Problèmes', 'Changements & projets',
-    'ConformitéConformité & métriques1', 'ConfigurationConfiguration & inventaire'])
+  expect(tabs).toEqual(['SynthèseSynthèse globale', 'Incidents 3', 'Demandes', 'Problèmes', 'Changements & projets',
+    'ConformitéConformité & métriques 1', 'ConfigurationConfiguration & inventaire'])
   expect(screen.getByRole('tab', { name: /^Conformité & métriques/ })).toBeTruthy()
   expect(screen.getByRole('tab', { name: 'Synthèse globale' }).querySelector('[aria-hidden]').textContent).toBe('Synthèse')
   expect(screen.getByLabelText('3 alerte(s)').className).toContain('bad')
+})
+
+it('le nom lu d\'un onglet à pastille sépare le libellé du compte, libellé court compris', async () => {
+  renderAt('/reports')
+  await screen.findByText('75')
+  expect(screen.getByRole('tab', { name: 'Incidents 3 alerte(s)' })).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Conformité & métriques 1 alerte(s)' })).toBeTruthy()
 })
 
 it('passe la période et le service à l\'API, et filtre les incidents à suivre', async () => {

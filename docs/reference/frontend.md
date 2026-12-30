@@ -539,7 +539,8 @@ panneau (`aria-controls`, `tabpanel` nommé par son onglet, `useTabs().panel(id)
 dans l'ordre de tabulation, flèches gauche et droite en boucle, Début et Fin ; l'onglet atteint
 est aussitôt choisi. Une barre d'onglets ne défile jamais en largeur : plus large que sa place,
 elle passe à la ligne (`.tabs`), aucun onglet n'est caché et l'anneau de focus reste entier. Le
-compte d'un onglet de fiche est séparé de son libellé dans le nom lu (« Liens 6 »). Un choix de période (mesures sur 30 ou 90 jours des fonctionnalités
+compte d'un onglet de fiche, comme la pastille d'alertes d'un onglet du tableau de bord, est séparé de son libellé
+dans le nom lu (« Liens 6 », « Incidents 3 alerte(s) »). Un choix de période (mesures sur 30 ou 90 jours des fonctionnalités
 assistées) n'est pas un onglet : un groupe de boutons à bascule (`aria-pressed`).
 
 **Ce qui presse d'abord, la saisie protégée** (`RecordDetail`, chantier F15, étape 1b) :
