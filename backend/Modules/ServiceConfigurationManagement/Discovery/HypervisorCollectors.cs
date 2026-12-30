@@ -15,7 +15,8 @@ namespace Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery;
 /// Client HTTPS d'une API d'hyperviseur (CFG-54). Le certificat est vérifié par l'autorité de
 /// certification ; s'il ne l'est pas (certificat autosigné, courant sur Proxmox VE et vCenter),
 /// son empreinte est retenue au premier contact, comme une clé d'hôte SSH (CFG-53) : un
-/// certificat différent ensuite coupe la connexion avant l'envoi de l'identifiant.
+/// certificat différent ensuite coupe la connexion avant l'envoi de l'identifiant. Un hôte dont le
+/// certificat a été validé par l'autorité est retenu comme tel : il ne redevient pas un premier contact.
 /// </summary>
 public sealed class HypervisorApi : IDisposable
 {
@@ -37,8 +38,7 @@ public sealed class HypervisorApi : IDisposable
             PreAuthenticate = false,
             SslOptions = new SslClientAuthenticationOptions
             {
-                RemoteCertificateValidationCallback = (_, certificate, _, errors) =>
-                    errors == SslPolicyErrors.None || certificate is not null && TrustUnverified(perimeter, certificate)
+                RemoteCertificateValidationCallback = (_, certificate, _, errors) => certificate is not null && Accepted(perimeter, certificate, errors)
             }
         };
         _http = new HttpClient(handler) { BaseAddress = baseUri, Timeout = TimeSpan.FromSeconds(TimeoutSeconds) };
@@ -47,11 +47,32 @@ public sealed class HypervisorApi : IDisposable
     /// <summary>Empreinte SHA-256 (base64) d'un certificat.</summary>
     public static string Fingerprint(X509Certificate certificate) => Convert.ToBase64String(SHA256.HashData(certificate.GetRawCertData()));
 
-    private bool TrustUnverified(int perimeter, X509Certificate certificate)
+    private bool Accepted(int perimeter, X509Certificate certificate, SslPolicyErrors errors)
     {
-        var trusted = SshCollector.Trust(_known, perimeter, BaseUri.Host, BaseUri.Port, "x509", Fingerprint(certificate), SshHostKey.Tls);
+        var trusted = Trust(_known, perimeter, BaseUri.Host, BaseUri.Port, Fingerprint(certificate), errors);
         if (!trusted) CertificateRefused = true;
         return trusted;
+    }
+
+    /// <summary>Algorithme retenu pour un certificat : confiance au premier contact, ou validé par une autorité.</summary>
+    public const string Pinned = "x509", Validated = "x509-ca";
+
+    /// <summary>
+    /// CFG-53, CFG-54 : un certificat validé par l'autorité passe, son renouvellement aussi, et l'hôte est
+    /// retenu comme validé. Un certificat non validé ne passe qu'au premier contact, ou s'il est celui
+    /// retenu ; sur un hôte déjà validé, il est refusé et mis en attente de l'Admin. Une attente reste
+    /// signalée quand le certificat validé revient.
+    /// </summary>
+    public static bool Trust(ConcurrentDictionary<string, SshHostKey> known, int perimeter, string host, int port, string fingerprint, SslPolicyErrors errors)
+    {
+        if (errors != SslPolicyErrors.None) return SshCollector.Trust(known, perimeter, host, port, Pinned, fingerprint, SshHostKey.Tls);
+        var now = DateTime.UtcNow;
+        var key = known.GetOrAdd(host, _ => new SshHostKey
+        {
+            PerimeterId = perimeter, Protocol = SshHostKey.Tls, Host = host, Port = port, Algorithm = Validated, Fingerprint = fingerprint, FirstSeenAt = now
+        });
+        lock (key) (key.Algorithm, key.Fingerprint, key.LastSeenAt) = (Validated, fingerprint, now);
+        return true;
     }
 
     /// <summary>URL d'API valide (https, hôte, port facultatif) ou message d'erreur.</summary>
