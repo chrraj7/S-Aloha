@@ -31,6 +31,9 @@ public class PerimeterAccess(AppDbContext db, IHttpContextAccessor http)
 {
     private PerimeterScope? _scope;
 
+    /// <summary>La portée déjà chargée par <see cref="GetAsync"/> pendant la requête, ou null.</summary>
+    public PerimeterScope? Loaded => _scope;
+
     public async Task<PerimeterScope> GetAsync()
     {
         if (_scope is not null) return _scope;

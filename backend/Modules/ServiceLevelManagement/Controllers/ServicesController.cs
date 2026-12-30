@@ -12,7 +12,12 @@ namespace Tafarina.Api.Modules.ServiceLevelManagement;
 [Route("api/services")]
 public class ServicesController(AppDbContext db) : RecordController<ItService, ItServiceDto, ItServiceView>(db)
 {
-    protected override ItServiceView View(ItService e) => ItServiceView.From(e);
+    // PER-05 : le catalogue est partagé, pas ses accords ; la fiche ne cite que les SLA des périmètres de l'utilisateur.
+    // La portée est chargée par la vérification de visibilité qui précède toujours la vue ; sans elle, aucun accord.
+    protected override ItServiceView View(ItService e) => ItServiceView.From(e) with
+    {
+        Agreements = e.Agreements.Where(a => Access.Loaded?.Sees(a.PerimeterId) == true).Select(ServiceLevelAgreementView.From).ToList()
+    };
     protected override string Code => "SVC";
     protected override string LinkType => "service";
     protected override string[] Statuses => ItService.Statuses;

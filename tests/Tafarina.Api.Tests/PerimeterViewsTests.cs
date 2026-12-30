@@ -236,6 +236,33 @@ public class PerimeterViewsTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task PER_05_la_fiche_d_un_service_partage_ne_cite_que_les_SLA_des_perimetres_de_l_utilisateur()
+    {
+        var (siege, usine, tiana, _) = await Setup("per05s");
+        var admin = api.Client();
+        var service = await Json(await admin.PostAsJsonAsync("/api/services", new
+        {
+            title = "Messagerie PER-05", status = "En service", criticality = "Élevée", serviceHours = "24/7", perimeterId = siege,
+            ownerType = "User", ownerId = "svcowner.per05s", ownerDisplayName = "Responsable"
+        }));
+        object Sla(string customer, int perimeter) => new
+        {
+            title = $"SLA {customer}", serviceId = Id(service), customer, availabilityTarget = 99.5m,
+            resolutionHoursP1 = 4, perimeterId = perimeter
+        };
+        var mine = await Json(await admin.PostAsJsonAsync("/api/agreements", Sla("Client Siège per05s", siege)));
+        var other = await Json(await admin.PostAsJsonAsync("/api/agreements", Sla("Client Usine per05s", usine)));
+        Assert.Equal(HttpStatusCode.NotFound, (await tiana.GetAsync($"/api/agreements/{Id(other)}")).StatusCode);
+
+        // Le service se lit de tous (PER-05) ; ses accords, seulement dans les périmètres de l'utilisateur.
+        var fiche = await Json(await tiana.GetAsync($"/api/services/{Id(service)}"));
+        Assert.Equal(new[] { Id(mine) }, fiche.GetProperty("agreements").EnumerateArray().Select(Id));
+        Assert.DoesNotContain("Client Usine per05s", await tiana.GetStringAsync($"/api/services/{Id(service)}"));
+        // L'Admin, lui, lit les deux.
+        Assert.Equal(2, (await Json(await admin.GetAsync($"/api/services/{Id(service)}"))).GetProperty("agreements").GetArrayLength());
+    }
+
+    [Fact]
     public async Task PER_09_console_limitee_aux_perimetres_pilotage_aux_perimetres_geres()
     {
         var (siege, usine, tiana, lova) = await Setup("per09c");
