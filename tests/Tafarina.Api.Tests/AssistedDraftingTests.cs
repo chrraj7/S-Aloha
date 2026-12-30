@@ -311,6 +311,8 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
             title = $"Lenteurs {tag}", description = "d", impact = "Faible", urgency = "Faible", category = "Test", affectedService = "Test", perimeterId = siege,
         }));
         await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(major), toReference = Ref(problem) }));
+        var linked = await IncidentAsync(admin, usine, $"Relais de l'usine {tag}");
+        await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(major), toReference = Ref(linked) }));
         using var factory = Factory();
 
         // RED-03 : la revue, pour qui peut modifier le problème (gestionnaire, PER-06).
@@ -326,6 +328,10 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         Assert.Empty(inc.GetProperty("childIds").EnumerateArray());
         Assert.True(inc.GetProperty("incident").GetProperty("isMajor").GetBoolean());
         Assert.Equal(404, (await Internal(factory, "GET", $"/internal/assisted-drafting/requests/{Id(request)}/records/incident/{Id(child)}/history")).Status);
+        // PER-08 : la chronologie du majeur ne nomme pas l'incident d'Usine qui lui est lié, comme l'onglet Historique.
+        var (_, chronology) = await Internal(factory, "GET", $"/internal/assisted-drafting/requests/{Id(request)}/records/incident/{Id(major)}/history");
+        Assert.DoesNotContain(Ref(linked), chronology.GetRawText());
+        Assert.Contains(chronology.EnumerateArray(), h => h.GetProperty("newValue").GetString() == "Enregistrement d'un autre périmètre");
 
         // L'Admin voit tous les périmètres : sa demande lit l'enfant (une seule demande ouverte : celle du gestionnaire close d'abord).
         await Internal(factory, "POST", $"/internal/assisted-drafting/requests/{Id(request)}", new { status = "En échec", reason = "Essai." });

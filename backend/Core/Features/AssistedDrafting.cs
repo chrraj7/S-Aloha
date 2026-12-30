@@ -523,10 +523,12 @@ public partial class InternalAssistedDraftingController(AppDbContext db, Organis
     [HttpGet("{id:int}/records/{type}/{recordId:int}/history")]
     public async Task<IActionResult> History(int id, string type, int recordId)
     {
-        var (_, _, refusal) = await SourceAsync(id, type, recordId);
+        var (r, _, refusal) = await SourceAsync(id, type, recordId);
         if (refusal is not null) return refusal;
-        return Ok(await db.AuditEntries.AsNoTracking().Where(a => a.EntityType == type && a.EntityId == recordId)
-            .OrderBy(a => a.At).ThenBy(a => a.Id).Select(a => AuditEntryView.From(a)).ToListAsync());
+        var entries = await db.AuditEntries.AsNoTracking().Where(a => a.EntityType == type && a.EntityId == recordId)
+            .OrderBy(a => a.At).ThenBy(a => a.Id).Select(a => AuditEntryView.From(a)).ToListAsync();
+        // PER-08 : comme l'onglet Historique, aux droits du demandeur.
+        return Ok(await AuditController.MaskLinksAsync(db, r!.RequesterScope(), entries));
     }
 
     /// <summary>
