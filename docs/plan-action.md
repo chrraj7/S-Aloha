@@ -62,7 +62,9 @@ base, mais un [guide de mise à jour](reference/exploitation.md#mise-à-jour-dun
 La **v1.5.0**, tirée de `main`, complète le poste de pilotage de la reconstruction et fournit
 Sompitra à la place de Garage ([ADR-0035](decisions/adr-0035-sompitra-stockage-des-pieces-jointes.md)) ; aucune
 migration de la base ; taguée et publiée le 2026-12-29 (images `v1.5.0` et `latest`), avec ses réserves.
-La dernière version publiée est la v1.5.0.
+La **v1.5.1**, tirée de `main`, est une version de sécurité : périmètres, agents d'inventaire, découverte et
+conteneurs sans privilège ; une migration additive ; taguée et publiée le 2026-12-30 (images `v1.5.1` et `latest`), avec ses réserves.
+La dernière version publiée est la v1.5.1.
 
 **Application mobile** : [Tafarina Mobile](https://github.com/tafarina-project/tafarina-mobile), client iOS et Android (Expo, React Native,
 TypeScript), vit dans son propre dépôt, en anglais, avec sa feuille de route ; première
