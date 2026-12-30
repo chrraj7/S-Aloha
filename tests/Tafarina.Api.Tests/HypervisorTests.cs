@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
+using System.Net.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -144,6 +146,46 @@ public class HypervisorTests(ApiFixture api, FakeHypervisorFixture hypervisor) :
         Assert.Contains("Certificat", error.Message);
         await using var check = api.Database();
         Assert.NotNull((await check.SshHostKeys.SingleAsync(k => k.PerimeterId == perimeter)).PendingFingerprint);
+    }
+
+    [Fact]
+    public async Task CFG_54_un_hote_valide_par_l_autorite_n_est_plus_un_premier_contact()
+    {
+        var perimeter = await NewPerimeter("cfg54v");
+        var target = new Uri(hypervisor.Url);
+        // Le certificat de l'hôte, puis son renouvellement, validés par l'autorité.
+        var known = new ConcurrentDictionary<string, SshHostKey>();
+        Assert.True(HypervisorApi.Trust(known, perimeter, target.Host, target.Port, "empreinte-1", SslPolicyErrors.None));
+        Assert.True(HypervisorApi.Trust(known, perimeter, target.Host, target.Port, "empreinte-2", SslPolicyErrors.None));
+        var retained = Assert.Single(known.Values);
+        Assert.Equal((HypervisorApi.Validated, "empreinte-2"), (retained.Algorithm, retained.Fingerprint));
+        await using (var db = api.Database()) { db.SshHostKeys.Add(retained); await db.SaveChangesAsync(); }
+
+        // Un certificat autosigné à la même adresse : refusé avant l'identifiant, en attente de l'Admin.
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(async () => await Proxmox(perimeter));
+        Assert.Contains("Certificat", error.Message);
+        await using (var db = api.Database())
+        {
+            var key = await db.SshHostKeys.SingleAsync(k => k.PerimeterId == perimeter);
+            Assert.Equal((HypervisorApi.Validated, "empreinte-2", HypervisorApi.Pinned), (key.Algorithm, key.Fingerprint, key.PendingAlgorithm));
+        }
+        // Accepté par l'Admin, il est retenu et l'inventaire reprend.
+        var id = 0;
+        await using (var db = api.Database()) id = (await db.SshHostKeys.SingleAsync(k => k.PerimeterId == perimeter)).Id;
+        Assert.True((await api.Client().PostAsync($"/api/discovery/ssh-host-keys/{id}/accept", null)).IsSuccessStatusCode);
+        Assert.Equal(3, (await Proxmox(perimeter)).Count);
+    }
+
+    [Fact]
+    public async Task CFG_54_le_nom_DNS_d_une_API_se_retient_en_entier()
+    {
+        var host = $"{new string('a', 60)}.{new string('b', 60)}.corp.local";
+        var known = new ConcurrentDictionary<string, SshHostKey>();
+        Assert.True(HypervisorApi.Trust(known, await NewPerimeter("cfg54n"), host, 443, "empreinte", SslPolicyErrors.None));
+        await using var db = api.Database();
+        db.SshHostKeys.Add(known[host]);
+        await db.SaveChangesAsync();
+        Assert.True(await db.SshHostKeys.AnyAsync(k => k.Host == host));
     }
 
     [Fact]

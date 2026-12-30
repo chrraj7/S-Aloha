@@ -167,7 +167,8 @@ public class SshHostKey : IHasPerimeter
     public int PerimeterId { get; set; } = Perimeter.DefaultId;
     /// <summary>ssh (clé d'hôte) ou tls (certificat d'une API d'hyperviseur).</summary>
     [MaxLength(10)] public string Protocol { get; set; } = Ssh;
-    [MaxLength(45)] public string Host { get; set; } = "";
+    /// <summary>Adresse IP, ou nom DNS d'une API d'hyperviseur.</summary>
+    [MaxLength(255)] public string Host { get; set; } = "";
     public int Port { get; set; } = 22;
     [MaxLength(50)] public string Algorithm { get; set; } = "";
     /// <summary>Empreinte SHA-256 (base64, comme <c>ssh-keygen -l</c>).</summary>

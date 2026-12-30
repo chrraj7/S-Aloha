@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221224703_OfflineKitExports";
+    public override string LastMigrationId => "20261230084024_HostKeyDnsNames";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -4318,8 +4318,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Host")
                     .IsRequired()
-                    .HasMaxLength(45)
-                    .HasColumnType("character varying(45)");
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
 
                 b.Property<DateTime>("LastSeenAt")
                     .HasColumnType("timestamp with time zone");
