@@ -1,7 +1,8 @@
 FROM docker.io/library/node:26-alpine AS build
 WORKDIR /app
-COPY package.json .
-RUN npm install
+# Les versions du fichier de verrouillage, celles que la CI contrôle (npm ci, npm audit).
+COPY package.json package-lock.json ./
+RUN npm ci
 COPY . .
 # URL du code source affichée dans l'interface (AGPLv3, section 13) — à surcharger par un fork
 ARG VITE_SOURCE_URL

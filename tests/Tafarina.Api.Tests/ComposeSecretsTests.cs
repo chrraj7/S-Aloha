@@ -27,6 +27,21 @@ public class ComposeSecretsTests
     }
 
     [Fact]
+    public void Les_images_suivent_le_verrou_npm_et_tournent_sans_privilege()
+    {
+        var web = Read("frontend/Dockerfile");
+        Assert.Contains("COPY package.json package-lock.json ./", web);
+        Assert.Contains("RUN npm ci", web);
+        Assert.DoesNotContain("npm install", web);
+        foreach (var image in new[] { "backend/Dockerfile", "features/Tafarina.Features/Dockerfile", "features/Tafarina.Mcp/Dockerfile" })
+            Assert.Contains("USER $APP_UID", Read(image));
+        // API, conteneur des fonctionnalités, serveur MCP et Sompitra : lecture seule, aucune capacité.
+        var compose = Read("docker-compose.yml");
+        Assert.Equal(4, Regex.Count(compose, @"^    read_only: true\r?$", RegexOptions.Multiline));
+        Assert.Equal(4, Regex.Count(compose, @"^    cap_drop: \[""ALL""\]\r?$", RegexOptions.Multiline));
+    }
+
+    [Fact]
     public void S1_docker_compose_ne_porte_aucun_secret_d_exemple()
     {
         var compose = Read("docker-compose.yml");
