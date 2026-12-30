@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Tafarina.Api.Core.Audit;
 using Tafarina.Api.Core.Auth;
 using Tafarina.Api.Core.Data;
 using Tafarina.Api.Core.Links;
@@ -14,8 +15,8 @@ namespace Tafarina.Api.Core.Comments;
 /// Fil de commentaires d'un enregistrement (SOC-24). Un commentaire **public** se lit par
 /// quiconque voit l'enregistrement ; une **note de travail** par ceux qui le traitent :
 /// quiconque le voit dans ses périmètres, sauf le côté demandeur (déclarant, bénéficiaire
-/// d'une demande) quand il n'est ni responsable (en personne ou par son groupe) ni
-/// gestionnaire du périmètre.
+/// d'une demande) quand il n'est ni responsable désigné par un autre que lui (en personne ou
+/// par son groupe) ni gestionnaire du périmètre.
 /// </summary>
 [ApiController]
 [Route("api/comments")]
@@ -34,19 +35,34 @@ public class CommentsController(AppDbContext db, PerimeterAccess access) : Contr
         var scope = await access.GetAsync();
         if (target is null || !scope.Sees(target)) return (null, false);
         var r = await records.AsNoTracking().FirstAsync(x => x.Id == id);
-        return (r, NotesAllowed(scope, User.MeKey(), User.GroupKeys(), r));
+        return (r, await NotesAllowedAsync(db, scope, User.MeKey(), User.GroupKeys(), type, r));
     }
 
     /// <summary>
     /// SOC-24 : lire et écrire les notes de travail d'un enregistrement visible. Partagé avec les lectures de la rédaction
     /// assistée, qui l'appliquent aux droits du demandeur (RED-03, RED-05).
     /// </summary>
-    public static bool NotesAllowed(PerimeterScope scope, string me, IReadOnlyCollection<string> groups, Record r)
+    public static async Task<bool> NotesAllowedAsync(AppDbContext db, PerimeterScope scope, string me, IReadOnlyCollection<string> groups,
+        string type, Record r)
     {
-        var handler = scope.ManagerOn(r.PerimeterId) || Principals.Designates(me, groups, r.OwnerType, r.OwnerId);
+        if (!scope.Sees(r.PerimeterId)) return false;
         var requester = r.CreatedBy.ToLowerInvariant() == me
                         || (r is ServiceRequest sr && (sr.RequestedFor ?? "").ToLowerInvariant() == me);
-        return scope.Sees(r.PerimeterId) && (handler || !requester);
+        if (!requester || scope.ManagerOn(r.PerimeterId)) return true;
+        return Principals.Designates(me, groups, r.OwnerType, r.OwnerId) && await DesignatedByAnotherAsync(db, me, type, r);
+    }
+
+    /// <summary>
+    /// Qui a désigné le responsable actuel : l'auteur du dernier changement de responsable au journal
+    /// d'audit (SOC-20), à défaut celui de la création. Sans trace d'un tiers, le côté demandeur s'est
+    /// désigné lui-même.
+    /// </summary>
+    private static async Task<bool> DesignatedByAnotherAsync(AppDbContext db, string me, string type, Record r)
+    {
+        var by = await db.AuditEntries.AsNoTracking()
+            .Where(a => a.EntityType == type && a.EntityId == r.Id && (a.Field == AuditEntry.OwnerName || a.Field == AuditEntry.OwnerKey))
+            .OrderByDescending(a => a.At).ThenByDescending(a => a.Id).Select(a => a.Author).FirstOrDefaultAsync();
+        return (by ?? r.CreatedBy).ToLowerInvariant() != me;
     }
 
     [HttpGet]

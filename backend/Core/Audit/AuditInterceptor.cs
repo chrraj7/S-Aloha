@@ -244,6 +244,12 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
             if (old == now) continue;
             yield return (char.ToLowerInvariant(name[0]) + name[1..], old, now);
         }
+        // Le responsable se trace par son nom affiché ; un autre compte sous le même nom, par ce compte.
+        if (entry.Entity is not Records.Record) yield break;
+        var (key, kind, shown) = (entry.Property("OwnerId"), entry.Property("OwnerType"), entry.Property("OwnerDisplayName"));
+        string? Owner(object? type, object? id) => id is null ? null : $"{id}{(type as string == "Group" ? " (groupe)" : "")}";
+        var (before, after) = (Owner(kind.OriginalValue, key.OriginalValue), Owner(kind.CurrentValue, key.CurrentValue));
+        if (before != after && Format(shown.OriginalValue) == Format(shown.CurrentValue)) yield return (AuditEntry.OwnerKey, before, after);
     }
 
     private static string? Format(object? value) => value switch

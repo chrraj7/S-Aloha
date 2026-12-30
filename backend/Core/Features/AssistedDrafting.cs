@@ -512,7 +512,7 @@ public partial class InternalAssistedDraftingController(AppDbContext db, Organis
         var (r, _, refusal) = await SourceAsync(id, type, recordId);
         if (refusal is not null) return refusal;
         var record = await ItemLinks.Records(db, type)!.AsNoTracking().FirstAsync(x => x.Id == recordId);
-        var notes = CommentsController.NotesAllowed(r!.RequesterScope(), r.RequestedBy, r.RequesterGroups(), record);
+        var notes = await CommentsController.NotesAllowedAsync(db, r!.RequesterScope(), r.RequestedBy, r.RequesterGroups(), type, record);
         var comments = await db.Comments.AsNoTracking()
             .Where(c => c.TargetType == type && c.TargetId == recordId && (notes || c.Visibility == Comment.Public))
             .OrderBy(c => c.CreatedAt).Select(c => CommentView.From(c)).ToListAsync();

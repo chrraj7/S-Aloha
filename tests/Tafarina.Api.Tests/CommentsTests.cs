@@ -52,6 +52,45 @@ public class CommentsTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SOC_24_le_demandeur_responsable_lit_les_notes_si_un_autre_l_a_designe()
+    {
+        var auteur = api.Client("User", "auteur.soc24b", "Comptabilite");
+        var m = api.Client("Manager", "gestionnaire.soc24b");
+        object Body(string? owner, string name, string type = "User") => new
+        {
+            title = "Panne soc24b", impact = "Faible", urgency = "Faible", ownerType = type, ownerId = owner, ownerDisplayName = name,
+            escalationReason = type == "Group" ? "Reprise par le service." : null
+        };
+        var inc = await Json(await auteur.PostAsJsonAsync("/api/incidents", new { title = "Panne soc24b", impact = "Faible", urgency = "Faible" }));
+        var url = $"/api/incidents/{Id(inc)}";
+        async Task<JsonElement> Thread() => await Json(await auteur.GetAsync($"/api/comments?type=incident&id={Id(inc)}"));
+        async Task Reads(bool notes)
+        {
+            var thread = await Thread();
+            Assert.Equal(notes ? 1 : 0, Bodies(thread).Count);
+            Assert.Equal(notes, thread.GetProperty("canWriteNotes").GetBoolean());
+        }
+        await Json(await m.PostAsJsonAsync("/api/comments", new { type = "incident", id = Id(inc), visibility = "Note", body = "Piste interne." }));
+        await Reads(false);
+
+        // Désigné par lui-même, en personne ou par son groupe : il reste le demandeur.
+        await Json(await auteur.PutAsJsonAsync(url, Body("auteur.soc24b", "Auteur")));
+        await Reads(false);
+        await Json(await auteur.PutAsJsonAsync(url, Body("Comptabilite", "Comptabilité", "Group")));
+        await Reads(false);
+
+        // Le gestionnaire confie la fiche à un technicien ; le demandeur la reprend sous le même nom affiché.
+        await Json(await m.PutAsJsonAsync(url, Body("tech.soc24b", "Technicien")));
+        await Json(await auteur.PutAsJsonAsync(url, Body("auteur.soc24b", "Technicien")));
+        await Reads(false);
+
+        // Désigné par le gestionnaire, il traite la fiche et lit les notes.
+        await Json(await m.PutAsJsonAsync(url, Body("tech.soc24b", "Technicien")));
+        await Json(await m.PutAsJsonAsync(url, Body("auteur.soc24b", "Auteur")));
+        await Reads(true);
+    }
+
+    [Fact]
     public async Task SOC_24_controles_et_suppression()
     {
         var auteur = api.Client("User", "auteur.soc24");
