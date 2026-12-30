@@ -70,6 +70,7 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
         {
             if (!security && e.IsSecurity && e.QualifiedAt is not null)
                 return "Incident qualifié au titre des déclarations réglementaires : il reste un incident de sécurité.";
+            _unmarked = !creating && !security && e.IsSecurity;
             e.IsSecurity = security;
         }
         e.Category = dto.Category ?? "";
@@ -109,7 +110,22 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
         var before = Db.Entry(e).State is Microsoft.EntityFrameworkCore.EntityState.Detached or Microsoft.EntityFrameworkCore.EntityState.Added ? null : Db.Entry(e).Property(x => x.Category).OriginalValue;
         var (error, value) = await Core.Itil.Category.CheckAsync(Db, "incident", e.Category, before);
         e.Category = value;
-        return error ?? await ServiceCatalog.ResolveAsync(Db, e) ?? await MajorOwnerAsync(e);
+        return error ?? await ServiceCatalog.ResolveAsync(Db, e) ?? await MajorOwnerAsync(e) ?? await SecurityKeptAsync(e);
+    }
+
+    /// <summary>
+    /// INC-40, INC-43 : une déclaration en cours, même créée à la main sans qualification, garde la marque « sécurité » :
+    /// sans elle, l'incident se clôturait et la déclaration ne se modifiait plus.
+    /// </summary>
+    private async Task<string?> SecurityKeptAsync(Incident e)
+    {
+        if (!_unmarked) return null;
+        var open = await Db.RegulatoryNotifications.AsNoTracking()
+            .Where(d => d.IncidentId == e.Id && !RegulatoryNotifications.RegulatoryNotification.Done.Contains(d.Status))
+            .Select(d => d.Reference).ToListAsync();
+        return open.Count > 0
+            ? $"Déclarations réglementaires en cours ({string.Join(", ", open)}) : l'incident reste un incident de sécurité tant qu'elles ne sont ni closes ni non requises."
+            : null;
     }
 
     /// <summary>
@@ -304,6 +320,8 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
     }
 
     private bool _becameMajor;
+    /// <summary>La marque « sécurité » est retirée par cette écriture (INC-40).</summary>
+    private bool _unmarked;
 
     /// <summary>INC-16 : enfants que la résolution du parent a laissés ouverts.</summary>
     private readonly List<UnresolvedChildView> _unresolvedChildren = [];
