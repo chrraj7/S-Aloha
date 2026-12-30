@@ -87,6 +87,26 @@ public class RegulatoryNotificationsTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task INC_40_INC_43_la_marque_securite_reste_tant_qu_une_declaration_creee_a_la_main_est_en_cours()
+    {
+        var incident = await Json(await User.PostAsJsonAsync("/api/incidents", Incident("Fuite de données sur l'extranet")));
+        var id = Id(incident);
+        // Déclaration créée à la main, sans qualification : QualifiedAt reste vide.
+        var declaration = await Json(await Manager.PostAsJsonAsync("/api/regulatory-notifications",
+            new { title = "Fuite extranet", incidentId = id, regime = "NIS 2", perimeterId = incident.GetProperty("perimeterId").GetInt32() }));
+        var current = await Json(await User.GetAsync($"/api/incidents/{id}"));
+        var refused = await User.PutAsJsonAsync($"/api/incidents/{id}", Update(current, new { isSecurity = false }));
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains(Str(declaration, "reference"), await Message(refused));
+        Assert.True((await Json(await User.GetAsync($"/api/incidents/{id}"))).GetProperty("isSecurity").GetBoolean());
+
+        // Témoin : sans déclaration, la marque se retire encore.
+        var plain = await Json(await User.PostAsJsonAsync("/api/incidents", Incident("Alerte de l'antivirus, fausse")));
+        Assert.False((await Json(await User.PutAsJsonAsync($"/api/incidents/{Id(plain)}", Update(plain, new { isSecurity = false }))))
+            .GetProperty("isSecurity").GetBoolean());
+    }
+
+    [Fact]
     public async Task DRG_10_echeances_en_heures_calendaires()
     {
         var id = Id(await Json(await User.PostAsJsonAsync("/api/incidents", Incident("Compte administrateur compromis"))));
