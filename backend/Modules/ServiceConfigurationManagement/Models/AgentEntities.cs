@@ -50,7 +50,17 @@ public class DiscoveryAgent : IHasPerimeter
     public int? AssetId { get; set; }
     public DateTime? RevokedAt { get; set; }
     [MaxLength(200)] public string? RevokedBy { get; set; }
+    /// <summary>
+    /// CFG-59 : enrôlé sous le nom d'un équipement déjà connu du périmètre, l'agent attend l'accord
+    /// d'un gestionnaire ; ses rapports reçoivent 429 jusque-là. Null : actif.
+    /// </summary>
+    public DateTime? PendingSince { get; set; }
+    public DateTime? ApprovedAt { get; set; }
+    [MaxLength(200)] public string? ApprovedBy { get; set; }
 }
+
+/// <summary>CFG-59 : identités en attente à accorder ensemble ; aucune ne l'est si l'une ne peut l'être.</summary>
+public record AgentApprovalDto(List<int>? Ids);
 
 public record AgentTokenDto(string? Name, int? PerimeterId, int? ValidityDays, int? MaxUses);
 public record AgentEnrollDto(string? Token, string? Hostname, string? OperatingSystem, string? AgentVersion);
