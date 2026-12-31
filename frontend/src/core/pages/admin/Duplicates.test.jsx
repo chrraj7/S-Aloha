@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom'
 import Duplicates from './Duplicates'
 
-const merge = vi.fn(() => Promise.resolve({ linksMoved: 1, commentsMoved: 2 }))
+const merge = vi.fn(() => Promise.resolve({ linksMoved: 1, commentsMoved: 2, childrenMoved: 1 }))
 const dismiss = vi.fn(() => Promise.resolve(null))
 vi.mock('../../../api', () => ({
   api: { admin: {
@@ -23,6 +23,8 @@ it('ADM-41, ADM-43 : la fusion se confirme et annonce ce qui est reporté', asyn
   expect(dialog.textContent).toContain('2 commentaire(s)')
   fireEvent.click(screen.getByRole('button', { name: 'Fusionner' }))
   await waitFor(() => expect(merge).toHaveBeenCalledWith({ type: 'incident', keepId: 1, removeId: 2 }))
+  // ADM-41 : les incidents enfants du doublon, rattachés à l'incident conservé, sont annoncés (#936).
+  expect(await screen.findByText(/1 incident\(s\) enfant\(s\) rattaché\(s\)/)).toBeTruthy()
 })
 
 it('ADM-42 : « Pas un doublon » écarte la paire', async () => {

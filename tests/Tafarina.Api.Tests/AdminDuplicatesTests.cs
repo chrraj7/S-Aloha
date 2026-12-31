@@ -90,4 +90,61 @@ public class AdminDuplicatesTests(ApiFixture api)
         await Json(await admin.PostAsJsonAsync("/api/admin/duplicates/dismiss", new { type = "problem", firstId = Id(b), secondId = Id(a) }));
         Assert.Empty(await PairsWith(admin, Id(a)));
     }
+
+    [Fact]
+    public async Task ADM_41_les_enfants_du_doublon_suivent_l_incident_conserve()
+    {
+        var admin = api.Client("Admin", "admin.adm41e");
+        async Task<JsonElement> New(string title) => await Json(await admin.PostAsJsonAsync("/api/incidents", Incident(title)));
+        async Task Attach(JsonElement child, JsonElement? parent) =>
+            await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(child)}/parent", new { parentReference = parent is { } p ? Ref(p) : null }));
+        async Task<int?> ParentOf(JsonElement i) =>
+            (await Json(await admin.GetAsync($"/api/incidents/{Id(i)}"))).GetProperty("parentId") is { ValueKind: JsonValueKind.Number } v ? v.GetInt32() : null;
+        object Merge(JsonElement keep, JsonElement remove) => new { type = "incident", keepId = Id(keep), removeId = Id(remove) };
+
+        // B, parent de C, fusionné dans A : C est rattaché à A, compté et tracé.
+        var a = await New("Réseau coupé adm41e A");
+        var b = await New("Réseau coupé adm41e B");
+        var c = await New("Réseau coupé adm41e C");
+        await Attach(c, b);
+        var merged = await Json(await admin.PostAsJsonAsync("/api/admin/duplicates/merge", Merge(a, b)));
+        Assert.Equal(1, merged.GetProperty("childrenMoved").GetInt32());
+        Assert.Equal(Id(a), await ParentOf(c));
+        var audit = (await Json(await admin.GetAsync($"/api/audit?type=incident&id={Id(c)}"))).EnumerateArray();
+        Assert.Contains(audit, x => x.GetProperty("field").GetString() == "incident parent" && x.GetProperty("oldValue").GetString() == Ref(b)
+            && x.GetProperty("newValue").GetString() == Ref(a));
+
+        // Le doublon est le parent de l'incident conservé : celui-ci devient le parent des autres enfants.
+        var d = await New("Réseau coupé adm41e D");
+        var e = await New("Réseau coupé adm41e E");
+        await Attach(d, e);
+        var f = await New("Réseau coupé adm41e F");
+        await Attach(f, e);
+        merged = await Json(await admin.PostAsJsonAsync("/api/admin/duplicates/merge", Merge(d, e)));
+        Assert.Equal(1, merged.GetProperty("childrenMoved").GetInt32());
+        Assert.Null(await ParentOf(d));
+        Assert.Equal(Id(d), await ParentOf(f));
+
+        // L'incident conservé est lui-même un enfant, ou clos : les enfants du doublon ne peuvent pas le suivre, la fusion est refusée.
+        var g = await New("Réseau coupé adm41e G");
+        var h = await New("Réseau coupé adm41e H");
+        var top = await New("Réseau coupé adm41e parent");
+        await Attach(g, top);
+        var orphan = await New("Réseau coupé adm41e enfant");
+        await Attach(orphan, h);
+        var refused = await admin.PostAsJsonAsync("/api/admin/duplicates/merge", Merge(g, h));
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("enfant", await refused.Content.ReadAsStringAsync());
+        Assert.Equal(Id(h), await ParentOf(orphan));
+        await using (var db = api.Database())
+        {
+            var closed = await db.Incidents.FindAsync(Id(top));
+            closed!.Status = "Clos";
+            await db.SaveChangesAsync();
+        }
+        refused = await admin.PostAsJsonAsync("/api/admin/duplicates/merge", Merge(top, h));
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"/api/incidents/{Id(h)}")).StatusCode);
+        Assert.Equal(Id(h), await ParentOf(orphan));
+    }
 }

@@ -32,7 +32,7 @@ export default function Duplicates() {
   const dismiss = p => api.admin.dismissDuplicate({ type: p.type, firstId: p.first.id, secondId: p.second.id })
     .then(() => { setMsg(`Paire ${p.first.reference} / ${p.second.reference} écartée.`); load() }).catch(e => setError(e.message))
   const merge = () => api.admin.mergeDuplicate({ type: merging.pair.type, keepId: merging.keep.id, removeId: merging.remove.id })
-    .then(r => { setMsg(`${merging.remove.reference} fusionné dans ${merging.keep.reference} : ${r.linksMoved} lien(s), ${r.commentsMoved} commentaire(s) reportés.`); setMerging(null); load() })
+    .then(r => { setMsg(`${merging.remove.reference} fusionné dans ${merging.keep.reference} : ${r.linksMoved} lien(s), ${r.commentsMoved} commentaire(s) reportés${r.childrenMoved ? `, ${r.childrenMoved} incident(s) enfant(s) rattaché(s)` : ''}.`); setMerging(null); load() })
 
   return (
     <>
