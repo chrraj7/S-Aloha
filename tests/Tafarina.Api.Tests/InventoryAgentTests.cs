@@ -355,6 +355,46 @@ public class InventoryAgentTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task CFG_60_un_rapport_rapproche_d_un_ci_d_un_autre_nom_attend_le_gestionnaire()
+    {
+        AgentEnrollGuard.Reset();
+        var (p, manager) = await Perimeter($"cfg60t-{Guid.NewGuid():N}"[..16]);
+        var token = await Token(manager, p);
+        // Enrôlés avant que leur nom ne soit en CMDB : ni l'un ni l'autre n'attend d'accord (CFG-59).
+        var agent = await Enroll(token, $"x-60t-{p}");
+        var witness = await Enroll(token, $"pc-60t-{p}");
+        var ci = await Server(manager, p, $"srv-60t-{p}", $"SN-60T-{p}", "00:1A:2B:3C:60:7A");
+        var named = await Server(manager, p, $"pc-60t-{p}.corp.local", $"SN-60W-{p}", "00:1A:2B:3C:60:7B");
+        var report = ReportOf($"x-60t-{p}", $"SN-60T-{p}", "00:1A:2B:3C:60:7A", "10.77.0.66");
+
+        // Le numéro de série et la MAC du CI, sous un autre nom : l'actif passe En conflit, le CI reste tel quel.
+        await Json(await AgentClient(agent).PostAsJsonAsync("/api/agent/report", report));
+        Assert.Equal(("10.60.0.10", "Debian 13"), await Technical(manager, ci));
+        var asset = (await Json(await manager.GetAsync($"/api/discovery/staging?perimeter={p}"))).EnumerateArray()
+            .Single(a => a.GetProperty("hostname").GetString() == $"x-60t-{p}");
+        Assert.Equal("En conflit", asset.GetProperty("status").GetString());
+        Assert.Contains($"srv-60t-{p}", asset.GetProperty("conflictReason").GetString());
+
+        // Témoin : un poste rapproché d'un CI à son nom (nom court du rapport, CI titré en nom complet) passe comme avant.
+        await Json(await AgentClient(witness).PostAsJsonAsync("/api/agent/report",
+            new
+            {
+                hostname = $"pc-60t-{p}", domain = "corp.local", operatingSystem = "Windows 11 Pro", kind = "workstation", serialNumber = $"SN-60W-{p}",
+                interfaces = new[] { new { name = "Ethernet", mac = "00:1A:2B:3C:60:7B", addresses = new[] { "10.60.7.11" } } }
+            }));
+        Assert.Equal(("10.60.7.11", "Windows 11 Pro"), await Technical(manager, named));
+
+        // Tranché par un gestionnaire en faveur du CI, le conflit ne revient pas au rapport suivant.
+        await Json(await manager.PostAsJsonAsync($"/api/discovery/staging/{Id(asset)}/reconcile", new { action = "update", targetCiId = Id(ci) }));
+        await Rewind(agent.Id, TimeSpan.FromMinutes(31));
+        await Json(await AgentClient(agent).PostAsJsonAsync("/api/agent/report", ReportOf($"x-60t-{p}", $"SN-60T-{p}", "00:1A:2B:3C:60:7A", "10.77.0.67")));
+        Assert.Equal(("10.77.0.67", "Windows 11 Pro"), await Technical(manager, ci));
+        asset = (await Json(await manager.GetAsync($"/api/discovery/staging?perimeter={p}"))).EnumerateArray()
+            .Single(a => a.GetProperty("hostname").GetString() == $"x-60t-{p}");
+        Assert.Equal("Rapproché", asset.GetProperty("status").GetString());
+    }
+
+    [Fact]
     public async Task CFG_62_un_agent_silencieux_est_signale_au_gestionnaire()
     {
         AgentEnrollGuard.Reset();
