@@ -54,6 +54,20 @@ it('SCM-42 : le dossier à imprimer — plan, procédure, points de préparation
   expect(screen.queryByText(/\d,0 h/)).toBeNull()
 })
 
+it('#929 : un cycle de dépendances partage une vague, signalée, et le reste du plan suit', async () => {
+  offlineKitContent.mockImplementationOnce(async () => {
+    const kit = await offlineKitContent.getMockImplementation()()
+    const ci = (wave, reference, title, inCycle) => ({ wave, reference, title, ciType: 'Serveur', rebuildHours: null, recoverySite: null, procedure: null, owner: 'Tiana', inCycle })
+    return { ...kit, services: [{ ...kit.services[0], estimatedHours: null, cycle: ['CI-2027-0004 srv-a', 'CI-2027-0005 srv-b'],
+      items: [ci(1, 'CI-2027-0004', 'srv-a', true), ci(1, 'CI-2027-0005', 'srv-b', true), ci(2, 'CI-2027-0003', 'srv-mail', false)] }] }
+  })
+  show()
+  fireEvent.click(await screen.findByRole('button', { name: 'Préparer l’impression' }))
+  expect(await screen.findByText('Cycle de dépendances : CI-2027-0004 srv-a, CI-2027-0005 srv-b partagent la vague 1, sans ordre entre eux.')).toBeTruthy()
+  expect(screen.getAllByRole('cell', { name: '1 (cycle)' })).toHaveLength(2)
+  expect(screen.getByText('CI-2027-0003 srv-mail')).toBeTruthy()
+})
+
 it('#828 : un service sans cible écrit « — » sans unité', async () => {
   offlineKitContent.mockImplementationOnce(async () => {
     const kit = await offlineKitContent.getMockImplementation()()
