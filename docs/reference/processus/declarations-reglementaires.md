@@ -111,7 +111,7 @@ stateDiagram-v2
 | DRG-05 | Chaque **envoi** enregistre sa date réelle ; elle ne peut précéder `AwareAt` ni être dans le futur | ✅ | 2 |
 | DRG-06 | Une déclaration NIS 2 ne passe à **Notification envoyée** qu'après l'alerte précoce | ✅ | 2 |
 | DRG-07 | Tout rôle complète le **contenu** (résumé, impact, mesures) tant que la déclaration n'est pas close ; le contenu envoyé est figé à chaque envoi (version conservée) | ✅ | 2 |
-| DRG-08 | **Modèle de contenu** par régime : la fiche propose les rubriques attendues (NIS 2 : malveillance supposée, effets transfrontières, gravité, impact, indicateurs de compromission ; RGPD : nature de la violation, catégories et nombre de personnes, conséquences probables, mesures) | ✅ (la fiche n'affiche que les rubriques de son régime et signale celles encore vides, `missingRubrics` ; gravité et nature en valeurs fermées ; figées à chaque envoi avec le reste du contenu) | 3 |
+| DRG-08 | **Modèle de contenu** par régime : la fiche propose les rubriques attendues (NIS 2 : malveillance supposée, effets transfrontières, gravité, impact, indicateurs de compromission ; RGPD : nature de la violation, catégories et nombre de personnes, conséquences probables, mesures) | ✅ (la fiche n'affiche que les rubriques de son régime et signale celles encore vides, `missingRubrics` ; gravité et nature en valeurs fermées ; figées à chaque envoi avec le reste du contenu : chaque version envoyée garde aussi la malveillance supposée, les effets transfrontières, les catégories de données et le nombre de personnes, #932) | 3 |
 
 ## 6. Délais, calculs et alertes
 
@@ -123,7 +123,7 @@ pas en heures de service (contrairement aux SLA, SLM-14).
 | DRG-10 | **Échéances** : NIS 2 — `EarlyWarningDueAt` = `AwareAt` + 24 h, `NotificationDueAt` = `AwareAt` + 72 h, `FinalReportDueAt` = `NotificationSentAt` + 1 mois (à défaut, `NotificationDueAt` + 1 mois) ; RGPD — `NotificationDueAt` = `AwareAt` + 72 h. Recalculées si `AwareAt` change | ✅ | 2 |
 | DRG-11 | **Échéance proche** (moins de 6 h) ou **dépassée** ⇒ bloc « Urgent » de la console des gestionnaires, avec le temps restant ; une échéance dépassée reste signalée sur la fiche, même après l'envoi | ✅ (fiche : temps restant dans l'en-tête, ambre sous 6 h, rouge dépassé ; frise des étapes légales sous l'en-tête, chacune avec son état ; « Marquer comme envoyée… » propose la date, montre le contenu qui sera figé, et bloque tant qu'une rubrique exigée manque ; les rubriques manquantes mènent à leur champ ; F15, 2026-12-01) | 2 |
 | DRG-12 | **RGPD hors délai** : une notification envoyée après 72 h exige les **motifs du retard** | ✅ | 2 |
-| DRG-13 | Notifications (SOC-21) : déclaration créée → tous les gestionnaires ; échéance à 6 h → responsable et gestionnaires ; échéance dépassée → idem, chaque heure jusqu'à l'envoi | ✅ | 2 |
+| DRG-13 | Notifications (SOC-21) : déclaration créée → tous les gestionnaires ; échéance à 6 h → responsable et gestionnaires ; échéance dépassée → idem, chaque heure jusqu'à l'envoi | ✅ (création par la qualification ou à la main ; une édition n'est pas une création, #932) | 2 |
 
 ## 7. Liens avec les autres pratiques
 
