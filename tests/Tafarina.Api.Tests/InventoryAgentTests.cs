@@ -315,6 +315,45 @@ public class InventoryAgentTests(ApiFixture api)
         Assert.Contains(history, a => a.GetProperty("field").GetString() == "ipAddress" && a.GetProperty("author").GetString() == "agent pc-62");
     }
 
+    [Theory]
+    [InlineData("SN-99", "00:1A:2B:3C:64:01", "numéro de série différent")]  // une autre série
+    [InlineData(null, "00:1A:2B:3C:64:99", "aucune carte")]                  // une autre carte, sans série
+    [InlineData("SN-64", "00:1A:2B:3C:64:01", null)]                         // témoin : le même poste, réinstallé
+    public async Task CFG_60_un_agent_reenrole_repasse_le_controle_du_numero_de_serie_et_de_la_MAC(string? serial, string mac, string? conflict)
+    {
+        AgentEnrollGuard.Reset();
+        var (p, manager) = await Perimeter($"cfg60r-{Guid.NewGuid():N}"[..16]);
+        var name = $"pc-64-{p}";
+        var ci = await Server(manager, p, name, $"SN-64-{p}", "00:1A:2B:3C:64:01");
+        var token = await Token(manager, p);
+        var first = await Enroll(token, name);
+        await Json(await AgentClient(first).PostAsJsonAsync("/api/agent/report", ReportOf(name, $"SN-64-{p}", "00:1A:2B:3C:64:01", "10.64.0.5")));
+        Assert.Equal(("10.64.0.5", "Windows 11 Pro"), await Technical(manager, ci));
+
+        // Réenrôlé sous le même nom : la nouvelle identité reprend l'actif du poste, mais son premier
+        // rapport repasse le contrôle du numéro de série et de la MAC contre le CI.
+        var again = await Enroll(token, name);
+        var report = ReportOf(name, serial is null ? null : $"{serial}-{p}", mac, "10.64.0.99");
+        await Json(await AgentClient(again).PostAsJsonAsync("/api/agent/report", report));
+        var own = (await Json(await manager.GetAsync($"/api/discovery/staging?perimeter={p}"))).EnumerateArray().Single();
+        if (conflict is null)
+        {
+            Assert.Equal(("10.64.0.99", "Windows 11 Pro"), await Technical(manager, ci));
+            Assert.Equal("Rapproché", own.GetProperty("status").GetString());
+            return;
+        }
+        Assert.Equal(("10.64.0.5", "Windows 11 Pro"), await Technical(manager, ci));
+        Assert.Equal("En conflit", own.GetProperty("status").GetString());
+        Assert.Contains(conflict, own.GetProperty("conflictReason").GetString());
+
+        // Le rapport suivant ne passe pas davantage : le conflit reste au gestionnaire.
+        await Rewind(again.Id, TimeSpan.FromMinutes(31));
+        await Json(await AgentClient(again).PostAsJsonAsync("/api/agent/report", report));
+        Assert.Equal(("10.64.0.5", "Windows 11 Pro"), await Technical(manager, ci));
+        own = (await Json(await manager.GetAsync($"/api/discovery/staging?perimeter={p}"))).EnumerateArray().Single();
+        Assert.Equal("En conflit", own.GetProperty("status").GetString());
+    }
+
     [Fact]
     public async Task CFG_62_un_agent_silencieux_est_signale_au_gestionnaire()
     {
