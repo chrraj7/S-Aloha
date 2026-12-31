@@ -154,8 +154,11 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
                 && await db.ConfigurationItems.FirstOrDefaultAsync(
                     c => c.Id == ciId && c.Status != "Retiré" && c.PerimeterId == asset.PerimeterId, ct) is { } current)
             {
-                // Premier rapport d'un agent sur un actif déjà rapproché par un scan : même contrôle qu'au rapprochement.
-                if (agent is not null && asset.Id != agent.AssetId && Divergence(current, reported!) is { } other)
+                // Premier rapport d'un agent sur un actif déjà rapproché : même contrôle qu'au rapprochement.
+                // L'actif hérité d'un réenrôlement (AssetId repris, aucun rapport encore) y passe aussi : sans
+                // cela, le nom seul suffirait à reprendre le CI du poste.
+                if (agent is not null && (asset.Id != agent.AssetId || agent.LastReportAt is null)
+                    && Divergence(current, reported!) is { } other)
                 { MarkConflict(asset, other); conflicts++; continue; }
                 if (await ApplyAsync(current, asset) is { } reason) { MarkConflict(asset, reason); conflicts++; }
                 continue;
@@ -163,10 +166,12 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
             var match = await FindAsync(asset);
             if (agent is not null && match is { Action: "UpdateExisting", Ci: { } found })
             {
-                // Un CI tenu par un autre actif du sas, ou un nom seul que la MAC contredit : au gestionnaire de décider.
+                // Un CI tenu par un autre actif du sas, ou que le rapport lui-même contredit : au gestionnaire de
+                // décider. Le rapport, pas l'actif : celui-ci garde le numéro de série d'un rapport précédent, et
+                // le rapprocherait par une série que le poste ne donne plus.
                 var holder = staged.FirstOrDefault(x => x != asset && x.Status == DiscoveredAsset.Reconciled && x.MatchedCiId == found.Id);
                 var doubt = holder is not null ? $"{found.Reference} est déjà rapproché de {holder.Hostname ?? holder.IpAddress ?? "un autre actif"}."
-                    : match.Rule == "Hostname" ? Divergence(found, reported!) : null;
+                    : Divergence(found, reported!);
                 if (doubt is not null) match = match with { Action = "Conflict", Conflict = doubt };
             }
             asset.ConfidenceScore = match.Score;
@@ -298,12 +303,12 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
     private static string? Divergence(ConfigurationItem ci, Observation o)
     {
         if (o.SerialNumber is { } serial && ci.SerialNumber is { } known && !string.Equals(serial, known, StringComparison.OrdinalIgnoreCase))
-            return $"Rapport d'agent rapproché de {ci.Reference} par le nom, mais numéro de série différent : {serial} découvert, {known} en CMDB.";
+            return $"Rapport d'agent rapproché de {ci.Reference}, mais numéro de série différent : {serial} découvert, {known} en CMDB.";
         if (ci.MacAddress is not { } mac || o.MacAddress is null || o.MacAddress == mac) return null;
         // Un poste a plusieurs cartes : celle du CI peut être une autre que la principale.
         var cards = (o.Interfaces ?? "").Split('\n').SelectMany(l => l.Split(" · ")).Select(CiRules.NormalizeMac);
         return cards.Contains(mac) ? null
-            : $"Rapport d'agent rapproché de {ci.Reference} par le nom, mais aucune carte n'a l'adresse MAC {mac} de la CMDB.";
+            : $"Rapport d'agent rapproché de {ci.Reference}, mais aucune carte n'a l'adresse MAC {mac} de la CMDB.";
     }
 
     private static DiscoveredAsset? FindStaged(List<DiscoveredAsset> staged, Observation o)

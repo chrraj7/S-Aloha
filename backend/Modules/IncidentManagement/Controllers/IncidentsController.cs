@@ -309,7 +309,12 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
                 continue;
             }
             if (child.Status == "En attente" && child.OnHoldSince is { } since)
+            {
+                // INC-22 : l'attente prend fin comme à une reprise, et prolonge les échéances d'autant.
                 child.HeldMinutes += (int)Math.Round((await IncidentSla.CalendarAsync(Db, child.ServiceId)).Between(since, now).TotalMinutes);
+                child.ResolutionDueAt = await IncidentSla.DueAsync(Db, child);
+                child.ResponseDueAt = await IncidentSla.ResponseDueAsync(Db, child);
+            }
             var from = child.Status;
             (child.Status, child.Resolution, child.ResolutionCode) = ("Résolu", parent.Resolution, parent.ResolutionCode);
             (child.OnHoldSince, child.OnHoldReason, child.UpdatedAt) = (null, null, now);

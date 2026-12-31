@@ -288,6 +288,10 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
     [HttpPost("{id:int}/approvals")]
     public async Task<IActionResult> Decide(int id, ApprovalDto dto)
     {
+        // La ligne du changement reste verrouillée jusqu'à la décision enregistrée : deux décisions simultanées se suivent,
+        // la seconde lit la première (sinon chacune se croyait seule et le changement restait Évalué).
+        await using var transaction = await Db.Database.BeginTransactionAsync();
+        await Db.Changes.Where(c => c.Id == id).ExecuteUpdateAsync(u => u.SetProperty(c => c.UpdatedAt, c => c.UpdatedAt));
         var e = await Db.Changes.FirstOrDefaultAsync(c => c.Id == id);
         if (e is null || !await VisibleAsync(e)) return NotFound();
         ActOn(e.PerimeterId);
@@ -316,19 +320,22 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
         }
         else
         {
-            var approvers = await Db.ChangeApprovals.Where(a => a.ChangeId == id && a.Approved)
-                .Select(a => a.ApproverDisplayName).ToListAsync();
-            approvers.Add(MyDisplay);
-            if (approvers.Distinct().Count() >= 2)
+            // Deux gestionnaires distincts : deux comptes, pas deux noms affichés (deux homonymes sont deux personnes).
+            var approvers = (await Db.ChangeApprovals.Where(a => a.ChangeId == id && a.Approved)
+                .Select(a => new { a.Approver, a.ApproverDisplayName }).ToListAsync())
+                .Append(new { Approver = Me, ApproverDisplayName = MyDisplay })
+                .DistinctBy(a => a.Approver.ToLowerInvariant()).ToList();
+            if (approvers.Count >= 2)
             {
                 e.Status = "Autorisé"; e.AuthorizedAt = DateTime.UtcNow;
-                var by = $"CAB : {string.Join(", ", approvers.Distinct())}";
+                var by = $"CAB : {string.Join(", ", approvers.Select(a => a.ApproverDisplayName))}";
                 e.AuthorizedBy = by.Length > 200 ? by[..200] : by;
                 ev = "Changement autorisé";
             }
         }
         e.UpdatedAt = DateTime.UtcNow;
         await Db.SaveChangesAsync();
+        await transaction.CommitAsync();
         if (ev is not null)
         {
             var n = Notify;

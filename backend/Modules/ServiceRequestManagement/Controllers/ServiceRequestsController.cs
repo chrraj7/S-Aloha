@@ -277,8 +277,10 @@ public class ServiceRequestsController(AppDbContext db, Tafarina.Api.Core.Organi
         Core.Records.Record target = dto.Target == "change"
             ? await References.CreateAsync(Db, "CHG", () => new ChangeEnablement.Change
             {
-                PerimeterId = e.PerimeterId, Title = e.Title, Description = $"{e.Description}\n\nRequalifié depuis {e.Reference} : {reason}".Trim(),
-                Status = "Demandé", ChangeType = "Normal", Risk = "Moyen", CreatedBy = Me, CreatedByDisplayName = MyDisplay
+                // #921 : le demandeur du changement (CHG-17, CHG-21, CHG-24) est l'auteur de la demande, pas qui requalifie.
+                PerimeterId = e.PerimeterId, Title = e.Title,
+                Description = $"{e.Description}\n\nRequalifié depuis {e.Reference} par {MyDisplay} : {reason}".Trim(),
+                Status = "Demandé", ChangeType = "Normal", Risk = "Moyen", CreatedBy = e.CreatedBy, CreatedByDisplayName = e.CreatedByDisplayName
             })
             : await References.CreateAsync(Db, "INC", () => new IncidentManagement.Incident
             {

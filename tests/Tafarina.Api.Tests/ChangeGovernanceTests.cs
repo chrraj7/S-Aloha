@@ -58,6 +58,42 @@ public class ChangeGovernanceTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task CHG_20_le_CAB_compte_les_comptes_et_deux_decisions_simultanees_se_voient()
+    {
+        var requester = api.Client("Manager", "chg20.homonymes.demandeur");
+        async Task<string> Evaluated(int day)
+        {
+            var slot = DateTime.UtcNow.Date.AddDays(90 + day).AddHours(20);
+            var c = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Normal", "Élevé", null, slot)));
+            await ChangeTestData.LinkCiAsync(requester, Id(c));
+            await Json(await requester.PutAsJsonAsync($"/api/changes/{Id(c)}", Change("Normal", "Élevé", "Évalué", slot)));
+            return $"/api/changes/{Id(c)}";
+        }
+
+        // Deux comptes de gestionnaire au même nom affiché : la première décision porte ce nom sous un autre compte.
+        var url = await Evaluated(0);
+        await using (var db = api.Database())
+        {
+            db.ChangeApprovals.Add(new Tafarina.Api.Modules.ChangeEnablement.ChangeApproval
+            {
+                ChangeId = int.Parse(url[(url.LastIndexOf('/') + 1)..]), Approver = "chg20.homonyme.a", ApproverDisplayName = "chg20.homonyme.b", Approved = true, Comment = "",
+            });
+            await db.SaveChangesAsync();
+        }
+        var second = await Json(await api.Client("Manager", "chg20.homonyme.b").PostAsJsonAsync($"{url}/approvals", new { approve = true }));
+        Assert.Equal("Autorisé", second.GetProperty("status").GetString());
+
+        // Deux gestionnaires qui approuvent en même temps : l'un des deux voit l'autre, le changement est autorisé.
+        var (a, b) = (api.Client("Manager", "chg20.simultane.a"), api.Client("Manager", "chg20.simultane.b"));
+        foreach (var day in Enumerable.Range(1, 5))
+        {
+            var each = await Evaluated(day);
+            await Task.WhenAll(a.PostAsJsonAsync($"{each}/approvals", new { approve = true }), b.PostAsJsonAsync($"{each}/approvals", new { approve = true }));
+            Assert.Equal("Autorisé", (await Json(await requester.GetAsync(each))).GetProperty("status").GetString());
+        }
+    }
+
+    [Fact]
     public async Task CHG_20_reecrire_un_changement_evalue_efface_les_decisions_du_CAB()
     {
         var requester = api.Client("User", "chg20r.demandeur");

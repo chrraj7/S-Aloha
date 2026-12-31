@@ -56,6 +56,11 @@ public class Improvement : Record
     [MaxLength(200)] public string? FollowUpDoneBy { get; set; }
     public bool? FollowUpHolds { get; set; }
     public string? FollowUpNote { get; set; }
+    /// <summary>
+    /// NIS-14, NIS-15 : code de l'exigence NIS 2 dont l'action traite l'écart, posé à sa
+    /// création depuis l'évaluation ; le titre, champ libre, ne sert plus à la retrouver.
+    /// </summary>
+    [MaxLength(20)] public string? RequirementCode { get; set; }
 }
 
 public record ImprovementDto(string Title, string? Description, string? Status,

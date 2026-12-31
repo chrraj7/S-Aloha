@@ -13,8 +13,8 @@ using Tafarina.Api.Core.Data;
 namespace Tafarina.Api.Core.Data.Migrations;
 
 [DbContext(typeof(AppDbContext))]
-[Migration("20261231000716_AgentEnrollmentApproval")]
-partial class AgentEnrollmentApproval
+[Migration("20261231031044_ImprovementRequirementCode")]
+partial class ImprovementRequirementCode
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1922,6 +1922,10 @@ partial class AgentEnrollmentApproval
 
                 b.Property<string>("Reference")
                     .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("RequirementCode")
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)");
 
@@ -3922,13 +3926,6 @@ partial class AgentEnrollmentApproval
                     .HasMaxLength(30)
                     .HasColumnType("character varying(30)");
 
-                b.Property<DateTime?>("ApprovedAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<string>("ApprovedBy")
-                    .HasMaxLength(200)
-                    .HasColumnType("character varying(200)");
-
                 b.Property<int?>("AssetId")
                     .HasColumnType("integer");
 
@@ -3946,9 +3943,6 @@ partial class AgentEnrollmentApproval
                 b.Property<string>("OperatingSystem")
                     .HasMaxLength(150)
                     .HasColumnType("character varying(150)");
-
-                b.Property<DateTime?>("PendingSince")
-                    .HasColumnType("timestamp with time zone");
 
                 b.Property<int>("PerimeterId")
                     .HasColumnType("integer");
