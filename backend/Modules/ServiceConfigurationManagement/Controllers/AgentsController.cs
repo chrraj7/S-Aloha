@@ -209,9 +209,13 @@ public class AgentController(AppDbContext db, MatchingEngine matching) : Control
         var agentNames = await db.DiscoveryAgents.AsNoTracking()
             .Where(a => a.PerimeterId == token.PerimeterId && a.RevokedAt == null).Select(a => a.Hostname).ToListAsync();
         var types = ConfigurationItem.HardwareTypes;
+        // Le titre d'un CI compte par son nom complet et par son nom court : le rapport se rapproche par le
+        // nom complet (nom d'hôte et domaine), un enrôlement sous le seul nom court du titre est donc connu.
+        var shortPrefix = shortName + ".";
         var known = agentNames.Any(n => AgentNames.Short(n) == shortName)
             || await db.ConfigurationItems.AnyAsync(c => c.PerimeterId == token.PerimeterId && c.Status != "Retiré"
-                && types.Contains(c.CiType) && (c.Title.ToLower() == hostname || c.Title.ToLower() == shortName));
+                && types.Contains(c.CiType) && (c.Title.ToLower() == hostname || c.Title.ToLower() == shortName
+                    || c.Title.ToLower().StartsWith(shortPrefix)));
 
         var secret = AgentReports.NewSecret(DiscoveryAgent.SecretPrefix);
         var agent = new DiscoveryAgent

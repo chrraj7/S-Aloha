@@ -227,6 +227,33 @@ public class InventoryAgentTests(ApiFixture api)
         Assert.Equal(agents.Single(a => a.Id == pending.Id).AssetId, agents.Single(a => a.Id == again.Id).AssetId);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CFG_59_le_nom_court_d_un_ci_titre_en_nom_complet_est_connu(bool otherDomain)
+    {
+        AgentEnrollGuard.Reset();
+        var (p, manager) = await Perimeter($"cfg59c-{Guid.NewGuid():N}"[..16]);
+        var shortName = $"srv-59c-{p}";
+        var ci = await Server(manager, p, $"{shortName}.corp.local", $"SN-59C-{p}", "00:1A:2B:3C:59:0C");
+        var token = await Token(manager, p);
+
+        // Témoin : un nom qui n'est que le début du nom court du titre reste inconnu.
+        var near = await Enroll(token, "srv-59c");
+        await using (var db = api.Database())
+            Assert.Null((await db.DiscoveryAgents.AsNoTracking().SingleAsync(a => a.Id == near.Id)).PendingSince);
+
+        // Le nom court du titre, seul ou sous un autre domaine : l'identité attend, son rapport aussi, le CI reste tel quel.
+        var pending = await Enroll(token, otherDomain ? $"{shortName.ToUpperInvariant()}.autre.local" : shortName);
+        var report = new
+        {
+            hostname = shortName, domain = "corp.local", operatingSystem = "Windows 11 Pro", kind = "workstation",
+            serialNumber = $"SN-59C-{p}", interfaces = new[] { new { name = "Ethernet", mac = "00:1A:2B:3C:59:0C", addresses = new[] { "10.66.6.6" } } }
+        };
+        Assert.Equal((HttpStatusCode)429, (await AgentClient(pending).PostAsJsonAsync("/api/agent/report", report)).StatusCode);
+        Assert.Equal(("10.60.0.10", "Debian 13"), await Technical(manager, ci));
+    }
+
     [Fact]
     public async Task CFG_60_CFG_61_le_rapport_entre_au_sas_et_donne_l_intervalle()
     {
