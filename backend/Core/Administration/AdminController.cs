@@ -267,7 +267,7 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
         if (!Administration.Duplicates.Supports(dto.Type)) return BadRequest(new { message = $"Pratique non prise en charge : « {dto.Type} »." });
         var me = User.Identity?.Name ?? "";
         var result = await duplicates.MergeAsync(dto.Type, dto.KeepId, dto.RemoveId, me, User.FindFirst("displayName")?.Value ?? me);
-        return result.Error is not null ? BadRequest(new { message = result.Error }) : Ok(new { result.LinksMoved, result.CommentsMoved });
+        return result.Error is not null ? BadRequest(new { message = result.Error }) : Ok(new { result.LinksMoved, result.CommentsMoved, result.ChildrenMoved });
     }
 
     /// <summary>ADM-42 : « pas un doublon », la paire n'est plus proposée.</summary>

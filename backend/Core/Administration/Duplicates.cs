@@ -97,7 +97,7 @@ public class Duplicates(AppDbContext db)
         }
     }
 
-    public record MergeResult(string? Error, int LinksMoved, int CommentsMoved);
+    public record MergeResult(string? Error, int LinksMoved, int CommentsMoved, int ChildrenMoved = 0);
 
     /// <summary>
     /// ADM-41 : reporte les liens et commentaires du doublon sur l'enregistrement conservé, puis
@@ -114,6 +114,20 @@ public class Duplicates(AppDbContext db)
         var own = await practice.Cascade(db, removeId);
         if (own.Count > 0)
             return new($"{remove.Reference} porte {string.Join(", ", own.Select(i => $"{i.Count} {i.Label}"))} : à traiter à la main avant la fusion.", 0, 0);
+        // Les incidents enfants du doublon suivent l'incident conservé, sinon la suppression les détacherait (SetNull) et la
+        // résolution du parent ne les atteindrait plus (INC-16). Mêmes contrôles qu'au rattachement : un parent n'est ni clos
+        // ni lui-même enfant d'un autre incident que le doublon.
+        var children = type == "incident"
+            ? await db.Incidents.Where(i => i.ParentId == removeId && i.Id != keepId).ToListAsync()
+            : [];
+        if (children.Count > 0 && keep is Incident parent)
+        {
+            var error = parent.Status == "Clos" ? $"{keep.Reference} est clos"
+                : parent.ParentId is int pid && pid != removeId ? $"{keep.Reference} est lui-même rattaché à un parent"
+                : null;
+            if (error is not null)
+                return new($"{error} : les {children.Count} incident(s) enfant(s) de {remove.Reference} ne peuvent pas lui être rattachés, à traiter à la main avant la fusion.", 0, 0);
+        }
 
         await using var tx = await db.Database.BeginTransactionAsync();
         var keepLinks = await db.ItemLinks.Where(l => (l.FromType == type && l.FromId == keepId) || (l.ToType == type && l.ToId == keepId))
@@ -133,6 +147,8 @@ public class Duplicates(AppDbContext db)
         foreach (var c in comments) c.TargetId = keepId;
         // SOC-25 : les pièces jointes du doublon suivent ses commentaires (les objets du stockage restent en place).
         foreach (var a in await db.Attachments.Where(a => a.TargetType == type && a.TargetId == removeId).ToListAsync()) a.TargetId = keepId;
+        if (keep is Incident { ParentId: var kp } kept && kp == removeId) kept.ParentId = null;
+        foreach (var child in children) child.ParentId = keepId;
         // Notifications du doublon : elles mèneraient à une fiche disparue (comme SOC-14).
         var notifications = db.Notifications.Where(n => n.TargetType == type && n.TargetId == removeId);
         db.NotificationReads.RemoveRange(db.NotificationReads.Where(r => notifications.Any(n => n.Id == r.NotificationId)));
@@ -143,11 +159,19 @@ public class Duplicates(AppDbContext db)
             EntityType = type, EntityId = r.Id, Reference = r.Reference, Action = "Fusion", NewValue = text,
             Author = author, AuthorDisplayName = authorDisplay, At = now
         };
-        db.AuditEntries.Add(Trace(keep, $"{remove.Reference} « {remove.Title} » fusionné ici : {moved} lien(s), {comments.Count} commentaire(s) reportés."));
+        var childrenText = children.Count > 0 ? $", {children.Count} incident(s) enfant(s) rattaché(s)" : "";
+        db.AuditEntries.Add(Trace(keep, $"{remove.Reference} « {remove.Title} » fusionné ici : {moved} lien(s), {comments.Count} commentaire(s) reportés{childrenText}."));
+        // SOC-20 : le rattachement se trace par les références, comme au changement de parent (RED-05 y lit sa date).
+        foreach (var child in children)
+            db.AuditEntries.Add(new AuditEntry
+            {
+                EntityType = type, EntityId = child.Id, Reference = child.Reference, Action = AuditEntry.Modification, Field = Incident.ParentField,
+                OldValue = remove.Reference, NewValue = keep.Reference, Author = author, AuthorDisplayName = authorDisplay, At = now
+            });
         db.AuditEntries.Add(Trace(remove, $"Fusionné dans {keep.Reference} puis supprimé."));
         db.Remove(remove);
         await db.SaveChangesAsync();
         await tx.CommitAsync();
-        return new(null, moved, comments.Count);
+        return new(null, moved, comments.Count, children.Count);
     }
 }
