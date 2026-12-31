@@ -24,9 +24,9 @@ function Kit({ kit }) {
           <h3 className="card-title">{s.reference} · {s.title}</h3>
           <p className="muted small">Criticité {s.criticality} · RTO cible : {hours(s.rtoHours) ?? '—'} · RPO cible : {hours(s.rpoHours) ?? '—'} · responsable : {s.owner ?? '—'} ·
             durée estimée : {s.estimatedHours == null ? 'incomplète' : hours(s.estimatedHours)}</p>
-          {s.cycle.length > 0 && <p>Cycle de dépendances, aucun ordre : {s.cycle.join(', ')}</p>}
+          {s.cycle.length > 0 && <p>Cycle de dépendances : {s.cycle.join(', ')} partagent la vague {s.items.find(i => i.inCycle)?.wave}, sans ordre entre eux.</p>}
           <DataTable compact caption={`Plan de reconstruction de ${s.title}`} rows={s.items} rowKey={i => i.reference + i.wave} columns={[
-            { h: 'Vague', className: 'c-num', v: i => i.wave },
+            { h: 'Vague', className: 'c-num', v: i => i.inCycle ? `${i.wave} (cycle)` : i.wave },
             { h: 'CI', rowHeader: true, v: i => `${i.reference} ${i.title}` },
             { h: 'Type', v: i => i.ciType },
             { h: 'Durée', v: i => hours(i.rebuildHours) ?? '—' },
