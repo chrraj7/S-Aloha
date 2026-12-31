@@ -23,7 +23,8 @@ public class OfflineKitExport
     [MaxLength(200)] public string ProducedByDisplayName { get; set; } = "";
 }
 
-public record KitCi(int Wave, string Reference, string Title, string CiType, decimal? RebuildHours, string? RecoverySite, string? Procedure, string? Owner);
+public record KitCi(int Wave, string Reference, string Title, string CiType, decimal? RebuildHours, string? RecoverySite, string? Procedure, string? Owner,
+    bool InCycle = false);
 public record KitService(string Reference, string Title, string Criticality, int? RtoHours, int? RpoHours, string? Owner, decimal? EstimatedHours,
     IReadOnlyList<string> Cycle, IReadOnlyList<KitCi> Items);
 public record KitArticle(string Reference, string Title, string Content);
@@ -70,7 +71,8 @@ public static class OfflineKit
         var ids = rows.Select(r => r.Id).ToList();
         var entities = await db.Services.AsNoTracking().Where(s => ids.Contains(s.Id)).OrderBy(s => s.Title).ToListAsync();
         var plans = new List<(ServiceLevelManagement.ItService Service, ReconstructionPlan Plan)>();
-        foreach (var s in entities) plans.Add((s, await Resilience.PlanAsync(db, scope, s.Id, today)));
+        // Un cycle de dépendances ne vide pas le plan : ses CI partagent une vague, signalée, et le reste du service suit.
+        foreach (var s in entities) plans.Add((s, await Resilience.PlanAsync(db, scope, s.Id, today, groupCycles: true)));
 
         var items = plans.SelectMany(p => p.Plan.Waves).SelectMany(w => w.Items).Where(i => !i.Hidden).ToList();
         var ciIds = items.Select(i => i.Id).Distinct().ToList();
@@ -93,7 +95,7 @@ public static class OfflineKit
             plans.Select(p => new KitService(p.Service.Reference, p.Service.Title, p.Service.Criticality, p.Service.RtoHours, p.Service.RpoHours, p.Service.OwnerDisplayName,
                 p.Plan.EstimatedHours, p.Plan.Cycle,
                 p.Plan.Waves.SelectMany(w => w.Items.Select(i => new KitCi(w.Number, i.Reference, i.Title, i.CiType, i.RebuildHours, i.RecoverySite,
-                    i.Procedure is { Hidden: false } proc ? proc.Reference : null, i.Hidden ? null : owners.GetValueOrDefault(i.Id)))).ToList())).ToList(),
+                    i.Procedure is { Hidden: false } proc ? proc.Reference : null, i.Hidden ? null : owners.GetValueOrDefault(i.Id), i.InCycle))).ToList())).ToList(),
             Texts(procedureIds),
             points.Select(p => new KitPoint(p.Reference, p.Theme, p.Title, p.Description, p.Origin, p.Effective, p.Reason, p.OwnerDisplayName,
                 p.Articles.Select(a => a.Reference).ToList(), p.Note)).ToList(),
@@ -144,7 +146,8 @@ public static class OfflineKit
             foreach (var x in kit.Services)
             {
                 var plan = new StringBuilder().Line("Plan de reconstruction", CsvExport.Cell(x.Reference), CsvExport.Cell(x.Title));
-                if (x.Cycle.Count > 0) plan.Line("Cycle de dépendances, aucun ordre", CsvExport.Cell(string.Join(", ", x.Cycle)));
+                if (x.Items.FirstOrDefault(i => i.InCycle) is { } cycle)
+                    plan.Line($"Cycle de dépendances : ces CI partagent la vague {cycle.Wave}, sans ordre entre eux", CsvExport.Cell(string.Join(", ", x.Cycle)));
                 plan.Line("Vague", "Référence", "CI", "Type", "Durée (heures)", "Procédure", "Site de secours", "Propriétaire");
                 foreach (var i in x.Items)
                     plan.Line(i.Wave.ToString(CultureInfo.InvariantCulture), CsvExport.Cell(i.Reference), CsvExport.Cell(i.Title), CsvExport.Cell(i.CiType), Hours(i.RebuildHours),

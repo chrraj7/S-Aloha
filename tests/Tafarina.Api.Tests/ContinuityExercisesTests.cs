@@ -825,6 +825,41 @@ public class ContinuityExercisesTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SCM_42_un_cycle_de_dependances_ne_vide_pas_le_plan_du_dossier_hors_ligne()
+    {
+        // Deux serveurs qui dépendent l'un de l'autre hébergent l'application du service : le cycle partage une vague, signalée,
+        // et l'application, hors du cycle, vient après lui, avec sa durée et son propriétaire.
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, _) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var (app, first, second) = (await Ci(admin, $"app-{tag}", site), await Ci(admin, $"srv-a-{tag}", site), await Ci(admin, $"srv-b-{tag}", site));
+        await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(app)}/reconstruction", new { rebuildHours = 3, recoverySite = "Site B" }));
+        var svc = await Service(admin, $"Paie {tag}", site);
+        await Supports(admin, app, svc);
+        await Hosts(admin, first, app);
+        foreach (var (from, to) in new[] { (first, second), (second, first) })
+            await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(from)}/relations", new { type = "Dépend de", targetReference = Ref(to) }));
+
+        var kit = await Json(await manager.PostAsync($"/api/continuity/offline-kit?perimeter={site}&format=json", null));
+        var service = kit.GetProperty("services").EnumerateArray().Single();
+        Assert.Equal(new[] { $"{Ref(first)} srv-a-{tag}", $"{Ref(second)} srv-b-{tag}" }, service.GetProperty("cycle").EnumerateArray().Select(x => x.GetString()!));
+        var items = service.GetProperty("items").EnumerateArray()
+            .Select(i => (Ref: i.GetProperty("reference").GetString()!, Wave: i.GetProperty("wave").GetInt32(), InCycle: i.GetProperty("inCycle").GetBoolean())).ToList();
+        Assert.Equal(new[] { (Ref(first), 1, true), (Ref(second), 1, true), (Ref(app), 2, false) }, items);
+        var outside = service.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("reference").GetString() == Ref(app));
+        Assert.Equal((3m, "Site B", "Propriétaire"), (outside.GetProperty("rebuildHours").GetDecimal(), outside.GetProperty("recoverySite").GetString(), outside.GetProperty("owner").GetString()));
+
+        // L'archive range aussi les trois CI, le cycle nommé à sa vague.
+        var res = await manager.PostAsync($"/api/continuity/offline-kit?perimeter={site}", null);
+        using var zip = new System.IO.Compression.ZipArchive(await res.Content.ReadAsStreamAsync());
+        using var reader = new StreamReader(zip.GetEntry($"reconstruction/{Ref(svc)}.csv")!.Open());
+        var plan = reader.ReadToEnd();
+        Assert.Contains($"1;{Ref(first)};", plan);
+        Assert.Contains($"2;{Ref(app)};", plan);
+        Assert.Contains("partagent la vague 1", plan);
+    }
+
+    [Fact]
     public async Task SCM_33_indicateurs_de_la_continuite_au_reporting_des_gestionnaires()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];

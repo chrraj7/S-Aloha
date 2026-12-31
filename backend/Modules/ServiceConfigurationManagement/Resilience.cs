@@ -8,9 +8,12 @@ namespace Tafarina.Api.Modules.ServiceConfigurationManagement;
 /// <summary>Procédure de reconstruction citée : un article de connaissance, ou « Article d'un autre périmètre ».</summary>
 public record ProcedureRef(int Id, string Reference, string Title, bool Hidden);
 
-/// <summary>Un CI d'une vague de reconstruction (CAR-16), avec sa fin au plus tôt quand les durées sont connues (CAR-18).</summary>
+/// <summary>
+/// Un CI d'une vague de reconstruction (CAR-16), avec sa fin au plus tôt quand les durées sont connues (CAR-18) ; dans le
+/// dossier hors ligne seulement (SCM-42), un CI d'un cycle partage sa vague avec les autres CI du cycle (<c>InCycle</c>).
+/// </summary>
 public record WaveItem(string Key, int Id, string Reference, string Title, string CiType, bool Hidden, decimal? RebuildHours,
-    string? RecoverySite, ProcedureRef? Procedure, decimal? EarliestFinish, bool Critical);
+    string? RecoverySite, ProcedureRef? Procedure, decimal? EarliestFinish, bool Critical, bool InCycle = false);
 
 public record Wave(int Number, IReadOnlyList<WaveItem> Items);
 
@@ -279,15 +282,17 @@ public static class Resilience
 
     /// <summary>
     /// CAR-16, CAR-18 : les CI de la carte du service, en vagues (un CI après tout ce dont il dépend, CFG-05) ; la durée
-    /// estimée est la plus longue chaîne de durées, une vague se reconstruisant en parallèle. Un cycle : aucun ordre.
+    /// estimée est la plus longue chaîne de durées, une vague se reconstruisant en parallèle. Un cycle : aucun ordre. Avec
+    /// <paramref name="groupCycles"/> (dossier hors ligne, SCM-42), les CI du cycle partagent une vague, signalée, comme au plan
+    /// d'exécution d'un exercice (SCM-12), et le calcul reprend après eux ; la durée estimée reste alors inconnue.
     /// </summary>
-    public static async Task<ReconstructionPlan> PlanAsync(AppDbContext db, PerimeterScope scope, int serviceId, DateTime today)
+    public static async Task<ReconstructionPlan> PlanAsync(AppDbContext db, PerimeterScope scope, int serviceId, DateTime today, bool groupCycles = false)
     {
         var service = await db.Services.AsNoTracking().FirstAsync(s => s.Id == serviceId);
-        return Plan(await LoadAsync(db, [serviceId]), scope, serviceId, service.RtoHours);
+        return Plan(await LoadAsync(db, [serviceId]), scope, serviceId, service.RtoHours, groupCycles);
     }
 
-    private static ReconstructionPlan Plan(Snapshot cmdb, PerimeterScope scope, int serviceId, int? rto)
+    private static ReconstructionPlan Plan(Snapshot cmdb, PerimeterScope scope, int serviceId, int? rto, bool groupCycles = false)
     {
         var graph = cmdb.Graph;
         var nodes = cmdb.Maps[serviceId];
@@ -302,10 +307,18 @@ public static class Resilience
         // Vagues (Kahn) : la vague 1 n'a pas de prérequis.
         var remaining = prereqs.ToDictionary(p => p.Key, p => new HashSet<int>(p.Value));
         var waves = new List<List<int>>();
+        var inCycle = new HashSet<int>();
         while (remaining.Count > 0)
         {
             var ready = remaining.Where(r => r.Value.Count == 0).Select(r => r.Key).OrderBy(id => cis[id].Reference).ToList();
-            if (ready.Count == 0) break;
+            if (ready.Count == 0)
+            {
+                if (!groupCycles) break;
+                // Les CI qui reviennent sur eux-mêmes ; à défaut (ne devrait pas arriver), tout ce qui reste.
+                ready = CycleNodes(remaining).OrderBy(id => cis[id].Reference).ToList();
+                if (ready.Count == 0) ready = remaining.Keys.OrderBy(id => cis[id].Reference).ToList();
+                inCycle.UnionWith(ready);
+            }
             waves.Add(ready);
             foreach (var id in ready) remaining.Remove(id);
             foreach (var pending in remaining.Values) pending.ExceptWith(ready);
@@ -319,10 +332,12 @@ public static class Resilience
         // CAR-18 : fin au plus tôt de chaque CI ; sans durée, l'estimation est incomplète.
         var missing = cis.Values.Where(c => c.RebuildHours is null).Select(c => Name(c, scope)).OrderBy(x => x).ToList();
         var finish = new Dictionary<int, decimal>();
-        if (missing.Count == 0)
+        // Un cycle regroupé n'a pas d'ordre : ni fin au plus tôt, ni durée estimée.
+        var ordered = inCycle.Count == 0;
+        if (missing.Count == 0 && ordered)
             foreach (var id in waves.SelectMany(w => w))
                 finish[id] = cis[id].RebuildHours!.Value + prereqs[id].Select(p => finish[p]).DefaultIfEmpty(0).Max();
-        decimal? estimated = missing.Count == 0 && finish.Count > 0 ? finish.Values.Max() : missing.Count == 0 ? 0 : null;
+        decimal? estimated = !ordered ? null : missing.Count == 0 && finish.Count > 0 ? finish.Values.Max() : missing.Count == 0 ? 0 : null;
         var critical = new List<int>();
         if (estimated is > 0)
         {
@@ -347,10 +362,11 @@ public static class Resilience
             var c = cis[id];
             var seen = scope.Sees(c.PerimeterId);
             return new WaveItem(keys[id], seen ? c.Id : 0, seen ? c.Reference : "", seen ? c.Title : CmdbMap.Hidden, c.CiType, !seen,
-                c.RebuildHours, seen ? c.RecoverySite : null, Procedure(c), finish.TryGetValue(id, out var f) ? f : null, critical.Contains(id));
+                c.RebuildHours, seen ? c.RecoverySite : null, Procedure(c), finish.TryGetValue(id, out var f) ? f : null, critical.Contains(id), inCycle.Contains(id));
         }
         return new ReconstructionPlan(waves.Select((w, i) => new Wave(i + 1, w.Select(Item).ToList())).ToList(), estimated, missing,
-            critical.Select(id => keys[id]).ToList(), [], rto, estimated is { } total && rto is { } target && total > target, ids.Count);
+            critical.Select(id => keys[id]).ToList(), inCycle.Select(id => Name(cis[id], scope)).OrderBy(x => x).ToList(), rto,
+            estimated is { } total && rto is { } target && total > target, ids.Count);
     }
 
     /// <summary>

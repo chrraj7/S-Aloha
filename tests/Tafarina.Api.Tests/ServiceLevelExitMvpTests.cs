@@ -357,6 +357,59 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task INC_22_la_suspension_compte_dans_la_cascade_et_hors_des_comptes_hors_SLA()
+    {
+        var m = api.Client("Manager", "inc22.suspendu");
+        var svc = await Service(m, "Service INC-22 suspendu");
+        var sla = await Json(await m.PostAsJsonAsync("/api/agreements", Sla(svc, "INC-22 suspendu", null)));
+        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla(svc, "INC-22 suspendu", "En vigueur")));
+        object Inc(string title, string? status, string? onHoldReason = null, string? resolution = null, string? code = null) => new
+        {
+            title, impact = "Faible", urgency = "Faible", serviceId = svc, status, onHoldReason, resolution, resolutionCode = code,
+            ownerType = "User", ownerId = "inc22.suspendu", ownerDisplayName = "Tech"
+        };
+
+        // 1. Enfant En attente deux heures, parent résolu : l'échéance de l'enfant recule comme à une reprise.
+        var parent = await Json(await m.PostAsJsonAsync("/api/incidents", Inc("INC-22 parent", null)));
+        var child = await Json(await m.PostAsJsonAsync("/api/incidents", Inc("INC-22 enfant", null)));
+        var due = child.GetProperty("resolutionDueAt").GetDateTime();
+        await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(child)}/parent", new { parentReference = parent.GetProperty("reference").GetString() }));
+        await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(child)}", Inc("INC-22 enfant", "En cours")));
+        await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(child)}", Inc("INC-22 enfant", "En attente", "Attente fournisseur")));
+        await using (var db = api.Database())
+        {
+            var i = await db.Incidents.FirstAsync(x => x.Id == Id(child));
+            i.OnHoldSince = DateTime.UtcNow.AddHours(-2);
+            await db.SaveChangesAsync();
+        }
+        await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(parent)}", Inc("INC-22 parent", "Résolu", resolution: "Lien rétabli", code: "Correctif appliqué")));
+        var resolved = await Json(await m.GetAsync($"/api/incidents/{Id(child)}"));
+        Assert.Equal("Résolu", resolved.GetProperty("status").GetString());
+        Assert.InRange(resolved.GetProperty("heldMinutes").GetInt32(), 119, 121);
+        Assert.Equal(due.AddMinutes(resolved.GetProperty("heldMinutes").GetInt32()), resolved.GetProperty("resolutionDueAt").GetDateTime(), TimeSpan.FromSeconds(1));
+
+        // 2. Incident suspendu dont l'échéance d'origine est passée : ni hors SLA au pilotage, ni manqué au mois mesuré.
+        var held = await Json(await m.PostAsJsonAsync("/api/incidents", Inc("INC-22 suspendu", null)));
+        await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(held)}", Inc("INC-22 suspendu", "En cours")));
+        await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(held)}", Inc("INC-22 suspendu", "En attente", "Attente fournisseur")));
+        var past = DateTime.UtcNow.AddHours(-1);
+        await using (var db = api.Database())
+        {
+            var i = await db.Incidents.FirstAsync(x => x.Id == Id(held));
+            i.ResolutionDueAt = past;
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal("SLA suspendu", (await Json(await m.GetAsync($"/api/incidents/{Id(held)}"))).GetProperty("slaState").GetString());
+        var overview = await Json(await m.GetAsync("/api/reports/dashboard/overview?service=Service%20INC-22%20suspendu"));
+        var factor = overview.GetProperty("health").GetProperty("factors").EnumerateArray()
+            .Single(x => x.GetProperty("label").GetString() == "Incidents ouverts hors SLA");
+        Assert.Equal(0, factor.GetProperty("count").GetInt32());
+        var c = await Json(await m.GetAsync($"/api/agreements/{Id(sla)}/compliance?from={past:yyyy-MM}&to={past:yyyy-MM}"));
+        var measured = Assert.Single(c.GetProperty("months").EnumerateArray());
+        Assert.Equal(0, measured.GetProperty("total").GetInt32() - measured.GetProperty("onTime").GetInt32());
+    }
+
+    [Fact]
     public async Task SLM_24_SLA_expirant_dans_30_jours_dans_les_relances()
     {
         var m = api.Client("Manager", "slm24.manager");
