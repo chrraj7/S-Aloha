@@ -159,4 +159,43 @@ public class ComplianceAssessmentTests(ApiFixture api)
         var reopened = await Json(await manager.PutAsJsonAsync($"/api/assessments/{id}", Update("En cours")));
         Assert.Equal(JsonValueKind.Null, reopened.GetProperty("validatedAt").ValueKind);
     }
+
+    [Fact]
+    public async Task NIS_14_15_une_action_renommee_reste_celle_de_son_ecart()
+    {
+        var manager = api.Client("Manager", "lova.rabe");
+        var created = await Json(await manager.PostAsJsonAsync("/api/assessments", NewAssessment("NIS2 renommage", Assessment.Important)));
+        var id = created.GetProperty("id").GetInt32();
+        var q = Requirements(await Json(await manager.GetAsync($"/api/assessments/{id}/questionnaire"))).ToList();
+        var rid = q[0].GetProperty("id").GetInt32();
+        var code = q[0].GetProperty("code").GetString();
+        await Json(await manager.PutAsJsonAsync($"/api/assessments/{id}/responses/{rid}", new { score = 1, notApplicable = false, justification = "" }));
+        var improvement = await Json(await manager.PostAsJsonAsync($"/api/assessments/{id}/improvements", new { code }));
+        var ami = improvement.GetProperty("id").GetInt32();
+        var reference = improvement.GetProperty("reference").GetString();
+
+        // Le porteur donne à l'action un titre parlant, depuis sa fiche (corps du formulaire).
+        var full = await Json(await manager.GetAsync($"/api/improvements/{ami}"));
+        await Json(await manager.PutAsJsonAsync($"/api/improvements/{ami}", new
+        {
+            title = "Formaliser la politique de sécurité", description = full.GetProperty("description").GetString(),
+            status = full.GetProperty("status").GetString(), step = full.GetProperty("step").GetInt32(),
+            priority = full.GetProperty("priority").GetString(), baseline = full.GetProperty("baseline").GetString(),
+            target = full.GetProperty("target").GetString()
+        }));
+
+        // NIS-14 : la synthèse et l'export gardent l'action de l'écart.
+        var score = await Json(await manager.GetAsync($"/api/assessments/{id}/score"));
+        var gap = score.GetProperty("gaps").EnumerateArray().Single(g => g.GetProperty("code").GetString() == code);
+        Assert.Equal(JsonValueKind.Object, gap.GetProperty("action").ValueKind);
+        Assert.Equal(reference, gap.GetProperty("action").GetProperty("reference").GetString());
+        var row = (await Json(await manager.GetAsync($"/api/assessments/{id}/export"))).GetProperty("rows").EnumerateArray()
+            .Single(r => r.GetProperty("code").GetString() == code);
+        Assert.Equal(reference, row.GetProperty("action").GetString());
+
+        // NIS-15 : une seconde action pour la même exigence reste refusée, avec la référence existante.
+        var again = await manager.PostAsJsonAsync($"/api/assessments/{id}/improvements", new { code });
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        Assert.Contains(reference!, await again.Content.ReadAsStringAsync());
+    }
 }

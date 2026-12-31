@@ -212,27 +212,27 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
 
     private const string HiddenAction = "Action d'un autre périmètre";
 
+    /// <summary>Améliorations reliées à l'évaluation, liens lus dans les deux sens.</summary>
+    private IQueryable<int> LinkedImprovements(int id) => Db.ItemLinks
+        .Where(l => (l.FromType == LinkType && l.FromId == id && l.ToType == "improvement")
+                    || (l.ToType == LinkType && l.ToId == id && l.FromType == "improvement"))
+        .Select(l => l.FromType == LinkType ? l.ToId : l.FromId);
+
     /// <summary>
-    /// NIS-14 : actions d'amélioration reliées à l'évaluation, par code d'exigence (titre
-    /// « NIS 2 {code} — … » posé par NIS-15). Une action d'un autre périmètre tient l'écart
-    /// pour traité sans être décrite, comme tout enregistrement lié (PER-08).
+    /// NIS-14 : actions d'amélioration reliées à l'évaluation, par code d'exigence (colonne
+    /// posée par NIS-15 : un titre renommé ne les détache pas). Une action d'un autre périmètre
+    /// tient l'écart pour traité sans être décrite, comme tout enregistrement lié (PER-08).
     /// </summary>
     private async Task<Dictionary<string, GapAction>> GapActionsAsync(int id)
     {
-        var linked = await Db.ItemLinks
-            .Where(l => (l.FromType == LinkType && l.FromId == id && l.ToType == "improvement")
-                        || (l.ToType == LinkType && l.ToId == id && l.FromType == "improvement"))
-            .Select(l => l.FromType == LinkType ? l.ToId : l.FromId).ToListAsync();
+        var linked = await LinkedImprovements(id).ToListAsync();
         var improvements = await Db.Improvements.AsNoTracking()
-            .Where(i => linked.Contains(i.Id) && i.Title.StartsWith("NIS 2 "))
-            .OrderBy(i => i.Id).Select(i => new { i.Id, i.Reference, i.Status, i.Title, i.PerimeterId }).ToListAsync();
+            .Where(i => linked.Contains(i.Id) && i.RequirementCode != null)
+            .OrderBy(i => i.Id).Select(i => new { i.Id, i.Reference, i.Status, i.RequirementCode, i.PerimeterId }).ToListAsync();
         var scope = await ScopeAsync();
         var map = new Dictionary<string, GapAction>();
         foreach (var i in improvements)
-        {
-            var code = i.Title["NIS 2 ".Length..].Split(" — ")[0];
-            map.TryAdd(code, scope.Sees(i.PerimeterId) ? new GapAction(i.Id, i.Reference, i.Status) : new GapAction(0, "", "", true));
-        }
+            map.TryAdd(i.RequirementCode!, scope.Sees(i.PerimeterId) ? new GapAction(i.Id, i.Reference, i.Status) : new GapAction(0, "", "", true));
         return map;
     }
 
@@ -296,10 +296,9 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
             return BadRequest(new { message = $"L'exigence {requirement.Code} ne présente pas d'écart noté." });
 
         var prefix = $"NIS 2 {requirement.Code} — ";
-        var linked = await Db.ItemLinks.Where(l => l.FromType == LinkType && l.FromId == id && l.ToType == "improvement")
-            .Select(l => l.ToId).ToListAsync();
+        var linked = await LinkedImprovements(id).ToListAsync();
         var existing = await Db.Improvements.AsNoTracking()
-            .FirstOrDefaultAsync(i => linked.Contains(i.Id) && i.Title.StartsWith(prefix));
+            .FirstOrDefaultAsync(i => linked.Contains(i.Id) && i.RequirementCode == requirement.Code);
         if (existing is not null)
             return (await ScopeAsync()).Sees(existing.PerimeterId)
                 ? Conflict(new { message = $"Cet écart est déjà traité par {existing.Reference}.", existing.Id, existing.Reference })
@@ -315,6 +314,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
                 + (string.IsNullOrWhiteSpace(response.Justification) ? "" : $"\n\nConstat : {response.Justification}"),
             Status = Improvement.Statuses[0], Step = 2, Priority = response.Score <= 1 ? "Élevée" : "Moyenne",
             Baseline = $"Score {response.Score}/{Scoring.Max}", Target = $"Score {Scoring.Max}/{Scoring.Max}",
+            RequirementCode = requirement.Code,
             CreatedBy = Me, CreatedByDisplayName = MyDisplay
         });
         Db.ItemLinks.Add(new ItemLink { FromType = LinkType, FromId = id, ToType = "improvement", ToId = improvement.Id, CreatedBy = Me });
