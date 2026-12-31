@@ -188,6 +188,59 @@ public class RequestContestTests(ApiFixture api)
     }
 
     /// <summary>
+    /// REQ-12, CHG-17, CHG-21, CHG-24 (#921) : le changement né d'une requalification a pour demandeur l'auteur de
+    /// la demande, qui apprend son autorisation ou son rejet ; le gestionnaire qui a requalifié peut l'autoriser.
+    /// </summary>
+    [Fact]
+    public async Task REQ_12_le_changement_requalifie_a_pour_demandeur_l_auteur_de_la_demande()
+    {
+        var requester = api.Client("User", "req12c.demandeur");
+        var chefA = api.Client("Manager", "req12c.chefa");
+        var chefB = api.Client("Manager", "req12c.chefb");
+        var slot = DateTime.UtcNow.Date.AddDays(60).AddHours(20);
+        object Change(string status, string? rejectionReason = null) => new
+        {
+            title = "Changement requalifié", changeType = "Normal", risk = "Moyen", status, rejectionReason,
+            plannedStart = slot, plannedEnd = slot.AddHours(2), implementationPlan = "Appliquer", backoutPlan = "Restaurer"
+        };
+        async Task<(int Id, string Url, JsonElement Created)> Requalified(HttpClient author, string title)
+        {
+            var r = await Json(await author.PostAsJsonAsync("/api/requests", Request(title)));
+            var target = (await Json(await chefA.PostAsJsonAsync($"/api/requests/{Id(r)}/requalify",
+                new { target = "change", reason = "Hors catalogue" }))).GetProperty("target");
+            var url = $"/api/changes/{Id(target)}";
+            var created = await Json(await chefA.GetAsync(url));
+            await ChangeTestData.LinkCiAsync(chefA, Id(target));
+            await Json(await chefA.PutAsJsonAsync(url, Change("Évalué")));
+            return (Id(target), url, created);
+        }
+
+        var (authorized, url, created) = await Requalified(requester, "Lien réseau vers l'annexe");
+        Assert.Equal(("req12c.demandeur", "req12c.demandeur"), (Str(created, "createdBy"), Str(created, "createdByDisplayName")));
+        Assert.Contains("par req12c.chefa : Hors catalogue", Str(created, "description"));
+        // Celui qui a requalifié n'est pas le demandeur : il autorise.
+        await Json(await chefA.PutAsJsonAsync(url, Change("Autorisé")));
+
+        var (rejected, rejectedUrl, _) = await Requalified(requester, "Second lien réseau");
+        await Json(await chefB.PutAsJsonAsync(rejectedUrl, Change("Rejeté", "Pas de budget")));
+        Assert.Equal("Pas de budget", Str(await Json(await requester.GetAsync(rejectedUrl)), "rejectionReason"));
+        await using (var db = api.Database())
+        {
+            var events = await db.Notifications.AsNoTracking().Where(n => n.TargetType == "change" && n.RecipientId == "req12c.demandeur")
+                .Select(n => new { n.TargetId, n.Event }).ToListAsync();
+            Assert.Contains(events, n => n.TargetId == authorized && n.Event == "Changement autorisé");
+            Assert.Contains(events, n => n.TargetId == rejected && n.Event == "Changement rejeté");
+        }
+
+        // Un gestionnaire auteur de la demande reste le demandeur, même requalifiée par un autre : il n'autorise pas.
+        var (_, ownUrl, own) = await Requalified(chefB, "Besoin du chef");
+        Assert.Equal("req12c.chefb", Str(own, "createdBy"));
+        var refused = await chefB.PutAsJsonAsync(ownUrl, Change("Autorisé"));
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("ne peut pas l'autoriser lui-même", await refused.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>
     /// REQ-12, INC-05 (#766) : l'incident né d'une requalification a pour utilisateur affecté le bénéficiaire
     /// de la demande (REQ-07 : le demandeur par défaut), qui apprend ainsi sa résolution.
     /// </summary>
