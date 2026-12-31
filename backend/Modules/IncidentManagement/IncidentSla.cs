@@ -39,9 +39,12 @@ public static class IncidentSla
     {
         if (e.ServiceId is not int serviceId) return null;
         var at = e.CreatedAt;
+        // SLM-04 : les bornes de validité sont des jours, inclus ; elles se comparent au jour de la
+        // déclaration dans le fuseau de l'organisation, comme l'expiration (le lendemain de ValidTo).
+        var day = Core.Organisation.OrganisationClock.TodayIn(await Core.Organisation.OrganisationClock.ZoneAsync(db), at);
         var agreements = db.Agreements.AsNoTracking()
             .Where(a => a.Status == "En vigueur" && a.ServiceId == serviceId
-                        && (a.ValidFrom == null || a.ValidFrom <= at) && (a.ValidTo == null || a.ValidTo >= at));
+                        && (a.ValidFrom == null || a.ValidFrom <= day) && (a.ValidTo == null || a.ValidTo >= day));
         var hours = response
             ? await agreements.Select(a => e.Priority == "P1" ? a.ResponseHoursP1 : e.Priority == "P2" ? a.ResponseHoursP2
                        : e.Priority == "P3" ? a.ResponseHoursP3 : a.ResponseHoursP4)

@@ -340,6 +340,23 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SLM_04_un_SLA_s_applique_encore_le_dernier_jour_de_sa_validite()
+    {
+        var m = api.Client("Manager", "slm04.dernier.jour");
+        var svc = await Service(m, "Service SLM-04 dernier jour");
+        DateTime today;
+        await using (var db = api.Database())
+            today = Tafarina.Api.Core.Organisation.OrganisationClock.TodayIn(await Tafarina.Api.Core.Organisation.OrganisationClock.ZoneAsync(db), DateTime.UtcNow);
+        var sla = await Json(await m.PostAsJsonAsync("/api/agreements", Sla(svc, "SLM-04 dernier jour", null)));
+        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla(svc, "SLM-04 dernier jour", "En vigueur", validTo: today)));
+
+        // Valable jusqu'à aujourd'hui inclus (SLM-04 : expiré le lendemain) : l'incident du jour a son échéance.
+        var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new { title = "SLM-04 dernier jour", impact = "Faible", urgency = "Faible", affectedService = "service slm-04 dernier jour" }));
+        var created = inc.GetProperty("createdAt").GetDateTime();
+        Assert.Equal(created.AddHours(48), inc.GetProperty("resolutionDueAt").GetDateTime(), TimeSpan.FromSeconds(1));
+    }
+
+    [Fact]
     public async Task SLM_24_SLA_expirant_dans_30_jours_dans_les_relances()
     {
         var m = api.Client("Manager", "slm24.manager");
