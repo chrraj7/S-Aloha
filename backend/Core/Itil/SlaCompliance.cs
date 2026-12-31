@@ -37,7 +37,8 @@ public static class SlaCompliance
         var rows = await db.Incidents.AsNoTracking()
             .Where(i => i.ServiceId == sla.ServiceId && i.ResolutionDueAt != null && i.CreatedAt >= from
                         && ((i.ResolvedAt != null && i.ResolvedAt >= start && i.ResolvedAt < end)
-                            || (i.ResolvedAt == null && i.ResolutionDueAt >= start && i.ResolutionDueAt < cutoff)))
+                            // INC-22 : un incident suspendu n'a pas manqué son échéance, que la reprise prolongera.
+                            || (i.ResolvedAt == null && i.Status != "En attente" && i.ResolutionDueAt >= start && i.ResolutionDueAt < cutoff)))
             .Select(i => new { i.Priority, OnTime = i.ResolvedAt != null && i.ResolvedAt <= i.ResolutionDueAt })
             .ToListAsync();
         var availability = await AvailabilityAsync(db, sla, start, cutoff);

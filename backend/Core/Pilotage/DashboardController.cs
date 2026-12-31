@@ -80,7 +80,8 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         // REP-01 : score de santé composé, formule affichée.
         var majorOpen = open.Count(i => i.IsMajor);
         var p1Open = open.Count(i => i.Priority == "P1" && !i.IsMajor);
-        var breached = open.Count(i => i.ResolutionDueAt < now);
+        // INC-22, INC-24 : un incident En attente est « SLA suspendu », pas hors SLA.
+        var breached = open.Count(i => i.ResolutionDueAt < now && i.Status != "En attente");
         var failed = changes.Count(c => c.Outcome == "Échoué" && c.ClosedAt >= f.From && c.ClosedAt < f.To);
         var outOfTolerance = projects.Count(p => Tolerance(p) is var t && (t.Time == "Hors tolérance" || t.Cost == "Hors tolérance"));
         var factors = new[]
