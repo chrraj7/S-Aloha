@@ -21,6 +21,7 @@ export default function Reconstruction({ ci }) {
   const [f, setF] = useState(null)
   const [test, setTest] = useState({ testedOn: todayIso(), result: 'Réussi', comment: '' })
   const [msg, setMsg] = useState(null)
+  const [recording, setRecording] = useState(false) // #1018 : un double-clic n'enregistre le test qu'une fois
   useEffect(() => { api.configurationItems.reconstruction(ci.id).then(setSheet).catch(e => setMsg({ ok: false, text: e.message })) }, [ci.id])
   if (!sheet) return msg ? <Notice msg={msg} /> : <Loading />
 
@@ -41,9 +42,12 @@ export default function Reconstruction({ ci }) {
     .catch(e => setMsg({ ok: false, text: e.message }))
   const record = e => {
     e.preventDefault()
+    if (recording) return
+    setRecording(true)
     api.configurationItems.addRestorationTest(ci.id, test)
       .then(s => { setSheet(s); setTest({ testedOn: todayIso(), result: 'Réussi', comment: '' }); setMsg({ ok: true, text: 'Test de restauration enregistré.' }) })
       .catch(err => setMsg({ ok: false, text: err.message }))
+      .finally(() => setRecording(false))
   }
   // SCM-17 : une durée mesurée en exercice, loin de la durée prévue, se retient comme durée de reconstruction ou s'écarte.
   const review = (d, retain) => api.exercises.reviewDuration(d.exerciseId, d.stepId, retain)
@@ -118,7 +122,7 @@ export default function Reconstruction({ ci }) {
               </select></div>
             <div className="field full"><label htmlFor="rec-test-comment">Commentaire (facultatif)</label>
               <input id="rec-test-comment" maxLength={1000} value={test.comment} onChange={e => setTest({ ...test, comment: e.target.value })} /></div>
-            <div className="full"><button className="btn ghost small" type="submit">Enregistrer le test</button></div>
+            <div className="full"><button className="btn ghost small" type="submit" disabled={recording}>Enregistrer le test</button></div>
           </form>)}
       </div>
     </>

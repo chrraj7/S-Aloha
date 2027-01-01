@@ -91,10 +91,15 @@ export function Satisfaction({ request, reload }) {
   const [score, setScore] = useState(request.satisfactionScore ?? 0)
   const [comment, setComment] = useState(request.satisfactionComment ?? '')
   const [error, setError] = useState('')
+  const [sending, setSending] = useState(false) // #1018 : un double-clic n'envoie l'avis qu'une fois
   const me = getUser()?.username?.toLowerCase()
   const mine = [request.createdBy, request.requestedFor].some(u => u?.toLowerCase() === me)
   if (request.status !== 'Close' || !mine) return null
-  const send = () => api.requests.rate(request.id, { score, comment }).then(() => { setError(''); reload?.() }).catch(e => setError(e.message))
+  const send = () => {
+    setSending(true)
+    api.requests.rate(request.id, { score, comment }).then(() => { setError(''); reload?.() }).catch(e => setError(e.message))
+      .finally(() => setSending(false))
+  }
   return (
     <section className="card gap-above" aria-label="Satisfaction">
       <h3 className="card-title">Votre avis</h3>
@@ -104,7 +109,7 @@ export function Satisfaction({ request, reload }) {
         {[1, 2, 3, 4, 5].map(n => (
           <button key={n} type="button" className={'btn small ' + (n <= score ? '' : 'ghost')} onClick={() => setScore(n)} aria-label={`Note ${n} sur 5`}>{n}</button>))}
         <input value={comment} onChange={e => setComment(e.target.value)} placeholder="Commentaire (facultatif)" aria-label="Commentaire" className="satisfaction-comment" />
-        <button className="btn" onClick={send} disabled={score === 0}>{request.satisfactionAt ? 'Mettre à jour' : 'Envoyer'}</button>
+        <button className="btn" onClick={send} disabled={score === 0 || sending}>{request.satisfactionAt ? 'Mettre à jour' : 'Envoyer'}</button>
       </div>
     </section>
   )
