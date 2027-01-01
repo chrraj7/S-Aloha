@@ -50,21 +50,22 @@ public static class ResilienceEvidence
             .Select(c => c.Id).ToListAsync()).ToHashSet();
 
         var services = await db.Services.AsNoTracking().Where(s => s.Status == "En service").OrderBy(s => s.Title).ToListAsync();
+        // CI retirés et appuis de tous les services lus une fois, plan et écarts sur une seule lecture de la CMDB (#1014 : trois
+        // lectures par service).
+        var retired = await CmdbMap.RetiredAsync(db);
+        var supporting = (await CmdbMap.SupportsAsync(db, services.Select(s => s.Id))).ToLookup(x => x.ServiceId, x => x.CiId);
         var considered = new List<(ServiceLevelManagement.ItService Service, List<ImpactGraph.Node> Map)>();
         foreach (var s in services)
         {
-            var map = await CmdbMap.UpstreamOfServiceAsync(db, s.Id, graph);
+            var map = CmdbMap.UpstreamOfService(supporting[s.Id], retired, graph);
             if (s.PerimeterId == perimeterId || map.Any(n => perimeterCis.Contains(n.Id))) considered.Add((s, map));
         }
-        int mapped = 0, targets = 0, withinRto = 0, incoherent = 0;
-        foreach (var (s, map) in considered)
-        {
-            if (map.Count > 0) mapped++;
-            if (s.RtoHours is not null && s.RpoHours is not null) targets++;
-            var plan = await Resilience.PlanAsync(db, scope, s.Id, today);
-            if (plan.EstimatedHours is { } est && s.RtoHours is { } rto && plan.Count > 0 && est <= rto) withinRto++;
-            if ((await Resilience.CoherenceAsync(db, scope, s.Id, today, plan)).Count > 0) incoherent++;
-        }
+        var mapped = considered.Count(c => c.Map.Count > 0);
+        var targets = considered.Count(c => c.Service.RtoHours is not null && c.Service.RpoHours is not null);
+        var outcomes = await Resilience.ContinuityAsync(db, scope, considered.Select(c => c.Service).ToList(), (s, plan, issues) =>
+            (WithinRto: plan.EstimatedHours is { } est && s.RtoHours is { } rto && plan.Count > 0 && est <= rto, Incoherent: issues.Count > 0));
+        var withinRto = outcomes.Count(o => o.WithinRto);
+        var incoherent = outcomes.Count(o => o.Incoherent);
 
         var critical = await Resilience.CriticalAsync(db, scope, today);
         // Les CI du périmètre sur la carte d'un service En service, et leurs tests de restauration.

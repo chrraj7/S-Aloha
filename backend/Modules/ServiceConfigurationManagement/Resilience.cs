@@ -292,6 +292,18 @@ public static class Resilience
         return Plan(await LoadAsync(db, [serviceId]), scope, serviceId, service.RtoHours, groupCycles);
     }
 
+    /// <summary>
+    /// CAR-16, CAR-18 pour plusieurs services sur une seule lecture de la CMDB (#1014 : le dossier hors ligne relisait la
+    /// CMDB service par service) ; <paramref name="groupCycles"/> comme pour <see cref="PlanAsync"/>. Un plan par service,
+    /// dans l'ordre de <paramref name="services"/>.
+    /// </summary>
+    public static async Task<List<ReconstructionPlan>> PlansAsync(AppDbContext db, PerimeterScope scope,
+        IReadOnlyList<ServiceLevelManagement.ItService> services, bool groupCycles = false)
+    {
+        var shared = await LoadSharedAsync(db, services.Select(s => s.Id));
+        return services.Select(s => Plan(shared.For(s.Id), scope, s.Id, s.RtoHours, groupCycles)).ToList();
+    }
+
     private static ReconstructionPlan Plan(Snapshot cmdb, PerimeterScope scope, int serviceId, int? rto, bool groupCycles = false)
     {
         var graph = cmdb.Graph;

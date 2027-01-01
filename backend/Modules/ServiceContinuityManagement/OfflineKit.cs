@@ -70,9 +70,10 @@ public static class OfflineKit
         var rows = await ReconstructionCapacity.RowsAsync(db, scope, [perimeterId], today);
         var ids = rows.Select(r => r.Id).ToList();
         var entities = await db.Services.AsNoTracking().Where(s => ids.Contains(s.Id)).OrderBy(s => s.Title).ToListAsync();
-        var plans = new List<(ServiceLevelManagement.ItService Service, ReconstructionPlan Plan)>();
-        // Un cycle de dépendances ne vide pas le plan : ses CI partagent une vague, signalée, et le reste du service suit.
-        foreach (var s in entities) plans.Add((s, await Resilience.PlanAsync(db, scope, s.Id, today, groupCycles: true)));
+        // Un cycle de dépendances ne vide pas le plan : ses CI partagent une vague, signalée, et le reste du service suit. La
+        // CMDB est lue une fois pour tous les services (#1014).
+        var plans = entities.Zip(await Resilience.PlansAsync(db, scope, entities, groupCycles: true))
+            .Select(x => (Service: x.First, Plan: x.Second)).ToList();
 
         var items = plans.SelectMany(p => p.Plan.Waves).SelectMany(w => w.Items).Where(i => !i.Hidden).ToList();
         var ciIds = items.Select(i => i.Id).Distinct().ToList();
