@@ -112,6 +112,11 @@ it('CAR-10 : un élément suit le pointeur pendant le déplacement, et les autre
   expect(shownNode('ci:7').position).toEqual(before.position)
 })
 
+it('CAR-10 : un élément redessiné garde sa taille connue, ses arêtes ne disparaissent pas le temps d’une mesure', () => {
+  render(<CmdbFlow map={map} onOpen={() => {}} selected="ci:7" />)
+  for (const n of flowProps.nodes.filter(x => x.type === 'cmdb')) expect(n.measured).toEqual({ width: n.width, height: n.height })
+})
+
 it('un clic ne redessine que l’élément sélectionné : les autres gardent le même objet', () => {
   const lone = { ...map, nodes: [...map.nodes, { ...map.nodes[1], key: 'ci:8', id: 8 }] }
   const { rerender } = render(<CmdbFlow map={lone} onOpen={() => {}} />)

@@ -121,6 +121,10 @@ export const OPENING = { minZoom: 0.6, maxZoom: 1 }
 /** Écarts des canaux d'une arête longue : tous tiennent entre deux colonnes, sans passer derrière la brique voisine. */
 export const LANES = [12, 18, 24, 30]
 
+/** Taille fixe d'une brique, donnée comme déjà mesurée : sans elle, React Flow oublie les points d'attache de chaque
+ * élément redessiné jusqu'à la mesure suivante, et ses arêtes disparaissent le temps d'une image. */
+const MEASURED = { width: NODE_WIDTH, height: NODE_HEIGHT }
+
 /**
  * Rend le même objet tant que ses dépendances ne changent pas : React Flow et `memo` ne redessinent alors que
  * les éléments dont l'état change, et non toute la carte à chaque clic.
@@ -207,9 +211,9 @@ function Flow({
         id: n.key,
         type: 'cmdb',
         position: pos,
-        // Dimensions connues d'avance : un élément redessiné n'est pas mesuré de nouveau.
         width: NODE_WIDTH,
         height: NODE_HEIGHT,
+        measured: MEASURED,
         draggable: true,
         selected: state.selected,
         data: { node: n, degree, ...state },

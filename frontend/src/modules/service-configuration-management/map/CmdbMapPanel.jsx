@@ -257,9 +257,10 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
     const node = map.nodes.find(n => n.key === key)
     if (!node) return
     if (!drawn.has(key)) {
-      const host = [...(filtered?.clusters ?? [])].find(([, children]) => children.has(key))?.[0]
+      // Un élément peut dépendre de plusieurs hôtes : un seul hôte replié suffit à le masquer.
+      const hosts = [...(filtered?.clusters ?? [])].filter(([, children]) => children.has(key)).map(([host]) => host)
       setCollapsedTiers(prev => { const next = new Set(prev); next.delete(node.tier); return next })
-      if (host) setCollapsedClusters(prev => { const next = new Set(prev); next.delete(host); return next })
+      setCollapsedClusters(prev => new Set([...prev].filter(host => !hosts.includes(host))))
       setHideIsolated(false)
     }
     setFound(key)

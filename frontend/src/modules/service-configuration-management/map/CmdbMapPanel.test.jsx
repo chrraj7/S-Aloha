@@ -193,6 +193,24 @@ it('CAR-11 : la recherche et le tableau portent sur la carte entière ; un résu
   expect(within(screen.getByRole('table', { name: 'Carte en tableau' })).getAllByText('SRV-1')).toHaveLength(1)
 })
 
+it('CAR-10 : chercher un élément porté par deux hôtes le redessine, quel que soit l’hôte replié', async () => {
+  const ci = (key, title) => ({ key, kind: 'ci', id: 1, tier: 0, reference: key, title, ciType: 'Serveur', status: 'En service', hidden: false, distance: 0 })
+  const feuilles = [1, 2, 3, 4].map(i => ci(`f${i}`, `vm-${i}`))
+  show({
+    nodes: [ci('h1', 'premier'), ci('h2', 'second'), ...feuilles],
+    edges: ['h1', 'h2'].flatMap(h => feuilles.map(f => ({ source: h, target: f.key, relation: 'Héberge' }))),
+    truncated: false, omitted: 0, tooMany: false, count: 6,
+  })
+  await screen.findByRole('list', { name: 'Carte de la CMDB' })
+  for (const hote of ['h1', 'h2']) {
+    act(() => lastFlowProps.onToggleCluster(hote))
+    expect(lastFlowProps.map.nodes.map(n => n.key)).not.toContain('f2')
+    fireEvent.change(screen.getByLabelText('Chercher un élément de la carte'), { target: { value: 'vm-2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Chercher' }))
+    expect(lastFlowProps.map.nodes.map(n => n.key)).toContain('f2')
+  }
+})
+
 it('CAR-14 : les composants critiques viennent de l’API, à la demande, avec ce que leur perte touche', async () => {
   api.configurationItems.critical.mockResolvedValue([{ id: 3, touches: ['SVC-1 Messagerie'] }, { id: 99, touches: ['SVC-9 Ailleurs'] }])
   show(chain)
