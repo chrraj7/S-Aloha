@@ -37,7 +37,8 @@ export default function DirectoryPicker({ onPick, placeholder = 'Tapez au moins 
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
       const step = e.key === 'ArrowDown' ? 1 : -1
-      setActive(a => (a + step + results.length) % results.length)
+      // Rien d'actif : Flèche bas part de la première option, Flèche haut de la dernière.
+      setActive(a => a < 0 ? (step > 0 ? 0 : results.length - 1) : (a + step + results.length) % results.length)
     } else if (e.key === 'Enter' && active >= 0) {
       // Dans un formulaire, Entrée choisit la personne au lieu d'envoyer le formulaire.
       e.preventDefault()

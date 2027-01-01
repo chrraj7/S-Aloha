@@ -68,3 +68,20 @@ it('#941 : « aucun résultat » et « annuaire injoignable » se disent différ
   expect(screen.getByRole('alert').textContent).toMatch(/Annuaire injoignable/)
   expect(screen.queryByRole('status')).toBeNull()
 })
+
+it('#941 : Flèche haut sans option active mène à la dernière, Flèche bas à la première', async () => {
+  const three = [...PEOPLE, { type: 'User', id: 'soa.randria', displayName: 'Soa Randria' }]
+  api.directory.search.mockResolvedValue(three)
+  render(<DirectoryPicker onPick={() => {}} />)
+  const input = screen.getByRole('combobox')
+  await type(input, 'ra')
+  const options = screen.getAllByRole('option')
+  fireEvent.keyDown(input, { key: 'ArrowUp' })
+  expect(input.getAttribute('aria-activedescendant')).toBe(options[2].id)
+
+  // Nouvelle saisie : plus rien d'actif ; Flèche bas repart de la première.
+  await type(input, 'ran')
+  expect(input.getAttribute('aria-activedescendant')).toBeNull()
+  fireEvent.keyDown(input, { key: 'ArrowDown' })
+  expect(input.getAttribute('aria-activedescendant')).toBe(screen.getAllByRole('option')[0].id)
+})
