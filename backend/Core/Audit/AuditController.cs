@@ -21,25 +21,38 @@ public class AuditController(AppDbContext db, PerimeterAccess access) : Controll
     public const int MaxPageSize = 500;
 
     [HttpGet]
-    public async Task<IActionResult> List([FromQuery] string type, [FromQuery] int id, [FromQuery] int page = 1, [FromQuery] int size = DefaultPageSize)
+    public async Task<IActionResult> List([FromQuery] string type, [FromQuery] int id, [FromQuery] int? page = null,
+        [FromQuery] int size = DefaultPageSize, [FromQuery] string? origin = null)
     {
         var scope = await access.GetAsync();
-        if (!scope.Global)
-        {
-            var kind = ItemLinks.ByType(type);
-            var target = kind is null ? null : await kind.Query(db).FirstOrDefaultAsync(t => t.Id == id);
-            if (target is null || !scope.Sees(target)) return NotFound();
-        }
-        page = Math.Max(1, page);
+        if (!await SeesAsync(scope, type, id)) return NotFound();
+        var query = Of(type, id);
+        if (!string.IsNullOrWhiteSpace(origin)) query = query.Where(a => a.Origin == origin);   // OPT-08
+        var ordered = query.OrderByDescending(a => a.At).ThenByDescending(a => a.Id);
+        // Comme les registres : un client qui ne demande pas de page (l'application mobile) reçoit tout.
+        if (page is null) return Ok(await MaskLinksAsync(db, scope, await ordered.Select(a => AuditEntryView.From(a)).ToListAsync()));
         size = Math.Clamp(size, 1, MaxPageSize);
-        var query = db.AuditEntries.AsNoTracking().Where(a => a.EntityType == type && a.EntityId == id);
-        var total = await query.CountAsync();
-        Response.Headers["X-Total-Count"] = total.ToString();
-        var entries = await query
-            .OrderByDescending(a => a.At).ThenByDescending(a => a.Id)
-            .Skip((page - 1) * size).Take(size)
-            .Select(a => AuditEntryView.From(a)).ToListAsync();
+        var skip = Math.Clamp(page.Value, 1, int.MaxValue / size) - 1;
+        Response.Headers["X-Total-Count"] = (await query.CountAsync()).ToString();
+        var entries = await ordered.Skip(skip * size).Take(size).Select(a => AuditEntryView.From(a)).ToListAsync();
         return Ok(await MaskLinksAsync(db, scope, entries));
+    }
+
+    /// <summary>OPT-08 : origines présentes dans tout l'historique de la fiche, pour le filtre de l'onglet, qui ne lit qu'une page.</summary>
+    [HttpGet("origins")]
+    public async Task<IActionResult> Origins([FromQuery] string type, [FromQuery] int id) =>
+        await SeesAsync(await access.GetAsync(), type, id)
+            ? Ok(await Of(type, id).Select(a => a.Origin).Distinct().OrderBy(o => o).ToListAsync())
+            : NotFound();
+
+    private IQueryable<AuditEntry> Of(string type, int id) => db.AuditEntries.AsNoTracking().Where(a => a.EntityType == type && a.EntityId == id);
+
+    /// <summary>PER-05 : l'historique suit la visibilité de la fiche.</summary>
+    private async Task<bool> SeesAsync(PerimeterScope scope, string type, int id)
+    {
+        if (scope.Global) return true;
+        var kind = ItemLinks.ByType(type);
+        return kind is not null && await kind.Query(db).FirstOrDefaultAsync(t => t.Id == id) is { } target && scope.Sees(target);
     }
 
     /// <summary>Libellé d'une extrémité de lien que l'utilisateur ne voit pas, comme dans la liste des liens.</summary>

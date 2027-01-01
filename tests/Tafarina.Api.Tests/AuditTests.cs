@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Tafarina.Api.Core.Audit;
 
 namespace Tafarina.Api.Tests;
 
@@ -269,5 +271,34 @@ public class AuditTests(ApiFixture api)
         var p2 = (await Json(r2)).EnumerateArray().ToArray();
         Assert.Equal(2, p2.Length);
         Assert.Empty(p1.Select(x => x.GetProperty("id").GetInt64()).Intersect(p2.Select(x => x.GetProperty("id").GetInt64())));
+
+        // Sans page, tout l'historique, comme avant : l'application mobile n'en demande pas.
+        var whole = await c.GetAsync($"/api/audit?type=incident&id={Id(i)}");
+        Assert.Equal(total, (await Json(whole)).GetArrayLength());
+        Assert.False(whole.Headers.Contains("X-Total-Count"));
+        // Une page démesurée est vide, pas une erreur.
+        Assert.Empty((await Json(await c.GetAsync($"/api/audit?type=incident&id={Id(i)}&page={int.MaxValue}&size=500"))).EnumerateArray());
+    }
+
+    [Fact]
+    public async Task OPT_08_le_filtre_par_origine_porte_sur_tout_l_historique()
+    {
+        var c = api.Client("User", "origine.soc20");
+        var i = await Json(await c.PostAsJsonAsync("/api/incidents", Incident("Origines")));
+        await using (var db = api.Database())
+        {
+            var first = await db.AuditEntries.Where(a => a.EntityType == "incident" && a.EntityId == Id(i)).OrderBy(a => a.Id).FirstAsync();
+            first.Origin = AuditEntry.AssistedTriage;
+            await db.SaveChangesAsync();
+        }
+        await Json(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("Origines, suite", "Élevé")));
+
+        var origins = (await Json(await c.GetAsync($"/api/audit/origins?type=incident&id={Id(i)}"))).EnumerateArray().Select(o => o.GetString());
+        Assert.Equal([AuditEntry.Saisie, AuditEntry.AssistedTriage], origins);
+        var res = await c.GetAsync($"/api/audit?type=incident&id={Id(i)}&page=1&size=1&origin={Uri.EscapeDataString(AuditEntry.AssistedTriage)}");
+        Assert.Equal("1", res.Headers.GetValues("X-Total-Count").Single());
+        Assert.Equal(AuditEntry.AssistedTriage, Assert.Single((await Json(res)).EnumerateArray()).GetProperty("origin").GetString());
+        // PER-05 : même visibilité que l'historique.
+        Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync("/api/audit/origins?type=incident&id=999999")).StatusCode);
     }
 }

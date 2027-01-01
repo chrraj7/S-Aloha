@@ -52,24 +52,26 @@ export default function History({ type, id, labels = {}, refreshKey }) {
   const [page, setPage] = useState(1)
   const [error, setError] = useState('')
   const [origin, setOrigin] = useState('')
-  useEffect(() => { setPage(1) }, [type, id])
+  const [origins, setOrigins] = useState([])
+  // Une autre fiche : première page, toutes origines.
+  useEffect(() => { setPage(1); setOrigin('') }, [type, id])
   useEffect(() => {
     let live = true
-    const load = api.audit.page
-      ? api.audit.page(type, id, page, PAGE_SIZE)
-      : Promise.resolve(api.audit.list(type, id)).then(items => ({ items, total: items.length }))
-    load.then(res => {
+    api.audit.page(type, id, { page, size: PAGE_SIZE, origin }).then(res => {
       if (!live) return
       setEntries(res.items)
       setTotal(res.total)
       setError('')
     }).catch(e => { if (live) setError(e.message) })
     return () => { live = false }
-  }, [type, id, page, refreshKey])
-  // OPT-08 : une modification qui applique une proposition porte son origine ; le filtre
-  // n'apparaît que si l'historique en compte plusieurs.
-  const origins = [...new Set((entries ?? []).map(e => e.origin ?? SAISIE))]
-  const shown = (entries ?? []).filter(e => !origin || (e.origin ?? SAISIE) === origin)
+  }, [type, id, page, origin, refreshKey])
+  // OPT-08 : une modification qui applique une proposition porte son origine ; le filtre porte sur tout
+  // l'historique, pas sur la page affichée, et n'apparaît que s'il en compte plusieurs.
+  useEffect(() => {
+    let live = true
+    api.audit.origins(type, id).then(list => { if (live) setOrigins(list) }).catch(() => { if (live) setOrigins([]) })
+    return () => { live = false }
+  }, [type, id, refreshKey])
   return (
     <div className="card">
       <h3 className="card-title">Historique</h3>
@@ -78,7 +80,7 @@ export default function History({ type, id, labels = {}, refreshKey }) {
       {origins.length > 1 && (
         <div className="registry-toolbar">
           <FilterField label="Origine" width={240}>
-            <select value={origin} onChange={e => setOrigin(e.target.value)}>
+            <select value={origin} onChange={e => { setOrigin(e.target.value); setPage(1) }}>
               <option value="">Toutes les origines</option>
               {origins.map(o => <option key={o}>{o}</option>)}
             </select>
@@ -87,7 +89,7 @@ export default function History({ type, id, labels = {}, refreshKey }) {
       )}
       {entries?.length > 0 && (
         <>
-          <DataTable wrap={false} rows={shown} columns={[
+          <DataTable wrap={false} rows={entries} columns={[
             { h: 'Date', cell: 'ref', style: { whiteSpace: 'nowrap' }, v: e => dateTimeFr(e.at) },
             { h: 'Auteur', cell: 'status', v: e => e.authorDisplayName },
             { h: 'Action', cell: 'title', v: e => <>{e.action === 'Transition forcée' ? <span className="badge t-bad">{e.action}</span> : e.action}
