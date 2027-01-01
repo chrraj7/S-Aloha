@@ -75,4 +75,56 @@ public class MailNotificationsTests(ApiFixture api, FakeSmtpServer smtp) : IClas
         }
         finally { await Json(await Smtp(false)); }
     }
+
+    [Fact]
+    public async Task SOC_22_un_releve_lit_les_affectations_une_fois_et_ouvre_une_seule_connexion_SMTP()
+    {
+        // #1016 : les affectations de périmètres étaient relues pour chaque abonné, et chaque courriel ouvrait sa connexion.
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        async Task Subscribe(string user) => await Json(await api.Client("User", user)
+            .PutAsJsonAsync("/api/me/mail-preferences", new { mode = "Immédiat", address = $"{user}@corp.local" }));
+        async Task Unsubscribe(string user) => await Json(await api.Client("User", user)
+            .PutAsJsonAsync("/api/me/mail-preferences", new { mode = "Aucun" }));
+        var m = api.Client("Manager", $"chef.{tag}");
+        async Task Assign(string user) => await Json(await m.PostAsJsonAsync("/api/incidents", new
+        {
+            title = $"Poste de {user}", impact = "Faible", urgency = "Faible", ownerType = "User", ownerId = user, ownerDisplayName = user
+        }));
+        var users = Enumerable.Range(0, 20).Select(i => $"abonne{i:00}.{tag}").ToList();
+        var refused = $"{FakeSmtpServer.Refused}.{tag}";
+
+        await Json(await Smtp(true));
+        try
+        {
+            await Subscribe(users[0]);
+            using var sql = new ResilienceTests.SqlCounter(api, "\"PerimeterAssignments\"");
+            await Run();
+            var before = sql.Take();
+            foreach (var u in users.Skip(1)) await Subscribe(u);
+            sql.Take();
+            await Run();
+            var after = sql.Take();
+            Assert.True(after <= before, $"{before} lecture(s) des affectations avec un abonné, {after} avec vingt : elles sont relues par abonné.");
+
+            // Trois courriels au même relevé : une connexion.
+            foreach (var u in users.Take(3)) await Assign(u);
+            var connections = smtp.Connections;
+            await Run();
+            Assert.Equal(1, smtp.Connections - connections);
+            Assert.All(users.Take(3), u => Assert.Single(To($"{u}@corp.local")));
+
+            // Un destinataire refusé n'empêche pas les autres courriels du relevé.
+            await Subscribe(refused);
+            foreach (var u in new[] { refused, users[3], users[4] }) await Assign(u);
+            await Run();
+            Assert.Empty(To($"{refused}@corp.local"));
+            Assert.Single(To($"{users[3]}@corp.local"));
+            Assert.Single(To($"{users[4]}@corp.local"));
+        }
+        finally
+        {
+            foreach (var u in users.Append(refused)) await Unsubscribe(u);
+            await Json(await Smtp(false));
+        }
+    }
 }

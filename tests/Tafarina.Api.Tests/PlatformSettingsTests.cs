@@ -19,6 +19,11 @@ public sealed class FakeSmtpServer : IAsyncLifetime
     public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
     public ConcurrentQueue<string> Messages { get; } = new();
     public ConcurrentQueue<string> Logins { get; } = new();
+    private int _connections;
+    /// <summary>Connexions reçues depuis le démarrage (#1016 : une par relevé, pas une par courriel).</summary>
+    public int Connections => Volatile.Read(ref _connections);
+    /// <summary>Un destinataire dont l'adresse contient ce texte est refusé (550), comme une boîte inconnue.</summary>
+    public const string Refused = "refuse";
 
     public Task InitializeAsync()
     {
@@ -38,6 +43,7 @@ public sealed class FakeSmtpServer : IAsyncLifetime
     private async Task Serve(TcpClient client)
     {
         using var _ = client;
+        Interlocked.Increment(ref _connections);
         var stream = client.GetStream();
         var reader = new StreamReader(stream, Encoding.ASCII);
         var writer = new StreamWriter(stream, Encoding.ASCII) { NewLine = "\r\n", AutoFlush = true };
@@ -52,6 +58,8 @@ public sealed class FakeSmtpServer : IAsyncLifetime
                     var plain = Encoding.UTF8.GetString(Convert.FromBase64String(line.Split(' ')[2])).Split('\0');
                     Logins.Enqueue($"{plain[1]}:{plain[2]}");
                     await writer.WriteLineAsync("235 2.7.0 Authentication successful"); break;
+                case "RCPT" when line.Contains(Refused, StringComparison.OrdinalIgnoreCase):
+                    await writer.WriteLineAsync("550 5.1.1 Mailbox unavailable"); break;
                 case "DATA":
                     await writer.WriteLineAsync("354 End data with <CR><LF>.<CR><LF>");
                     var data = new StringBuilder();
