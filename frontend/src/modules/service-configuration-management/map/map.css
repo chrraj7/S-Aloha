@@ -1,6 +1,6 @@
 /* Cartographie de la CMDB (F19, CAR-10) : React Flow aux couleurs des jetons du thème, clair et sombre (ADR-0005). */
 .cmdb-flow {
-  height: min(70vh, 720px);
+  height: min(72vh, 740px);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--bg-app);
@@ -11,7 +11,7 @@
   --xy-edge-label-background-color: var(--bg-surface);
   --xy-edge-label-color: var(--text-secondary);
   --xy-minimap-background-color: var(--bg-surface);
-  --xy-minimap-mask-background-color: rgb(127 127 127 / 0.15);
+  --xy-minimap-mask-background-color: color-mix(in srgb, var(--text-secondary) 15%, transparent);
   --xy-minimap-node-background-color: var(--border-default);
   --xy-controls-button-background-color: var(--bg-surface);
   --xy-controls-button-background-color-hover: var(--bg-surface-hover);
@@ -22,19 +22,50 @@
   --xy-handle-border-color: transparent;
 }
 .cmdb-flow .react-flow__attribution { display: none; }
+
+/* Bandes de tiers : fond subtil alterné et bouton replier/déplier intégré. */
 .cmdb-band {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
   border-top: 1px dashed var(--border-default);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--bg-surface) 45%, transparent);
   color: var(--text-tertiary);
   font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.02em;
-  padding: 6px 10px;
+  padding: 8px 12px;
   pointer-events: none;
 }
+.cmdb-band-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmdb-band.is-alt {
+  background: color-mix(in srgb, var(--bg-surface-hover) 55%, transparent);
+}
+.cmdb-band.is-collapsed {
+  align-items: center;
+}
+.cmdb-band-toggle {
+  flex: none;
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 2px 8px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: var(--fs-2xs);
+  font-weight: 500;
+}
+.cmdb-band-toggle:hover { background: var(--bg-surface-hover); }
+
+/* Cartes de nœuds (CmdbNode) */
 .cmdb-node {
-  width: 210px;
-  min-height: 64px;
-  padding: 6px 10px;
+  position: relative;
+  width: 216px;
+  min-height: 68px;
+  padding: 7px 10px;
   border: 1px solid var(--border-default);
   border-left: 4px solid var(--accent-blue);
   border-radius: var(--radius-sm);
@@ -43,9 +74,12 @@
   font-size: var(--fs-xs);
   line-height: 1.35;
   box-shadow: var(--shadow-sm);
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: center;
+  transition: opacity 160ms ease, border-color 140ms ease, background-color 140ms ease;
 }
-/* L'icône du type à gauche, le texte à droite ; les poignées de React Flow, en position absolue, n'occupent pas de case. */
-.cmdb-node { display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 8px; align-items: center; }
 .cmdb-node .cmdb-icon { display: grid; place-items: center; width: 26px; height: 26px; color: var(--accent-blue); }
 .cmdb-node .cmdb-text { min-width: 0; }
 .cmdb-node.is-service .cmdb-icon { color: var(--accent-teal); }
@@ -55,23 +89,121 @@
 .cmdb-node.is-down { border-left-color: var(--accent-red); }
 .cmdb-node.is-hidden { border-style: dashed; border-left-color: var(--border-strong); color: var(--text-tertiary); font-style: italic; }
 .cmdb-node.is-found { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.cmdb-node.is-selected { border-color: var(--accent-blue); box-shadow: var(--shadow-md); }
+.cmdb-node.is-dim { opacity: 0.2; }
 .cmdb-node .cmdb-type { color: var(--text-tertiary); text-transform: uppercase; font-size: var(--fs-2xs); letter-spacing: 0.04em; }
 .cmdb-node .cmdb-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cmdb-node .cmdb-meta { color: var(--text-secondary); }
+.cmdb-node .cmdb-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--text-secondary);
+}
+.cmdb-deg { font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--text-tertiary); white-space: nowrap; }
+
+/* Simulation de panne (CAR-12), chemin A→B, composants critiques et continuité (CAR-13) */
+.cmdb-node.is-failing {
+  outline: 3px solid var(--accent-red);
+  outline-offset: 2px;
+  background: var(--accent-red-soft);
+}
+.cmdb-node.is-impact-direct {
+  background: var(--accent-red-soft);
+  border-color: var(--accent-red);
+}
+.cmdb-node.is-touched {
+  background: var(--accent-amber-soft);
+  border-color: var(--accent-amber);
+}
+.cmdb-node.is-shortest {
+  outline: 2px solid var(--accent-teal);
+  outline-offset: 2px;
+  background: var(--accent-teal-soft);
+}
+.cmdb-node.is-critical {
+  outline: 2px solid var(--accent-amber);
+  outline-offset: 2px;
+}
+
+.cmdb-badge-warn {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent-amber);
+  color: var(--on-accent);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cmdb-pill {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  line-height: 1.3;
+  border: 0;
+}
+/* À gauche du « ! » d'un écart de continuité. */
+.cmdb-node.is-incoherent .cmdb-pill { right: 29px; }
+.cmdb-pill.is-error { background: var(--accent-red); color: var(--on-accent); }
+.cmdb-pill.is-warn { background: var(--accent-amber); color: var(--on-accent); }
+.cmdb-pill.is-cluster { background: var(--accent-blue); color: var(--on-accent); cursor: pointer; }
+
+/* Zoom sémantique (LOD) : simplifier la lecture quand on dézoome loin */
+.cmdb-flow.is-lod-far .cmdb-node .cmdb-type,
+.cmdb-flow.is-lod-far .cmdb-node .cmdb-meta,
+.cmdb-flow.is-lod-far .cmdb-node .cmdb-icon { display: none; }
+.cmdb-flow.is-lod-far .cmdb-node { grid-template-columns: minmax(0, 1fr); }
+.cmdb-flow.is-lod-far .cmdb-node .cmdb-title { font-size: var(--fs-sm); }
+
+/* Arêtes : libellés masqués par défaut, affichés au survol, sur les chaînes actives ou via l'option */
+.cmdb-flow:not(.show-all-labels) .react-flow__edge-textwrapper { opacity: 0; transition: opacity 120ms ease; }
+.cmdb-flow:not(.show-all-labels) .react-flow__edge:hover .react-flow__edge-textwrapper,
+.cmdb-flow:not(.show-all-labels) .react-flow__edge:focus-visible .react-flow__edge-textwrapper,
+.cmdb-flow:not(.show-all-labels) .react-flow__edge.is-active .react-flow__edge-textwrapper { opacity: 1; }
+.cmdb-flow.is-lod-far .react-flow__edge:not(.is-active) .react-flow__edge-textwrapper { opacity: 0; }
+
+.cmdb-flow .react-flow__edge.is-flow path { stroke-dasharray: 5 4; }
+.cmdb-flow .react-flow__edge.is-dim path { opacity: 0.16; }
+.cmdb-flow .react-flow__edge.is-focus path { stroke: var(--accent-blue); stroke-width: 2.2; }
+.cmdb-flow .react-flow__edge.is-touched path { stroke: var(--accent-red); stroke-width: 2.4; }
+.cmdb-flow .react-flow__edge.is-shortest path { stroke: var(--accent-teal); stroke-width: 2.6; }
+
+/* MiniMap & panneaux flottants */
 .cmdb-flow .react-flow__minimap .mini-service { fill: var(--accent-teal); }
 .cmdb-flow .react-flow__minimap .mini-ci { fill: var(--accent-blue); }
 .cmdb-flow .react-flow__minimap .mini-down { fill: var(--accent-red); }
 .cmdb-flow .react-flow__minimap .mini-hidden { fill: var(--border-strong); }
 .cmdb-flow .react-flow__minimap .mini-band { fill: transparent; }
-/* CAR-12 : simulation d'une panne ; CAR-13 : écart de continuité. */
-.cmdb-node.is-failing { outline: 3px solid var(--accent-red); outline-offset: 2px; }
-.cmdb-node.is-touched { background: var(--accent-amber-soft); border-color: var(--accent-amber); }
-.cmdb-node.is-incoherent::after {
-  content: '!'; position: absolute; top: 5px; right: 7px; width: 16px; height: 16px; border-radius: 50%;
-  display: grid; place-items: center; background: var(--accent-amber); color: var(--bg-surface); font-size: var(--fs-2xs); font-weight: 700; line-height: 1;
-}
-.cmdb-panel { display: flex; gap: 6px; }
-.cmdb-panel .btn { background: var(--bg-surface); }
-.cmdb-node { position: relative; }
-.cmdb-flow .react-flow__edge.is-touched path { stroke: var(--accent-red); stroke-width: 2; }
 .cmdb-flow .react-flow__minimap .mini-touched { fill: var(--accent-amber); }
+
+.cmdb-panel { display: flex; gap: 6px; align-items: center; }
+.cmdb-panel .btn { background: var(--bg-surface); }
+.cmdb-zoom-pill,
+.cmdb-lod-pill {
+  padding: 3px 8px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: var(--fs-2xs);
+  font-family: var(--font-mono);
+}
+.cmdb-lod-pill {
+  font-family: var(--font-sans);
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue);
+  border-color: var(--accent-blue);
+}
+/* La mini-carte à gauche, à côté des commandes : l'inspecteur occupe la droite. */
+.cmdb-flow .react-flow__minimap { margin-left: 52px; }
