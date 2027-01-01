@@ -198,4 +198,39 @@ public class ComplianceAssessmentTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
         Assert.Contains(reference!, await again.Content.ReadAsStringAsync());
     }
+
+    [Fact]
+    public async Task NIS_15_une_action_abandonnee_se_repropose_depuis_sa_fiche()
+    {
+        var manager = api.Client("Manager", "nis15.abandon");
+        var created = await Json(await manager.PostAsJsonAsync("/api/assessments", NewAssessment("NIS2 abandon", Assessment.Important)));
+        var id = created.GetProperty("id").GetInt32();
+        var q = Requirements(await Json(await manager.GetAsync($"/api/assessments/{id}/questionnaire"))).ToList();
+        var code = q[0].GetProperty("code").GetString();
+        await Json(await manager.PutAsJsonAsync($"/api/assessments/{id}/responses/{q[0].GetProperty("id").GetInt32()}",
+            new { score = 1, notApplicable = false, justification = "" }));
+        var improvement = await Json(await manager.PostAsJsonAsync($"/api/assessments/{id}/improvements", new { code }));
+        var ami = improvement.GetProperty("id").GetInt32();
+        var reference = improvement.GetProperty("reference").GetString()!;
+
+        // L'action est abandonnée, motif à l'appui (CSI-13).
+        var full = await Json(await manager.GetAsync($"/api/improvements/{ami}"));
+        await Json(await manager.PutAsJsonAsync($"/api/improvements/{ami}", new
+        {
+            title = full.GetProperty("title").GetString(), description = full.GetProperty("description").GetString(),
+            status = "Abandonnée", step = full.GetProperty("step").GetInt32(), priority = full.GetProperty("priority").GetString(),
+            baseline = full.GetProperty("baseline").GetString(), target = full.GetProperty("target").GetString(),
+            abandonReason = "Budget reporté"
+        }));
+
+        // Une seule action par écart (décision du 2026-12-31, #931) : le 409 dit comment la relancer.
+        var again = await manager.PostAsJsonAsync($"/api/assessments/{id}/improvements", new { code });
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        Assert.Contains($"Cet écart est traité par {reference}, abandonnée : la reproposer depuis sa fiche.", await again.Content.ReadAsStringAsync());
+        // La synthèse garde l'action et son statut, pour que l'interface le signale.
+        var gap = (await Json(await manager.GetAsync($"/api/assessments/{id}/score"))).GetProperty("gaps").EnumerateArray()
+            .Single(g => g.GetProperty("code").GetString() == code);
+        Assert.Equal((reference, "Abandonnée"),
+            (gap.GetProperty("action").GetProperty("reference").GetString(), gap.GetProperty("action").GetProperty("status").GetString()));
+    }
 }
