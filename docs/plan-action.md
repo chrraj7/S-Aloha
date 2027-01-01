@@ -64,7 +64,9 @@ Sompitra à la place de Garage ([ADR-0035](decisions/adr-0035-sompitra-stockage-
 migration de la base ; taguée et publiée le 2026-12-29 (images `v1.5.0` et `latest`), avec ses réserves.
 La **v1.5.1**, tirée de `main`, est une version de sécurité : périmètres, agents d'inventaire, découverte et
 conteneurs sans privilège ; une migration additive ; taguée et publiée le 2026-12-30 (images `v1.5.1` et `latest`), avec ses réserves.
-La dernière version publiée est la v1.5.1.
+La **v1.5.2**, tirée de `main`, soumet à l'accord d'un gestionnaire l'enrôlement d'un agent sous un nom déjà connu et
+corrige quinze défauts ; deux migrations additives ; taguée et publiée le 2027-01-01 (images `v1.5.2` et `latest`), avec ses réserves.
+La dernière version publiée est la v1.5.2.
 
 **Application mobile** : [Tafarina Mobile](https://github.com/tafarina-project/tafarina-mobile), client iOS et Android (Expo, React Native,
 TypeScript), vit dans son propre dépôt, en anglais, avec sa feuille de route ; première
