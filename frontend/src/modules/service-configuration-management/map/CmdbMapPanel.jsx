@@ -334,6 +334,7 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
   const toggleCritical = () => {
     if (showCritical) { setShowCritical(false); return }
     setShowCritical(true)
+    setError('')
     if (critical) return
     const asked = map
     api.configurationItems.critical()
