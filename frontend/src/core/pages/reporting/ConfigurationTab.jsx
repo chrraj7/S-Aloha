@@ -42,7 +42,7 @@ export default function ConfigurationTab({ data }) {
             alert={resilience.exceedingRto > 0 ? 'Alerte : continuité (NIS 2)' : null}
             sub={<Link to="/configuration/resilience?tab=services">Continuité des services</Link>} />
           <Kpi value={fmt(resilience.criticalComplete, 0)} suffix=" %" label="Composants critiques à fiche complète"
-            sub={<Link to="/configuration/resilience">{resilience.critical} composant(s) critique(s)</Link>} />
+            sub={<Link to="/configuration/resilience?tab=critical">{resilience.critical} composant(s) critique(s)</Link>} />
           <Kpi value={fmt(resilience.testsUpToDate, 0)} suffix=" %" label="Tests de restauration à jour"
             sub={`Test réussi depuis moins de 12 mois, sur ${resilience.components} CI cartographié(s)`} />
         </div>
