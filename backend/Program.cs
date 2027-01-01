@@ -112,11 +112,12 @@ builder.Services.AddAuthentication(SessionOrToken)
     // OPT-10 : le conteneur des fonctionnalités optionnelles, sur le port interne seulement (OPT-11).
     .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, Tafarina.Api.Core.Features.ContainerTokenHandler>(
         Tafarina.Api.Core.Features.ContainerTokenHandler.SchemeName, null);
-// Derrière nginx : HTTPS se lit dans X-Forwarded-Proto (cookie Secure) depuis les seuls proxies déclarés.
+// Derrière nginx : HTTPS (X-Forwarded-Proto) et IP cliente (X-Forwarded-For) lus depuis les seuls proxies déclarés.
 // Par défaut, seul le bouclage est cru ; en conteneur, ForwardedHeaders:KnownNetworks ou KnownProxies désigne le proxy.
 builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
 {
-    o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+    o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
+        | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
     foreach (var proxy in builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [])
         if (System.Net.IPAddress.TryParse(proxy.Trim(), out var ip)) o.KnownProxies.Add(ip);
     foreach (var network in builder.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [])

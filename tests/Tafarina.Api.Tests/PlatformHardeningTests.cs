@@ -92,6 +92,35 @@ public class PlatformHardeningTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task La_limitation_de_debit_distingue_deux_clients_derriere_un_proxy_declare()
+    {
+        await using var factory = ProductionFactory(
+            ("RateLimit:LoginPerMinute", "2"),
+            ("ForwardedHeaders:KnownProxies:0", "10.99.0.2"));
+        async Task<int> LoginViaProxy(string user, string clientIp)
+        {
+            var ctx = await factory.Server.SendAsync(c =>
+            {
+                c.Connection.RemoteIpAddress = IPAddress.Parse("10.99.0.2");
+                c.Request.Method = HttpMethods.Post;
+                c.Request.Path = "/api/auth/login";
+                c.Request.Scheme = "http";
+                c.Request.Host = new HostString("localhost");
+                c.Request.ContentType = "application/json";
+                c.Request.Headers["X-Forwarded-For"] = clientIp;
+                var bytes = JsonSerializer.SerializeToUtf8Bytes(new { username = user, password = FakeAuthenticator.Password });
+                c.Request.Body = new MemoryStream(bytes);
+                c.Request.ContentLength = bytes.Length;
+            });
+            return ctx.Response.StatusCode;
+        }
+        Assert.Equal(StatusCodes.Status200OK, await LoginViaProxy("rl.a", "198.51.100.10"));
+        Assert.Equal(StatusCodes.Status200OK, await LoginViaProxy("rl.a", "198.51.100.10"));
+        Assert.Equal(StatusCodes.Status429TooManyRequests, await LoginViaProxy("rl.a", "198.51.100.10"));
+        Assert.Equal(StatusCodes.Status200OK, await LoginViaProxy("rl.b", "198.51.100.20"));
+    }
+
+    [Fact]
     public void ParseSoap_refuse_les_DTD_et_lit_un_message_valide()
     {
         var valid = WsManClient.ParseSoap("<Envelope><Body><ok>1</ok></Body></Envelope>");
