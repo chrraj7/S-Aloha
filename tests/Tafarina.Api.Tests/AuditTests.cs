@@ -90,6 +90,44 @@ public class AuditTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SOC_20_projets_et_reponses_d_une_evaluation_sont_traces()
+    {
+        // Un projet : création, champ modifié et transition, comme les autres enregistrements.
+        var lead = api.Client("User", "soc20.chef");
+        object Project(string title, string? status = null) => new
+        {
+            title, description = "", status, ownerType = "User", ownerId = "soc20.chef", ownerDisplayName = "Chef SOC-20",
+            method = "Cycle en V", startDate = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc),
+            targetEndDate = new DateTime(2027, 3, 1, 0, 0, 0, DateTimeKind.Utc), toleranceDays = 10
+        };
+        var p = await Json(await lead.PostAsJsonAsync("/api/projects", Project("Projet tracé")));
+        await Json(await lead.PutAsJsonAsync($"/api/projects/{Id(p)}", Project("Projet tracé, renommé")));
+        var onProject = await History(lead, "project", Id(p));
+        Assert.Contains(onProject, e => S(e, "action") == "Création" && S(e, "reference") == S(p, "reference"));
+        Assert.Contains(onProject, e => S(e, "field") == "title" && S(e, "oldValue") == "Projet tracé"
+                                        && S(e, "newValue") == "Projet tracé, renommé");
+
+        // Les réponses d'une évaluation : tracées sur l'évaluation, « réponse <code> · score ».
+        var manager = api.Client("Manager", "soc20.rssi");
+        var a = await Json(await manager.PostAsJsonAsync("/api/assessments",
+            new { title = "Évaluation tracée", description = "SOC-20", entityCategory = "Entité importante" }));
+        var requirement = (await Json(await manager.GetAsync($"/api/assessments/{Id(a)}/questionnaire")))
+            .GetProperty("objectives").EnumerateArray().SelectMany(o => o.GetProperty("themes").EnumerateArray())
+            .SelectMany(t => t.GetProperty("requirements").EnumerateArray()).First();
+        var (rid, code) = (Id(requirement), S(requirement, "code"));
+        await Json(await manager.PutAsJsonAsync($"/api/assessments/{Id(a)}/responses/{rid}",
+            new { score = 1, notApplicable = false, justification = "Inventaire partiel" }));
+        await Json(await manager.PutAsJsonAsync($"/api/assessments/{Id(a)}/responses/{rid}",
+            new { score = 3, notApplicable = false, justification = "Inventaire complet" }));
+        var onAssessment = await History(manager, "assessment", Id(a));
+        Assert.Contains(onAssessment, e => S(e, "field") == $"réponse {code} · score" && S(e, "oldValue") is null && S(e, "newValue") == "1");
+        Assert.Contains(onAssessment, e => S(e, "field") == $"réponse {code} · score" && S(e, "oldValue") == "1" && S(e, "newValue") == "3");
+        Assert.Contains(onAssessment, e => S(e, "field") == $"réponse {code} · justification"
+                                           && S(e, "oldValue") == "Inventaire partiel" && S(e, "newValue") == "Inventaire complet");
+        Assert.DoesNotContain(onAssessment, e => S(e, "field")?.EndsWith("updatedAt") == true || S(e, "field")?.EndsWith("updatedBy") == true);
+    }
+
+    [Fact]
     public async Task Un_lien_est_trace_des_deux_cotes_a_l_ajout_et_au_retrait()
     {
         var c = api.Client();
