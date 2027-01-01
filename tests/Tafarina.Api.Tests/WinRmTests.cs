@@ -1,3 +1,4 @@
+using System.Formats.Asn1;
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
@@ -16,13 +17,18 @@ namespace Tafarina.Api.Tests;
 
 /// <summary>
 /// Serveur WS-Management factice en HTTPS local (certificat autosigné), sur le modèle de
-/// WinRM : échange NTLM (défi, puis lecture du message d'authentification du client, sans
+/// WinRM : il n'annonce que Negotiate, comme Windows Server 2022 et 2025 (#531) ; échange NTLM
+/// dans l'enveloppe SPNEGO (défi, puis lecture du message d'authentification du client, sans
 /// vérifier la réponse cryptographique, faute du condensat du mot de passe), puis
 /// Enumerate et Pull sur les classes CIM de l'inventaire. Ne remplace pas un Windows réel.
 /// </summary>
 public sealed class FakeWinRmFixture : IAsyncLifetime
 {
     public const string Domain = "CORP", User = "inventaire";
+    /// <summary>Comptes authentifiés, mais que WMI refuse : logiciels et services seulement, ou toute classe.</summary>
+    public const string Limited = "limite", Unprivileged = "sans-droit";
+    /// <summary>Compte dont l'hôte rate des lectures, comme juste après un changement de droits WMI (#531) : numéro de série en faute, connexions vides.</summary>
+    public const string Unlucky = "malchance";
     private WebApplication _app = null!;
     public int Port { get; private set; }
     public readonly List<string> Authenticated = [];
@@ -43,10 +49,13 @@ public sealed class FakeWinRmFixture : IAsyncLifetime
         + $"xmlns:w=\"http://schemas.dmtf.org/wbem/wsman/1/wsman.xsd\"><s:Header/><s:Body>{body}</s:Body></s:Envelope>";
 
     /// <summary>Réponse à une requête : classe désignée par ResourceURI ; les programmes en deux pages (Pull).</summary>
-    private static (int Status, string Body) Answer(XDocument request)
+    private static (int Status, string Body) Answer(XDocument request, string user)
     {
         var uri = request.Descendants().First(e => e.Name.LocalName == "ResourceURI").Value;
         var cls = uri[(uri.LastIndexOf('/') + 1)..];
+        if (user == Unprivileged || (user == Limited && (cls is "Win32_InstalledWin32Program" or "Win32_Service"))) return (500, Denied);
+        if (user == Unlucky && cls == "Win32_BIOS") return (500, Fault("An internal error occurred.", "1359"));
+        if (user == Unlucky && cls == "MSFT_NetTCPConnection") return (200, Envelope("<n:EnumerateResponse><w:Items></w:Items><w:EndOfSequence/></n:EnumerateResponse>"));
         var pull = request.Descendants().Any(e => e.Name.LocalName == "Pull");
         string items;
         var end = "<w:EndOfSequence/>";
@@ -80,6 +89,34 @@ public sealed class FakeWinRmFixture : IAsyncLifetime
         var wrapper = pull ? "n:Items" : "w:Items";
         return (200, Envelope($"<{tag}>{context}<{wrapper}>{items}</{wrapper}>{(pull ? end.Replace("w:", "n:") : end)}</{tag}>"));
     }
+
+    /// <summary>Faute relevée sur Windows Server 2022 et 2025 (#531) : « InternalError », et le refus dans le seul code de WMI.</summary>
+    private static string Fault(string reason, string code) => Envelope(
+        "<s:Fault><s:Code><s:Value>s:Receiver</s:Value><s:Subcode><s:Value>w:InternalError</s:Value></s:Subcode></s:Code>"
+        + $"<s:Reason><s:Text xml:lang=\"\">{reason}</s:Text></s:Reason><s:Detail><p:MSFT_WmiError xmlns:p=\"http://schemas.dmtf.org/wbem/wscim/1/cim-schema/2/MSFT_WmiError\">"
+        + $"<p:CIMStatusCode>2</p:CIMStatusCode><p:Message>{reason}</p:Message><p:error_Code>{code}</p:error_Code></p:MSFT_WmiError></s:Detail></s:Fault>");
+
+    // Motif en français, comme le rendrait un Windows français : le code seul dit le refus.
+    private static readonly string Denied = Fault("Le service WMI a renvoyé une erreur « accès refusé ».", "2150859012");
+
+    /// <summary>Réponse SPNEGO (RFC 4178) qui porte un message NTLM : NegTokenResp, accept-incomplete.</summary>
+    private static byte[] Spnego(byte[] ntlm)
+    {
+        var w = new AsnWriter(AsnEncodingRules.DER);
+        using (w.PushSequence(new Asn1Tag(TagClass.ContextSpecific, 1)))
+        using (w.PushSequence())
+        {
+            using (w.PushSequence(new Asn1Tag(TagClass.ContextSpecific, 0))) w.WriteEnumeratedValue(NegState.AcceptIncomplete);
+            using (w.PushSequence(new Asn1Tag(TagClass.ContextSpecific, 1))) w.WriteObjectIdentifier("1.3.6.1.4.1.311.2.2.10");
+            using (w.PushSequence(new Asn1Tag(TagClass.ContextSpecific, 2))) w.WriteOctetString(ntlm);
+        }
+        return w.Encode();
+    }
+
+    private enum NegState { AcceptCompleted, AcceptIncomplete, Reject }
+
+    /// <summary>Message NTLM d'un jeton SPNEGO du client ; vide s'il n'en porte pas encore.</summary>
+    private static byte[] Ntlm(byte[] token) => token.AsSpan().IndexOf("NTLMSSP\0"u8) is >= 0 and var at ? token[at..] : [];
 
     /// <summary>Message NTLM de défi (type 2) : drapeaux du client, informations de cible avec horodatage.</summary>
     private static byte[] Challenge(byte[] negotiate)
@@ -128,21 +165,20 @@ public sealed class FakeWinRmFixture : IAsyncLifetime
         _app.MapPost("/wsman", async (HttpContext c) =>
         {
             var auth = c.Request.Headers.Authorization.ToString();
-            if (!auth.StartsWith("NTLM ", StringComparison.Ordinal))
+            if (!auth.StartsWith("Negotiate ", StringComparison.Ordinal) || Ntlm(Convert.FromBase64String(auth[10..])) is not { Length: > 0 } token)
             {
-                c.Response.Headers.WWWAuthenticate = "NTLM";
+                c.Response.Headers.WWWAuthenticate = "Negotiate";
                 return Results.StatusCode(401);
             }
-            var token = Convert.FromBase64String(auth[5..]);
             if (BitConverter.ToInt32(token, 8) == 1)
             {
-                c.Response.Headers.WWWAuthenticate = "NTLM " + Convert.ToBase64String(Challenge(token));
+                c.Response.Headers.WWWAuthenticate = "Negotiate " + Convert.ToBase64String(Spnego(Challenge(token)));
                 return Results.StatusCode(401);
             }
             var (domain, user) = Account(token);
             lock (Authenticated) Authenticated.Add($"{domain}\\{user}");
-            if (!string.Equals(user, User, StringComparison.OrdinalIgnoreCase)) return Results.StatusCode(401);
-            var (status, body) = Answer(XDocument.Parse(await new StreamReader(c.Request.Body).ReadToEndAsync()));
+            if (!new[] { User, Limited, Unprivileged, Unlucky }.Contains(user, StringComparer.OrdinalIgnoreCase)) return Results.StatusCode(401);
+            var (status, body) = Answer(XDocument.Parse(await new StreamReader(c.Request.Body).ReadToEndAsync()), user.ToLowerInvariant());
             return Results.Content(body, "application/soap+xml;charset=UTF-8", Encoding.UTF8, status);
         });
         await _app.StartAsync();
@@ -162,17 +198,20 @@ public class WinRmTests(ApiFixture api, FakeWinRmFixture winrm) : IClassFixture<
         return JsonDocument.Parse(await res.Content.ReadAsStringAsync()).RootElement.GetProperty("id").GetInt32();
     }
 
-    private async Task<List<Observation>> Collect(int perimeter, string user = FakeWinRmFixture.User)
+    private async Task<List<Observation>> Collect(int perimeter, string user = FakeWinRmFixture.User) => (await CollectJob(perimeter, user)).Seen;
+
+    private async Task<(List<Observation> Seen, string? Note)> CollectJob(int perimeter, string user)
     {
         await using var db = api.Database();
         var collector = new WinRmCollector(db, NullLogger<WinRmCollector>.Instance);
         var job = new DiscoveryJob { ScanType = "WinRm", TargetRange = "127.0.0.1", PortList = winrm.Port.ToString(), PerimeterId = perimeter };
         var credential = new DiscoveryCredential { CredentialType = "WindowsDomain", Username = user, Domain = FakeWinRmFixture.Domain, PerimeterId = perimeter };
-        return await collector.CollectAsync(new CollectContext(job, credential, "mot-de-passe-57", 4), CancellationToken.None);
+        var seen = await collector.CollectAsync(new CollectContext(job, credential, "mot-de-passe-57", 4), CancellationToken.None);
+        return (seen, job.LastError);
     }
 
     [Fact]
-    public async Task CFG_57_inventaire_Windows_par_NTLM_et_WS_Management()
+    public async Task CFG_57_inventaire_Windows_par_Negotiate_et_WS_Management()
     {
         var seen = Assert.Single(await Collect(await NewPerimeter("cfg57a")));
         Assert.Contains($"{FakeWinRmFixture.Domain}\\{FakeWinRmFixture.User}", winrm.Authenticated, StringComparer.OrdinalIgnoreCase);
@@ -193,6 +232,49 @@ public class WinRmTests(ApiFixture api, FakeWinRmFixture winrm) : IClassFixture<
         var error = await Assert.ThrowsAsync<InvalidOperationException>(async () => await Collect(await NewPerimeter("cfg57b"), "autre"));
         Assert.Contains("Accès refusé", error.Message);
         Assert.DoesNotContain("mot-de-passe-57", error.Message);
+    }
+
+    [Fact]
+    public async Task CFG_57_des_classes_refusees_au_compte_laissent_un_inventaire_partiel_et_la_tache_le_dit()
+    {
+        var (seen, note) = await CollectJob(await NewPerimeter("cfg57c"), FakeWinRmFixture.Limited);
+        var asset = Assert.Single(seen);
+        Assert.Equal(("srv-win-57.corp.local", "SN-WIN-57", "1433,5986"), (asset.Hostname, asset.SerialNumber, asset.ListeningPorts));
+        // Non lus, et non vides : ils n'effacent pas ce qu'un passage précédent avait relevé.
+        Assert.Null(asset.Software);
+        Assert.Null(asset.Services);
+        Assert.Contains("Inventaire partiel de 1 hôte(s)", note);
+        Assert.Null((await CollectJob(await NewPerimeter("cfg57d"), FakeWinRmFixture.User)).Note);
+    }
+
+    [Fact]
+    public async Task CFG_57_une_classe_en_faute_ne_fait_pas_perdre_l_inventaire()
+    {
+        var (seen, note) = await CollectJob(await NewPerimeter("cfg57f"), FakeWinRmFixture.Unlucky);
+        var asset = Assert.Single(seen);
+        Assert.Equal((null, null), (asset.SerialNumber, asset.ListeningPorts));
+        Assert.Equal(("MSSQLSERVER", 2), (asset.Services, asset.Software!.Count));
+        Assert.Contains("Inventaire partiel de 1 hôte(s)", note);
+    }
+
+    [Fact]
+    public async Task CFG_57_un_compte_sans_droit_de_lecture_WMI_fait_echouer_la_tache_avec_son_motif()
+    {
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(async () => await Collect(await NewPerimeter("cfg57e"), FakeWinRmFixture.Unprivileged));
+        Assert.Contains("Lecture refusée par 1 hôte(s)", error.Message);
+        Assert.Contains("WMI", error.Message);
+        Assert.DoesNotContain("Accès refusé", error.Message);
+    }
+
+    [Fact]
+    public void CFG_57_Negotiate_et_NTLM_proposes_jamais_Basic()
+    {
+        var uri = new Uri("https://10.0.0.7:5986/");
+        var cache = WinRmCollector.Accounts(uri, new NetworkCredential("inventaire", "x"));
+        Assert.NotNull(cache.GetCredential(uri, "Negotiate"));
+        Assert.NotNull(cache.GetCredential(uri, "NTLM"));
+        Assert.Null(cache.GetCredential(uri, "Basic"));
+        Assert.Null(cache.GetCredential(uri, "Digest"));
     }
 
     [Fact]

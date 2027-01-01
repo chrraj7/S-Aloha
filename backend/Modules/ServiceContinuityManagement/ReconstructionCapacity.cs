@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Tafarina.Api.Core.Data;
 using Tafarina.Api.Core.Perimeters;
@@ -21,6 +22,11 @@ public record ServiceReadiness(int Id, string Reference, string Title, string Cr
     public IReadOnlyList<string> Gaps { get; init; } = [];
     /// <summary>SCM-37 : le service est éprouvé, mais un changement ou un incident majeur est survenu depuis : preuve à confirmer.</summary>
     public bool ProofToConfirm { get; init; }
+    /// <summary>CAR-19 : les périmètres des CI de sa carte, qui le rattachent à leur champ ; gardés pour le calcul, non rendus.</summary>
+    [JsonIgnore] public IReadOnlySet<int> CiPerimeters { get; init; } = new HashSet<int>();
+
+    /// <summary>Le service compte dans l'indice de ce périmètre : il y est rattaché, ou l'un de ses CI l'est.</summary>
+    public bool CountsIn(int perimeter) => PerimeterId == perimeter || CiPerimeters.Contains(perimeter);
 }
 
 /// <summary>SCM-36 : niveau simulé d'un service.</summary>
@@ -132,7 +138,7 @@ public static class ReconstructionCapacity
         var causes = await ExerciseProofs.CausesAsync(db, proofs);
         var rows = await Resilience.PreparationAsync(db, scope, services, today, (s, p) =>
             perimeters is null || perimeters.Contains(s.PerimeterId) || p.Perimeters.Overlaps(perimeters)
-                ? Of(s, p, proofs.GetValueOrDefault(s.Id), today, causes.GetValueOrDefault(s.Id) is { Count: > 0 }) : null);
+                ? Of(s, p, proofs.GetValueOrDefault(s.Id), today, causes.GetValueOrDefault(s.Id) is { Count: > 0 }) with { CiPerimeters = p.Perimeters } : null);
         return WithGains(rows.OfType<ServiceReadiness>().ToList());
     }
 

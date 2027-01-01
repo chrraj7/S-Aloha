@@ -142,12 +142,12 @@ le 2026-12-10 (README, produit, Soutenir).
   neuve à chaque PR ([architecture § Intégration continue](reference/architecture.md#intégration-continue)).
   L'AMD reste un laboratoire d'essais à la demande (déployé le 2026-10-23 avec main jusqu'à
   #172 ; S3 et SMTP essayés le 2026-10-24), hors du chemin de fusion.
-- **WinRM** ([CFG-57](reference/processus/gestion-de-la-configuration.md)) à valider sur un
-  Windows réel : aucun au laboratoire. Confié à la communauté le 2026-12-07 par l'issue *help
-  wanted* [#531](https://github.com/tafarina-project/tafarina/issues/531), qui donne la
-  procédure ([exploitation § Découverte du réseau](reference/exploitation.md#découverte-du-réseau)) à un contributeur disposant
-  d'un Windows Server (compte de « Remote Management Users », WinRM en HTTPS sur 5986) ;
-  attendu : le scénario de CFG-57 vérifié, rapport de l'actif au sas.
+- **WinRM** ([CFG-57](reference/processus/gestion-de-la-configuration.md)) : essayé le 2027-01-01
+  sur Windows Server 2022 et 2025, avec des comptes locaux ; les défauts trouvés sont corrigés
+  ([#1022](https://github.com/tafarina-project/tafarina/issues/1022)). Reste à essayer un compte de
+  domaine, confié à la communauté par l'issue *help wanted*
+  [#531](https://github.com/tafarina-project/tafarina/issues/531) (droits du compte :
+  [exploitation § Découverte du réseau](reference/exploitation.md#découverte-du-réseau)).
 - **Avant la production** : S1 et S2 sont faits côté code (section 5) ; reste à l'exploitant
   de fournir ses secrets et d'activer LDAPS et HTTPS sur son installation.
 - **v1.0.0 publiée le 2026-11-24** : tag sur `dd8db6e` (#434), [release](https://github.com/tafarina-project/tafarina/releases/tag/v1.0.0)
@@ -334,7 +334,7 @@ jamais créées seules (même logique que le sas, CFG-40). Inventaire SSH fait l
 |---|---|---|---|
 | **Phase 1** | **Socle de données, Credentials Vault & Directory Sync** | • Identification technique (IP, MAC, système), portefeuille applicatif (CFG-43, CFG-48) et actifs matériels (CFG-44) en colonnes dédiées ; CPU, RAM et autres attributs avec CFG-16.<br/>• Coffre d'identifiants chiffré AES-256-GCM, clé hors base (`DiscoveryCredentials` : comptes de service Windows, clés SSH, communautés SNMP).<br/>• Collecteur de l'annuaire, à part de `LdapService`, pour les ordinateurs du domaine (`objectCategory=computer`, recherche paginée).<br/>• Sas de staging (`DiscoveredAssets`) et moteur de réconciliation initiale (règles de matching par n° de série, MAC, FQDN). | ✅ (attributs génériques CFG-16 : lot 3) |
 | **Phase 2** | **Découverte réseau & SNMP (Agentless)** | • Ordonnanceur de découverte (`DiscoveryJob` : plages IP / CIDR, fréquence et fenêtre hors heures de bureau).<br/>• Moteur de balayage réseau (Ping ICMP sweep, sondes TCP ciblées) et empreinte passive (OUI MAC, TTL, bannières HTTP/SSH).<br/>• Collecte SNMP v2c/v3 (MIB-II, `sysDescr`, `ifTable` pour commutateurs, routeurs, pare-feu, NAS, imprimantes). | ✅ (bannières, OUI MAC, SNMP v3 et `ifTable` : CFG-49 à CFG-51) |
-| **Phase 3** | **Inventaire approfondi & Cartographie des dépendances** | • Connecteurs d'administration authentifiés : SSH (Linux/Unix) et WMI/WinRM (Windows) pour inventaire complet (OS, logiciels installés, services actifs).<br/>• Connecteurs REST pour hyperviseurs et Cloud (VMware, Proxmox, AWS/Azure).<br/>• Cartographie automatique des dépendances (*Dependency Mapping*) : déduction des relations *« Héberge »* (hyperviseur $\rightarrow$ VM) et *« Se connecte à »* / *« Dépend de »* (analyse des flux et ports d'écoute actifs). | ✅ SSH, Proxmox VE, vCenter, « Héberge » et flux proposés, WinRM à valider sur Windows réel (CFG-52 à CFG-57) ; 🔜 cloud |
+| **Phase 3** | **Inventaire approfondi & Cartographie des dépendances** | • Connecteurs d'administration authentifiés : SSH (Linux/Unix) et WMI/WinRM (Windows) pour inventaire complet (OS, logiciels installés, services actifs).<br/>• Connecteurs REST pour hyperviseurs et Cloud (VMware, Proxmox, AWS/Azure).<br/>• Cartographie automatique des dépendances (*Dependency Mapping*) : déduction des relations *« Héberge »* (hyperviseur $\rightarrow$ VM) et *« Se connecte à »* / *« Dépend de »* (analyse des flux et ports d'écoute actifs). | ✅ SSH, Proxmox VE, vCenter, « Héberge » et flux proposés, WinRM (CFG-52 à CFG-57) ; 🔜 cloud |
 | **Phase 4** | **Agent nomade, Alignement NIS 2 & Console de Staging** | • Agent léger autonome pour les postes du réseau de l'organisation, sur site ou par son VPN (décision du 2026-12-05 : aucune exposition hors du réseau ; jeton d'enrôlement par périmètre échangé contre une identité d'agent, `POST /api/agent/report`).<br/>• Détection automatique du Shadow IT (actifs réseau non répertoriés) et de l'obsolescence (corrélation EOL) alimentant le module `ComplianceAssessment` (ReCyF Objectifs 4, 5, 6).<br/>• Interface utilisateur React : console de staging, tableau de réconciliation (diff avant/après) et validation par le Gestionnaire de configuration. | ✅ console de staging, Shadow IT, obsolescence, tableau de bord, API de l'agent (CFG-58 à CFG-62, #509), preuves NIS 2 (NIS-25, #510) [exécutable de l'agent](reference/agent-d-inventaire.md) (CFG-63) et distribution des binaires avec chaque release ([CFG-64](reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)), spécifiés le 2026-11-24 ([ADR-0026](decisions/adr-0026-agent-d-inventaire-nomade.md)) |
 
 **Lot 1** : terminé le 2026-10-13 (étapes 1 à 6, périmètres compris, NIS-18) ; RAG-10

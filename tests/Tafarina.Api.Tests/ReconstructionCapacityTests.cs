@@ -401,6 +401,25 @@ public class ReconstructionCapacityTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SCM_30_l_indice_d_un_perimetre_a_cote_du_declare_est_celui_qu_on_lit_en_le_choisissant()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, _) = await SiteAsync(tag);
+        var other = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = $"Hébergeur {tag}" })));
+        // Un service du site, porté par un CI de l'autre périmètre : il compte dans l'indice des deux (CAR-19).
+        await Service(admin, $"Porté {tag}", "Élevée", site, null, null, await Ci(admin, $"srv-p-{tag}", other));
+
+        var declared = (await Json(await admin.GetAsync("/api/continuity/capacity"))).GetProperty("declared").EnumerateArray()
+            .ToDictionary(d => d.GetProperty("perimeterId").GetInt32(), d => d.GetProperty("index"));
+        foreach (var perimeter in new[] { site, other })
+        {
+            var index = (await Json(await admin.GetAsync($"/api/continuity/capacity?perimeter={perimeter}"))).GetProperty("index").GetInt32();
+            Assert.Equal(20, index);
+            Assert.Equal(index, declared[perimeter].GetInt32());
+        }
+    }
+
+    [Fact]
     public async Task SCM_36_priorites_avec_leur_gain_et_simulation_sans_rien_enregistrer()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
@@ -432,6 +451,8 @@ public class ReconstructionCapacityTests(ApiFixture api)
         Assert.Equal(23, simulation.GetProperty("index").GetInt32());
         Assert.Equal(40, simulation.GetProperty("simulatedIndex").GetInt32());
         Assert.Equal(17, simulation.GetProperty("gain").GetInt32());
+        // Aucun service de criticité Élevée simulé : leur indice ne bouge pas.
+        Assert.Equal(20, simulation.GetProperty("simulatedHighIndex").GetInt32());
         Assert.Equal(-37, simulation.GetProperty("target").GetProperty("gap").GetInt32());
         Assert.Equal(-20, simulation.GetProperty("target").GetProperty("simulatedGap").GetInt32());
         Assert.Equal(new[] { 2, 0 }, simulation.GetProperty("services").EnumerateArray().Select(s => s.GetProperty("level").GetInt32()));

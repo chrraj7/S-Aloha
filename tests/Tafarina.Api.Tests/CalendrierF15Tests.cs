@@ -60,4 +60,42 @@ public class CalendrierF15Tests(ApiFixture api) : IAsyncLifetime
         }
         finally { await m.DeleteAsync($"/api/change-freezes/{Id(freeze)}"); }
     }
+
+    [Fact]
+    public async Task CHG_08_chaque_changement_porte_ses_CI_et_ne_decrit_pas_celui_d_un_autre_perimetre()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var admin = api.Client();
+        async Task<int> Perimeter(string name) => Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = $"{name} {tag}" })));
+        var (siege, usine) = (await Perimeter("Siège"), await Perimeter("Usine"));
+        await Json(await admin.PostAsJsonAsync($"/api/admin/perimeters/{siege}/assignments",
+            new { principalType = "User", principalId = $"tiana.{tag}", principalDisplayName = "Tiana", role = "User" }));
+        async Task<JsonElement> Ci(string title, int perimeterId) => await Json(await admin.PostAsJsonAsync("/api/configuration-items", new
+        {
+            title = $"{title}-{tag}", ciType = "Serveur", environment = "Production", status = "En service", perimeterId,
+            ownerType = "User", ownerId = "owner", ownerDisplayName = "Owner"
+        }));
+        var (mine, other) = (await Ci("srv-siege", siege), await Ci("srv-usine", usine));
+        var start = new DateTime(2032, 1, 5, 9, 0, 0, DateTimeKind.Utc).AddDays(7 * Random.Shared.Next(0, 40));
+        async Task<JsonElement> Change(string title) => await Json(await admin.PostAsJsonAsync("/api/changes", new
+        {
+            title = $"{title} {tag}", changeType = "Normal", risk = "Faible", perimeterId = siege, plannedStart = start, plannedEnd = start.AddHours(2),
+        }));
+        var (linked, bare) = (await Change("Bascule"), await Change("Sans CI"));
+        foreach (var ci in new[] { mine, other })
+            await Json(await admin.PostAsJsonAsync("/api/links",
+                new { fromType = "change", fromId = Id(linked), toReference = ci.GetProperty("reference").GetString() }));
+
+        async Task<JsonElement[]> CisSeenBy(HttpClient c, JsonElement change) =>
+            (await Json(await c.GetAsync($"/api/changes/schedule?from={Day(start)}&to={Day(start.AddDays(1))}"))).EnumerateArray()
+            .Single(x => Id(x) == Id(change)).GetProperty("cis").EnumerateArray().ToArray();
+        Assert.Equal([Id(mine), Id(other)], (await CisSeenBy(admin, linked)).Select(Id));
+        Assert.Empty(await CisSeenBy(admin, bare));
+
+        var seen = await CisSeenBy(api.Client("User", $"tiana.{tag}"), linked);
+        Assert.Equal(2, seen.Length);
+        Assert.Equal(Id(mine), Id(seen.Single(x => !x.GetProperty("hidden").GetBoolean())));
+        var hidden = seen.Single(x => x.GetProperty("hidden").GetBoolean());
+        Assert.Equal((0, "", "CI d'un autre périmètre"), (Id(hidden), hidden.GetProperty("reference").GetString(), hidden.GetProperty("title").GetString()));
+    }
 }

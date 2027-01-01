@@ -158,3 +158,20 @@ it('A49 : sans tâche, seul l’état vide propose de créer ; avec des tâches,
     expect(screen.queryByRole('button', { name: 'Créer une première tâche' })).toBeNull()
   } finally { jobs = [] }
 })
+
+it('CFG-57 : l’aide de l’inventaire WinRM dit les droits du compte', async () => {
+  render(<MemoryRouter initialEntries={['/settings/discovery']}><DiscoverySettings /></MemoryRouter>)
+  fireEvent.click(await screen.findByText('Créer une première tâche'))
+  fireEvent.change(screen.getByDisplayValue('Balayage IP'), { target: { value: 'WinRm' } })
+  const help = screen.getByText(/WS-Management sur HTTPS/).textContent
+  expect(help).toContain('« Remote Management Users » et autorisé à lire WMI')
+  expect(help).toContain('Logiciels et services actifs : en général, compte administrateur de l’hôte.')
+})
+
+it('CFG-57 : une tâche réussie dit que l’inventaire est partiel', async () => {
+  jobs = [{ id: 4, name: 'Windows du siège', scanType: 'WinRm', targetRange: '10.0.0.0/24', perimeterId: 1, isActive: true, frequencyHours: 24,
+    lastStatus: 'Réussie', lastRunAt: '2027-01-01T08:00:00Z', lastFoundCount: 3, lastError: 'Inventaire partiel de 2 hôte(s) WinRM.' }]
+  render(<MemoryRouter initialEntries={['/settings/discovery']}><DiscoverySettings /></MemoryRouter>)
+  expect(await screen.findByText('Inventaire partiel de 2 hôte(s) WinRM.')).toBeTruthy()
+  expect(screen.getByText('Réussie')).toBeTruthy()
+})

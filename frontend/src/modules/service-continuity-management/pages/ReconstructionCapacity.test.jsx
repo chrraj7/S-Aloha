@@ -44,8 +44,18 @@ afterEach(() => {
   Object.defineProperty(document, 'hidden', { configurable: true, value: false })
 })
 
+/** La phrase d'un signal, sa tuile ouverte ; fermée, elle n'est pas à l'écran. */
+const signal = async title => {
+  const button = await screen.findByRole('button', { name: new RegExp('^' + title) })
+  const panel = document.getElementById(button.getAttribute('aria-controls'))
+  expect(panel.hidden).toBe(true)
+  fireEvent.click(button)
+  expect(button.getAttribute('aria-expanded')).toBe('true')
+  expect(panel.hidden).toBe(false)
+  return panel.querySelector('p')
+}
 const renderAt = (url = '/continuity/capacity') => render(<MemoryRouter initialEntries={[url]}><ReconstructionCapacity /></MemoryRouter>)
-const tile = label => screen.getByText(label).closest('.kpi')
+const tile = label => screen.getByText(label).closest('.kpi, .capacity-posture')
 const rows = () => within(screen.getByRole('table', { name: 'Priorités' })).getAllByRole('row').slice(1)
 
 it('montre l\'indice, sa formule, la répartition par niveau et les priorités avec ce qui manque', async () => {
@@ -53,19 +63,19 @@ it('montre l\'indice, sa formule, la répartition par niveau et les priorités a
   expect(await screen.findByText('Indice de capacité de reconstruction')).toBeTruthy()
   expect(continuity.capacity).toHaveBeenCalledWith('')
   expect(within(tile('Indice de capacité de reconstruction')).getByText('23')).toBeTruthy()
-  expect(within(tile('Indice de capacité de reconstruction')).getByText('3 services En service')).toBeTruthy()
+  expect(within(tile('Niveau moyen pondéré')).getByText('3 services En service')).toBeTruthy()
   expect(within(tile('Niveau moyen pondéré')).getByText('1,2')).toBeTruthy()
   expect(within(tile('Indice des services de criticité Élevée')).getByText('20')).toBeTruthy()
   // Le tableau par criticité et par niveau tient dans sa carte : ses colonnes sont titrées en court.
   const byCriticality = screen.getByRole('table', { name: 'Nombre de services par criticité et par niveau de préparation' })
-  expect(within(byCriticality).getAllByRole('columnheader').map(h => h.textContent)).toEqual(['Criticité', 'Niv. 0', 'Niv. 1', 'Niv. 2', 'Niv. 3', 'Niv. 4', 'Niv. 5'])
+  expect(within(byCriticality).getAllByRole('columnheader').map(h => h.textContent)).toEqual(['Criticité', ...LEVELS.map((name, level) => `Niv. ${level}${name}`)])
   // L'ensemble n'a pas d'objectif : il se fixe par périmètre, et aucun formulaire ne s'offre.
   expect(within(tile('Objectif')).getByText('Se fixe par périmètre')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Fixer l’objectif' })).toBeNull()
   expect(screen.getByText(/Indice = 100 × Σ \(poids × niveau\)/)).toBeTruthy()
 
-  const byLevel = screen.getByText('Services par niveau de préparation').closest('figure')
-  expect([...byLevel.querySelectorAll('.bar-row')].map(r => r.textContent).slice(0, 3)).toEqual(['0 · Non cartographié1', '1 · Cartographié1', '2 · Cadré1'])
+  const byLevel = screen.getByRole('region', { name: 'Services par niveau' })
+  expect(within(byLevel).getAllByRole('button').map(r => r.textContent).slice(0, 3)).toEqual(['0 · Non cartographié1', '1 · Cartographié1', '2 · Cadré1'])
   // Les priorités gardent l'ordre de l'API ; chaque service porte son niveau, ce qui lui manque et son gain.
   expect(rows().map(r => r.querySelector('a').textContent)).toEqual(['SVC-2026-0001 Paie', 'SVC-2026-0002 Messagerie', 'SVC-2026-0003 Archives'])
   expect(rows()[1].textContent).toContain('2 · Cadré')
@@ -82,15 +92,20 @@ it('montre les opérations en cours, leur avancement et leur reprise projetée, 
       done: 3, total: 3, aimed: 1, recovered: 1, atRisk: 0, projectedAt: null, incomplete: false },
   ] })))
   renderAt()
-  const table = await screen.findByRole('table', { name: 'Opérations en cours' })
-  const [first, second] = within(table).getAllByRole('row').slice(1)
+  const section = await screen.findByRole('region', { name: 'Opérations en cours' })
+  const [first, second] = within(section).getAllByRole('listitem')
   expect(first.querySelector('a').getAttribute('href')).toBe('/continuity/exercises/7')
-  expect(first.textContent).toContain('1 / 4 étapes')
-  expect(first.textContent).toContain('1 / 2 · 1 en risque ou dépassé(s)')
+  expect(first.textContent).toContain('1 / 4 étapes faites · 1 / 2 services repris · 1 en risque ou dépassé(s)')
   // Une étape restante sans durée : la reprise projetée est un minimum.
-  expect(first.textContent).toContain('au plus tôt')
+  expect(first.textContent).toContain('Reprise projetée : au plus tôt')
   expect(within(second).getByText('Activation réelle')).toBeTruthy()
-  expect(second.textContent).toContain('—')
+  expect(second.textContent).not.toContain('Reprise projetée')
+  // Réduit, le bandeau garde son compte ; on le rouvre.
+  fireEvent.click(within(section).getByRole('button', { name: 'Réduire' }))
+  expect(within(section).queryAllByRole('listitem')).toEqual([])
+  expect(within(section).getByText('2 opérations en cours')).toBeTruthy()
+  fireEvent.click(within(section).getByRole('button', { name: 'Afficher' }))
+  expect(within(section).getAllByRole('listitem')).toHaveLength(2)
 })
 
 it('montre les preuves du champ, et chaque service dont la preuve est à confirmer vers sa fiche', async () => {
@@ -98,7 +113,7 @@ it('montre les preuves du champ, et chaque service dont la preuve est à confirm
   continuity.capacity.mockImplementation(() => Promise.resolve(capacity({
     proofs: { expected: 2, proven: 1, withinRto: 1, toConfirm: 1 }, services: [...capacity().services, proven] })))
   renderAt()
-  const line = (await screen.findByText('Preuves')).closest('p')
+  const line = await signal('Preuves \\(12 mois\\)')
   expect(line.textContent).toContain('1 service(s) éprouvé(s) depuis 12 mois sur 2 doté(s) d’un RTO cible, dont 1 dans le RTO cible')
   expect(line.textContent).toContain('1 preuve à confirmer : SVC-2026-0004 Annuaire')
   expect(within(line).getByRole('link').getAttribute('href')).toBe('/services/4')
@@ -107,7 +122,7 @@ it('montre les preuves du champ, et chaque service dont la preuve est à confirm
 it('sans épreuve ni preuve à confirmer, les preuves le disent', async () => {
   continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ proofs: { expected: 1, proven: 0, withinRto: 0, toConfirm: 0 } })))
   renderAt()
-  const line = (await screen.findByText('Preuves')).closest('p')
+  const line = await signal('Preuves \\(12 mois\\)')
   expect(line.textContent).toBe('Preuves : 0 service(s) éprouvé(s) depuis 12 mois sur 1 doté(s) d’un RTO cible ; aucune preuve à confirmer.')
 })
 
@@ -115,7 +130,7 @@ it('montre les périmètres exercés en crise, et chacun des autres vers son pro
   continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ crises: { perimeters: 3, exercised: 1, missing: [
     { id: 4, name: 'Siège', lastCrisisOn: '2025-06-12T00:00:00Z' }, { id: 5, name: 'Usine', lastCrisisOn: null }] } })))
   renderAt()
-  const line = (await screen.findByText('Crise')).closest('p')
+  const line = await signal('Exercices de crise')
   expect(line.textContent).toBe('Crise : 1 périmètre(s) exercé(s) en crise depuis 12 mois sur 3 ; sans Crise réalisée depuis 12 mois : Siège (dernière le 12/06/2025), Usine (jamais).')
   expect(within(line).getAllByRole('link').map(a => a.getAttribute('href'))).toEqual(['/continuity/programme?perimeter=4', '/continuity/programme?perimeter=5'])
 })
@@ -123,7 +138,7 @@ it('montre les périmètres exercés en crise, et chacun des autres vers son pro
 it('tous les périmètres exercés en crise, la ligne n\'en nomme aucun', async () => {
   continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ crises: { perimeters: 2, exercised: 2, missing: [] } })))
   renderAt()
-  const line = (await screen.findByText('Crise')).closest('p')
+  const line = await signal('Exercices de crise')
   expect(line.textContent).toBe('Crise : 2 périmètre(s) exercé(s) en crise depuis 12 mois sur 2.')
 })
 
@@ -132,7 +147,7 @@ it('montre les constats sans suite et les suites en retard, chacun vers sa fiche
     open: 3, exercises: [{ id: 7, reference: 'EXE-2026-0007', title: 'Crise annuaire', open: 2 }, { id: 9, reference: 'EXE-2026-0009', title: 'Reprise paie', open: 1 }],
     late: 1, improvements: [{ id: 12, reference: 'AMI-2026-0012', title: 'Désigner la cellule de crise', dueDate: '2026-12-20T00:00:00Z' }] } })))
   renderAt()
-  const line = (await screen.findByText('Constats')).closest('p')
+  const line = await signal('Constats')
   expect(line.textContent).toBe('Constats : 3 constat(s) sans suite : EXE-2026-0007 Crise annuaire (2), EXE-2026-0009 Reprise paie (1) ; 1 suite(s) en retard : AMI-2026-0012 Désigner la cellule de crise (échéance le 20/12/2026).')
   expect(within(line).getAllByRole('link').map(a => a.getAttribute('href'))).toEqual(['/continuity/exercises/7', '/continuity/exercises/9', '/improvements/12'])
 })
@@ -143,7 +158,7 @@ it('une suite en retard d\'un périmètre qu\'on ne voit pas est comptée, sans 
       { id: 12, reference: 'AMI-2026-0012', title: 'Désigner la cellule de crise', dueDate: '2026-12-20T00:00:00Z', hidden: false },
       { id: 0, reference: '', title: 'Amélioration d\'un autre périmètre', dueDate: null, hidden: true }] } })))
   renderAt()
-  const line = (await screen.findByText('Constats')).closest('p')
+  const line = await signal('Constats')
   expect(line.textContent).toBe('Constats : aucun constat sans suite ; 2 suite(s) en retard : AMI-2026-0012 Désigner la cellule de crise (échéance le 20/12/2026), Amélioration d\'un autre périmètre.')
   expect(within(line).getAllByRole('link').map(a => a.getAttribute('href'))).toEqual(['/improvements/12'])
 })
@@ -151,34 +166,34 @@ it('une suite en retard d\'un périmètre qu\'on ne voit pas est comptée, sans 
 it('sans constat ouvert ni suite en retard, la ligne le dit', async () => {
   continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ findings: { open: 0, exercises: [], late: 0, improvements: [] } })))
   renderAt()
-  const line = (await screen.findByText('Constats')).closest('p')
+  const line = await signal('Constats')
   expect(line.textContent).toBe('Constats : aucun constat sans suite ; aucune suite en retard.')
 })
 
 const THEMES = ['Continuité et reprise d\'activité', 'Gestion de crise', 'Exercices, tests et entraînements']
 const declaredTheme = (theme, percent, applicable, rated) => ({ theme, percent, applicable, rated })
 
-it('montre, à côté du calculé, le déclaré de la dernière évaluation NIS 2 validée de chaque périmètre', async () => {
+it('montre, à côté du calculé, le déclaré de la dernière évaluation NIS 2 validée de chaque périmètre, avec les chiffres de l\'API', async () => {
+  // Trois thématiques de poids différents : leur moyenne (55,6) n'est pas le score déclaré (14,3), que l'API donne.
   continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ declared: [
-    { perimeterId: 3, perimeterName: 'Siège', assessment: { id: 14, reference: 'EVA-2026-0014', title: 'Évaluation annuelle', validatedAt: '2026-11-30T10:00:00Z' },
-      themes: [declaredTheme(THEMES[0], 66.7, 4, 3), declaredTheme(THEMES[1], null, 2, 0), declaredTheme(THEMES[2], 100, 1, 1)] },
-    { perimeterId: 5, perimeterName: 'Usine', assessment: null, themes: [] }] })))
+    { perimeterId: 3, perimeterName: 'Siège', index: 48, percent: 14.3, assessment: { id: 14, reference: 'EVA-2026-0014', title: 'Évaluation annuelle', validatedAt: '2026-11-30T10:00:00Z' },
+      themes: [declaredTheme(THEMES[0], 66.7, 4, 3), declaredTheme(THEMES[1], null, 2, 0), declaredTheme(THEMES[2], null, 0, 0)] },
+    { perimeterId: 4, perimeterName: 'Agences', index: 20, percent: 100, assessment: { id: 15, reference: 'EVA-2026-0015', title: 'Agences', validatedAt: null }, themes: [] },
+    { perimeterId: 5, perimeterName: 'Usine', index: null, percent: null, assessment: null, themes: [] }] })))
   renderAt()
-  const table = await screen.findByRole('table', { name: 'Déclaré de la dernière évaluation NIS 2 validée' })
-  const [head, siege, usine] = within(table).getAllByRole('row')
-  expect(within(head).getAllByRole('columnheader').map(c => c.textContent)).toEqual(['Périmètre', 'Évaluation validée', ...THEMES])
-  expect(within(siege).getAllByRole('cell').map(c => c.textContent))
-    .toEqual(['EVA-2026-0014 Évaluation annuelle · validée le 30/11/2026', '66,7 % (3 / 4)', 'non noté', '100,0 % (1 / 1)'])
-  expect(within(siege).getByRole('link').getAttribute('href')).toBe('/assessments/14')
-  expect(within(usine).getAllByRole('cell').map(c => c.textContent)).toEqual(['Aucune évaluation validée', '—', '—', '—'])
-})
-
-it('sans évaluation validée dans le champ, le déclaré le dit sans colonne de thématique', async () => {
-  continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ declared: [{ perimeterId: 3, perimeterName: 'Siège', assessment: null, themes: [] }] })))
-  renderAt()
-  const table = await screen.findByRole('table', { name: 'Déclaré de la dernière évaluation NIS 2 validée' })
-  expect(within(table).getAllByRole('columnheader').map(c => c.textContent)).toEqual(['Périmètre', 'Évaluation validée'])
-  expect(within(table).getByText('Aucune évaluation validée')).toBeTruthy()
+  fireEvent.click(await screen.findByRole('tab', { name: 'Calculé et déclaré (NIS 2)' }))
+  const siege = screen.getByRole('article', { name: 'Siège' })
+  expect(within(siege).getAllByRole('definition').map(d => d.textContent)).toEqual(['48 / 100', '14,3 %'])
+  expect(within(siege).getAllByRole('listitem').map(l => l.textContent))
+    .toEqual([THEMES[0] + '66,7 % (3 / 4)', THEMES[1] + 'non noté', THEMES[2] + 'sans exigence'])
+  expect(within(siege).getByRole('link', { name: 'EVA-2026-0014 Évaluation annuelle' }).getAttribute('href')).toBe('/assessments/14')
+  // L'écart se lit dans les deux sens, sans être jugé.
+  expect(within(siege).getByText('Écart −34 points')).toBeTruthy()
+  expect(within(screen.getByRole('article', { name: 'Agences' })).getByText('Écart +80 points')).toBeTruthy()
+  const usine = screen.getByRole('article', { name: 'Usine' })
+  expect(within(usine).getByText('Aucune évaluation validée')).toBeTruthy()
+  expect(within(usine).getAllByRole('definition').map(d => d.textContent)).toEqual(['Sans objet', '—'])
+  expect(within(usine).queryByText(/Écart/)).toBeNull()
 })
 
 it('sans opération en cours, le poste de pilotage le dit', async () => {
@@ -213,7 +228,8 @@ it('le gestionnaire d\'un seul périmètre lit son objectif, le modifie et le re
   perimeters = [{ id: 3, name: 'Siège', role: 'Manager' }, { id: 4, name: 'Agences', role: 'User' }]
   continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ target })))
   renderAt()
-  expect(await screen.findByText('Objectif de « Siège »')).toBeTruthy()
+  fireEvent.click(await screen.findByRole('button', { name: 'Modifier l’objectif' }))
+  expect(screen.getByText('Objectif de « Siège »')).toBeTruthy()
   // Un seul périmètre géré : pas de choix de périmètre.
   expect(screen.queryByLabelText('Périmètre')).toBeNull()
   expect(within(tile('Objectif')).getByText('60')).toBeTruthy()
@@ -233,7 +249,7 @@ it('le gestionnaire d\'un seul périmètre lit son objectif, le modifie et le re
   // saisir, sinon il peut s'exécuter après la saisie et la recouvrir (main rouge du 2026-12-22, #797 : 60 envoyé pour 70).
   await act(async () => {})
   fireEvent.change(screen.getByLabelText('Indice visé'), { target: { value: '70' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Modifier l’objectif' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
   expect(await within(tile('Objectif')).findByText('70')).toBeTruthy()
   expect(continuity.setTarget).toHaveBeenCalledWith(3, { index: 70, dueOn: '2027-03-01' })
   expect(continuity.capacity).toHaveBeenCalledTimes(2)   // relu après l'écriture
@@ -244,13 +260,16 @@ it('le gestionnaire d\'un seul périmètre lit son objectif, le modifie et le re
   fireEvent.click(await screen.findByRole('button', { name: 'Retirer l’objectif' }))
   expect(await screen.findByText('Objectif retiré.')).toBeTruthy()
   expect(continuity.removeTarget).toHaveBeenCalledWith(3)
+  fireEvent.click(screen.getByRole('button', { name: 'Fermer' }))
+  expect(screen.queryByRole('region', { name: 'Objectif' })).toBeNull()
 })
 
 it('dit l\'objectif en retard, et offre le choix du périmètre à qui en gère plusieurs', async () => {
   perimeters = [{ id: 3, name: 'Siège', role: 'Manager' }, { id: 4, name: 'Agences', role: 'Manager' }]
   continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ target: { ...target, overdue: true } })))
   renderAt('/continuity/capacity?perimeter=4')
-  expect(await screen.findByText('Objectif de « Agences »')).toBeTruthy()
+  fireEvent.click(await screen.findByRole('button', { name: 'Modifier l’objectif' }))
+  expect(screen.getByText('Objectif de « Agences »')).toBeTruthy()
   expect(continuity.capacity).toHaveBeenCalledWith('4')
   expect(within(tile('Objectif')).getByText('En retard')).toBeTruthy()
   expect(within(screen.getByRole('region', { name: 'Objectif' })).getByText('En retard')).toBeTruthy()
@@ -346,4 +365,114 @@ it('#801 : les filtres des priorités côte à côte, la matrice qui tient en 1 
   // Les priorités : la colonne Service garde une largeur minimale quand le tableau a la place.
   expect(screen.getByRole('table', { name: 'Priorités' }).classList.contains('capacity-priorities')).toBe(true)
   expect(css).toMatch(/^@container \(min-width: 861px\) \{ table\.capacity-priorities \[data-cell="title"\] \{ min-width: 11rem; \} \}$/m)
+})
+
+it('la matrice Criticité × Niveau et les barres de niveau filtrent les priorités au clic, et Tout afficher réinitialise', async () => {
+  renderAt()
+  await screen.findByText('Priorités')
+  // Clic sur la cellule (Élevée, niveau 1) : seule Paie reste.
+  const cell = screen.getByRole('button', { name: 'Élevée, niveau 1 : 1 service' })
+  fireEvent.click(cell)
+  expect(cell.getAttribute('aria-pressed')).toBe('true')
+  expect(rows().map(r => r.querySelector('a').textContent)).toEqual(['SVC-2026-0001 Paie'])
+  // Clic sur la barre du niveau 2 : bascule sur Messagerie.
+  fireEvent.click(screen.getByRole('button', { name: /2 · Cadré/ }))
+  expect(rows().map(r => r.querySelector('a').textContent)).toEqual(['SVC-2026-0002 Messagerie'])
+  // Tout afficher retire les filtres.
+  fireEvent.click(screen.getByRole('button', { name: 'Tout afficher' }))
+  expect(rows()).toHaveLength(3)
+})
+
+it('ouvre le détail d’un service au-dessus du tableau, y met le focus, simule le niveau suivant et rend le focus', async () => {
+  renderAt('/continuity/capacity?perimeter=3')
+  await screen.findByText('Priorités')
+  const open = screen.getByRole('button', { name: 'Détail de Messagerie' })
+  fireEvent.click(open)
+  const panel = screen.getByRole('complementary', { name: 'Détail du service' })
+  // Sur un cadre étroit, le détail se lit avant la liste : il la précède dans la page, et le focus y est.
+  expect(panel.compareDocumentPosition(screen.getByRole('table', { name: 'Priorités' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(document.activeElement).toBe(within(panel).getByRole('button', { name: 'Fermer le détail' }))
+  expect(within(panel).getByText('Sans durée de reconstruction : CI-2026-0007 srv-mail.')).toBeTruthy()
+  expect(within(panel).getByRole('link', { name: 'Cartographie' }).getAttribute('href')).toBe('/configuration/map?service=2')
+
+  fireEvent.click(within(panel).getByRole('button', { name: 'Simuler au niveau 3' }))
+  expect(await screen.findByText(/Projection simulée/)).toBeTruthy()
+  expect(continuity.simulate).toHaveBeenCalledWith('3', [{ serviceId: 2, level: 3 }])
+
+  // Échap dans la recherche ne ferme pas le détail ; dans le détail, si, et le focus revient au bouton.
+  fireEvent.keyDown(screen.getByLabelText('Filtrer par service ou référence'), { key: 'Escape' })
+  expect(screen.getByRole('complementary', { name: 'Détail du service' })).toBeTruthy()
+  fireEvent.keyDown(panel, { key: 'Escape' })
+  expect(screen.queryByRole('complementary', { name: 'Détail du service' })).toBeNull()
+  expect(document.activeElement).toBe(open)
+})
+
+it('un clic sur la ligne ouvre le détail, un clic sur ses champs non', async () => {
+  renderAt('/continuity/capacity?perimeter=3')
+  await screen.findByText('Priorités')
+  fireEvent.click(screen.getByLabelText('Simuler le niveau de Archives'))
+  expect(screen.queryByRole('complementary', { name: 'Détail du service' })).toBeNull()
+  fireEvent.click(within(rows()[2]).getByText('Faible'))
+  expect(within(screen.getByRole('complementary', { name: 'Détail du service' })).getByText('Archives')).toBeTruthy()
+})
+
+it('la recherche ignore les accents, et l’export dit ce qu’il ne suit pas', async () => {
+  continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ services: [...capacity().services, service(4, 'Téléphonie', 'Élevée', 1, 'RTO à fixer.', 10)] })))
+  renderAt()
+  await screen.findByText('Priorités')
+  expect(screen.queryByText(/L’export CSV suit/)).toBeNull()
+  fireEvent.change(screen.getByLabelText('Filtrer par service ou référence'), { target: { value: 'tele' } })
+  expect(rows().map(r => r.querySelector('a').textContent)).toEqual(['SVC-2026-0004 Téléphonie'])
+  expect(screen.getByText('1 / 4 services')).toBeTruthy()
+  expect(screen.getByText('L’export CSV suit le périmètre, la criticité et le niveau, pas la recherche ni les preuves à confirmer.')).toBeTruthy()
+})
+
+it('la dernière preuve confirmée, le filtre des preuves tombe et la liste revient entière', async () => {
+  const proven = { ...service(4, 'Annuaire', 'Élevée', 5, '', null, 4), missing: [], proofToConfirm: true }
+  continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ services: [...capacity().services, proven] })))
+  renderAt()
+  fireEvent.click(await screen.findByRole('button', { name: 'Preuves à confirmer (1)' }))
+  expect(rows()).toHaveLength(1)
+  continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ services: [...capacity().services, { ...proven, proofToConfirm: false }] })))
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Relire maintenant' })) })
+  expect(rows()).toHaveLength(4)
+})
+
+it('propose des raccourcis de simulation guidée (chemin minimal vers l’objectif et +1 sur Élevée < 3) via l’API', async () => {
+  continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ target })))
+  continuity.simulate.mockImplementation(() => Promise.resolve({ index: 23, simulatedIndex: 60, gain: 37, simulatedWeightedLevel: 3.0, target: { index: 60, gap: -37, simulatedGap: 0 } }))
+  renderAt('/continuity/capacity?perimeter=3')
+  await screen.findByText('Priorités')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Chemin minimal vers l’objectif (60)' }))
+  expect(await screen.findByText(/Simulé : 3,0 \/ 5/)).toBeTruthy()
+  expect(continuity.simulate).toHaveBeenCalledWith('3', expect.arrayContaining([{ serviceId: 1, level: 5 }]))
+
+  fireEvent.click(screen.getByRole('button', { name: '+1 niv. sur Élevée < 3' }))
+  expect(continuity.simulate).toHaveBeenLastCalledWith('3', [{ serviceId: 1, level: 2 }])
+})
+
+it('filtre par recherche texte et par preuves à confirmer depuis le rail de santé, et bascule vers l’onglet Évolution sans double lecture', async () => {
+  const proven = { ...service(4, 'Annuaire', 'Élevée', 5, '', null, 4), missing: [], proofToConfirm: true }
+  continuity.capacity.mockImplementation(() => Promise.resolve(capacity({
+    proofs: { expected: 2, proven: 1, withinRto: 1, toConfirm: 1 }, services: [...capacity().services, proven],
+  })))
+  renderAt()
+  await screen.findByText('Priorités')
+
+  // Filtre « Preuves à confirmer » depuis la tuile des preuves.
+  await signal('Preuves \\(12 mois\\)')
+  fireEvent.click(screen.getByRole('button', { name: 'Filtrer à confirmer (1)' }))
+  expect(rows().map(r => r.querySelector('a').textContent)).toEqual(['SVC-2026-0004 Annuaire'])
+  fireEvent.click(screen.getByRole('button', { name: 'Afficher tous les services' }))
+
+  // Recherche texte sur les priorités.
+  fireEvent.change(screen.getByLabelText('Filtrer par service ou référence'), { target: { value: 'arch' } })
+  expect(rows().map(r => r.querySelector('a').textContent)).toEqual(['SVC-2026-0003 Archives'])
+
+  // Onglet Évolution : réutilise l'historique préchargé (1 seul appel API).
+  expect(continuity.history).toHaveBeenCalledTimes(1)
+  fireEvent.click(screen.getByRole('tab', { name: 'Évolution sur 12 mois' }))
+  expect(await screen.findByRole('region', { name: 'Évolution' })).toBeTruthy()
+  expect(continuity.history).toHaveBeenCalledTimes(1)
 })

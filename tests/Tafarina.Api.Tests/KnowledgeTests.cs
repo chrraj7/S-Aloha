@@ -71,6 +71,25 @@ public class KnowledgeTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task KB_03_un_article_publie_ne_se_vide_pas_de_sa_date_de_revue()
+    {
+        var m = api.Client("Manager");
+        var a = await Json(await Writer.PostAsJsonAsync("/api/knowledge", Article("KB-03 revue vidée")));
+        var url = $"/api/knowledge/{Id(a)}";
+        var published = await Json(await m.PutAsJsonAsync(url, Article("KB-03 revue vidée", "Publié")));
+        var review = published.GetProperty("reviewDate").GetDateTime().Date;
+
+        // Décision du mainteneur du 2026-12-31 (#930) : vider la date d'un article publié est refusé, la date reste.
+        Assert.Contains("date de revue", await Refused(await m.PutAsJsonAsync(url, Article("KB-03 revue vidée", "Publié"))));
+        var kept = await Json(await m.GetAsync(url));
+        Assert.Equal((review, "Publié"), (kept.GetProperty("reviewDate").GetDateTime().Date, kept.GetProperty("status").GetString()));
+
+        // Geste voisin : la garde ne vise que l'article qui reste publié ; l'archiver sans date reste permis.
+        var archived = await Json(await m.PutAsJsonAsync(url, Article("KB-03 revue vidée", "Archivé")));
+        Assert.True(IsNull(archived, "reviewDate"));
+    }
+
+    [Fact]
     public async Task KB_18_archiver_et_reactiver_sont_des_decisions_de_gestionnaire()
     {
         var u = api.Client("User", "redacteur.kb18");
@@ -141,11 +160,12 @@ public class KnowledgeTests(ApiFixture api)
         var m = api.Client("Manager");
         var a = await Json(await Writer.PostAsJsonAsync("/api/knowledge", Article("KB-03 responsable", owner: "responsable.kb03")));
         var url = $"/api/knowledge/{Id(a)}";
-        await Json(await m.PutAsJsonAsync(url, Article("KB-03 responsable", "Publié", owner: "responsable.kb03")));
+        var review = (await Json(await m.PutAsJsonAsync(url, Article("KB-03 responsable", "Publié", owner: "responsable.kb03"))))
+            .GetProperty("reviewDate").GetDateTime();   // renvoyée comme le formulaire (KB-03, #930)
         await Json(await owner.PostAsJsonAsync($"{url}/archive-request", new { reason = "Procédure remplacée" }));
 
         // Refusé : un tiers se désigne responsable (400), sa revue reste refusée (403), la demande d'archivage tient.
-        Assert.Contains("responsable", await Refused(await other.PutAsJsonAsync(url, Article("KB-03 responsable", owner: "tiers.kb03"))));
+        Assert.Contains("responsable", await Refused(await other.PutAsJsonAsync(url, Article("KB-03 responsable", owner: "tiers.kb03", review: review))));
         Assert.Equal(HttpStatusCode.Forbidden, (await other.PostAsJsonAsync($"{url}/review", new { nextReviewDate = (DateTime?)null })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await other.PostAsJsonAsync($"{url}/archive-request", new { reason = "Tiers" })).StatusCode);
         var kept = await Json(await m.GetAsync(url));
@@ -153,10 +173,10 @@ public class KnowledgeTests(ApiFixture api)
         Assert.False(IsNull(kept, "archiveRequestedAt"));
 
         // Permis : le responsable passe la main (l'article reste publié), un gestionnaire réaffecte.
-        var handed = await Json(await owner.PutAsJsonAsync(url, Article("KB-03 responsable", owner: "tiers.kb03")));
+        var handed = await Json(await owner.PutAsJsonAsync(url, Article("KB-03 responsable", owner: "tiers.kb03", review: review)));
         Assert.Equal("tiers.kb03", handed.GetProperty("ownerId").GetString());
         Assert.Equal("Publié", handed.GetProperty("status").GetString());
-        var back = await Json(await m.PutAsJsonAsync(url, Article("KB-03 responsable", owner: "responsable.kb03")));
+        var back = await Json(await m.PutAsJsonAsync(url, Article("KB-03 responsable", owner: "responsable.kb03", review: review)));
         Assert.Equal("responsable.kb03", back.GetProperty("ownerId").GetString());
 
         // Permis : un article sans responsable se voit désigner le sien librement.

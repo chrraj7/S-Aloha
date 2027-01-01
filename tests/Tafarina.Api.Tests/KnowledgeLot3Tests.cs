@@ -20,7 +20,8 @@ public class KnowledgeLot3Tests(ApiFixture api)
     private static object Article(string content, string? status = null, string owner = "responsable.kb13") => new
     {
         title = "Réinitialiser un mot de passe", description = "", articleType = "Procédure", content, keywords = "", status,
-        ownerType = "User", ownerId = owner, ownerDisplayName = owner
+        ownerType = "User", ownerId = owner, ownerDisplayName = owner,
+        reviewDate = DateTime.UtcNow.Date.AddMonths(12)   // renvoyée comme le formulaire : un article publié la garde (KB-03, #930)
     };
 
     [Fact]
@@ -71,7 +72,8 @@ public class KnowledgeLot3Tests(ApiFixture api)
         var tagged = new
         {
             title = "Réinitialiser un mot de passe", description = "", articleType = "Procédure", content = "Autre procédure",
-            keywords = "mot de passe", status = "Publié", ownerType = "User", ownerId = "responsable.kb13", ownerDisplayName = "responsable.kb13"
+            keywords = "mot de passe", status = "Publié", ownerType = "User", ownerId = "responsable.kb13", ownerDisplayName = "responsable.kb13",
+            reviewDate = DateTime.UtcNow.Date.AddMonths(12)
         };
         Assert.Equal("Publié", (await Json(await auteur.PutAsJsonAsync($"/api/knowledge/{Id(other)}", tagged))).GetProperty("status").GetString());
 

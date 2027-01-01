@@ -58,6 +58,8 @@ services:
       # Serveur MCP (ADR-0024) : conteneur « mcp », profil « mcp ». Vide : serveur MCP indisponible.
       # Avec le profil : MCP_URL=http://mcp:8080 ; aucun jeton (le conteneur n'a pas de secret, MCP-02).
       Mcp__Url: "${MCP_URL:-}"
+      # Réseau interne du compose autorisé à transmettre X-Forwarded-Proto (proxy nginx du compose).
+      ForwardedHeaders__KnownNetworks__0: "${COMPOSE_SUBNET:-10.89.0.0/24}"
     # Sans privilège : utilisateur de l'image, aucune capacité, système de fichiers en lecture seule.
     read_only: true
     cap_drop: ["ALL"]
@@ -169,6 +171,12 @@ services:
       net.ipv4.ip_unprivileged_port_start: "0"
     ports:
       - "80:80"
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${COMPOSE_SUBNET:-10.89.0.0/24}
 
 volumes:
   pgdata:
