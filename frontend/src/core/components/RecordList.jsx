@@ -24,7 +24,7 @@ function NewRecord({ config, onCreated, initial }) {
     let live = true
     Promise.resolve().then(() => config.createDefaults?.()).then(d => {
       if (live && d) setF(prev => ({ ...prev, ...Object.fromEntries(Object.entries(d).filter(([k, v]) => v != null && v !== '' && (prev[k] ?? '') === '')) }))
-    }).catch(() => {})
+    }).catch(e => { if (live) setError(e?.message || 'Valeurs par défaut indisponibles.') })
     return () => { live = false }
   }, [])   // eslint-disable-line react-hooks/exhaustive-deps
   // `createOptions(form)` : en-têtes propres à la pratique (suggestions du tri appliquées, TRI-09) ;

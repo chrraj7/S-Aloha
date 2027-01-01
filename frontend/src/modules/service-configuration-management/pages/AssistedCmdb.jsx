@@ -227,7 +227,7 @@ export default function AssistedCmdb() {
       const decided = (w?.tasks ?? []).reduce((n, t) => n + t.decided, 0)
       const accepted = (w?.tasks ?? []).reduce((n, t) => n + t.accepted, 0)
       if (decided > 0) setMeasure(`Sur ${w.days} jours : ${Math.round(accepted * 100 / decided)} % acceptées`)
-    }).catch(() => {})
+    }).catch(() => setMeasure('Mesure des propositions indisponible'))
   }, [])
   // Une analyse active se suit d'elle-même : relue toutes les 10 secondes.
   const running = analyses.filter(a => ['En file', 'En cours'].includes(a.status))

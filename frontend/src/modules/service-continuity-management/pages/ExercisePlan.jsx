@@ -67,7 +67,7 @@ export default function ExercisePlan({ exercise, onChanged }) {
         <div className="toolbar">
           {editable && <button type="button" className={steps.length ? 'btn ghost small' : 'btn small'} disabled={busy}
             onClick={() => act(() => api.exercises.dressPlan(exercise.id), 'Plan dressé depuis la cartographie.')}>{steps.length ? 'Redresser le plan' : 'Dresser le plan'}</button>}
-          {steps.length > 0 && <button type="button" className="btn ghost small" onClick={() => api.exercises.planCsv(exercise.id).catch(() => {})}>Feuille de conduite (CSV)</button>}
+          {steps.length > 0 && <button type="button" className="btn ghost small" onClick={() => { setMsg(null); api.exercises.planCsv(exercise.id).catch(e => setMsg({ ok: false, text: e?.message || 'Export impossible.' })) }}>Feuille de conduite (CSV)</button>}
         </div>
       </div>
       <Notice msg={msg} />

@@ -82,3 +82,11 @@ it('sans exercice ni taux, le dit ; une erreur s\'affiche', async () => {
   renderAt()
   expect((await screen.findByRole('alert')).textContent).toBe('Accès réservé')
 })
+
+it('affiche une erreur lorsque l\'export CSV du programme échoue', async () => {
+  programmeCsv.mockImplementationOnce(() => Promise.reject(new Error('Export refusé')))
+  renderAt()
+  await screen.findByText('Exercices prévus')
+  fireEvent.click(screen.getByRole('button', { name: 'Exporter (CSV)' }))
+  expect((await screen.findByRole('alert')).textContent).toBe('Export refusé')
+})
