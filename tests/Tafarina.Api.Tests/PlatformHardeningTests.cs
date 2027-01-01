@@ -39,6 +39,9 @@ public class PlatformHardeningTests(ApiFixture api)
             {
                 s.RemoveAll<IEmbeddingClient>();
                 s.AddSingleton<IEmbeddingClient, FakeEmbeddingClient>();
+                s.RemoveAll<IUserDirectory>();
+                s.AddSingleton<IUserDirectory, FakeUserDirectory>();
+                s.AddSingleton<FakeUserDirectory>();
                 s.RemoveAll<IAuthenticator>();
                 s.AddSingleton<IAuthenticator, FakeAuthenticator>();
             });
