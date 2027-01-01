@@ -74,6 +74,11 @@ public class RegulatoryNotificationsController(AppDbContext db)
             return "Seul un gestionnaire modifie l'autorité, la prise de connaissance, les envois ou le motif de non-déclaration.";
         if (!creating && awareAt != e.AwareAt && string.IsNullOrWhiteSpace(dto.AwareAtReason))
             return "Motiver le changement de la prise de connaissance : il déplace les échéances légales.";
+        // #932 : l'envoi se juge sur la fiche enregistrée, avant que la requête ne réécrive les dates :
+        // vider la date dans la même requête ne fait pas passer « Non requise » (garde de CheckStatus).
+        if (!creating && dto.Status == RegulatoryNotification.NotRequired && e.Status != RegulatoryNotification.NotRequired
+            && (e.EarlyWarningSentAt is not null || e.NotificationSentAt is not null || e.FinalReportSentAt is not null))
+            return NotRequiredAfterSending;
 
         // DRG-05 : un envoi a sa date réelle, ni avant la prise de connaissance ni dans le futur.
         var reference = awareAt == default ? (DateTime?)null : awareAt;
@@ -94,6 +99,9 @@ public class RegulatoryNotificationsController(AppDbContext db)
         e.NotRequiredReason = Text(dto.NotRequiredReason);
         return null;
     }
+
+    private const string NotRequiredAfterSending =
+        "Un envoi à l'autorité est enregistré : la déclaration ne passe plus « Non requise », elle se clôt par son parcours.";
 
     private static string? Text(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
 
@@ -131,6 +139,10 @@ public class RegulatoryNotificationsController(AppDbContext db)
         {
             case RegulatoryNotification.NotRequired when e.NotRequiredReason is null:
                 return "Motiver la décision de ne pas déclarer (ex. incident non important au sens NIS 2).";   // DRG-04
+            // #932 : un envoi fait à l'autorité ne se renie pas ; la déclaration se clôt par son parcours.
+            case RegulatoryNotification.NotRequired when e.Status != status
+                && (e.EarlyWarningSentAt is not null || e.NotificationSentAt is not null || e.FinalReportSentAt is not null):
+                return NotRequiredAfterSending;
             case RegulatoryNotification.EarlyWarningSent when e.Status != status:
                 if (!nis2) return "L'alerte précoce est une étape de NIS 2 : une déclaration RGPD passe directement à la notification.";
                 if (e.EarlyWarningSentAt is null) return "Renseigner la date d'envoi de l'alerte précoce.";

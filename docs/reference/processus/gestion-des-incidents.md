@@ -136,7 +136,7 @@ alerte précoce sous 24 h ; RGPD : notification sous 72 h) :
 |---|---|---|---|
 | INC-40 | **Nature sécurité (cyber)** : un incident est marqué « sécurité » (`IsSecurity`) à la création ou en cours de traitement, par tout rôle ; la fiche l'affiche en tête | ✅ ; la marque ne se retire plus d'un incident qualifié, ni tant qu'une de ses déclarations, même créée à la main, n'est ni Close ni Non requise (400, avec les références en cause ; #924) | 2 |
 | INC-41 | **Qualification réglementaire** : un incident cyber est qualifié par un Manager du périmètre de l'incident (PER-06) — *incident important* au sens NIS 2 (oui / non, motif) et *violation de données personnelles* (oui / non, motif). Tant qu'il ne l'est pas, il figure dans le bloc « Urgent » des gestionnaires ; la qualification est attendue dans les 24 h suivant la prise de connaissance | ✅ | 2 |
-| INC-42 | **Déclarations associées** : la qualification crée, pour chaque régime retenu (NIS 2 si *important*, RGPD si *violation de données*), une **déclaration réglementaire** reliée à l'incident, au statut À déclarer ; une qualification « non » sur les deux régimes est tracée et ne crée rien | ✅ | 2 |
+| INC-42 | **Déclarations associées** : la qualification crée, pour chaque régime retenu (NIS 2 si *important*, RGPD si *violation de données*), une **déclaration réglementaire** reliée à l'incident, au statut À déclarer ; une qualification « non » sur les deux régimes est tracée et ne crée rien | ✅ (requalifié « non », un régime déjà déclaré garde sa déclaration : À déclarer et sans envoi, elle est proposée « Non requise », `proposeNotRequired` et mention de la fiche, sans être passée d'office, DRG-04, #932) | 2 |
 | INC-43 | Un incident cyber ne passe pas à **Clos** tant qu'une de ses déclarations n'est ni Close ni Non requise (400, avec les références en cause) | ✅ | 2 |
 | INC-44 | Un incident cyber qualifié *important* au sens NIS 2 est proposé comme **incident majeur** (INC-13 : décision d'un Manager) | ✅ | 2 |
 
@@ -198,7 +198,7 @@ gestionnaires, INC-26). À venir : incidents non pris en charge depuis plus d'un
 | `POST /api/incidents`, `PUT /api/incidents/{id}` | User | Création, modification, transitions ; la résolution d'un parent renvoie `unresolvedChildren: [{ reference, reason }]` quand des enfants restent ouverts (INC-16) |
 | `DELETE /api/incidents/{id}` | Admin | Suppression (liens et déclarations réglementaires compris) |
 | `GET /api/incidents/{id}/family`, `PUT /api/incidents/{id}/parent` (`parentReference`, vide : détaché) | User | Parent et enfants d'un incident, rattachement (INC-16) |
-| `POST /api/incidents/{id}/qualification` (`nis2Important`, `nis2Reason`, `personalDataBreach`, `personalDataBreachReason`, `awareAt`) | Manager | Qualification réglementaire d'un incident cyber : crée les déclarations des régimes retenus, propose l'incident majeur (INC-41, INC-42, INC-44) |
+| `POST /api/incidents/{id}/qualification` (`nis2Important`, `nis2Reason`, `personalDataBreach`, `personalDataBreachReason`, `awareAt`) | Manager | Qualification réglementaire d'un incident cyber : crée les déclarations des régimes retenus, propose l'incident majeur (INC-41, INC-42, INC-44) et, sur une requalification, « Non requise » pour les déclarations À déclarer sans envoi d'un régime qui n'est plus retenu (`proposeNotRequired`, #932) |
 | `GET/POST /api/links`, `DELETE /api/links/{id}` | User | Liens (problème, CI, article…) |
 
 ## 10. Scénarios d'acceptation

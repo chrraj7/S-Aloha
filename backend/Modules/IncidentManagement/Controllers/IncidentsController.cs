@@ -538,7 +538,14 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
         }
         await Db.SaveChangesAsync();
         await Notify.SaveAsync();
-        return Ok(new { Incident = View(e), Created = created, ProposeMajor = dto.Nis2Important && !e.IsMajor });
+        // #932 : requalifiée « non », une déclaration À déclarer sans envoi est proposée « Non requise »,
+        // jamais passée d'office : le gestionnaire la décide et la motive sur la déclaration (DRG-04).
+        var notRetained = RegulatoryNotifications.RegulatoryNotification.Regimes.Except(regimes).ToList();
+        var proposeNotRequired = await Db.RegulatoryNotifications.AsNoTracking()
+            .Where(d => d.IncidentId == id && notRetained.Contains(d.Regime) && d.Status == RegulatoryNotifications.RegulatoryNotification.ToDeclare
+                        && d.EarlyWarningSentAt == null && d.NotificationSentAt == null && d.FinalReportSentAt == null)
+            .OrderBy(d => d.Reference).Select(d => d.Reference).ToListAsync();
+        return Ok(new { Incident = View(e), Created = created, ProposeMajor = dto.Nis2Important && !e.IsMajor, ProposeNotRequired = proposeNotRequired });
     }
 }
 

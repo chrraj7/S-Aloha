@@ -24,7 +24,9 @@ public class RegulatoryNotification : Record
     public static readonly Dictionary<string, string[]> Transitions = new()
     {
         [ToQualify] = [ToDeclare, NotRequired],
-        [ToDeclare] = [EarlyWarningSent, NotificationSent],
+        // #932 (décision du mainteneur du 2026-12-31) : un incident requalifié « non » laisse
+        // renoncer à une déclaration À déclarer, tant qu'aucun envoi n'est enregistré.
+        [ToDeclare] = [EarlyWarningSent, NotificationSent, NotRequired],
         [EarlyWarningSent] = [NotificationSent],
         [NotificationSent] = [FinalReportSent, Closed],
         [FinalReportSent] = [Closed],

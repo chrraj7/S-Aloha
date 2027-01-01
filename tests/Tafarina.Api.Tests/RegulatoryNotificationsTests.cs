@@ -252,6 +252,51 @@ public class RegulatoryNotificationsTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task DRG_04_requalifiee_non_une_declaration_a_declarer_sans_envoi_passe_non_requise()
+    {
+        // #932 : qualifié « oui » puis requalifié « non », l'incident garde sa déclaration À déclarer.
+        var id = Id(await Json(await User.PostAsJsonAsync("/api/incidents", Incident("Fuite présumée, démentie"))));
+        await Qualify(Manager, id, nis2: true, gdpr: true, awareAt: DateTime.UtcNow.AddHours(-2));
+        var declarations = await DeclarationsOf(Manager, id);
+        var nis2 = declarations.Single(d => Str(d, "regime") == "NIS 2");
+        var gdpr = declarations.Single(d => Str(d, "regime") == "RGPD");
+        var requalified = await Qualify(Manager, id, nis2: false, gdpr: true);
+        // La requalification la propose sans la faire.
+        Assert.Equal(new[] { Str(nis2, "reference") }, requalified.GetProperty("proposeNotRequired").EnumerateArray().Select(r => r.GetString()));
+        nis2 = await Json(await Manager.GetAsync($"/api/regulatory-notifications/{Id(nis2)}"));
+        Assert.Equal("À déclarer", Str(nis2, "status"));
+
+        // Un User ne décide pas ; un gestionnaire, avec motif (DRG-04).
+        Assert.Equal(HttpStatusCode.Forbidden, (await User.PutAsJsonAsync($"/api/regulatory-notifications/{Id(nis2)}",
+            Update(nis2, new { status = "Non requise" }))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{Id(nis2)}",
+            Update(nis2, new { status = "Non requise" }))).StatusCode);
+        var done = await Json(await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{Id(nis2)}",
+            Update(nis2, new { status = "Non requise", notRequiredReason = "Requalifié : incident non important au sens NIS 2" })));
+        Assert.Equal(("Non requise", "Requalifié : incident non important au sens NIS 2"), (Str(done, "status"), Str(done, "notRequiredReason")));
+
+        // Un envoi déjà enregistré ne se renie pas : la déclaration se clôt par son parcours.
+        var sent = await Json(await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{Id(gdpr)}",
+            Update(gdpr, new { notificationSentAt = DateTime.UtcNow.AddMinutes(-1) })));
+        Assert.Equal("À déclarer", Str(sent, "status"));
+        var refused = await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{Id(gdpr)}",
+            Update(sent, new { status = "Non requise", notRequiredReason = "Requalifié" }));
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("envoi", await Message(refused));
+        // Ni en vidant la date dans la même requête : l'envoi se juge sur la fiche enregistrée.
+        var emptied = await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{Id(gdpr)}",
+            Update(sent, new { status = "Non requise", notRequiredReason = "Requalifié", notificationSentAt = (DateTime?)null }));
+        Assert.Equal(HttpStatusCode.BadRequest, emptied.StatusCode);
+        Assert.Contains("envoi", await Message(emptied));
+        var kept = await Json(await Manager.GetAsync($"/api/regulatory-notifications/{Id(gdpr)}"));
+        Assert.Equal("À déclarer", Str(kept, "status"));
+        Assert.NotEqual(JsonValueKind.Null, kept.GetProperty("notificationSentAt").ValueKind);
+        // Ni proposée à la requalification suivante.
+        var again = await Qualify(Manager, id, nis2: false, gdpr: false);
+        Assert.Empty(again.GetProperty("proposeNotRequired").EnumerateArray());
+    }
+
+    [Fact]
     public async Task DRG_11_DRG_13_echeance_proche_dans_l_urgent_et_notifiee()
     {
         var id = Id(await Json(await User.PostAsJsonAsync("/api/incidents", Incident("Intrusion sur le VPN"))));
