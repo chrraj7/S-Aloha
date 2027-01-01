@@ -63,6 +63,40 @@ public class DashboardTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task REP_14_un_service_renomme_garde_ses_incidents_sous_son_nom_courant()
+    {
+        // #938 : avant la correction, le tableau de bord groupait sur le nom recopié dans l'incident ;
+        // renommé, le service comptait deux lignes, et le filtre sur le nouveau nom perdait les anciens incidents.
+        var m = api.Client("Manager");
+        var renamed = $"{_svc} bis";
+        var svc = await Json(await m.PostAsJsonAsync("/api/services", new
+        {
+            title = _svc, criticality = "Élevée", status = "En service",
+            ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto"
+        }));
+        await Json(await m.PostAsJsonAsync("/api/incidents", Incident("Bulletins bloqués")));
+        await Json(await m.PutAsJsonAsync($"/api/services/{Id(svc)}", new
+        {
+            title = renamed, criticality = "Élevée", status = "En service",
+            ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto"
+        }));
+        var after = await Json(await m.PostAsJsonAsync("/api/incidents", new
+        {
+            title = "Virements en attente", description = "d", impact = "Élevé", urgency = "Moyenne", category = "Réseau",
+            affectedService = renamed, ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto"
+        }));
+        Assert.Equal(Id(svc), after.GetProperty("serviceId").GetInt32());
+
+        var tab = await Json(await m.GetAsync($"/api/reports/dashboard/incidents?service={Uri.EscapeDataString(renamed)}"));
+        var line = Assert.Single(tab.GetProperty("byService").EnumerateArray());
+        Assert.Equal((renamed, 2), (line.GetProperty("label").GetString(), line.GetProperty("count").GetInt32()));
+        Assert.Equal(2, tab.GetProperty("burnUp").EnumerateArray().Last().GetProperty("created").GetInt32());
+        // Sans filtre, l'ancien nom n'a plus de ligne à lui.
+        var all = await Json(await m.GetAsync("/api/reports/dashboard/incidents"));
+        Assert.DoesNotContain(all.GetProperty("byService").EnumerateArray(), l => l.GetProperty("label").GetString() == _svc);
+    }
+
+    [Fact]
     public async Task INC_27_debut_constate_jamais_posterieur_a_la_declaration()
     {
         var res = await api.Client("User").PostAsJsonAsync("/api/incidents", Incident("Futur", occurredAt: DateTime.UtcNow.AddHours(2)));

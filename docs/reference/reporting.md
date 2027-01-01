@@ -90,7 +90,7 @@ Un tableau de bord en **widgets** (`reporting/charts.jsx`) :
 | REP-11 | **MTTD** : moyenne en heures de `CreatedAt − OccurredAt` des incidents déclarés sur la période qui ont un début constaté ([INC-27](processus/gestion-des-incidents.md)), avec le nombre d'incidents mesurés | ✅ | |
 | REP-12 | **FCR** : part des incidents résolus au premier contact ([INC-23](processus/gestion-des-incidents.md)) parmi les résolus de la période | ✅ | |
 | REP-13 | **Backlog par âge** des incidents ouverts : < 24 h, 1 à 7 jours, > 7 jours | ✅ | |
-| REP-14 | **Burn-up** : cumul jour par jour des incidents créés et résolus depuis le début de la période ; répartition des créés par catégorie et par service | ✅ | |
+| REP-14 | **Burn-up** : cumul jour par jour des incidents créés et résolus depuis le début de la période ; répartition des créés par catégorie et par service | ✅ (un incident du catalogue compte sous le nom courant de son service, filtre par service compris : un service renommé garde une seule ligne, #938) | |
 | REP-15 | **Incidents à suivre** : ouverts majeurs, **SLA en risque** (moins de 25 % du délai restant, [INC-24](processus/gestion-des-incidents.md)) ou **SLA dépassé** ; majeurs d'abord, puis par échéance | ✅ | |
 | REP-16 | **Prise en charge et réouvertures** : délai moyen en heures de `FirstResponseAt − CreatedAt` des incidents pris en charge sur la période ([INC-31](processus/gestion-des-incidents.md)) ; part des incidents résolus sur la période rouverts au moins une fois (INC-33) | ✅ | 2 |
 
@@ -122,7 +122,7 @@ Un tableau de bord en **widgets** (`reporting/charts.jsx`) :
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
 | REP-40 | Dernière **évaluation NIS 2 validée** : score, maturité (par niveaux ou par seuils, la règle indiquée, [NIS-28](processus/conformite-nis2.md#6-délais-calculs-et-alertes)), score par pilier, écarts, actions d'amélioration reliées ([NIS-10 à NIS-12](processus/conformite-nis2.md)), calculés sur ses exigences figées ([NIS-18](processus/conformite-nis2.md)). Seule une évaluation Validée donne un score ; les évaluations non validées sont listées à part (référence, statut, lien vers la fiche), sans score | ✅ | |
-| REP-41 | **Respect des SLA par service** (incidents résolus sur la période ayant une échéance) et **SLA à revoir** (En vigueur, date de revue passée) | ✅ | |
+| REP-41 | **Respect des SLA par service** (incidents résolus sur la période ayant une échéance) et **SLA à revoir** (En vigueur, date de revue passée) | ✅ (incidents rangés sous le nom courant de leur service du catalogue, #938) | |
 | REP-42 | **Amélioration continue** : registre par statut, améliorations réalisées sur la période | ✅ | |
 | REP-43 | **Connaissances** : articles publiés, brouillons, revues en retard, publications de la période | ✅ | |
 | REP-44 | **Déclarations réglementaires** : par régime, déclarations de la période (prise de connaissance), en cours, non requises, et respect des délais par étape — envois faits avant leur échéance / envois (DRG-20, [DRG](processus/declarations-reglementaires.md)) ; export CSV | ✅ | 2 |
