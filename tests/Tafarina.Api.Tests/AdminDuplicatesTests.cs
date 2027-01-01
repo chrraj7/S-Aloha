@@ -153,7 +153,7 @@ public class AdminDuplicatesTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task ADM_40_tranches_avec_chevauchement_respectent_la_fenetre_sans_doublon()
+    public async Task ADM_40_lecture_unique_du_plus_recent_au_plus_ancien_respecte_la_fenetre()
     {
         var admin = api.Client("Admin", "admin.adm40w");
         var baseAt = new DateTime(2025, 6, 1, 12, 0, 0, DateTimeKind.Utc);
@@ -164,7 +164,7 @@ public class AdminDuplicatesTests(ApiFixture api)
         {
             (await db.Incidents.FindAsync(Id(a)))!.CreatedAt = baseAt;
             (await db.Incidents.FindAsync(Id(b)))!.CreatedAt = baseAt.AddDays(-3);  // dans la fenêtre de 7 j
-            (await db.Incidents.FindAsync(Id(c)))!.CreatedAt = baseAt.AddDays(-40); // tranche précédente, hors fenêtre
+            (await db.Incidents.FindAsync(Id(c)))!.CreatedAt = baseAt.AddDays(-40); // hors fenêtre
             await db.SaveChangesAsync();
         }
         var pairs = await PairsWith(admin, Id(a));
@@ -172,7 +172,7 @@ public class AdminDuplicatesTests(ApiFixture api)
         Assert.Equal(new[] { Id(a), Id(b) }.Order(), new[] { Id(pair.GetProperty("first")), Id(pair.GetProperty("second")) }.Order());
         Assert.Empty(await PairsWith(admin, Id(c)));
 
-        // Vérifie côté SQL que FindAsync filtre chaque tranche sur CreatedAt au lieu de lire toute la table.
+        // Une seule lecture par registre, ordonnée : ni table entière en mémoire, ni relecture par tranche de dates.
         var sql = new List<string>();
         var capture = new SqlCapture(sql);
         await using var probe = api.Database();
@@ -182,8 +182,36 @@ public class AdminDuplicatesTests(ApiFixture api)
             .Options;
         await using var intercepted = new AppDbContext(options);
         await new Duplicates(intercepted).FindAsync();
-        Assert.Contains(sql, q => q.Contains("\"Incidents\"", StringComparison.OrdinalIgnoreCase)
-            && q.Contains("\"CreatedAt\" >=", StringComparison.OrdinalIgnoreCase));
+        var reading = Assert.Single(sql, q => q.Contains("FROM \"Incidents\"", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains("\"CreatedAt\" DESC", reading);
+    }
+
+    [Fact]
+    public async Task ADM_40_deux_cents_paires_au_plus_les_plus_recentes_d_abord_meme_importees_dans_le_desordre()
+    {
+        var admin = api.Client("Admin", "admin.adm40v");
+        var baseAt = new DateTime(2031, 3, 1, 12, 0, 0, DateTimeKind.Utc);   // plus récent que les autres tests
+        var ids = new List<int>();
+        for (var i = 0; i < 22; i++) ids.Add(Id(await Json(await admin.PostAsJsonAsync("/api/incidents", Incident("Alerte volume adm40v")))));
+        try
+        {
+            await using (var db = api.Database())
+            {
+                // 22 enregistrements du même titre : 231 paires. Les dates ne suivent pas les numéros.
+                for (var i = 0; i < 22; i++) (await db.Incidents.FindAsync(ids[i]))!.CreatedAt = baseAt.AddHours(i * 7 % 22);
+                await db.SaveChangesAsync();
+            }
+            var expected = (from i in Enumerable.Range(0, 22) from j in Enumerable.Range(0, 22) where i < j select baseAt.AddHours(j * 7 % 22))
+                .OrderDescending().Take(200).ToList();
+            var found = (await Json(await admin.GetAsync("/api/admin/duplicates"))).EnumerateArray()
+                .Select(p => p.GetProperty("second").GetProperty("createdAt").GetDateTime()).ToList();
+            Assert.Equal(expected, found);
+        }
+        finally
+        {
+            await using var db = api.Database();
+            await db.Incidents.Where(x => ids.Contains(x.Id)).ExecuteDeleteAsync();
+        }
     }
 
     private sealed class SqlCapture(List<string> log) : DbCommandInterceptor

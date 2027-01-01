@@ -63,54 +63,51 @@ public class Duplicates(AppDbContext db)
     public record Side(int Id, string Reference, string Title, string Status, DateTime CreatedAt, int PerimeterId);
     public record Pair(string Type, Side First, Side Second);
 
-    /// <summary>Longueur de tranche temporelle chargée en mémoire lors de la recherche de doublons.</summary>
-    private static readonly TimeSpan SliceStep = TimeSpan.FromDays(30);
     private const int MaxPairs = 200;
 
-    /// <summary>Paires probables, toutes pratiques examinées, les plus récentes d'abord, 200 au plus.</summary>
+    /// <summary>
+    /// Paires probables, toutes pratiques examinées, les plus récentes d'abord, 200 au plus. Chaque registre est
+    /// lu une seule fois, du plus récent au plus ancien, et au fil de l'eau : ne restent en mémoire que les
+    /// enregistrements des 7 derniers jours lus et les 200 meilleures paires, quelle que soit la taille de l'historique.
+    /// </summary>
     public async Task<List<Pair>> FindAsync()
     {
         var dismissed = (await db.DuplicateDismissals.AsNoTracking().Select(d => new { d.Type, d.FirstId, d.SecondId }).ToListAsync())
             .Select(d => (d.Type, d.FirstId, d.SecondId)).ToHashSet();
-        var seen = new HashSet<(string Type, int FirstId, int SecondId)>();
-        var pairs = new List<Pair>();
+        // La paire la moins récente en tête : elle sort quand une plus récente arrive.
+        var best = new PriorityQueue<Pair, DateTime>();
         foreach (var (type, practice) in Practices)
         {
-            var query = practice.Set(db).AsNoTracking();
-            var maxAt = await query.MaxAsync(r => (DateTime?)r.CreatedAt);
-            if (maxAt is null) continue;
-            var minAt = await query.MinAsync(r => (DateTime?)r.CreatedAt) ?? maxAt.Value;
-            // Parcours par tranches décroissantes de 30 jours avec chevauchement de 7 jours (Window) :
-            // borne la mémoire sur les gros historiques tout en couvrant exactement la fenêtre de 7 jours.
-            var slicePairs = new List<Pair>();
-            for (var upper = maxAt.Value; upper >= minAt; upper -= SliceStep)
+            var groups = new Dictionary<(int PerimeterId, string Title), List<Side>>();
+            var window = new Queue<((int PerimeterId, string Title) Key, DateTime CreatedAt)>();
+            var rows = practice.Set(db).AsNoTracking().OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
+                .Select(r => new Side(r.Id, r.Reference, r.Title, r.Status, r.CreatedAt, r.PerimeterId)).AsAsyncEnumerable();
+            await foreach (var row in rows)
             {
-                var lower = upper - SliceStep - Window;
-                var rows = await query
-                    .Where(r => r.CreatedAt >= lower && r.CreatedAt <= upper)
-                    .Select(r => new Side(r.Id, r.Reference, r.Title, r.Status, r.CreatedAt, r.PerimeterId))
-                    .ToListAsync();
-                foreach (var group in rows.GroupBy(r => (r.PerimeterId, Key: Normalize(r.Title))).Where(g => g.Key.Key != "" && g.Count() > 1))
+                // Les deux enregistrements d'une paire encore à venir datent au plus de 7 jours après celui-ci.
+                if (best.Count == MaxPairs && best.TryPeek(out _, out var oldest) && row.CreatedAt + Window < oldest) break;
+                while (window.TryPeek(out var left) && left.CreatedAt - row.CreatedAt > Window)
                 {
-                    var ordered = group.OrderBy(r => r.CreatedAt).ToList();
-                    for (var i = 0; i < ordered.Count; i++)
-                        for (var j = i + 1; j < ordered.Count && ordered[j].CreatedAt - ordered[i].CreatedAt <= Window; j++)
-                        {
-                            var (a, b) = ordered[i].Id < ordered[j].Id ? (ordered[i], ordered[j]) : (ordered[j], ordered[i]);
-                            var key = (type, a.Id, b.Id);
-                            if (!dismissed.Contains(key) && seen.Add(key)) slicePairs.Add(new Pair(type, a, b));
-                        }
+                    window.Dequeue();
+                    var group = groups[left.Key];
+                    group.RemoveAt(0);   // même ordre que la file : le plus récent sort le premier
+                    if (group.Count == 0) groups.Remove(left.Key);
                 }
-                // Les tranches suivantes ne peuvent contenir que des paires antérieures à `upper - SliceStep`.
-                if (slicePairs.Count >= MaxPairs)
+                var key = (row.PerimeterId, Normalize(row.Title));
+                if (key.Item2 == "") continue;
+                if (!groups.TryGetValue(key, out var same)) groups[key] = same = [];
+                foreach (var other in same)
                 {
-                    var cutoff = slicePairs.OrderByDescending(p => p.Second.CreatedAt).Skip(MaxPairs - 1).First().Second.CreatedAt;
-                    if (cutoff >= upper - SliceStep) break;
+                    var (a, b) = row.Id < other.Id ? (row, other) : (other, row);
+                    if (dismissed.Contains((type, a.Id, b.Id))) continue;
+                    if (best.Count < MaxPairs) best.Enqueue(new Pair(type, a, b), b.CreatedAt);
+                    else best.EnqueueDequeue(new Pair(type, a, b), b.CreatedAt);
                 }
+                same.Add(row);
+                window.Enqueue((key, row.CreatedAt));
             }
-            pairs.AddRange(slicePairs);
         }
-        return pairs.OrderByDescending(p => p.Second.CreatedAt).Take(MaxPairs).ToList();
+        return best.UnorderedItems.Select(x => x.Element).OrderByDescending(p => p.Second.CreatedAt).ThenByDescending(p => p.Second.Id).ToList();
     }
 
     public async Task DismissAsync(string type, int a, int b, string by)

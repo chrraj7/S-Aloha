@@ -1,10 +1,10 @@
-# 2027-01-01 — Doublons : parcours SQL par tranches avec chevauchement de 7 jours (#997)
+# 2027-01-01 — Doublons : une seule lecture par registre, au fil de l'eau (#997)
 
 <sub>[← Archives](../readme.md)</sub>
 
 - **Quoi** :
-  - `backend/Core/Administration/Duplicates.cs` : remplacement du chargement intégral de chaque registre par un parcours décroissant en tranches de 30 jours avec chevauchement de 7 jours (`Window`), déduplication par `HashSet` et arrêt anticipé dès que les 200 paires les plus récentes d'un registre sont garanties.
-  - `tests/Tafarina.Api.Tests/AdminDuplicatesTests.cs` : test `ADM_40_tranches_avec_chevauchement_respectent_la_fenetre_sans_doublon`.
-- **Pourquoi** : borner la mémoire consommée par `GET /api/admin/duplicates` sur des historiques volumineux sans modifier la fenêtre de 7 jours — issue #997.
+  - `backend/Core/Administration/Duplicates.cs` : chaque registre est lu une fois, trié du plus récent au plus ancien, et comparé au fil de la lecture ; seuls restent en mémoire les 7 derniers jours lus et les 200 meilleures paires ; la lecture s'arrête dès qu'aucune paire plus récente n'est possible.
+  - `tests/Tafarina.Api.Tests/AdminDuplicatesTests.cs` : une lecture par registre, fenêtre de 7 jours, et 200 paires les plus récentes même quand les dates ne suivent pas les numéros.
+- **Pourquoi** : borner la mémoire de `GET /api/admin/duplicates` sur des historiques volumineux, à résultat égal (#997). Un parcours par tranches de 30 jours a été écarté : `CreatedAt` n'a pas d'index sur ces registres, et chaque tranche relisait la table entière.
 - **Vérifié** : `python3 scripts/changelog.py`, `python3 scripts/check-docs.py`, `python3 scripts/check-hygiene.py`. Compilation .NET et tests à confirmer par la CI GitHub de la PR.
-- **Commit** : parcours par tranches de date dans `Duplicates.FindAsync()` (#997).
+- **Commit** : lecture unique et au fil de l'eau dans `Duplicates.FindAsync()` (#997).

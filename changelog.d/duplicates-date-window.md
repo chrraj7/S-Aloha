@@ -1,3 +1,3 @@
 ### Modifié
 
-- Doublons : `Duplicates.FindAsync()` parcourt désormais chaque registre par tranches décroissantes de 30 jours avec chevauchement de 7 jours et arrêt anticipé, au lieu de charger l'intégralité des six tables en mémoire (#997).
+- **Doublons** : la recherche lit chaque registre une seule fois, du plus récent au plus ancien, et ne garde en mémoire que 7 jours d'enregistrements et les 200 paires affichées, au lieu des six registres entiers. Les paires trouvées sont les mêmes (ADM-40, #997).
