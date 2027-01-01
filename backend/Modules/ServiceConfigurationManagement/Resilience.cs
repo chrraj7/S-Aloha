@@ -451,12 +451,17 @@ public static class Resilience
         return issues;
     }
 
-    /// <summary>Pour chaque CI, les services (non retirés) dont il est sur la carte (CAR-05) : ce qu'il touche s'il tombe.</summary>
-    private static async Task<Dictionary<int, List<int>>> ServicesByCiAsync(AppDbContext db, ImpactGraph graph, IEnumerable<int> serviceIdList)
+    /// <summary>
+    /// Pour chaque CI, les services (non retirés) dont il est sur la carte (CAR-05) : ce qu'il touche s'il tombe. Les appuis
+    /// de tous les services se lisent en une fois (#960 : deux lectures par service, appuis et CI retirés).
+    /// </summary>
+    private static async Task<Dictionary<int, List<int>>> ServicesByCiAsync(AppDbContext db, ImpactGraph graph, IReadOnlySet<int> retired,
+        IReadOnlyCollection<int> serviceIds)
     {
+        var supporting = (await CmdbMap.SupportsAsync(db, serviceIds)).ToLookup(s => s.ServiceId, s => s.CiId);
         var result = new Dictionary<int, List<int>>();
-        foreach (var serviceId in serviceIdList)
-            foreach (var n in await CmdbMap.UpstreamOfServiceAsync(db, serviceId, graph))
+        foreach (var serviceId in serviceIds)
+            foreach (var n in CmdbMap.UpstreamOfService(supporting[serviceId], retired, graph))
                 (result.TryGetValue(n.Id, out var l) ? l : result[n.Id] = []).Add(serviceId);
         return result;
     }
@@ -475,8 +480,8 @@ public static class Resilience
         var graph = await ImpactGraph.LoadAsync(db);
         var services = await db.Services.AsNoTracking().Where(s => s.Status != "Retiré")
             .Select(s => new { s.Id, s.Reference, s.Title, s.Criticality, s.RtoHours }).ToDictionaryAsync(s => s.Id);
-        var byCi = await ServicesByCiAsync(db, graph, services.Keys);
-        var retired = (await db.ConfigurationItems.AsNoTracking().Where(c => c.Status == "Retiré").Select(c => c.Id).ToListAsync()).ToHashSet();
+        var retired = await CmdbMap.RetiredAsync(db);
+        var byCi = await ServicesByCiAsync(db, graph, retired, services.Keys);
         var vital = await db.ConfigurationItems.AsNoTracking().Where(c => c.CiType == "Application" && c.Criticality == "Vitale" && c.Status != "Retiré")
             .Select(c => new { c.Id, c.Reference, c.Title, c.PerimeterId }).ToListAsync();
         // Toutes les applications Vitales comptent (CAR-08) ; celles d'un périmètre que l'utilisateur ne voit pas restent anonymes.
@@ -522,9 +527,12 @@ public static class Resilience
     {
         var graph = await ImpactGraph.LoadAsync(db);
         var serviceIds = await db.Services.AsNoTracking().Where(s => s.Status == "En service").Select(s => s.Id).ToListAsync();
+        // CI retirés et appuis lus une fois pour tous les services (#960 : deux lectures par service à chaque ouverture de la console).
+        var retired = await CmdbMap.RetiredAsync(db);
+        var supporting = (await CmdbMap.SupportsAsync(db, serviceIds)).ToLookup(s => s.ServiceId, s => s.CiId);
         var ids = new HashSet<int>();
         foreach (var serviceId in serviceIds)
-            foreach (var n in await CmdbMap.UpstreamOfServiceAsync(db, serviceId, graph)) ids.Add(n.Id);
+            foreach (var n in CmdbMap.UpstreamOfService(supporting[serviceId], retired, graph)) ids.Add(n.Id);
         var lastSuccess = await LastSuccessAsync(db, ids);
         var limit = today.AddMonths(-12);
         var cis = await db.ConfigurationItems.AsNoTracking().Where(c => ids.Contains(c.Id) && c.Status != "Retiré")

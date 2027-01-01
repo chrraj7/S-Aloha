@@ -311,6 +311,41 @@ public class ResilienceTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task CAR_14_CAR_17_la_console_et_les_composants_critiques_lisent_les_appuis_une_fois_pour_tous_les_services()
+    {
+        // #960 : la console (CAR-17) et la liste des composants critiques (CAR-14) relisaient, pour chaque service, les CI
+        // retirés et les CI qui l'appuient : 223 requêtes par ouverture de la console sur une organisation moyenne.
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (m, _, app, _, _, _) = await Setup(tag);
+        using var sql = new SqlCounter(api);
+        await Json(await m.GetAsync("/api/console?limit=5"));
+        var consoleBefore = sql.Take();
+        await Json(await m.GetAsync("/api/configuration-items/critical"));
+        var criticalBefore = sql.Take();
+
+        for (var i = 0; i < 20; i++)
+        {
+            var other = await Json(await m.PostAsJsonAsync("/api/services", new
+            {
+                title = $"Sinistres {tag} {i:00}", status = "En service", criticality = "Élevée", serviceHours = "24/7",
+                ownerType = "User", ownerId = $"svc.{tag}", ownerDisplayName = "Responsable", rtoHours = 4, rpoHours = 1,
+            }));
+            await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "ci", fromId = Id(app), toReference = Ref(other) }));
+        }
+        sql.Take();
+        await Json(await m.GetAsync("/api/console?limit=5"));
+        var consoleAfter = sql.Take();
+        var critical = await Json(await m.GetAsync("/api/configuration-items/critical"));
+        var criticalAfter = sql.Take();
+
+        Assert.True(consoleAfter - consoleBefore < 20, $"console : {consoleBefore} commandes SQL avant, {consoleAfter} avec vingt services de plus.");
+        Assert.True(criticalAfter - criticalBefore < 20, $"composants critiques : {criticalBefore} commandes SQL avant, {criticalAfter} avec vingt services de plus.");
+        // Le résultat ne change pas : l'application appuie désormais vingt et un services.
+        var row = critical.EnumerateArray().Single(c => Id(c) == Id(app));
+        Assert.Equal(21, row.GetProperty("services").GetInt32());
+    }
+
+    [Fact]
     public async Task SCM_34_la_preparation_d_un_service_se_libere_avant_le_service_suivant()
     {
         // L'onglet Continuité du reporting gardait la carte, le plan et les listes de noms de tous les services à la fois : sur
