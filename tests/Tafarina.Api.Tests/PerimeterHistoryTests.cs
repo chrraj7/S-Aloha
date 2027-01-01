@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace Tafarina.Api.Tests;
 
 /// <summary>
-/// PER-08 hors des listes de liens : l'historique d'une fiche (SOC-20) et le refus d'autoriser un changement en conflit
+/// PER-08 hors des listes de liens : l'historique d'une fiche (SOC-20), les conflits de calendrier (CHG-09) et le refus d'autoriser un changement en conflit
 /// (CHG-22) ne nomment pas l'enregistrement d'un autre périmètre.
 /// </summary>
 [Collection("api")]
@@ -105,5 +105,60 @@ public class PerimeterHistoryTests(ApiFixture api)
         Assert.Contains(Ref(voisin), message);
         Assert.DoesNotContain(Ref(other), message);
         Assert.Contains("un changement d'un autre périmètre", message);
+    }
+
+    [Fact]
+    public async Task PER_08_CHG_09_CHG_22_un_conflit_ne_decrit_pas_le_CI_d_un_autre_perimetre()
+    {
+        var (siege, usine, tiana, lova, rado) = await Setup("per08ci");
+        var admin = api.Client();
+        var slot = DateTime.UtcNow.Date.AddDays(86).AddHours(20);
+        object Change(string title, string? status) => new
+        {
+            title, changeType = "Normal", risk = "Moyen", status, ownerType = "User", ownerId = "lova.per08ci", ownerDisplayName = "Lova",
+            plannedStart = slot, plannedEnd = slot.AddHours(2), implementationPlan = "Appliquer", backoutPlan = "Restaurer",
+            perimeterId = siege
+        };
+        var ci = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci("srv-usine-per08ci", usine)));
+        var voisin = await Json(await admin.PostAsJsonAsync("/api/changes", Change("Voisin Siège per08ci", null)));
+        var c = await Json(await lova.PostAsJsonAsync("/api/changes", Change("Siège per08ci", null)));
+        foreach (var x in new[] { voisin, c })
+            await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "change", fromId = Id(x), toReference = Ref(ci) }));
+        Assert.Equal(HttpStatusCode.NotFound, (await tiana.GetAsync($"/api/configuration-items/{Id(ci)}")).StatusCode);
+
+        // Fiche : le conflit reste compté, avec le changement du Siège, sans décrire le CI de l'Usine.
+        var conflicts = (await Json(await tiana.GetAsync($"/api/changes/{Id(c)}/conflicts"))).EnumerateArray().ToList();
+        var conflict = Assert.Single(conflicts);
+        Assert.Equal(Ref(voisin), conflict.GetProperty("changeReference").GetString());
+        Assert.Equal(0, conflict.GetProperty("ciId").GetInt32());
+        Assert.Equal("", conflict.GetProperty("ciReference").GetString());
+        Assert.Equal("CI d'un autre périmètre", conflict.GetProperty("ciTitle").GetString());
+        var fiche = await tiana.GetStringAsync($"/api/changes/{Id(c)}/conflicts");
+        Assert.DoesNotContain(Ref(ci), fiche);
+        Assert.DoesNotContain("srv-usine-per08ci", fiche);
+
+        // Calendrier : même chose dans le champ conflicts.
+        var from = slot.Date.ToString("yyyy-MM-dd");
+        var to = slot.Date.AddDays(1).ToString("yyyy-MM-dd");
+        var schedule = await tiana.GetStringAsync($"/api/changes/schedule?from={from}&to={to}");
+        Assert.Contains(Ref(c), schedule);
+        Assert.DoesNotContain(Ref(ci), schedule);
+        Assert.DoesNotContain("srv-usine-per08ci", schedule);
+
+        // Refus de CHG-22 : le CI est compté sans être nommé.
+        var url = $"/api/changes/{Id(c)}";
+        await Json(await lova.PutAsJsonAsync(url, Change("Siège per08ci", "Évalué")));
+        var refused = await rado.PutAsJsonAsync(url, Change("Siège per08ci", "Autorisé"));
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        var message = await refused.Content.ReadAsStringAsync();
+        Assert.Contains(Ref(voisin), message);
+        Assert.DoesNotContain(Ref(ci), message);
+        Assert.Contains("(CI d'un autre périmètre)", message);
+
+        // Témoin : un compte qui voit les deux périmètres lit le CI.
+        var full = await admin.GetStringAsync($"/api/changes/{Id(c)}/conflicts");
+        Assert.Contains(Ref(ci), full);
+        Assert.Contains("srv-usine-per08ci", full);
+        Assert.Contains(Ref(ci), await admin.GetStringAsync($"/api/changes/schedule?from={from}&to={to}"));
     }
 }

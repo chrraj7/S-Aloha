@@ -9,7 +9,7 @@ import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
 
 /** Conflits de calendrier : autres changements sur le même CI, créneaux qui se chevauchent. */
-function Conflicts({ change }) {
+export function Conflicts({ change }) {
   const [conflicts, setConflicts] = useState([])
   useEffect(() => { api.changes.conflicts(change.id).then(setConflicts).catch(() => setConflicts([])) }, [change])
   if (conflicts.length === 0)
@@ -21,7 +21,8 @@ function Conflicts({ change }) {
         {conflicts.map(c => (
           <li key={c.changeId + '-' + c.ciId}>
             <Link to={'/changes/' + c.changeId}><b>{c.changeReference}</b> {c.changeTitle}</Link>
-            {' '}sur <Link to={'/configuration/' + c.ciId}>{c.ciReference} {c.ciTitle}</Link>
+            {/* PER-08 : un CI d'un autre périmètre est nommé ainsi, sans référence ni lien. */}
+            {' '}sur {c.ciId > 0 ? <Link to={'/configuration/' + c.ciId}>{c.ciReference} {c.ciTitle}</Link> : <span className="muted">{c.ciTitle}</span>}
           </li>
         ))}
       </ul>
