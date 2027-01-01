@@ -1,16 +1,16 @@
 // CAR-10 : la carte dessinée par React Flow. Ce module est chargé à part (React.lazy) : le reste de
 // l'interface ne charge ni la bibliothèque ni sa feuille de style (ADR-0031).
-import React, { useEffect, useMemo } from 'react'
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ReactFlow, ReactFlowProvider, Background, Controls, MiniMap, Panel, Handle, Position, MarkerType, useReactFlow } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import './map.css'
-import { layout, propagation, handlesFor, NODE_WIDTH, NODE_HEIGHT } from './layout'
+import { layout, propagation, handlesFor, isFlowRelation, NODE_WIDTH, NODE_HEIGHT } from './layout'
 import { ciIconFor } from '../../../core/components/icons'
 
 // Libellés d'accessibilité de React Flow, en français.
 const ARIA = {
-  'node.a11yDescription.default': 'Entrée ou espace pour sélectionner ; un double clic ouvre la fiche.',
-  'node.a11yDescription.keyboardDisabled': 'Entrée ou espace pour sélectionner ; un double clic ouvre la fiche.',
+  'node.a11yDescription.default': 'Entrée ou espace pour inspecter ; un double clic ouvre la fiche.',
+  'node.a11yDescription.keyboardDisabled': 'Entrée ou espace pour inspecter ; un double clic ouvre la fiche.',
   'node.a11yDescription.ariaLiveMessage': ({ direction }) => `Élément déplacé vers ${direction}.`,
   'edge.a11yDescription.default': 'Entrée ou espace pour sélectionner la relation.',
   'controls.ariaLabel': 'Commandes de la carte',
@@ -22,19 +22,38 @@ const ARIA = {
   'handle.ariaLabel': 'Point d’attache',
 }
 
-const SIDES = { top: Position.Top, bottom: Position.Bottom, right: Position.Right }
+const SIDES = { top: Position.Top, bottom: Position.Bottom, right: Position.Right, left: Position.Left ?? 'left' }
 const handles = Object.entries(SIDES).flatMap(([side, position]) => [
   <Handle key={'s-' + side} id={'s-' + side} type="source" position={position} isConnectable={false} />,
   <Handle key={'t-' + side} id={'t-' + side} type="target" position={position} isConnectable={false} />,
 ])
 
-/** Brique d'un élément : l'icône de son type (serveur, réseau, stockage…), puis type, référence et titre, état. */
-export function CmdbNode({ data }) {
+/** Seuil de zoom sous lequel la carte passe en niveau de détail compact (LOD). */
+export const LOD_ZOOM = 0.56
+
+/** Brique d'un élément : icône de type, référence et titre, métadonnées, degrés, badges d'impact/SPOF/cluster. */
+export const CmdbNode = memo(function CmdbNode({ data }) {
   const n = data.node
   const Icon = ciIconFor(n.kind, n.ciType)
-  const cls = ['cmdb-node', n.kind === 'service' && 'is-service', n.status === 'Hors service' && 'is-down',
-    n.hidden && 'is-hidden', data.found && 'is-found', data.failing && 'is-failing', data.touched && 'is-touched',
-    data.incoherent && 'is-incoherent'].filter(Boolean).join(' ')
+  const impactDist = data.impactDist
+  const cls = [
+    'cmdb-node',
+    n.kind === 'service' && 'is-service',
+    n.status === 'Hors service' && 'is-down',
+    n.hidden && 'is-hidden',
+    data.found && 'is-found',
+    data.selected && 'is-selected',
+    data.failing && 'is-failing',
+    data.touched && (impactDist === 1 ? 'is-impact-direct' : 'is-touched'),
+    data.inShortest && 'is-shortest',
+    data.spofHighlight && 'is-spof',
+    data.dimmed && 'is-dim',
+    data.incoherent && 'is-incoherent',
+  ].filter(Boolean).join(' ')
+  const metaParts = [n.status, n.criticality].filter(Boolean)
+  const deg = data.degree
+  const degText = deg ? `↑${deg.up} ↓${deg.down}` : ''
+  const clusterSize = data.clusterSize || 0
   return (
     <div className={cls} title={n.hidden ? n.title : `${n.reference} ${n.title}`}>
       {handles}
@@ -42,15 +61,53 @@ export function CmdbNode({ data }) {
       <div className="cmdb-text">
         <div className="cmdb-type">{n.kind === 'service' ? 'Service' : n.ciType}</div>
         <div className="cmdb-title">{n.hidden ? n.title : <>{n.reference} · {n.title}</>}</div>
-        {!n.hidden && <div className="cmdb-meta">{[n.status, n.criticality].filter(Boolean).join(' · ')}</div>}
+        {!n.hidden && (
+          <div className="cmdb-meta">
+            <span>{metaParts.join(' · ')}</span>
+            {degText && <span className="cmdb-deg" aria-label={`${deg.up} amont, ${deg.down} aval`}>{degText}</span>}
+          </div>
+        )}
       </div>
+      {data.incoherent && (
+        <span className="cmdb-badge-warn" title={data.coherenceTip || 'Écart de continuité'} aria-label="Écart de continuité">!</span>
+      )}
+      {data.failing ? (
+        <span className="cmdb-pill is-error">PANNE</span>
+      ) : impactDist >= 1 ? (
+        <span className={'cmdb-pill ' + (impactDist === 1 ? 'is-error' : 'is-warn')}>+{impactDist}</span>
+      ) : data.spofHighlight ? (
+        <span className="cmdb-pill is-warn">SPOF</span>
+      ) : clusterSize > 0 && data.onToggleCluster ? (
+        <button
+          type="button"
+          className="nodrag nopan cmdb-pill is-cluster"
+          title={data.clusterCollapsed ? `Déplier les ${clusterSize} éléments hébergés` : `Replier les ${clusterSize} éléments hébergés`}
+          onClick={e => { e.stopPropagation(); data.onToggleCluster(n.key) }}
+        >
+          {data.clusterCollapsed ? `+${clusterSize}` : `−${clusterSize}`}
+        </button>
+      ) : null}
     </div>
   )
-}
+})
 
-function Band({ data }) {
-  return <div className="cmdb-band" style={{ width: data.width, height: data.height }}>{data.label}</div>
-}
+const Band = memo(function Band({ data }) {
+  return (
+    <div className={'cmdb-band' + (data.alt ? ' is-alt' : '') + (data.collapsed ? ' is-collapsed' : '')}
+      style={{ width: data.width, height: data.height }}>
+      <span className="cmdb-band-label">{data.label} ({data.count})</span>
+      {data.onToggle && (
+        <button
+          type="button"
+          className="nodrag nopan cmdb-band-toggle"
+          onClick={e => { e.stopPropagation(); data.onToggle(data.tier) }}
+        >
+          {data.collapsed ? 'Déplier ▾' : 'Replier ▴'}
+        </button>
+      )}
+    </div>
+  )
+})
 
 const nodeTypes = { cmdb: CmdbNode, band: Band }
 
@@ -60,68 +117,227 @@ const nodeTypes = { cmdb: CmdbNode, band: Band }
  */
 export const OPENING = { minZoom: 0.6, maxZoom: 1 }
 
-function Flow({ map, found, onOpen, failing, touched, incoherent, onSelect }) {
+function Flow({
+  map, found, selected, onOpen, failing, touched, spotlight, shortest, incoherent, coherenceByKey,
+  spofs, showSpof, showAllLabels, orientation = 'vertical', collapsedTiers, tierCounts, onToggleTier,
+  clusterSizes, collapsedClusters, onToggleCluster, degrees, onSelect, onPaneClick, fullscreen, onToggleFullscreen,
+  containerRef,
+}) {
   const { setCenter, fitView } = useReactFlow()
-  const { nodes, edges, positions } = useMemo(() => {
-    const { positions, bands, width } = layout(map.nodes, map.edges)
-    const bandNodes = bands.map(b => ({
-      id: 'band:' + b.tier, type: 'band', position: { x: -60, y: b.y }, selectable: false, draggable: false, focusable: false,
-      zIndex: -1, data: { label: b.label, width: width + 120, height: b.height },
+  const [customPos, setCustomPos] = useState({})
+  const [zoomPct, setZoomPct] = useState(100)
+  const [isFar, setIsFar] = useState(false)
+
+  // Géométrie découplée des états visuels (clic, recherche, simulation, projecteur) : pas de recalcul de layout.
+  const geo = useMemo(
+    () => layout(map.nodes, map.edges, { orientation, collapsedTiers, tierCounts }),
+    [map, orientation, collapsedTiers, tierCounts],
+  )
+  useEffect(() => { setCustomPos({}) }, [geo])
+
+  const failingSet = useMemo(() => {
+    if (!failing) return new Set()
+    if (failing instanceof Set) return failing
+    return Array.isArray(failing) ? new Set(failing) : new Set([failing])
+  }, [failing])
+
+  const simActive = failingSet.size > 0
+  const shortestActive = !!shortest?.found
+  const spotlightActive = !simActive && !shortestActive && !!spotlight
+
+  const { nodes, edges } = useMemo(() => {
+    const bandNodes = geo.bands.map((b, idx) => ({
+      id: 'band:' + b.tier,
+      type: 'band',
+      position: { x: b.x, y: b.y },
+      selectable: false,
+      draggable: false,
+      focusable: false,
+      zIndex: -1,
+      data: {
+        tier: b.tier,
+        label: b.label,
+        width: b.width,
+        height: b.height,
+        collapsed: b.collapsed,
+        count: b.count,
+        alt: idx % 2 === 1,
+        onToggle: onToggleTier,
+      },
     }))
-    const nodes = map.nodes.map(n => ({
-      id: n.key, type: 'cmdb', position: positions[n.key], draggable: true,
-      data: { node: n, found: n.key === found, failing: n.key === failing, touched: !!touched?.nodes.has(n.key), incoherent: !!incoherent?.has(n.key) },
-      ariaLabel: n.hidden ? n.title : `${n.kind === 'service' ? 'Service' : n.ciType} ${n.reference} ${n.title}`,
-    }))
+
+    const cmdbNodes = map.nodes.map(n => {
+      const pos = customPos[n.key] ?? geo.positions[n.key] ?? { x: 0, y: 0 }
+      const isFailing = failingSet.has(n.key)
+      const isTouched = !!touched?.nodes.has(n.key)
+      const impactDist = touched?.distances?.get(n.key)
+      const inShortest = !!shortest?.nodes.has(n.key)
+      const isSpof = !!spofs?.has(n.key)
+      const dimmed =
+        (simActive && !isFailing && !isTouched) ||
+        (shortestActive && !inShortest) ||
+        (spotlightActive && !spotlight.nodes.has(n.key)) ||
+        (showSpof && !simActive && !shortestActive && !spotlightActive && !isSpof && n.kind !== 'service')
+      const tip = coherenceByKey?.get(n.key)?.join(' · ')
+      return {
+        id: n.key,
+        type: 'cmdb',
+        position: pos,
+        draggable: true,
+        data: {
+          node: n,
+          found: n.key === found,
+          selected: n.key === selected,
+          failing: isFailing,
+          touched: isTouched,
+          impactDist: isTouched ? (impactDist ?? 1) : undefined,
+          inShortest,
+          spofHighlight: !!showSpof && isSpof,
+          dimmed,
+          incoherent: !!incoherent?.has(n.key),
+          coherenceTip: tip,
+          degree: degrees?.get(n.key),
+          clusterSize: clusterSizes?.get(n.key) ?? 0,
+          clusterCollapsed: !!collapsedClusters?.has(n.key),
+          onToggleCluster,
+        },
+        ariaLabel: n.hidden ? n.title : `${n.kind === 'service' ? 'Service' : n.ciType} ${n.reference} ${n.title}`,
+      }
+    })
+
     const byKey = new Map(map.nodes.map(n => [n.key, n]))
-    const name = k => { const n = byKey.get(k); return n.hidden ? n.title : n.reference }
+    const name = k => { const n = byKey.get(k); return !n ? k : n.hidden ? n.title : n.reference }
+    let longLane = 0
     const edges = map.edges.map((e, i) => {
       // CAR-10 : la flèche suit la propagation d'une panne, de ce qui tombe vers ce qui est touché.
       const { from, to } = propagation(e)
-      const attach = handlesFor(positions[from], positions[to])
+      const fromPos = customPos[from] ?? geo.positions[from] ?? { x: 0, y: 0 }
+      const toPos = customPos[to] ?? geo.positions[to] ?? { x: 0, y: 0 }
+      const attach = handlesFor(fromPos, toPos, orientation)
+      const isTouched = !!touched?.edges.has(i)
+      const isShortest = !!shortest?.edges.has(i)
+      const isFocus = spotlightActive
+        ? spotlight.edges.has(i)
+        : (!simActive && !shortestActive && !!selected && (from === selected || to === selected))
+      const isDim = (simActive && !isTouched) || (shortestActive && !isShortest) || (spotlightActive && !isFocus)
+      const isLongVertical = orientation === 'vertical' && attach.source === 's-right'
+      const edgeCls = [
+        isFlowRelation(e.relation) && 'is-flow',
+        isTouched && 'is-touched',
+        isShortest && 'is-shortest',
+        isFocus && 'is-focus',
+        (isTouched || isShortest || isFocus) && 'is-active',
+        isDim && 'is-dim',
+      ].filter(Boolean).join(' ')
       return {
-        id: `e${i}`, source: from, target: to, label: e.relation,
-        className: touched?.edges.has(i) ? 'is-touched' : undefined, animated: !!touched?.edges.has(i),
-        sourceHandle: attach.source, targetHandle: attach.target,
-        // Une arête qui saute une ligne passe en équerre à droite de la colonne, même quand ses deux nœuds sont alignés.
-        ...(attach.source === 's-right' ? { type: 'smoothstep', pathOptions: { offset: 28, borderRadius: 10 } } : {}),
+        id: `e${i}`,
+        source: from,
+        target: to,
+        label: e.relation,
+        className: edgeCls || undefined,
+        animated: isTouched || isShortest,
+        sourceHandle: attach.source,
+        targetHandle: attach.target,
+        // Arête qui saute une ligne : canaux décalés sur la droite pour ne pas s'empiler.
+        ...(isLongVertical ? { type: 'smoothstep', pathOptions: { offset: 24 + (longLane++ % 6) * 14, borderRadius: 10 } } : {}),
         markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
         ariaLabel: `${e.relation} ; une panne de ${name(from)} touche ${name(to)}`,
       }
     })
-    return { nodes: [...bandNodes, ...nodes], edges, positions }
-  }, [map, found, failing, touched, incoherent])
+    return { nodes: [...bandNodes, ...cmdbNodes], edges }
+  }, [
+    geo, map, customPos, found, selected, failingSet, touched, spotlight, shortest, incoherent, coherenceByKey,
+    spofs, showSpof, orientation, onToggleTier, clusterSizes, collapsedClusters, onToggleCluster, degrees,
+    simActive, shortestActive, spotlightActive,
+  ])
 
   useEffect(() => {
-    const p = found && positions[found]
-    if (p) setCenter(p.x + NODE_WIDTH / 2, p.y + NODE_HEIGHT / 2, { zoom: 1.2, duration: 400 })
-  }, [found, positions, setCenter])
+    const p = found && (customPos[found] ?? geo.positions[found])
+    if (p) setCenter(p.x + NODE_WIDTH / 2, p.y + NODE_HEIGHT / 2, { zoom: 1.15, duration: 350 })
+  }, [found, geo, customPos, setCenter])
+
+  const syncZoom = useCallback((zoom) => {
+    if (typeof zoom !== 'number') return
+    setZoomPct(Math.round(zoom * 100))
+    setIsFar(zoom < LOD_ZOOM)
+  }, [])
+
+  const hasCustomPos = Object.keys(customPos).length > 0
 
   return (
-    <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView fitViewOptions={OPENING} minZoom={0.1} maxZoom={2}
-      nodesConnectable={false} elementsSelectable edgesFocusable deleteKeyCode={null} ariaLabelConfig={ARIA}
-      onNodeDoubleClick={(_, node) => node.type === 'cmdb' && onOpen(node.data.node)}
-      onNodeClick={(_, node) => node.type === 'cmdb' && onSelect?.(node.data.node)}
-      proOptions={{ hideAttribution: true }}>
-      <Background gap={24} />
-      <Controls showInteractive={false} />
-      <Panel position="top-right" className="cmdb-panel">
-        <button type="button" className="btn ghost small" onClick={() => fitView({ duration: 300 })}>Tout voir</button>
-        <button type="button" className="btn ghost small" onClick={() => fitView({ ...OPENING, duration: 300 })}>Vue lisible</button>
-      </Panel>
-      <MiniMap pannable zoomable nodeClassName={n => n.type === 'band' ? 'mini-band'
-        : n.data.failing ? 'mini-down' : n.data.touched ? 'mini-touched'
-        : n.data.node.hidden ? 'mini-hidden' : n.data.node.status === 'Hors service' ? 'mini-down'
-          : n.data.node.kind === 'service' ? 'mini-service' : 'mini-ci'} />
-    </ReactFlow>
+    <div
+      ref={containerRef}
+      className={[
+        'cmdb-flow',
+        showAllLabels && 'show-all-labels',
+        isFar && 'is-lod-far',
+        fullscreen && 'is-fullscreen',
+      ].filter(Boolean).join(' ')}
+      role="region"
+      aria-label="Carte de la CMDB"
+    >
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        nodeTypes={nodeTypes}
+        fitView
+        fitViewOptions={OPENING}
+        minZoom={0.1}
+        maxZoom={2}
+        onlyRenderVisibleElements
+        nodesConnectable={false}
+        elementsSelectable
+        edgesFocusable
+        deleteKeyCode={null}
+        ariaLabelConfig={ARIA}
+        onInit={inst => syncZoom(inst?.getZoom?.())}
+        onMoveEnd={(_, vp) => syncZoom(vp?.zoom)}
+        onNodeDragStop={(_, node) => node.type === 'cmdb' && setCustomPos(prev => ({ ...prev, [node.id]: node.position }))}
+        onNodeDoubleClick={(_, node) => node.type === 'cmdb' && onOpen(node.data.node)}
+        onNodeClick={(_, node) => node.type === 'cmdb' && onSelect?.(node.data.node)}
+        onPaneClick={() => onPaneClick?.()}
+        proOptions={{ hideAttribution: true }}
+      >
+        <Background gap={24} />
+        <Controls showInteractive={false} />
+        <Panel position="top-left" className="cmdb-panel cmdb-status-panel">
+          <span className="cmdb-zoom-pill" aria-label="Niveau de zoom">{zoomPct} %</span>
+          {isFar && <span className="cmdb-lod-pill">Vue compacte</span>}
+        </Panel>
+        <Panel position="top-right" className="cmdb-panel">
+          <button type="button" className="btn ghost small" onClick={() => fitView({ duration: 300 })}>Tout voir</button>
+          <button type="button" className="btn ghost small" onClick={() => fitView({ ...OPENING, duration: 300 })}>Vue lisible</button>
+          {hasCustomPos && (
+            <button type="button" className="btn ghost small" onClick={() => setCustomPos({})}>Réaligner</button>
+          )}
+          {onToggleFullscreen && (
+            <button type="button" className="btn ghost small" onClick={onToggleFullscreen}>
+              {fullscreen ? 'Quitter plein écran' : 'Plein écran'}
+            </button>
+          )}
+        </Panel>
+        <MiniMap
+          pannable
+          zoomable
+          nodeClassName={n => n.type === 'band' ? 'mini-band'
+            : n.data.failing ? 'mini-down'
+            : n.data.touched ? 'mini-touched'
+            : n.data.inShortest ? 'mini-service'
+            : n.data.node.hidden ? 'mini-hidden'
+            : n.data.node.status === 'Hors service' ? 'mini-down'
+            : n.data.node.kind === 'service' ? 'mini-service' : 'mini-ci'}
+        />
+      </ReactFlow>
+    </div>
   )
 }
 
 /** La carte : `map` est la réponse de l'API (nœuds, arêtes) ; `found`, la clé du nœud recherché ; `onOpen`, l'ouverture d'une fiche. */
 export default function CmdbFlow(props) {
+  const localRef = useRef(null)
   return (
-    <div className="cmdb-flow" role="region" aria-label="Carte de la CMDB">
-      <ReactFlowProvider><Flow {...props} /></ReactFlowProvider>
-    </div>
+    <ReactFlowProvider>
+      <Flow {...props} containerRef={props.containerRef ?? localRef} />
+    </ReactFlowProvider>
   )
 }

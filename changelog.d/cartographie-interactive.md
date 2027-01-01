@@ -1,0 +1,3 @@
+### Modifié
+
+- **Cartographie des dépendances (F19)** : enrichissement de l'interactivité et des performances — découplage du calcul de mise en page et des états visuels, virtualisation (`onlyRenderVisibleElements`), zoom sémantique (vue compacte), libellés d'arêtes à la demande et styles distincts structure / flux réseau, passes barycentriques bidirectionnelles, orientation verticale ou horizontale, repli des tiers et des clusters d'hébergement, tiroir latéral d'inspection au clic simple avec mode Projecteur (amont / aval), simulation multi-pannes avec distance d'impact (`+1`, `+2`), plus court chemin `A → B`, mise en évidence des SPOF, recherche incrémentale `1/N` (raccourci `/`), mode plein écran et export SVG.

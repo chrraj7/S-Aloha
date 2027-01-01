@@ -58,3 +58,42 @@ it('chaque brique porte l’icône de son type : service, serveur, réseau, stoc
   // Le type reste écrit : l'icône ne le remplace pas.
   expect(container.querySelector('.cmdb-type').textContent).toBe('Application')
 })
+
+it('active la virtualisation, le zoom sémantique (LOD), les arêtes typées et les badges de nœud', async () => {
+  const { CmdbNode } = await import('./CmdbFlow')
+  const flowMap = {
+    nodes: map.nodes,
+    edges: [{ source: 'ci:7', target: 'service:3', relation: 'Se connecte à' }],
+  }
+  const { container } = render(<CmdbFlow map={flowMap} onOpen={() => {}} />)
+  expect(flowProps.onlyRenderVisibleElements).toBe(true)
+  expect(flowProps.edges[0].className).toContain('is-flow')
+
+  // Zoom sous le seuil LOD : la carte passe en vue compacte.
+  const { act } = await import('@testing-library/react')
+  act(() => { flowProps.onMoveEnd?.(null, { zoom: 0.4 }) })
+  expect(container.querySelector('.cmdb-flow').classList.contains('is-lod-far')).toBe(true)
+  expect(screen.getByText('Vue compacte')).toBeTruthy()
+
+  // Badges de nœud : degrés, écart de continuité avec infobulle, impact +1, et bouton de cluster.
+  const onToggleCluster = vi.fn()
+  const rendered = render(
+    <CmdbNode data={{
+      node: map.nodes[1],
+      degree: { up: 2, down: 3 },
+      incoherent: true,
+      coherenceTip: 'RTO dépassé',
+      touched: true,
+      impactDist: 1,
+    }} />,
+  )
+  expect(rendered.container.querySelector('.cmdb-deg').textContent).toBe('↑2 ↓3')
+  expect(rendered.container.querySelector('.cmdb-badge-warn').getAttribute('title')).toBe('RTO dépassé')
+  expect(rendered.container.querySelector('.cmdb-pill.is-error').textContent).toBe('+1')
+
+  const clustered = render(
+    <CmdbNode data={{ node: map.nodes[1], clusterSize: 5, clusterCollapsed: true, onToggleCluster }} />,
+  )
+  fireEvent.click(clustered.getByRole('button', { name: '+5' }))
+  expect(onToggleCluster).toHaveBeenCalledWith('ci:7')
+})

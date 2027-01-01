@@ -4,10 +4,21 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom'
 import CmdbMapPanel from './CmdbMapPanel'
 
-// La carte React Flow ne se dessine pas dans jsdom : elle est remplacée par une liste de ses nœuds.
+// La carte React Flow ne se dessine pas dans jsdom : elle est remplacée par une liste cliquable de ses nœuds.
+let lastFlowProps
 vi.mock('./CmdbFlow', () => ({
-  default: ({ map, found }) => <ul aria-label="Carte de la CMDB">{map.nodes.map(n =>
-    <li key={n.key} data-found={n.key === found ? 'oui' : 'non'}>{n.hidden ? n.title : n.reference}</li>)}</ul>,
+  default: props => {
+    lastFlowProps = props
+    return (
+      <ul aria-label="Carte de la CMDB">
+        {props.map.nodes.map(n => (
+          <li key={n.key} data-found={n.key === props.found ? 'oui' : 'non'} onClick={() => props.onSelect?.(n)}>
+            {n.hidden ? n.title : n.reference}
+          </li>
+        ))}
+      </ul>
+    )
+  },
 }))
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
@@ -86,4 +97,45 @@ it('A41 : à 640 px et moins, la vue en tableau s’ouvre par défaut, la carte 
     fireEvent.click(screen.getByRole('button', { name: 'Carte' }))
     expect(await screen.findByRole('list', { name: 'Carte de la CMDB' })).toBeTruthy()
   } finally { window.matchMedia = before }
+})
+
+it('ouvre le tiroir d’inspection au clic simple, isole la chaîne (projecteur) et calcule un chemin A→B', async () => {
+  const rich = {
+    nodes: [
+      { key: 'service:1', kind: 'service', id: 1, tier: 2, reference: 'SVC-1', title: 'Portail', status: 'En service', criticality: 'Critique', hidden: false, distance: 0 },
+      { key: 'ci:1', kind: 'ci', id: 1, tier: 1, reference: 'APP-1', title: 'API', ciType: 'Application', status: 'En service', criticality: 'Critique', hidden: false, distance: 1 },
+      { key: 'ci:2', kind: 'ci', id: 2, tier: 0, reference: 'VM-1', title: 'vm-api', ciType: 'Serveur', status: 'En service', criticality: 'Critique', hidden: false, distance: 2 },
+      { key: 'ci:9', kind: 'ci', id: 9, tier: 0, reference: 'ISO-1', title: 'Sonde isolée', ciType: 'Serveur', status: 'En service', criticality: 'Moyenne', hidden: false, distance: 0 },
+    ],
+    edges: [
+      { source: 'ci:1', target: 'service:1', relation: 'Supporte' },
+      { source: 'ci:2', target: 'ci:1', relation: 'Héberge' },
+    ],
+    truncated: false, omitted: 0, tooMany: false, count: 4,
+  }
+  show(rich)
+  const carte = await screen.findByRole('list', { name: 'Carte de la CMDB' })
+
+  // Clic simple -> tiroir latéral d'inspection + projecteur.
+  fireEvent.click(within(carte).getByText('APP-1'))
+  const inspector = screen.getByRole('complementary', { name: 'Détails de l’élément sélectionné' })
+  expect(within(inspector).getByText(/APP-1 · API/)).toBeTruthy()
+  fireEvent.click(within(inspector).getByRole('button', { name: 'Isoler la chaîne' }))
+  expect(screen.getByText(/Mode Projecteur/)).toBeTruthy()
+  expect(lastFlowProps.spotlight.nodes.size).toBe(3)
+
+  // Masquer les isolés cache ISO-1.
+  fireEvent.click(screen.getByLabelText(/Masquer les isolés \(1\)/))
+  expect(within(carte).queryByText('ISO-1')).toBeNull()
+
+  // Orientation horizontale.
+  fireEvent.click(screen.getByRole('button', { name: /Orientation : Verticale/ }))
+  expect(lastFlowProps.orientation).toBe('horizontal')
+
+  // Chemin A -> B : VM-1 vers SVC-1 (2 sauts).
+  fireEvent.click(screen.getByRole('button', { name: 'Chemin A → B' }))
+  fireEvent.click(within(carte).getByText('VM-1'))
+  fireEvent.click(within(carte).getByText('SVC-1'))
+  expect(screen.getByText(/2 sauts \(3 éléments\)/)).toBeTruthy()
+  expect(lastFlowProps.shortest.found).toBe(true)
 })

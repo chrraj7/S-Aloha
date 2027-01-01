@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { layout, propagation, tableRows, touchedBy, handlesFor, PER_ROW, tierLabel } from './layout'
+import {
+  layout, propagation, tableRows, touchedBy, touchedByMany, handlesFor, PER_ROW, tierLabel,
+  neighborhood, shortestPath, detectSpofs, foldableClusters, filterMap, isFlowRelation, nodeDegrees,
+} from './layout'
 
 const node = (key, tier, extra = {}) => ({ key, tier, kind: key.startsWith('service') ? 'service' : 'ci', id: 1, reference: key.toUpperCase(), title: key, distance: 0, ...extra })
 
@@ -86,5 +89,96 @@ describe('cartographie — points d’attache des arêtes (CAR-10)', () => {
     expect(handlesFor(positions['service:1'], positions.app)).toEqual({ source: 's-bottom', target: 't-top' })
     expect(handlesFor(positions.host, positions['service:1'])).toEqual({ source: 's-right', target: 't-right' })
     expect(handlesFor({ x: 0, y: 10 }, { x: 300, y: 10 })).toEqual({ source: 's-bottom', target: 't-bottom' })
+    expect(handlesFor({ x: 0, y: 0 }, { x: 300, y: 0 }, 'horizontal')).toEqual({ source: 's-right', target: 't-left' })
+  })
+})
+
+describe('cartographie — orientation horizontale et repli de tiers', () => {
+  it('range Tier 0 à gauche, Tier 1 au milieu, Tier 2 à droite en mode horizontal', () => {
+    const nodes = [node('db', 0), node('service:1', 2), node('app', 1)]
+    const { positions, bands } = layout(nodes, [], { orientation: 'horizontal' })
+    expect(positions.db.x).toBeLessThan(positions.app.x)
+    expect(positions.app.x).toBeLessThan(positions['service:1'].x)
+    expect(bands.map(b => b.tier)).toEqual([0, 1, 2])
+  })
+
+  it('replie un tier sans placer ses nœuds tout en gardant son compteur', () => {
+    const nodes = [node('service:1', 2), node('app', 1), node('vm', 0)]
+    const { positions, bands } = layout(nodes, [], { collapsedTiers: new Set([0]) })
+    expect(positions.vm).toBeUndefined()
+    expect(bands.find(b => b.tier === 0).collapsed).toBe(true)
+    expect(bands.find(b => b.tier === 0).count).toBe(1)
+  })
+})
+
+describe('cartographie — multi-pannes, projecteur, chemin A→B, SPOF et clusters', () => {
+  const sample = {
+    nodes: [
+      node('service:1', 2, { criticality: 'Critique' }),
+      node('service:2', 2, { criticality: 'Élevée' }),
+      node('app1', 1),
+      node('app2', 1),
+      node('db', 1),
+      node('host', 0),
+      node('vm1', 0), node('vm2', 0), node('vm3', 0), node('vm4', 0),
+      node('alone', 0),
+    ],
+    edges: [
+      { source: 'app1', target: 'service:1', relation: 'Supporte' },
+      { source: 'app2', target: 'service:2', relation: 'Supporte' },
+      { source: 'app1', target: 'db', relation: 'Écrit' },
+      { source: 'app2', target: 'db', relation: 'Lit' },
+      { source: 'host', target: 'vm1', relation: 'Héberge' },
+      { source: 'host', target: 'vm2', relation: 'Héberge' },
+      { source: 'host', target: 'vm3', relation: 'Héberge' },
+      { source: 'host', target: 'vm4', relation: 'Héberge' },
+    ],
+  }
+
+  it('calcule les distances d’impact en simulation multi-pannes', () => {
+    const res = touchedByMany(sample, ['db', 'host'])
+    expect(res.distances.get('db')).toBe(0)
+    expect(res.distances.get('app1')).toBe(1)
+    expect(res.distances.get('service:1')).toBe(2)
+    expect(res.distances.get('vm1')).toBe(1)
+    expect(res.nodes.has('db')).toBe(false)
+    expect(res.nodes.has('service:2')).toBe(true)
+  })
+
+  it('isole le voisinage amont, aval ou complet (mode projecteur)', () => {
+    expect([...neighborhood(sample, 'app1', 'upstream').nodes].sort()).toEqual(['app1', 'db'])
+    expect([...neighborhood(sample, 'app1', 'downstream').nodes].sort()).toEqual(['app1', 'service:1'])
+    expect([...neighborhood(sample, 'app1', 'both').nodes].sort()).toEqual(['app1', 'db', 'service:1'])
+  })
+
+  it('trouve le plus court chemin entre deux éléments ou signale son absence', () => {
+    const p = shortestPath(sample, 'service:1', 'service:2')
+    expect(p.found).toBe(true)
+    expect([...p.nodes].sort()).toEqual(['app1', 'app2', 'db', 'service:1', 'service:2'])
+    expect(p.edges.size).toBe(4)
+    expect(shortestPath(sample, 'service:1', 'alone').found).toBe(false)
+  })
+
+  it('détecte les SPOF et calcule les degrés amont/aval', () => {
+    const spofs = detectSpofs(sample)
+    expect(spofs.has('db')).toBe(true)
+    expect(spofs.get('db')).toHaveLength(2)
+    expect(spofs.has('service:1')).toBe(false)
+    const deg = nodeDegrees(sample)
+    expect(deg.get('db')).toEqual({ up: 0, down: 2 })
+    expect(deg.get('app1')).toEqual({ up: 1, down: 1 })
+  })
+
+  it('identifie les clusters d’hébergement repliables et filtre relations/isolés', () => {
+    expect(isFlowRelation('Écrit')).toBe(true)
+    expect(isFlowRelation('Héberge')).toBe(false)
+    const clusters = foldableClusters(sample)
+    expect(clusters.get('host')?.size).toBe(4)
+
+    const filtered = filterMap(sample, { relationKind: 'structure', hideIsolated: true, collapsedClusters: new Set(['host']) })
+    expect(filtered.clusterSizes.get('host')).toBe(4)
+    expect(filtered.map.nodes.some(n => n.key === 'vm1')).toBe(false)
+    expect(filtered.map.nodes.some(n => n.key === 'alone')).toBe(false)
+    expect(filtered.map.edges.every(e => !isFlowRelation(e.relation))).toBe(true)
   })
 })
