@@ -17,8 +17,11 @@ namespace Tafarina.Api.Core.Audit;
 [Authorize(Policy = "User")]
 public class AuditController(AppDbContext db, PerimeterAccess access) : ControllerBase
 {
+    public const int DefaultPageSize = 100;
+    public const int MaxPageSize = 500;
+
     [HttpGet]
-    public async Task<IActionResult> List([FromQuery] string type, [FromQuery] int id)
+    public async Task<IActionResult> List([FromQuery] string type, [FromQuery] int id, [FromQuery] int page = 1, [FromQuery] int size = DefaultPageSize)
     {
         var scope = await access.GetAsync();
         if (!scope.Global)
@@ -27,9 +30,14 @@ public class AuditController(AppDbContext db, PerimeterAccess access) : Controll
             var target = kind is null ? null : await kind.Query(db).FirstOrDefaultAsync(t => t.Id == id);
             if (target is null || !scope.Sees(target)) return NotFound();
         }
-        var entries = await db.AuditEntries.AsNoTracking()
-            .Where(a => a.EntityType == type && a.EntityId == id)
+        page = Math.Max(1, page);
+        size = Math.Clamp(size, 1, MaxPageSize);
+        var query = db.AuditEntries.AsNoTracking().Where(a => a.EntityType == type && a.EntityId == id);
+        var total = await query.CountAsync();
+        Response.Headers["X-Total-Count"] = total.ToString();
+        var entries = await query
             .OrderByDescending(a => a.At).ThenByDescending(a => a.Id)
+            .Skip((page - 1) * size).Take(size)
             .Select(a => AuditEntryView.From(a)).ToListAsync();
         return Ok(await MaskLinksAsync(db, scope, entries));
     }

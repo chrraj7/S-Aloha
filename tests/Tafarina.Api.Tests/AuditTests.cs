@@ -250,4 +250,24 @@ public class AuditTests(ApiFixture api)
         var entry = (await History(admin, "problem", Id(p))).First();
         Assert.Equal(("Transition forcée", "Reprise"), (S(entry, "action"), S(entry, "reason")));
     }
+
+    [Fact]
+    public async Task SOC_20_audit_pagine_avec_X_Total_Count()
+    {
+        var c = api.Client("User", "page.soc20");
+        var i = await Json(await c.PostAsJsonAsync("/api/incidents", Incident("Audit paginé 1")));
+        await Json(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("Audit paginé 2", "Élevé")));
+        await Json(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("Audit paginé 3", "Moyen")));
+
+        var r1 = await c.GetAsync($"/api/audit?type=incident&id={Id(i)}&page=1&size=2");
+        var p1 = (await Json(r1)).EnumerateArray().ToArray();
+        var total = int.Parse(r1.Headers.GetValues("X-Total-Count").Single());
+        Assert.True(total >= 4);
+        Assert.Equal(2, p1.Length);
+
+        var r2 = await c.GetAsync($"/api/audit?type=incident&id={Id(i)}&page=2&size=2");
+        var p2 = (await Json(r2)).EnumerateArray().ToArray();
+        Assert.Equal(2, p2.Length);
+        Assert.Empty(p1.Select(x => x.GetProperty("id").GetInt64()).Intersect(p2.Select(x => x.GetProperty("id").GetInt64())));
+    }
 }
