@@ -105,6 +105,37 @@ public class ChangeLifecycleTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task CHG_04_CHG_15_le_resultat_attend_la_mise_en_oeuvre_et_un_echec_apres_cloture_exige_la_revue()
+    {
+        // #935, cas 1 : un changement standard Autorisé ne reçoit pas de résultat ; son modèle reste en service.
+        var m = api.Client("Manager", "chg935.manager");
+        var model = await Json(await m.PostAsJsonAsync("/api/standard-changes", new
+        {
+            name = "Modèle #935", description = "Tests", implementationPlan = "Appliquer", backoutPlan = "Restaurer", risk = "Faible"
+        }));
+        var u = api.Client("User", "chg935.user");
+        var standard = await Json(await u.PostAsJsonAsync("/api/changes", new
+        {
+            title = "CHG standard", changeType = "Standard", risk = "Faible", standardModelId = Id(model), implementationPlan = "", backoutPlan = ""
+        }));
+        Assert.Equal("Autorisé", standard.GetProperty("status").GetString());
+        var early = JsonSerializer.Deserialize<Dictionary<string, object?>>(standard.GetRawText())!;
+        early["outcome"] = "Échoué";
+        Assert.Contains("mis en œuvre", await Refused(await u.PutAsJsonAsync($"/api/changes/{Id(standard)}", early)));
+        var kept = (await Json(await m.GetAsync("/api/standard-changes?all=true"))).EnumerateArray().Single(x => Id(x) == Id(model));
+        Assert.Equal(JsonValueKind.Null, kept.GetProperty("suspendedAt").ValueKind);
+        Assert.Equal(JsonValueKind.Null, (await Json(await u.GetAsync($"/api/changes/{Id(standard)}"))).GetProperty("outcome").ValueKind);
+
+        // Cas 2 : un changement clos « Réussi » passé « Échoué » exige la revue post-implémentation.
+        var (r, url) = await Planned("Normal", "chg935");
+        await Json(await r.PutAsJsonAsync(url, Change("Normal", "Mis en œuvre", Slot)));
+        await Json(await r.PutAsJsonAsync(url, Change("Normal", "Clos", Slot, Slot.AddHours(1), "Réussi")));
+        Assert.Contains("revue post-implémentation", await Refused(await r.PutAsJsonAsync(url, Change("Normal", "Clos", Slot, Slot.AddHours(1), "Échoué"))));
+        var failed = await Json(await r.PutAsJsonAsync(url, Change("Normal", "Clos", Slot, Slot.AddHours(1), "Échoué", "Régression constatée le lendemain ; test de non-régression ajouté.")));
+        Assert.Equal("Échoué", failed.GetProperty("outcome").GetString());
+    }
+
+    [Fact]
     public async Task CHG_15_un_changement_urgent_mis_en_oeuvre_ne_quitte_pas_Urgent_pour_eviter_la_revue()
     {
         object Body(string type, string status, DateTime? end = null, string? pir = null) =>
