@@ -1806,15 +1806,23 @@ label.inline-check.regular { font-weight: 400; }
 .map-subbar-check input { width: auto; margin: 0; }
 
 .map-stage-wrap { position: relative; }
-.map-stage-wrap.is-fullscreen {
+/* Plein écran du navigateur ; en position fixe là où il n'en offre pas pour un élément (iPhone). */
+.map-panel.is-fullscreen {
   position: fixed;
   inset: 0;
   z-index: 60;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  padding: 12px;
   background: var(--bg-app);
 }
+.map-panel.is-fullscreen .map-stage-wrap { flex: 1 0 360px; display: flex; flex-direction: column; }
+.map-panel.is-fullscreen .cmdb-flow { flex: 1; height: auto; }
 .map-inspector {
   position: absolute;
-  top: 12px;
+  /* Sous les boutons de la carte (« Tout voir », « Plein écran »), qui restent à portée. */
+  top: 60px;
   right: 12px;
   bottom: 12px;
   width: min(330px, calc(100% - 24px));

@@ -1,8 +1,11 @@
 import React from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import CmdbMapPanel from './CmdbMapPanel'
+import { api } from '../../../api'
+
+vi.mock('../../../api', () => ({ api: { configurationItems: { critical: vi.fn() } } }))
 
 // La carte React Flow ne se dessine pas dans jsdom : elle est remplacée par une liste cliquable de ses nœuds.
 let lastFlowProps
@@ -138,4 +141,75 @@ it('ouvre le tiroir d’inspection au clic simple, isole la chaîne (projecteur)
   fireEvent.click(within(carte).getByText('SVC-1'))
   expect(screen.getByText(/2 sauts \(3 éléments\)/)).toBeTruthy()
   expect(lastFlowProps.shortest.found).toBe(true)
+})
+
+const chain = {
+  nodes: [
+    { key: 'service:1', kind: 'service', id: 1, tier: 2, reference: 'SVC-1', title: 'Messagerie', status: 'En service', criticality: 'Élevée', hidden: false, distance: 0 },
+    { key: 'ci:1', kind: 'ci', id: 1, tier: 1, reference: 'APP-1', title: 'Courrier', ciType: 'Application', status: 'En service', hidden: false, distance: 1 },
+    { key: 'ci:2', kind: 'ci', id: 2, tier: 1, reference: 'DAT-1', title: 'Boîtes', ciType: 'Données', status: 'En service', hidden: false, distance: 2 },
+    { key: 'ci:3', kind: 'ci', id: 3, tier: 0, reference: 'SRV-1', title: 'Hôte', ciType: 'Serveur', status: 'En service', hidden: false, distance: 2 },
+  ],
+  edges: [
+    { source: 'ci:1', target: 'service:1', relation: 'Supporte' }, { source: 'ci:1', target: 'ci:2', relation: 'Lit' },
+    { source: 'ci:3', target: 'ci:1', relation: 'Héberge' },
+  ],
+  truncated: false, omitted: 0, tooMany: false, count: 4,
+}
+const simulation = () => screen.getByText(/Simulation seulement/, { selector: 'div.notice' }).textContent
+
+it('CAR-12 : l’affichage choisi ne change pas le résultat d’une simulation', async () => {
+  show(chain)
+  fireEvent.change(await screen.findByLabelText('Simuler la panne d’un élément'), { target: { value: 'ci:3' } })
+  expect(simulation()).toContain('Si SRV-1 Hôte tombe : 2 éléments touchés, dont le service Messagerie.')
+  // Le tier de l'application replié : la panne va toujours jusqu'au service.
+  act(() => lastFlowProps.onToggleTier(1))
+  expect(lastFlowProps.map.nodes.map(n => n.key)).not.toContain('ci:1')
+  expect(simulation()).toContain('2 éléments touchés, dont le service Messagerie. 1 n’est pas dessiné avec l’affichage choisi.')
+  // Le tier de l'élément en panne replié : il garde son nom.
+  act(() => lastFlowProps.onToggleTier(0))
+  expect(simulation()).toContain('Si SRV-1 Hôte tombe : 2 éléments touchés')
+  act(() => { lastFlowProps.onToggleTier(0); lastFlowProps.onToggleTier(1) })
+  // Les relations de données masquées : la perte des données touche toujours l'application et le service.
+  fireEvent.change(screen.getByLabelText('Simuler la panne d’un élément'), { target: { value: 'ci:2' } })
+  fireEvent.change(screen.getByLabelText('Filtrer par famille de relations'), { target: { value: 'structure' } })
+  expect(simulation()).toContain('Si DAT-1 Boîtes tombe : 2 éléments touchés, dont le service Messagerie.')
+  // L'arête dessinée à un autre rang reste désignée par celui de la carte entière.
+  expect(lastFlowProps.map.edges.filter(e => lastFlowProps.touched.edges.has(e.index)).map(e => e.relation)).toEqual(['Supporte'])
+})
+
+it('CAR-11 : la recherche et le tableau portent sur la carte entière ; un résultat replié est redessiné', async () => {
+  show(chain)
+  await screen.findByRole('list', { name: 'Carte de la CMDB' })
+  act(() => lastFlowProps.onToggleTier(0))
+  expect(lastFlowProps.map.nodes.map(n => n.key)).not.toContain('ci:3')
+  fireEvent.change(screen.getByLabelText('Chercher un élément de la carte'), { target: { value: 'hôte' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Chercher' }))
+  expect(lastFlowProps.map.nodes.map(n => n.key)).toContain('ci:3')
+  expect(lastFlowProps.found).toBe('ci:3')
+  act(() => lastFlowProps.onToggleTier(0))
+  fireEvent.change(screen.getByLabelText('Chercher un élément de la carte'), { target: { value: '' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Tableau' }))
+  expect(within(screen.getByRole('table', { name: 'Carte en tableau' })).getAllByText('SRV-1')).toHaveLength(1)
+})
+
+it('CAR-14 : les composants critiques viennent de l’API, à la demande, avec ce que leur perte touche', async () => {
+  api.configurationItems.critical.mockResolvedValue([{ id: 3, touches: ['SVC-1 Messagerie'] }, { id: 99, touches: ['SVC-9 Ailleurs'] }])
+  show(chain)
+  const button = await screen.findByRole('button', { name: 'Composants critiques' })
+  expect(api.configurationItems.critical).not.toHaveBeenCalled()
+  fireEvent.click(button)
+  // Seuls ceux de la carte comptent.
+  expect(await screen.findByRole('button', { name: 'Composants critiques (1)' })).toBeTruthy()
+  expect(lastFlowProps.showCritical).toBe(true)
+  fireEvent.click(screen.getByText('SRV-1', { selector: 'li' }))
+  expect(screen.getByText('Sa perte touche : SVC-1 Messagerie.')).toBeTruthy()
+})
+
+it('dit que la liste des composants critiques n’a pas pu être lue', async () => {
+  api.configurationItems.critical.mockRejectedValue(new Error('Service indisponible'))
+  show(chain)
+  fireEvent.click(await screen.findByRole('button', { name: 'Composants critiques' }))
+  expect(await screen.findByText('Service indisponible')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Composants critiques' }).getAttribute('aria-pressed')).toBe('false')
 })

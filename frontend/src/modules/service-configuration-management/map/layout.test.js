@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   layout, propagation, tableRows, touchedBy, touchedByMany, handlesFor, PER_ROW, tierLabel,
-  neighborhood, shortestPath, detectSpofs, foldableClusters, filterMap, isFlowRelation, nodeDegrees,
+  neighborhood, shortestPath, foldableClusters, filterMap, isFlowRelation, nodeDegrees,
 } from './layout'
 
 const node = (key, tier, extra = {}) => ({ key, tier, kind: key.startsWith('service') ? 'service' : 'ci', id: 1, reference: key.toUpperCase(), title: key, distance: 0, ...extra })
@@ -111,7 +111,7 @@ describe('cartographie — orientation horizontale et repli de tiers', () => {
   })
 })
 
-describe('cartographie — multi-pannes, projecteur, chemin A→B, SPOF et clusters', () => {
+describe('cartographie — multi-pannes, projecteur, chemin A→B et clusters', () => {
   const sample = {
     nodes: [
       node('service:1', 2, { criticality: 'Critique' }),
@@ -159,11 +159,19 @@ describe('cartographie — multi-pannes, projecteur, chemin A→B, SPOF et clust
     expect(shortestPath(sample, 'service:1', 'alone').found).toBe(false)
   })
 
-  it('détecte les SPOF et calcule les degrés amont/aval', () => {
-    const spofs = detectSpofs(sample)
-    expect(spofs.has('db')).toBe(true)
-    expect(spofs.get('db')).toHaveLength(2)
-    expect(spofs.has('service:1')).toBe(false)
+  it('garde à chaque arête dessinée son rang dans la carte entière, par lequel les analyses la désignent', () => {
+    const { map } = filterMap(sample, { relationKind: 'flow' })
+    expect(map.edges.map(e => e.index)).toEqual([2, 3])
+    expect(map.edges.every(e => sample.edges[e.index].source === e.source)).toBe(true)
+  })
+
+  it('donne à une bande étroite la place de son titre', () => {
+    const { bands, width } = layout([node('seul', 0)], [])
+    expect(bands.every(b => b.width >= 460)).toBe(true)
+    expect(bands[0].x + bands[0].width / 2).toBe(width / 2)
+  })
+
+  it('calcule les degrés amont/aval', () => {
     const deg = nodeDegrees(sample)
     expect(deg.get('db')).toEqual({ up: 0, down: 2 })
     expect(deg.get('app1')).toEqual({ up: 1, down: 1 })

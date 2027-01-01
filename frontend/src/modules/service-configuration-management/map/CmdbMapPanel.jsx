@@ -2,18 +2,22 @@
 // La carte (React Flow) est chargée à part, au premier affichage (CAR-10) ; le tableau, non (CAR-11).
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { api } from '../../../api'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
 import { downloadCsv } from '../../../core/pages/reporting/exportCsv'
 import {
   TIERS, tableRows, tierLabel, nodeName, nodeHref,
-  touchedByMany, neighborhood, shortestPath, detectSpofs, nodeDegrees, adjacency, filterMap,
+  touchedByMany, neighborhood, shortestPath, nodeDegrees, adjacency, filterMap,
 } from './layout'
 import DataTable from '../../../core/components/DataTable'
 
 const CmdbFlow = lazy(() => import('./CmdbFlow'))
 
 const matches = (n, q) => !!n && !n.hidden && `${n.reference} ${n.title} ${n.ciType ?? ''}`.toLowerCase().includes(q)
+
+/** Une analyse compte aussi ce que l'affichage réglé ne dessine pas : elle le dit. */
+const hiddenText = n => n > 1 ? `${n} ne sont pas dessinés avec l’affichage choisi.` : '1 n’est pas dessiné avec l’affichage choisi.'
 
 function NodeName({ node }) {
   if (!node) return '—'
@@ -51,7 +55,7 @@ export function MapTable({ map, query = '', onFocusNode }) {
 
 /** Tiroir latéral d'inspection au clic simple sur un élément de la carte. */
 function MapInspector({
-  node, map, spofServices, coherenceMessages, spotlight, onSpotlight,
+  node, map, critical, coherenceMessages, spotlight, onSpotlight,
   isFailing, onToggleFailing, onStartPath, onJump, onClose,
 }) {
   const { out, inc } = useMemo(() => adjacency(map), [map])
@@ -90,10 +94,10 @@ function MapInspector({
         </div>
       )}
 
-      {spofServices?.length > 0 && (
+      {critical && (
         <div className="notice warn map-inspector-alert" role="status">
-          <strong>Point unique de défaillance (SPOF)</strong>
-          <div>Sa panne touche {spofServices.length} service{spofServices.length > 1 ? 's' : ''} : {spofServices.map(s => s.title).join(', ')}.</div>
+          <strong>Composant critique</strong>
+          <div>Sa perte touche : {critical.touches.join(', ')}.</div>
         </div>
       )}
 
@@ -163,14 +167,19 @@ function MapInspector({
 /**
  * Une carte : `load()` la demande à l'API (rechargée quand `reloadKey` change) ; `csvName`, le nom de l'export ;
  * `children`, des filtres au-dessus. Bascule carte et tableau, recherche 1/N, tiroir d'inspection, projecteur,
- * simulation multi-pannes, chemin A→B, SPOF, orientation V/H, repli des tiers/clusters et export CSV/SVG.
+ * simulation multi-pannes, chemin A→B, composants critiques, orientation V/H, repli des tiers/clusters, export CSV/SVG.
+ * Les réglages d'affichage ne changent que le dessin : toute analyse se fait sur la carte entière, sinon replier un
+ * tier ferait annoncer qu'une panne ne touche rien (CAR-12).
  */
 export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
   const navigate = useNavigate()
-  const flowContainerRef = useRef(null)
+  const panelRef = useRef(null)
+  const exportRef = useRef(null)
   const searchInputRef = useRef(null)
 
   const [map, setMap] = useState(null)
+  const mapRef = useRef(null)
+  mapRef.current = map
   const [error, setError] = useState('')
   // Sur téléphone la carte est un trait : la vue en tableau s'ouvre d'abord, la carte reste à un clic.
   const [mode, setMode] = useState(() => (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px)').matches ? 'tableau' : 'carte'))
@@ -188,7 +197,8 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
   const [pathMode, setPathMode] = useState(false)
   const [pathStart, setPathStart] = useState(null)
   const [pathEnd, setPathEnd] = useState(null)
-  const [showSpof, setShowSpof] = useState(false)
+  const [showCritical, setShowCritical] = useState(false)
+  const [critical, setCritical] = useState(null)   // Map clé → composant critique (CAR-14), lue au premier affichage
 
   // Options d'affichage
   const [orientation, setOrientation] = useState('vertical')
@@ -204,7 +214,8 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
     let live = true
     setMap(null); setError(''); setFound(null); setSelectedKey(null); setSpotlight('none')
     setSimMode(false); setFailingKeys(new Set()); setPathMode(false); setPathStart(null); setPathEnd(null)
-    setCollapsedTiers(new Set()); setCollapsedClusters(new Set()); setFullscreen(false)
+    setCollapsedTiers(new Set()); setCollapsedClusters(new Set())
+    setShowCritical(false); setCritical(null)
     Promise.resolve().then(load).then(m => live && setMap(m)).catch(e => live && setError(e.message))
     return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -219,7 +230,8 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
         e.preventDefault()
         searchInputRef.current.focus()
       } else if (e.key === 'Escape') {
-        if (fullscreen) setFullscreen(false)
+        // Le navigateur quitte lui-même son plein écran ; ici, le repli en feuille de style quand il n'en offre pas.
+        if (fullscreen && !document.fullscreenElement) setFullscreen(false)
         else if (selectedKey) { setSelectedKey(null); setSpotlight('none') }
       }
     }
@@ -232,12 +244,27 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
     [map, relationKind, hideIsolated, collapsedTiers, collapsedClusters],
   )
   const viewMap = filtered?.map ?? map
+  const drawn = useMemo(() => new Set((viewMap?.nodes ?? []).map(n => n.key)), [viewMap])
 
   const searchHits = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q || !viewMap?.nodes) return []
-    return viewMap.nodes.filter(n => matches(n, q))
-  }, [viewMap, query])
+    if (!q || !map?.nodes) return []
+    return map.nodes.filter(n => matches(n, q))
+  }, [map, query])
+
+  /** Amène la carte sur un élément ; s'il n'est pas dessiné, lève ce qui le cache. */
+  const goTo = key => {
+    const node = map.nodes.find(n => n.key === key)
+    if (!node) return
+    if (!drawn.has(key)) {
+      const host = [...(filtered?.clusters ?? [])].find(([, children]) => children.has(key))?.[0]
+      setCollapsedTiers(prev => { const next = new Set(prev); next.delete(node.tier); return next })
+      if (host) setCollapsedClusters(prev => { const next = new Set(prev); next.delete(host); return next })
+      setHideIsolated(false)
+    }
+    setFound(key)
+    setSelectedKey(key)
+  }
 
   const search = e => {
     e.preventDefault()
@@ -248,9 +275,10 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
       setError(`Aucun élément de la carte ne correspond à « ${query.trim()} ».`)
       return
     }
-    const idx = searchIndex % searchHits.length
-    setFound(searchHits[idx].key)
-    setSelectedKey(searchHits[idx].key)
+    const current = searchIndex % searchHits.length
+    // Valider de nouveau la même recherche passe au résultat suivant.
+    if (searchHits[current].key === found) { stepSearch(1); return }
+    goTo(searchHits[current].key)
     setError('')
   }
 
@@ -258,29 +286,18 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
     if (searchHits.length === 0) return
     const next = (searchIndex + delta + searchHits.length) % searchHits.length
     setSearchIndex(next)
-    setFound(searchHits[next].key)
-    setSelectedKey(searchHits[next].key)
+    goTo(searchHits[next].key)
     setError('')
   }
 
   const exportCsv = () => downloadCsv(csvName, [{
     title: 'Cartographie de la CMDB', header: ['Tier', 'Élément', 'Relation', 'Élément relié', 'Distance'],
-    rows: tableRows(viewMap).map(r => [tierLabel(r.tier), nodeName(r.node), r.relation, nodeName(r.other), r.distance]),
+    rows: tableRows(map).map(r => [tierLabel(r.tier), nodeName(r.node), r.relation, nodeName(r.other), r.distance]),
   }])
 
   const exportSvg = () => {
-    const svg = flowContainerRef.current?.querySelector('svg.react-flow__edges')
-    const root = flowContainerRef.current
-    if (!root) return
-    const rect = root.getBoundingClientRect()
-    const w = Math.max(800, Math.round(rect.width || 1000))
-    const h = Math.max(520, Math.round(rect.height || 620))
-    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg-app').trim() || 'transparent'
-    const clone = svg ? svg.cloneNode(true) : null
-    const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`
-      + `<rect width="100%" height="100%" fill="${bg}"/>`
-      + (clone ? clone.innerHTML : '')
-      + `</svg>`
+    const doc = exportRef.current?.()
+    if (!doc) return
     const blob = new Blob([doc], { type: 'image/svg+xml;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -292,27 +309,38 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
 
   // CAR-12 : panne simulée (simple ou multi-pannes), sans rien modifier ni notifier.
   const touched = useMemo(
-    () => (viewMap && failingKeys.size > 0 ? touchedByMany(viewMap, failingKeys) : null),
-    [viewMap, failingKeys],
+    () => (map?.nodes && failingKeys.size > 0 ? touchedByMany(map, failingKeys) : null),
+    [map, failingKeys],
   )
-  const byKey = useMemo(() => new Map((viewMap?.nodes ?? []).map(n => [n.key, n])), [viewMap])
+  const byKey = useMemo(() => new Map((map?.nodes ?? []).map(n => [n.key, n])), [map])
   const touchedServices = touched ? [...touched.nodes].map(k => byKey.get(k)).filter(n => n?.kind === 'service') : []
+  const undrawn = keys => [...keys].filter(k => !drawn.has(k)).length
 
   // Plus court chemin A -> B
   const shortest = useMemo(
-    () => (viewMap && pathMode && pathStart && pathEnd ? shortestPath(viewMap, pathStart, pathEnd) : null),
-    [viewMap, pathMode, pathStart, pathEnd],
+    () => (map && pathMode && pathStart && pathEnd ? shortestPath(map, pathStart, pathEnd) : null),
+    [map, pathMode, pathStart, pathEnd],
   )
 
   // Mode Projecteur (amont/aval/chaîne)
   const spotlightSet = useMemo(
-    () => (viewMap && selectedKey && spotlight !== 'none' ? neighborhood(viewMap, selectedKey, spotlight) : null),
-    [viewMap, selectedKey, spotlight],
+    () => (map && selectedKey && spotlight !== 'none' ? neighborhood(map, selectedKey, spotlight) : null),
+    [map, selectedKey, spotlight],
   )
 
-  // SPOF & degrés
-  const spofs = useMemo(() => (viewMap?.nodes ? detectSpofs(viewMap) : new Map()), [viewMap])
-  const degrees = useMemo(() => (viewMap?.nodes ? nodeDegrees(viewMap) : new Map()), [viewMap])
+  const degrees = useMemo(() => (map?.nodes ? nodeDegrees(map) : new Map()), [map])
+
+  // CAR-14 : les composants critiques se calculent dans l'API, sur toute la CMDB ; la carte ne fait que les montrer.
+  const toggleCritical = () => {
+    if (showCritical) { setShowCritical(false); return }
+    setShowCritical(true)
+    if (critical) return
+    const asked = map
+    api.configurationItems.critical()
+      .then(rows => mapRef.current === asked && setCritical(new Map(rows.map(c => [`ci:${c.id}`, c]))))
+      .catch(e => { if (mapRef.current === asked) { setShowCritical(false); setError(e.message) } })
+  }
+  const criticalCount = critical ? map.nodes.filter(n => critical.has(n.key)).length : 0
 
   // CAR-13 : écarts de continuité (carte d'un service), marqués sur leurs nœuds et détaillés dans l'inspecteur.
   const coherenceByKey = useMemo(() => {
@@ -327,9 +355,26 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
   const incoherent = useMemo(() => new Set(coherenceByKey.keys()), [coherenceByKey])
 
   const counts = useMemo(
-    () => map && TIERS.map(t => ({ ...t, count: filtered?.tierCounts.get(t.tier) ?? map.nodes.filter(n => n.tier === t.tier).length })),
-    [map, filtered],
+    () => map && TIERS.map(t => ({ ...t, count: map.nodes.filter(n => n.tier === t.tier).length })),
+    [map],
   )
+  // Jusqu'à 500 choix : la liste n'est pas reconstruite à chaque clic sur la carte.
+  const failureOptions = useMemo(
+    () => (map?.nodes ?? []).filter(n => !n.hidden).map(n => <option key={n.key} value={n.key}>{n.reference} {n.title}</option>),
+    [map],
+  )
+
+  // Plein écran du panneau entier : la recherche, la simulation et son résultat restent visibles.
+  useEffect(() => {
+    const sync = () => setFullscreen(!!panelRef.current && document.fullscreenElement === panelRef.current)
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) { document.exitFullscreen(); return }
+    if (fullscreen || !panelRef.current?.requestFullscreen) { setFullscreen(f => !f); return }
+    Promise.resolve(panelRef.current.requestFullscreen()).catch(() => setFullscreen(true))
+  }
 
   const toggleFailingKey = useCallback(key => {
     setPathMode(false); setPathStart(null); setPathEnd(null)
@@ -383,7 +428,7 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
   const failingNames = [...failingKeys].map(k => nodeName(byKey.get(k))).filter(Boolean)
 
   return (
-    <div>
+    <div ref={panelRef} className={'map-panel' + (fullscreen ? ' is-fullscreen' : '')}>
       {children}
       {error && <Notice tone="error">{error}</Notice>}
       {!map && !error && <Loading />}
@@ -399,7 +444,7 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
         <div className="map-toolbar">
           <div role="group" aria-label="Affichage" className="segmented">
             <button type="button" className={'btn small' + (mode === 'carte' ? '' : ' ghost')} aria-pressed={mode === 'carte'} onClick={() => setMode('carte')}>Carte</button>
-            <button type="button" className={'btn small' + (mode === 'tableau' ? '' : ' ghost')} aria-pressed={mode === 'tableau'} onClick={() => setMode('tableau')}>Tableau</button>
+            <button type="button" className={'btn small' + (mode === 'tableau' ? '' : ' ghost')} aria-pressed={mode === 'tableau'} onClick={() => { if (fullscreen) toggleFullscreen(); setMode('tableau') }}>Tableau</button>
           </div>
 
           <form onSubmit={search} className="map-search" role="search">
@@ -435,7 +480,7 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
             className="map-simulate"
           >
             <option value="">Simuler une panne…</option>
-            {map.nodes.filter(n => !n.hidden).map(n => <option key={n.key} value={n.key}>{n.reference} {n.title}</option>)}
+            {failureOptions}
           </select>
 
           <button type="button" className={'btn small' + (simMode ? '' : ' ghost')} aria-pressed={simMode}
@@ -454,10 +499,11 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
             Chemin A → B
           </button>
 
-          <button type="button" className={'btn small' + (showSpof ? '' : ' ghost')} aria-pressed={showSpof}
-            onClick={() => setShowSpof(s => !s)}>
-            SPOF ({spofs.size})
-          </button>
+          {mode === 'carte' && (
+            <button type="button" className={'btn small' + (showCritical ? '' : ' ghost')} aria-pressed={showCritical} onClick={toggleCritical}>
+              Composants critiques{critical ? ` (${criticalCount})` : ''}
+            </button>
+          )}
 
           <button type="button" className="btn ghost small map-options-toggle" aria-expanded={optionsOpen}
             onClick={() => setOptionsOpen(o => !o)}>
@@ -468,28 +514,30 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
         </div>
 
         <div className={'map-subbar' + (optionsOpen ? ' is-open' : '')}>
-          <label className="map-subbar-field">
-            <span className="muted small">Relations</span>
-            <select aria-label="Filtrer par famille de relations" value={relationKind} onChange={e => setRelationKind(e.target.value)}>
-              <option value="">Toutes</option>
-              <option value="structure">Structure (Héberge / Dépend / Supporte)</option>
-              <option value="flow">Flux et données (Se connecte / Lit / Écrit)</option>
-            </select>
-          </label>
+          {mode === 'carte' && <>
+            <label className="map-subbar-field">
+              <span className="muted small">Relations</span>
+              <select aria-label="Filtrer par famille de relations" value={relationKind} onChange={e => setRelationKind(e.target.value)}>
+                <option value="">Toutes</option>
+                <option value="structure">Structure (Héberge / Dépend / Supporte)</option>
+                <option value="flow">Flux et données (Se connecte / Lit / Écrit)</option>
+              </select>
+            </label>
 
-          <button type="button" className="btn ghost small" onClick={() => setOrientation(o => (o === 'vertical' ? 'horizontal' : 'vertical'))}>
-            Orientation : {orientation === 'vertical' ? 'Verticale ↕' : 'Horizontale ↔'}
-          </button>
+            <button type="button" className="btn ghost small" onClick={() => setOrientation(o => (o === 'vertical' ? 'horizontal' : 'vertical'))}>
+              Orientation : {orientation === 'vertical' ? 'Verticale ↕' : 'Horizontale ↔'}
+            </button>
 
-          <label className="map-subbar-check">
-            <input type="checkbox" checked={showAllLabels} onChange={e => setShowAllLabels(e.target.checked)} />
-            <span>Libellés d’arêtes</span>
-          </label>
+            <label className="map-subbar-check">
+              <input type="checkbox" checked={showAllLabels} onChange={e => setShowAllLabels(e.target.checked)} />
+              <span>Libellés d’arêtes</span>
+            </label>
 
-          <label className="map-subbar-check">
-            <input type="checkbox" checked={hideIsolated} onChange={e => setHideIsolated(e.target.checked)} />
-            <span>Masquer les isolés ({filtered?.isolatedCount ?? 0})</span>
-          </label>
+            <label className="map-subbar-check">
+              <input type="checkbox" checked={hideIsolated} onChange={e => setHideIsolated(e.target.checked)} />
+              <span>Masquer les isolés ({filtered?.isolatedCount ?? 0})</span>
+            </label>
+          </>}
 
           <button type="button" className="btn ghost small" onClick={exportCsv} disabled={map.nodes.length === 0}>Exporter (CSV / Excel)</button>
           {mode === 'carte' && (
@@ -507,6 +555,7 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
                 {touched.nodes.size === 0 ? 'rien d’autre sur cette carte n’est touché.'
                   : <>{touched.nodes.size} élément{touched.nodes.size > 1 ? 's' : ''} touché{touched.nodes.size > 1 ? 's' : ''}{touchedServices.length > 0
                     && <>, dont {touchedServices.length > 1 ? 'les services' : 'le service'} {touchedServices.map(s => s.title).join(', ')}</>}.</>}
+                {undrawn([...failingKeys, ...touched.nodes]) > 0 && ` ${hiddenText(undrawn([...failingKeys, ...touched.nodes]))}`}
                 {' '}Simulation seulement : rien n’est modifié ni notifié.{' '}
               </>
             )}
@@ -521,7 +570,7 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
             ) : !pathEnd ? (
               <><b>Chemin A → B</b> : départ <b>{nodeName(byKey.get(pathStart))}</b> — cliquez sur la destination (B). </>
             ) : shortest?.found ? (
-              <><b>Chemin {nodeName(byKey.get(pathStart))} → {nodeName(byKey.get(pathEnd))}</b> : {shortest.edges.size} saut{shortest.edges.size > 1 ? 's' : ''} ({shortest.nodes.size} éléments). </>
+              <><b>Chemin {nodeName(byKey.get(pathStart))} → {nodeName(byKey.get(pathEnd))}</b> : {shortest.edges.size} saut{shortest.edges.size > 1 ? 's' : ''} ({shortest.nodes.size} éléments).{undrawn(shortest.nodes) > 0 && ` ${hiddenText(undrawn(shortest.nodes))}`} </>
             ) : (
               <>Aucun chemin reliant <b>{nodeName(byKey.get(pathStart))}</b> et <b>{nodeName(byKey.get(pathEnd))}</b> sur cette carte. </>
             )}
@@ -531,7 +580,7 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
 
         {spotlightSet && !touched && !shortest?.found && selectedNode && (
           <div className="notice info" role="status">
-            <b>Mode Projecteur</b> ({spotlight === 'upstream' ? 'amont' : spotlight === 'downstream' ? 'aval' : 'amont + aval'}) autour de <b>{nodeName(selectedNode)}</b> : {spotlightSet.nodes.size} élément{spotlightSet.nodes.size > 1 ? 's' : ''} isolé{spotlightSet.nodes.size > 1 ? 's' : ''}.{' '}
+            <b>Mode Projecteur</b> ({spotlight === 'upstream' ? 'amont' : spotlight === 'downstream' ? 'aval' : 'amont + aval'}) autour de <b>{nodeName(selectedNode)}</b> : {spotlightSet.nodes.size} élément{spotlightSet.nodes.size > 1 ? 's' : ''} isolé{spotlightSet.nodes.size > 1 ? 's' : ''}.{undrawn(spotlightSet.nodes) > 0 && ` ${hiddenText(undrawn(spotlightSet.nodes))}`}{' '}
             <button type="button" className="btn ghost small" onClick={() => setSpotlight('none')}>Tout réafficher</button>
           </div>
         )}
@@ -539,15 +588,15 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
         {map.nodes.length === 0 ? <p className="muted">Aucun élément à cartographier.</p>
           : mode === 'tableau' ? (
             <MapTable
-              map={viewMap}
+              map={map}
               query={query}
-              onFocusNode={key => { setMode('carte'); setSelectedKey(key); setFound(key) }}
+              onFocusNode={key => { setMode('carte'); goTo(key) }}
             />
           ) : (
             <Suspense fallback={<Loading />}>
-              <div className={'map-stage-wrap' + (fullscreen ? ' is-fullscreen' : '')}>
+              <div className="map-stage-wrap">
                 <CmdbFlow
-                  containerRef={flowContainerRef}
+                  exportRef={exportRef}
                   map={viewMap}
                   found={found}
                   selected={selectedKey}
@@ -558,8 +607,8 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
                   shortest={shortest}
                   incoherent={incoherent}
                   coherenceByKey={coherenceByKey}
-                  spofs={spofs}
-                  showSpof={showSpof}
+                  critical={critical}
+                  showCritical={showCritical}
                   showAllLabels={showAllLabels}
                   orientation={orientation}
                   collapsedTiers={collapsedTiers}
@@ -572,13 +621,13 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
                   onSelect={handleSelectNode}
                   onPaneClick={() => { if (!simMode && !pathMode) { setSelectedKey(null); setSpotlight('none') } }}
                   fullscreen={fullscreen}
-                  onToggleFullscreen={() => setFullscreen(f => !f)}
+                  onToggleFullscreen={toggleFullscreen}
                 />
                 {selectedNode && (
                   <MapInspector
                     node={selectedNode}
-                    map={viewMap}
-                    spofServices={spofs.get(selectedNode.key)}
+                    map={map}
+                    critical={critical?.get(selectedNode.key)}
                     coherenceMessages={coherenceByKey.get(selectedNode.key)}
                     spotlight={spotlight}
                     onSpotlight={setSpotlight}
@@ -588,7 +637,7 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
                       setSimMode(false); setFailingKeys(new Set())
                       setPathMode(true); setPathStart(selectedNode.key); setPathEnd(null)
                     }}
-                    onJump={key => { setSelectedKey(key); setFound(key) }}
+                    onJump={goTo}
                     onClose={() => { setSelectedKey(null); setSpotlight('none') }}
                   />
                 )}
@@ -597,7 +646,7 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
                 <span className="map-legend-item"><span className="map-swatch is-service" />Service</span>
                 <span className="map-legend-item"><span className="map-swatch is-ci" />CI</span>
                 <span className="map-legend-item"><span className="map-swatch is-down" />Hors service / Impact +1</span>
-                <span className="map-legend-item"><span className="map-swatch is-warn" />Impact +2 / SPOF / Écart (!)</span>
+                <span className="map-legend-item"><span className="map-swatch is-warn" />Impact +2 et plus / Critique / Écart (!)</span>
                 <span className="map-legend-item"><span className="map-line is-solid" />Structure</span>
                 <span className="map-legend-item"><span className="map-line is-dashed" />Flux réseau / données</span>
                 <span className="map-legend-hint">Flèches : de ce qui tombe vers ce qui est touché · Clic = inspecter · Double-clic = fiche</span>

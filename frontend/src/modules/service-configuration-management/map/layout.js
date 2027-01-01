@@ -1,5 +1,5 @@
 // Cartographie de la CMDB (F19) : mise en page en trois tiers (verticale ou horizontale),
-// analyse de propagation multi-pannes, voisinage (projecteur), plus court chemin et SPOF,
+// analyse de propagation multi-pannes, voisinage (projecteur) et plus court chemin,
 // sans dépendance externe, pour la carte (React Flow) comme pour la vue en tableau.
 
 /** CAR-01 : les trois tiers, du haut vers le bas (ou de droite à gauche en horizontal). */
@@ -32,6 +32,8 @@ const GAP_Y = 40
 const BAND_PADDING = 38
 const BAND_COLLAPSED_V = 44
 const BAND_COLLAPSED_H = 148
+/** Largeur sous laquelle le titre d'une bande et son bouton ne tiennent plus sur une ligne. */
+const BAND_MIN_WIDTH = 460
 /** Écart vertical au-delà duquel une arête saute au moins une ligne (deux lignes voisines, même de deux tiers, sont plus proches). */
 const LONG_EDGE = NODE_HEIGHT + 2 * BAND_PADDING + 4
 
@@ -153,6 +155,7 @@ export function layout(nodes, edges, options = {}) {
 
   const widest = Math.max(1, ...allLines.map(l => l.length))
   const width = widest * (NODE_WIDTH + GAP_X) - GAP_X
+  const bandWidth = Math.max(width + 120, BAND_MIN_WIDTH)
   let y = 0
   for (const { tier, label, collapsed, count, lines } of tiers) {
     const height = collapsed ? BAND_COLLAPSED_V : BAND_PADDING * 2 + lines.length * NODE_HEIGHT + (lines.length - 1) * GAP_Y
@@ -164,7 +167,7 @@ export function layout(nodes, edges, options = {}) {
         })
       })
     }
-    bands.push({ tier, label, x: -60, y, width: width + 120, height, collapsed, count })
+    bands.push({ tier, label, x: (width - bandWidth) / 2, y, width: bandWidth, height, collapsed, count })
     y += height
   }
   return { positions, bands, width, height: y }
@@ -279,25 +282,6 @@ export function shortestPath(map, startKey, endKey) {
 }
 
 /**
- * Détection des points uniques de défaillance (SPOF) : CI non masqué dont la panne touche
- * au moins 2 services, ou au moins 1 service critique avec 2+ éléments touchés au total.
- * Renvoie une Map clé → liste des services impactés.
- */
-export function detectSpofs(map) {
-  const byKey = new Map(map.nodes.map(n => [n.key, n]))
-  const spofs = new Map()
-  for (const n of map.nodes) {
-    if (n.kind === 'service' || n.hidden) continue
-    const { nodes } = touchedBy(map, n.key)
-    if (nodes.size === 0) continue
-    const services = [...nodes].map(k => byKey.get(k)).filter(x => x?.kind === 'service')
-    const hasCrit = services.some(s => s.criticality === 'Critique' || s.criticality === 'Élevée')
-    if (services.length >= 2 || (hasCrit && nodes.size >= 2)) spofs.set(n.key, services)
-  }
-  return spofs
-}
-
-/**
  * Groupes repliables automatiques : un hôte portant au moins `minChildren` CI hébergés (`Héberge`)
  * qui n'ont pas d'autre relation vers le bas (feuilles d'hébergement) peut replier ces enfants.
  * Renvoie Map<hostKey, Set<childKey>>.
@@ -324,7 +308,8 @@ export function foldableClusters(map, minChildren = 4) {
 
 /**
  * Filtre local d'affichage (famille de relations, éléments isolés, tiers repliés, clusters repliés)
- * sans rappeler l'API. Garde le compte exact d'isolés et de nœuds par tier.
+ * sans rappeler l'API. Ne sert qu'au dessin : les analyses (CAR-12, chemin, projecteur, recherche) se font sur la carte
+ * entière. Chaque arête garde donc son rang dans celle-ci (`index`), par lequel les analyses la désignent.
  */
 export function filterMap(map, { relationKind = '', hideIsolated = false, collapsedTiers = null, collapsedClusters = null } = {}) {
   const clusters = foldableClusters(map)
@@ -335,7 +320,7 @@ export function filterMap(map, { relationKind = '', hideIsolated = false, collap
     if (collapsedClusters?.has(host)) for (const c of children) hiddenByCluster.add(c)
   }
 
-  let edges = map.edges
+  let edges = map.edges.map((e, index) => ({ ...e, index }))
   if (relationKind === 'structure') edges = edges.filter(e => !isFlowRelation(e.relation))
   else if (relationKind === 'flow') edges = edges.filter(e => isFlowRelation(e.relation))
 
@@ -359,6 +344,7 @@ export function filterMap(map, { relationKind = '', hideIsolated = false, collap
     isolatedCount,
     tierCounts,
     clusterSizes,
+    clusters,
   }
 }
 
