@@ -1,3 +1,3 @@
 ### Modifié
 
-- Interface : chargement à la demande (`React.lazy` et `Suspense`) des pages secondaires dans `App.jsx` pour alléger le bundle initial (#995).
+- **Interface** : les pages se chargent à leur première ouverture ; le script téléchargé dès la connexion passe de 966 à 378 Ko (274 à 117 Ko compressé, #995).
