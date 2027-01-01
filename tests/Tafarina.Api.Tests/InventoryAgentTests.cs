@@ -473,4 +473,41 @@ public class InventoryAgentTests(ApiFixture api)
         Assert.False(AgentReports.Outdated("v1.2.0", "1.1.0"));
         Assert.False(AgentReports.Outdated("dev", "1.1.0"));
     }
+
+    [Fact]
+    public async Task CFG_62_une_identite_en_attente_d_accord_est_signalee_au_gestionnaire()
+    {
+        AgentEnrollGuard.Reset();
+        var (p, manager) = await Perimeter($"cfg62b-{Guid.NewGuid():N}"[..16]);
+        var name = $"srv-62-{p}";
+        await Server(manager, p, name, $"SN-62-{p}", "00:1A:2B:3C:62:01");
+        var token = await Token(manager, p);
+        var pending = await Enroll(token, name);
+        var fresh = await Enroll(token, $"pc-neuf-{p}");
+
+        // Le nom d'un CI : l'identité attend l'accord, signalée dans la liste et dans les relances de la console.
+        JsonElement Row(JsonElement list, int id) => list.GetProperty("agents").EnumerateArray().Single(a => Id(a) == id);
+        var list = await Json(await manager.GetAsync("/api/discovery/agents"));
+        Assert.StartsWith("En attente d'accord", Row(list, pending.Id).GetProperty("followUp").GetString());
+        Assert.Equal(JsonValueKind.Null, Row(list, fresh.Id).GetProperty("followUp").ValueKind);
+        var console = await Json(await manager.GetAsync($"/api/console?perimeter={p}"));
+        Assert.Contains(console.GetProperty("management").GetProperty("agentsToFollow").EnumerateArray(),
+            x => Id(x) == pending.Id && x.GetProperty("title").GetString()!.StartsWith("En attente d'accord"));
+
+        // Une attente de plus de 30 jours reste une attente d'accord : l'agent n'a pas pu rapporter.
+        await using (var db = api.Database())
+        {
+            var a = await db.DiscoveryAgents.FirstAsync(x => x.Id == pending.Id);
+            (a.EnrolledAt, a.PendingSince) = (a.EnrolledAt.AddDays(-31), a.PendingSince!.Value.AddDays(-31));
+            await db.SaveChangesAsync();
+        }
+        list = await Json(await manager.GetAsync("/api/discovery/agents"));
+        Assert.StartsWith("En attente d'accord", Row(list, pending.Id).GetProperty("followUp").GetString());
+
+        // Accordée, l'identité n'est plus à suivre pour ce motif.
+        await Json(await Approve(manager, pending.Id));
+        await Json(await AgentClient(pending).PostAsJsonAsync("/api/agent/report", ReportOf(name, $"SN-62-{p}", "00:1A:2B:3C:62:01", "10.62.0.5")));
+        list = await Json(await manager.GetAsync("/api/discovery/agents"));
+        Assert.Equal(JsonValueKind.Null, Row(list, pending.Id).GetProperty("followUp").ValueKind);
+    }
 }
