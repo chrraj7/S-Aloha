@@ -112,15 +112,18 @@ public class RegulatoryNotification : Record
         return null;
     }
 
+    /// <summary>DRG-07, DRG-08 : le contenu tel qu'envoyé, rubriques des deux régimes comprises (les anciennes versions les ont à null).</summary>
     public record SentVersion(string Step, DateTime SentAt, string? Summary, string? Impact, string? MeasuresTaken,
-        string? Severity = null, string? CompromiseIndicators = null, string? BreachNature = null, string? LikelyConsequences = null);
+        string? Severity = null, string? CompromiseIndicators = null, string? BreachNature = null, string? LikelyConsequences = null,
+        bool? SuspectedMalicious = null, bool? CrossBorderImpact = null, string? PersonalDataCategories = null, int? DataSubjectsCount = null);
 
     public List<SentVersion> Versions() => JsonSerializer.Deserialize<List<SentVersion>>(SentVersions) ?? [];
 
     public void Freeze(string step, DateTime sentAt)
     {
         var versions = Versions();
-        versions.Add(new SentVersion(step, sentAt, Summary, Impact, MeasuresTaken, Severity, CompromiseIndicators, BreachNature, LikelyConsequences));
+        versions.Add(new SentVersion(step, sentAt, Summary, Impact, MeasuresTaken, Severity, CompromiseIndicators, BreachNature, LikelyConsequences,
+            SuspectedMalicious, CrossBorderImpact, PersonalDataCategories, DataSubjectsCount));
         SentVersions = JsonSerializer.Serialize(versions);
     }
 }
