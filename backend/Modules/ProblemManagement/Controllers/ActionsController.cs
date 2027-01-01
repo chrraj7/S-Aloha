@@ -61,7 +61,10 @@ public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier
     public async Task<IActionResult> Create(int problemId, ActionDto dto)
     {
         if (await VisiblePerimeterAsync(problemId) is null) return NotFound();
-        var invalid = ProblemRules.CheckRaci(dto.Raci);
+        // #940 : un problème clos ne reçoit plus d'action ; le rouvrir d'abord.
+        if (await db.Problems.AnyAsync(p => p.Id == problemId && p.Status == "Clos"))
+            return BadRequest(new { message = "Problème clos : il ne reçoit plus d'action corrective." });
+        var invalid = TitleError(dto) ?? ProblemRules.CheckRaci(dto.Raci);
         if (invalid is not null) return BadRequest(new { message = invalid });
 
         var action = new CorrectiveAction
@@ -98,7 +101,9 @@ public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier
         if (!isManager && !isRorA && !StatusOnly(a, dto)) return Forbid();
 
         // PRB-02 : statut fermé ; PRB-17 : les règles RACI valent aussi à la modification (#23).
-        var invalid = Allowed.Check("Statut d'action", dto.Status, ProblemRules.ActionStatuses, optional: true)
+        // Une action sans titre d'avant #940 garde la mise à jour de son statut ; on ne vide pas un titre.
+        var invalid = (dto.Title != a.Title ? TitleError(dto) : null)
+                      ?? Allowed.Check("Statut d'action", dto.Status, ProblemRules.ActionStatuses, optional: true)
                       ?? ProblemRules.CheckRaci(dto.Raci);
         if (invalid is not null) return BadRequest(new { message = invalid });
         // PRB-25 : une action ne passe à Terminée qu'avec l'accord de son A (ou d'un gestionnaire) ;
@@ -196,6 +201,10 @@ public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier
 
     // PostgreSQL garde la microseconde, un DateTime le dixième de microseconde.
     private static long? Micro(DateTime? d) => d?.Ticks / 10;
+
+    /// <summary>PRB-15 : chaque action porte un titre (#940).</summary>
+    private static string? TitleError(ActionDto dto) =>
+        string.IsNullOrWhiteSpace(dto.Title) ? "Donner un titre à l'action corrective." : null;
 
     private static string? LengthError(CorrectiveAction a) =>
         Lengths.Check(a) ?? a.Raci.Select(Lengths.Check).FirstOrDefault(e => e is not null);

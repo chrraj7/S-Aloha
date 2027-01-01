@@ -347,7 +347,8 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         var tag = Guid.NewGuid().ToString("N")[..8];
         var siege = await SiteAsync(tag);
         var admin = api.Client();
-        var major = await IncidentAsync(admin, siege, $"Messagerie coupée {tag}", major: true);
+        // #940 : un parent résolu ne reçoit plus d'enfant ; le majeur est résolu après les rattachements.
+        var major = await IncidentAsync(admin, siege, $"Messagerie coupée {tag}", resolution: null, major: true, status: "En cours");
         var relay = await IncidentAsync(admin, siege, $"Relais en panne {tag}", resolution: null, status: "En cours");
         var child = await IncidentAsync(admin, siege, $"Plus de courriel {tag}", resolution: null, status: "En cours");
         async Task Parent(string? reference) =>
@@ -365,6 +366,12 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal([(null, Ref(major)), (Ref(major), Ref(relay)), (Ref(relay), null), (null, Ref(major))],
             lines.Select(l => (Opt(l, "oldValue"), Opt(l, "newValue"))));
         Assert.All(lines, l => Assert.Equal(("Modification", "Saisie"), (Str(l, "action"), Str(l, "origin"))));
+        await using (var db = api.Database())
+        {
+            var row = await db.Incidents.SingleAsync(i => i.Id == Id(major));
+            (row.Status, row.Resolution, row.ResolutionCode, row.ResolvedAt) = ("Résolu", "Relais remplacé.", "Correctif appliqué", DateTime.UtcNow);
+            await db.SaveChangesAsync();
+        }
 
         // RED-05 : la revue d'un problème relié au majeur lit l'enfant et, dans son historique, la ligne qui le rattache.
         var problem = await Json(await admin.PostAsJsonAsync("/api/problems", new
