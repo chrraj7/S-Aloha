@@ -962,6 +962,12 @@ lignes modifiables sur place) restent écrits à la main tant qu'ils ne sont pas
 - Chaque requête (`api.js`) porte l'en-tête `X-Tafarina: 1`, exigé par l'API sur toute
   modification (protection CSRF).
 - Déconnexion : `POST /api/auth/logout` (cookie effacé), puis profil oublié.
+- **Modifications simultanées** (#933) : `records(path).get` garde la version de la fiche (en-tête `ETag`) et
+  `update` (comme `applyProposal`) la renvoie en `If-Match` ; la version rendue par la modification remplace la
+  précédente. Si un autre a modifié la fiche entre-temps, l'API refuse (409, « … a été modifié depuis votre lecture :
+  rechargez la fiche, puis reprenez votre saisie. ») et la saisie reste dans le formulaire. Une écriture par une route
+  de la fiche (`/{id}/…` : action, approbation, requalification) oublie la version, faute de la recevoir : la
+  modification suivante part sans `If-Match` jusqu'à la prochaine lecture.
 - Une réponse **403** ou **404** sans message de l'API se dit en clair : « Accès réservé : votre
   rôle ne permet pas d'ouvrir cette page ou de faire cette action. », « Introuvable : cette fiche
   ou cette page n'existe pas, ou plus. » ; un message de l'API l'emporte. La page d'une

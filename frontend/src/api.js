@@ -20,6 +20,18 @@ export function safeNext(next) {
 }
 export const loginUrl = here => (safeNext(here) === '/' ? '/login' : '/login?next=' + encodeURIComponent(here))
 
+// #933 : version de chaque fiche lue (en-tête ETag de l'API), renvoyée en If-Match avec sa modification : si un autre
+// l'a modifiée entre-temps, l'API refuse (409) au lieu d'effacer sa modification. Une écriture par une route de la fiche
+// (action, approbation, requalification…) change sa version sans la rendre : elle l'oublie, jusqu'à la relecture.
+const versions = new Map()
+const remember = (key, res) => {
+  const tag = res.headers?.get?.('ETag')
+  if (tag) versions.set(key, tag)
+  else versions.delete(key)
+  return res.json()
+}
+const ifMatch = key => (versions.has(key) ? { 'If-Match': versions.get(key) } : {})
+
 async function request(path, options = {}) {
   const res = await fetch(API + path, {
     ...options,
@@ -47,6 +59,8 @@ async function request(path, options = {}) {
     // Le corps reste joint à l'erreur : un rapport détaillé (import CSV, CFG-30) s'y lit.
     throw Object.assign(new Error(body.message || 'Une erreur est survenue (' + res.status + ')'), { body })
   }
+  const record = /^(.*\/\d+)\/./.exec(path.split('?')[0])?.[1]
+  if (record && (options.method ?? 'GET') !== 'GET') versions.delete(record)
   if (options.raw) return res
   return res.status === 204 ? null : res.json()
 }
@@ -77,10 +91,11 @@ const records = (path) => ({
   // F15, constat 12 : une page du registre et le total (en-tête X-Total-Count).
   page: (params = {}) => request(path + '?' + new URLSearchParams(params), { raw: true })
     .then(async res => ({ items: await res.json(), total: Number(res.headers.get('X-Total-Count') ?? 0) })),
-  get: (id) => request(`${path}/${id}`),
+  get: (id) => request(`${path}/${id}`, { raw: true }).then(res => remember(`${path}/${id}`, res)),
   // `opts.headers` : en-têtes propres à la création (suggestions appliquées à la saisie, TRI-09).
   create: (dto, opts = {}) => request(path, { method: 'POST', body: JSON.stringify(dto), headers: opts.headers }),
-  update: (id, dto, opts) => request(`${path}/${id}${forced(opts)}`, { method: 'PUT', body: JSON.stringify(dto) }),
+  update: (id, dto, opts) => request(`${path}/${id}${forced(opts)}`, { method: 'PUT', body: JSON.stringify(dto), headers: ifMatch(`${path}/${id}`), raw: true })
+    .then(res => remember(`${path}/${id}`, res)),
   remove: (id) => request(`${path}/${id}`, { method: 'DELETE' }),
   // SOC-14 : ce que la suppression emporterait (Admin).
   deletion: (id) => request(`${path}/${id}/deletion`),
@@ -88,7 +103,8 @@ const records = (path) => ({
   // OPT-15 : propositions ouvertes des fonctionnalités optionnelles ; accepter passe par la modification,
   // avec l'en-tête X-Tafarina-Proposal (acceptée si la valeur retenue est la proposée, corrigée sinon).
   proposals: (id) => request(`${path}/${id}/proposals`),
-  applyProposal: (id, proposal, dto) => request(`${path}/${id}`, { method: 'PUT', body: JSON.stringify(dto), headers: { 'X-Tafarina-Proposal': String(proposal) } }),
+  applyProposal: (id, proposal, dto) => request(`${path}/${id}`, { method: 'PUT', body: JSON.stringify(dto), headers: { 'X-Tafarina-Proposal': String(proposal), ...ifMatch(`${path}/${id}`) }, raw: true })
+    .then(res => remember(`${path}/${id}`, res)),
   rejectProposal: (id, proposal) => request(`${path}/${id}/proposals/${proposal}/reject`, { method: 'POST' })
 })
 
