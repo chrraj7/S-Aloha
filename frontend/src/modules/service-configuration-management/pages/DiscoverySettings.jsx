@@ -405,11 +405,27 @@ function SshHostKeys({ isAdmin }) {
 }
 
 const VALIDITY = [1, 7, 30, 90]
+// CFG-59 : l'API accorde 500 identités au plus par envoi ; au-delà, l'accord groupé envoie par lots.
+const APPROVAL_BATCH = 500
+const shortName = host => host.split('.')[0].toLowerCase()
+
+/**
+ * Accord groupé : identités en attente qui s'accordent ensemble, et celles qui partagent leur nom court
+ * dans un même périmètre — accordées ensemble, seule la dernière enrôlée resterait active (chacune
+ * remplace l'agent en place sous ce nom) : elles s'accordent une à une.
+ */
+function groupApproval(pending) {
+  const count = new Map()
+  const key = a => `${a.perimeterId}|${shortName(a.hostname)}`
+  pending.forEach(a => count.set(key(a), (count.get(key(a)) ?? 0) + 1))
+  return { together: pending.filter(a => count.get(key(a)) === 1), oneByOne: pending.filter(a => count.get(key(a)) > 1) }
+}
 
 /**
  * Agents d'inventaire (CFG-58 à CFG-62, ADR-0026) : jetons d'enrôlement, affichés une seule fois ;
- * agents des périmètres gérés, avec leur actif du sas et leur motif de relance ; fréquence
- * d'envoi de chaque périmètre. L'agent joint Tafarina depuis le réseau de l'organisation.
+ * agents des périmètres gérés, avec leur actif du sas et leur motif de relance ; accord, un à un ou
+ * groupé, des identités en attente (CFG-59 : nom déjà connu du périmètre) ; fréquence d'envoi de chaque
+ * périmètre. L'agent joint Tafarina depuis le réseau de l'organisation.
  */
 function Agents() {
   const fid = useId()
@@ -430,9 +446,20 @@ function Agents() {
     .then(ok => ok && run(api.discovery.agents.revokeToken(t.id)))
   const revoke = a => confirmAction({ title: `Révoquer l’agent de ${a.hostname} ?`, body: 'Son prochain rapport sera refusé ; son actif reste au sas. Le poste devra être réenrôlé.', confirmLabel: 'Révoquer', danger: true })
     .then(ok => ok && run(api.discovery.agents.revoke(a.id)))
+  // CFG-59 : l'accord remplace l'agent en place sous ce nom ; il se confirme, comme le refus.
+  const approve = list => confirmAction({
+    title: list.length > 1 ? `Accorder les ${list.length} agents en attente ?` : `Accorder l’agent de ${list[0].hostname} ?`,
+    body: 'Ce nom est déjà connu du périmètre : accordée, l’identité remplace l’agent en place sous ce nom, révoqué, et ses rapports tiennent à jour l’actif et le CI. N’accordez qu’un poste que vous avez installé.',
+    confirmLabel: 'Accorder' }).then(ok => ok && run((async () => {
+      const ids = list.map(a => a.id)
+      for (let i = 0; i < ids.length; i += APPROVAL_BATCH) await api.discovery.agents.approve(ids.slice(i, i + APPROVAL_BATCH))
+    })()))
+  const refuse = a => confirmAction({ title: `Refuser l’agent de ${a.hostname} ?`, body: 'Son identité est révoquée ; l’agent en place sous ce nom continue.', confirmLabel: 'Refuser', danger: true })
+    .then(ok => ok && run(api.discovery.agents.revoke(a.id)))
   const saveInterval = (p, hours) => run(api.discovery.agents.setInterval(p.id, Number(hours)))
   if (!data || !tokens) return error ? <Notice tone="error">{error}</Notice> : <Loading />
   const many = data.perimeters.length > 1
+  const { together, oneByOne } = groupApproval(data.agents.filter(a => a.pendingSince && !a.revokedAt))
   return (
     <>
       <p className="muted small tab-intro">
@@ -469,6 +496,11 @@ function Agents() {
       ]} />
 
       <h3 className="agents-heading">Agents</h3>
+      {together.length > 1 && <p className="small">{together.length} agents attendent un accord.{' '}
+        <button className="btn ghost small" onClick={() => approve(together)}>Accorder les {together.length} agents en attente</button></p>}
+      {oneByOne.length > 0 && <p className="small" role="note">
+        {oneByOne.length} identités en attente partagent un même nom dans leur périmètre ({[...new Set(oneByOne.map(a => a.hostname))].join(', ')}) :
+        elles ne font pas partie de l’accord groupé et s’accordent une à une, chaque accord remplaçant l’agent en place sous ce nom.</p>}
       <DataTable compact rows={data.agents} empty="Aucun agent enrôlé." columns={[
         { h: 'Poste', v: a => <><b>{a.hostname}</b><div className="small muted">{a.operatingSystem}</div></> },
         many && { h: 'Périmètre', className: 'small', v: a => perimeterName(perimeters, a.perimeterId) },
@@ -477,9 +509,13 @@ function Agents() {
         { h: 'Actif du sas', className: 'small', v: a => a.asset && <><Link to={`/configuration/staging/${a.asset.id}`}>{a.asset.hostname ?? a.asset.ipAddress}</Link>
           <div className="muted">{a.asset.status}</div></> },
         { h: 'Suivi', cell: 'status', v: a => <>{a.revokedAt ? <span className="badge t-closed">Révoqué</span>
+          : a.pendingSince ? <span className="badge t-wait" title={`Depuis le ${dateTimeFr(a.pendingSince)}`}>En attente d’accord</span>
           : a.followUp ? <span className="badge t-wait" title={a.followUp}>À suivre</span> : <span className="badge t-done">Actif</span>}
           {!a.revokedAt && a.followUp && <div className="small">{a.followUp}</div>}</> },
-        { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: a => !a.revokedAt && <button className="btn ghost small" onClick={() => revoke(a)}>Révoquer</button> },
+        { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: a => a.revokedAt ? null : a.pendingSince
+          ? <><button className="btn ghost small" onClick={() => approve([a])}>Accorder</button>{' '}
+            <button className="btn ghost small" onClick={() => refuse(a)}>Refuser</button></>
+          : <button className="btn ghost small" onClick={() => revoke(a)}>Révoquer</button> },
       ]} />
 
       <h3 className="agents-heading">Fréquence d’envoi</h3>

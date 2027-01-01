@@ -43,12 +43,14 @@ public static class AgentReports
     }
 
     /// <summary>
-    /// CFG-62 : motif de relance d'un agent non révoqué — silencieux depuis plus de 30 jours
+    /// CFG-62 : motif de relance d'un agent non révoqué — en attente d'accord (CFG-59), silencieux depuis plus de 30 jours
     /// (depuis son enrôlement s'il n'a jamais rapporté), ou d'une version antérieure à l'API.
     /// </summary>
     public static string? FollowUp(DiscoveryAgent a, DateTime now)
     {
         if (a.RevokedAt is not null) return null;
+        // CFG-59 : une identité en attente ne peut pas rapporter (429) ; son silence n'est que l'attente de l'accord.
+        if (a.PendingSince is not null) return "En attente d'accord : nom déjà connu du périmètre";
         var silent = now - (a.LastReportAt ?? a.EnrolledAt);
         if (silent > SilentAfter)
             return a.LastReportAt is null ? $"Aucun rapport depuis l'enrôlement, il y a {(int)silent.TotalDays} jours"
