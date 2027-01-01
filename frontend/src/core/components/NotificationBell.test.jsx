@@ -1,21 +1,25 @@
 import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import NotificationBell from './NotificationBell'
 
 const read = vi.fn(() => Promise.resolve())
 const readAll = vi.fn(() => Promise.resolve())
+const list = vi.fn()
 vi.mock('../../api', () => ({
   api: { notifications: {
-    list: () => Promise.resolve({ unread: 1, items: [
-      { id: 5, targetType: 'incident', targetId: 12, reference: 'INC-2026-0012', title: 'Imprimante', event: 'Confié à vous',
-        actorDisplayName: 'Marc', createdAt: '2026-10-13T08:00:00Z', read: false }] }),
+    list: (...a) => list(...a),
     read: (...a) => read(...a), readAll: (...a) => readAll(...a),
   } },
 }))
+list.mockImplementation(() => Promise.resolve({ unread: 1, items: [
+      { id: 5, targetType: 'incident', targetId: 12, reference: 'INC-2026-0012', title: 'Imprimante', event: 'Confié à vous',
+        actorDisplayName: 'Marc', createdAt: '2026-10-13T08:00:00Z', read: false }] }))
 
-afterEach(() => { cleanup(); read.mockClear(); readAll.mockClear() })
+const hidden = (value) => Object.defineProperty(document, 'hidden', { configurable: true, get: () => value })
+
+afterEach(() => { cleanup(); read.mockClear(); readAll.mockClear(); list.mockClear(); vi.useRealTimers(); hidden(false) })
 
 describe('Cloche des notifications (SOC-21)', () => {
   it('affiche le compteur, et une notification ouverte est lue puis mène à la fiche', async () => {
@@ -58,5 +62,59 @@ describe('Cloche des notifications (SOC-21)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Notifications : 1 non lue(s)' }))
     fireEvent.click(screen.getByRole('button', { name: 'Tout marquer lu' }))
     expect((await screen.findByRole('alert')).textContent).toBe('Service indisponible')
+  })
+
+  // #962 : le gabarit monte deux cloches (barre latérale, barre mobile) ; chacune lisait les notifications et se relisait
+  // chaque minute, même onglet caché.
+  it('deux cloches font une seule lecture, et aucune relecture tant que l’onglet est caché', async () => {
+    vi.useFakeTimers()
+    render(<MemoryRouter><NotificationBell placement="side" /><NotificationBell placement="top" /></MemoryRouter>)
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(screen.getAllByRole('button', { name: 'Notifications : 1 non lue(s)' })).toHaveLength(2)
+    expect(list).toHaveBeenCalledTimes(1)
+
+    await act(() => vi.advanceTimersByTimeAsync(60000))
+    expect(list).toHaveBeenCalledTimes(2)
+
+    hidden(true)
+    await act(() => vi.advanceTimersByTimeAsync(180000))
+    expect(list).toHaveBeenCalledTimes(2)
+    // Au retour sur l'onglet, une lecture si la dernière date de plus d'une minute.
+    hidden(false)
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); await vi.advanceTimersByTimeAsync(0) })
+    expect(list).toHaveBeenCalledTimes(3)
+  })
+
+  // La lecture partagée survit au démontage : après une déconnexion (sans rechargement), la cloche du compte suivant ne
+  // doit montrer ni le compteur ni la liste du précédent, même avant la réponse de sa propre lecture.
+  it('démontée puis remontée avant la réponse de la lecture, la cloche ne montre rien du compte précédent', async () => {
+    list.mockImplementationOnce(() => Promise.resolve({ unread: 3, items: [
+      { id: 9, targetType: 'incident', targetId: 7, reference: 'INC-2026-0007', title: 'Secret A', event: 'Confié à vous',
+        actorDisplayName: 'Marc', createdAt: '2026-10-13T08:00:00Z', read: false }] }))
+    const first = render(<MemoryRouter><NotificationBell /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Notifications : 3 non lue(s)' }))
+    expect(screen.getByText('Secret A')).toBeTruthy()
+    first.unmount()
+
+    list.mockImplementationOnce(() => new Promise(() => {}))
+    render(<MemoryRouter><NotificationBell /></MemoryRouter>)
+    expect(screen.queryByRole('button', { name: /3 non lue/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
+    expect(screen.queryByText('Secret A')).toBeNull()
+  })
+
+  it('une lecture du compte précédent qui répond après le démontage n’est ni affichée ni reprise', async () => {
+    let answerOld
+    list.mockImplementationOnce(() => new Promise(r => { answerOld = r }))
+    const first = render(<MemoryRouter><NotificationBell /></MemoryRouter>)
+    first.unmount()
+
+    list.mockImplementationOnce(() => new Promise(() => {}))
+    render(<MemoryRouter><NotificationBell /></MemoryRouter>)
+    // La remontée demande sa propre lecture au lieu d'attendre celle du compte précédent.
+    expect(list).toHaveBeenCalledTimes(2)
+    await act(async () => { answerOld({ unread: 4, items: [] }) })
+    expect(screen.queryByRole('button', { name: /4 non lue/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeTruthy()
   })
 })
