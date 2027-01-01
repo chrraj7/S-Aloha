@@ -92,6 +92,26 @@ public class ComplianceExitMvpTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task NIS_16_une_echeance_passee_se_recalcule_a_la_revalidation()
+    {
+        var m = api.Client("Manager", "nis16b.manager");
+        var (id, _, _) = await Answered(m, "NIS-16 bis");
+        var url = $"/api/assessments/{id}";
+        var past = DateTime.UtcNow.Date.AddMonths(-1);
+        await Json(await m.PutAsJsonAsync(url, Dto("NIS-16 bis", "Validée", past)));
+        // Rouverte puis revalidée avec son échéance passée : 12 mois après la nouvelle validation.
+        await Json(await m.PutAsJsonAsync(url, Dto("NIS-16 bis", "En cours", past)));
+        var revalidated = await Json(await m.PutAsJsonAsync(url, Dto("NIS-16 bis", "Validée", past)));
+        Assert.Equal(DateTime.UtcNow.Date.AddMonths(12), revalidated.GetProperty("nextAssessmentDate").GetDateTime().Date);
+
+        // Une date future choisie à la main reste gardée.
+        var chosen = DateTime.UtcNow.Date.AddMonths(6);
+        await Json(await m.PutAsJsonAsync(url, Dto("NIS-16 bis", "En cours", chosen)));
+        var kept = await Json(await m.PutAsJsonAsync(url, Dto("NIS-16 bis", "Validée", chosen)));
+        Assert.Equal(chosen, kept.GetProperty("nextAssessmentDate").GetDateTime().Date);
+    }
+
+    [Fact]
     public async Task NIS_08_preuves_reliees_a_une_reponse()
     {
         var m = api.Client("Manager", "nis08.manager");

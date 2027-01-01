@@ -55,6 +55,22 @@ public class KnowledgeTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task KB_11_une_revue_passee_se_recalcule_a_la_publication()
+    {
+        var m = api.Client("Manager");
+        // Revue passée : la publication la reporte à un an, comme une revue vide.
+        var past = DateTime.UtcNow.Date.AddMonths(-1);
+        var a = await Json(await Writer.PostAsJsonAsync("/api/knowledge", Article("KB-11 revue passée", review: past)));
+        var published = await Json(await m.PutAsJsonAsync($"/api/knowledge/{Id(a)}", Article("KB-11 revue passée", "Publié", review: past)));
+        Assert.Equal(DateTime.UtcNow.Date.AddMonths(12), published.GetProperty("reviewDate").GetDateTime().Date);
+
+        // La date de revue d'un article publié se modifie librement (KB-03) ; une date future est gardée.
+        var later = DateTime.UtcNow.Date.AddMonths(6);
+        var moved = await Json(await m.PutAsJsonAsync($"/api/knowledge/{Id(a)}", Article("KB-11 revue passée", "Publié", review: later)));
+        Assert.Equal((later, "Publié"), (moved.GetProperty("reviewDate").GetDateTime().Date, moved.GetProperty("status").GetString()));
+    }
+
+    [Fact]
     public async Task KB_18_archiver_et_reactiver_sont_des_decisions_de_gestionnaire()
     {
         var u = api.Client("User", "redacteur.kb18");
