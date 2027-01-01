@@ -22,7 +22,7 @@ ci-dessous, chaque lundi.
 
 Version de sécurité et de corrections : **mise à jour recommandée à toute installation**, et d'abord à celles
 qui déploient l'agent d'inventaire. Un poste qui s'enrôle sous un nom déjà connu attend l'accord d'un
-gestionnaire, et un rapport qui désigne un équipement d'un autre nom est un conflit à trancher. Quatorze
+gestionnaire, et un rapport qui désigne un équipement d'un autre nom est un conflit à trancher. Quinze
 corrections suivent, des incidents à la continuité ; les références passent la 9 999e fiche de l'année. Deux
 migrations de la base, additives. Images
 `ghcr.io/tafarina-project/tafarina-{api,web,features,mcp,annuaire-demo}:v1.5.2` et `latest`.
@@ -60,6 +60,8 @@ réserves de la 1.5.0 demeurent.
 - **Preuve de la découverte (NIS 2)** : une identité d'agent d'inventaire en attente d'accord n'est plus comptée parmi les agents actifs ou silencieux de l'état de la découverte joint à une évaluation (NIS-25, CFG-59).
 
 - **Journal d'audit** : l'onglet « Historique » d'un projet trace désormais sa création, ses champs modifiés et ses transitions, et celui d'une évaluation NIS 2 trace chaque réponse (score, non applicable, justification), avec l'ancienne et la nouvelle valeur (SOC-20, #925).
+
+- **Conformité NIS 2** : un écart dont l'action d'amélioration est abandonnée n'est plus une impasse silencieuse : la synthèse le signale sous l'action (« À reproposer depuis sa fiche »), et une nouvelle création répond « Cet écart est traité par AMI-…, abandonnée : la reproposer depuis sa fiche. » (NIS-15, #931).
 
 ### Sécurité
 
