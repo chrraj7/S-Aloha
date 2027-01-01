@@ -195,12 +195,20 @@ export function Regulatory({ incident, config, reload }) {
         <DataTable compact wrap="table-wrap declarations-table" rows={declarations} columns={[
           { h: 'Déclaration', v: d => <Link to={'/regulatory-notifications/' + d.id}><b>{d.reference}</b></Link> },
           { h: 'Régime', v: d => <>{d.regime} · {d.authority}</> },
-          { h: 'Statut', v: d => <StatusBadge statuses={declarationConfig.statuses} status={d.status} /> },
+          { h: 'Statut', v: d => <>
+            <StatusBadge statuses={declarationConfig.statuses} status={d.status} />
+            {/* #932 : requalifié « non », le régime n'est plus retenu ; la déclaration se décide sur sa fiche (DRG-04). */}
+            {notRetained(incident, d) && <small className="muted"> Plus requise : à passer « Non requise », avec motif.</small>}
+          </> },
           { h: 'Prochaine échéance', v: d => nextDue(d) },
         ]} />)}
     </section>
   )
 }
+
+/** #932 : une déclaration À déclarer, sans envoi, d'un régime que la dernière qualification n'a pas retenu. */
+const notRetained = (incident, d) => d.status === 'À déclarer' && !d.earlyWarningSentAt && !d.notificationSentAt && !d.finalReportSentAt
+  && (d.regime === 'NIS 2' ? incident.nis2Important === false : incident.personalDataBreach === false)
 
 /**
  * SCM-16 : devant un incident majeur, un gestionnaire de son périmètre ouvre une activation réelle — une Reprise En cours

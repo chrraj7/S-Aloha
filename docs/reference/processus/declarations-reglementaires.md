@@ -78,6 +78,7 @@ stateDiagram-v2
     ADeclarer --> AlerteEnvoyee : NIS 2, alerte précoce
     AlerteEnvoyee --> NotificationEnvoyee
     ADeclarer --> NotificationEnvoyee : RGPD
+    ADeclarer --> NonRequise : motif, aucun envoi (Manager)
     NotificationEnvoyee --> RapportFinalEnvoye : NIS 2
     NotificationEnvoyee --> Close : RGPD
     RapportFinalEnvoye --> Close
@@ -97,6 +98,7 @@ stateDiagram-v2
 | À déclarer → Alerte précoce envoyée | Manager | NIS 2 ; date d'envoi ; malveillance supposée et effets transfrontières renseignés | `EarlyWarningSentAt` |
 | Alerte précoce envoyée → Notification envoyée | Manager | Date d'envoi ; résumé, impact et mesures prises | `NotificationSentAt` ; `FinalReportDueAt` recalculée |
 | À déclarer → Notification envoyée | Manager | RGPD ; date d'envoi ; résumé, impact, catégories de données, nombre de personnes | `NotificationSentAt` |
+| À déclarer → Non requise | Manager | Motif ; aucun envoi enregistré (alerte précoce, notification, rapport final) | Statut final ; proposée, jamais faite d'office, quand la requalification de l'incident ne retient plus le régime (INC-42, #932) |
 | Notification envoyée → Rapport final envoyé | Manager | NIS 2 ; date d'envoi | `FinalReportSentAt` |
 | Rapport final envoyé (NIS 2), Notification envoyée (RGPD) → Close | Manager | | Statut final |
 
@@ -107,7 +109,7 @@ stateDiagram-v2
 | DRG-01 | Une déclaration est toujours **associée à un incident** de nature cyber (INC-40), et visible sur sa fiche | ✅ (dans le périmètre de l'incident : elle le suit, avec ses notifications (SOC-23), quand l'incident change de périmètre, PER-07, et ne le quitte pas seule, 400) | 2 |
 | DRG-02 | Qualifier, décider, enregistrer un envoi et clore : **Manager** ; transitions selon le § 4 (SOC-05) | ✅ | 2 |
 | DRG-03 | **Une déclaration par régime** et par incident (409 sinon) : un même incident peut appeler une déclaration NIS 2 et une déclaration RGPD | ✅ | 2 |
-| DRG-04 | **Non requise** exige un motif (ex. incident non important au sens NIS 2, absence de risque pour les personnes) ; la décision et son auteur sont tracés | ✅ | 2 |
+| DRG-04 | **Non requise** exige un motif (ex. incident non important au sens NIS 2, absence de risque pour les personnes) ; la décision et son auteur sont tracés | ✅ (aussi depuis À déclarer tant qu'aucun envoi n'est enregistré, quand la requalification de l'incident ne retient plus le régime : un envoi fait ne se renie pas, 400, #932) | 2 |
 | DRG-05 | Chaque **envoi** enregistre sa date réelle ; elle ne peut précéder `AwareAt` ni être dans le futur | ✅ | 2 |
 | DRG-06 | Une déclaration NIS 2 ne passe à **Notification envoyée** qu'après l'alerte précoce | ✅ | 2 |
 | DRG-07 | Tout rôle complète le **contenu** (résumé, impact, mesures) tant que la déclaration n'est pas close ; le contenu envoyé est figé à chaque envoi (version conservée) | ✅ | 2 |

@@ -131,6 +131,10 @@ public class RegulatoryNotificationsController(AppDbContext db)
         {
             case RegulatoryNotification.NotRequired when e.NotRequiredReason is null:
                 return "Motiver la décision de ne pas déclarer (ex. incident non important au sens NIS 2).";   // DRG-04
+            // #932 : un envoi fait à l'autorité ne se renie pas ; la déclaration se clôt par son parcours.
+            case RegulatoryNotification.NotRequired when e.Status != status
+                && (e.EarlyWarningSentAt is not null || e.NotificationSentAt is not null || e.FinalReportSentAt is not null):
+                return "Un envoi à l'autorité est enregistré : la déclaration ne passe plus « Non requise », elle se clôt par son parcours.";
             case RegulatoryNotification.EarlyWarningSent when e.Status != status:
                 if (!nis2) return "L'alerte précoce est une étape de NIS 2 : une déclaration RGPD passe directement à la notification.";
                 if (e.EarlyWarningSentAt is null) return "Renseigner la date d'envoi de l'alerte précoce.";
