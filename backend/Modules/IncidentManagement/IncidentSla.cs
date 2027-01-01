@@ -74,14 +74,25 @@ public static class IncidentSla
     /// <summary>Échéances manquantes calculées ; renvoie le nombre d'incidents mis à jour.</summary>
     public static async Task<int> BackfillAsync(AppDbContext db)
     {
-        var pending = await db.Incidents.Where(i => i.ResolutionDueAt == null && i.ServiceId != null).ToListAsync();
-        foreach (var i in pending) { i.ResolutionDueAt = await DueAsync(db, i); i.ResponseDueAt = await ResponseDueAsync(db, i); }
+        // #961 : seul un service qui a un SLA En vigueur peut donner une échéance ; les incidents des autres
+        // restaient sans échéance et se recalculaient à chaque démarrage.
+        var covered = db.Agreements.Where(a => a.Status == "En vigueur").Select(a => (int?)a.ServiceId);
+        var updated = new HashSet<int>();
+        var pending = await db.Incidents.Where(i => i.ResolutionDueAt == null && i.ServiceId != null && covered.Contains(i.ServiceId)).ToListAsync();
+        foreach (var i in pending)
+        {
+            var response = i.ResponseDueAt;
+            (i.ResolutionDueAt, i.ResponseDueAt) = (await DueAsync(db, i), await ResponseDueAsync(db, i));
+            if (i.ResolutionDueAt is not null || i.ResponseDueAt != response) updated.Add(i.Id);
+        }
         // SLM-13 : incidents ouverts pas encore pris en charge, dont le SLA a reçu des délais de prise en charge.
-        var waiting = await db.Incidents.Where(i => i.ResponseDueAt == null && i.FirstResponseAt == null
-                                                    && i.ServiceId != null && !Incident.Done.Contains(i.Status)).ToListAsync();
-        foreach (var i in waiting.Except(pending)) i.ResponseDueAt = await ResponseDueAsync(db, i);
-        if (pending.Count > 0 || waiting.Count > 0) await db.SaveChangesAsync();
-        return pending.Count + waiting.Except(pending).Count();
+        var waiting = await db.Incidents.Where(i => i.ResponseDueAt == null && i.FirstResponseAt == null && i.ServiceId != null
+                                                    && covered.Contains(i.ServiceId) && !Incident.Done.Contains(i.Status)).ToListAsync();
+        foreach (var i in waiting.Except(pending))
+            if ((i.ResponseDueAt = await ResponseDueAsync(db, i)) is not null) updated.Add(i.Id);
+        // Le nombre annoncé (journal, Santé) est celui des incidents qui ont reçu une échéance, pas celui des incidents relus.
+        if (updated.Count > 0) await db.SaveChangesAsync();
+        return updated.Count;
     }
 }
 
