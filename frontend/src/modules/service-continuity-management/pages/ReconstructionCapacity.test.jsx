@@ -164,6 +164,9 @@ it('montre, à côté du calculé, le déclaré de la dernière évaluation NIS 
       themes: [declaredTheme(THEMES[0], 66.7, 4, 3), declaredTheme(THEMES[1], null, 2, 0), declaredTheme(THEMES[2], 100, 1, 1)] },
     { perimeterId: 5, perimeterName: 'Usine', assessment: null, themes: [] }] })))
   renderAt()
+  fireEvent.click(await screen.findByRole('tab', { name: 'Calculé et déclaré (NIS 2)' }))
+  // Carte comparative Calculé vs Déclaré : Siège calculé 23 / 100 vs moyenne déclarée 83 % → écart signalé.
+  expect(screen.getByText('Écart +60 pts')).toBeTruthy()
   const table = await screen.findByRole('table', { name: 'Déclaré de la dernière évaluation NIS 2 validée' })
   const [head, siege, usine] = within(table).getAllByRole('row')
   expect(within(head).getAllByRole('columnheader').map(c => c.textContent)).toEqual(['Périmètre', 'Évaluation validée', ...THEMES])
@@ -176,6 +179,7 @@ it('montre, à côté du calculé, le déclaré de la dernière évaluation NIS 
 it('sans évaluation validée dans le champ, le déclaré le dit sans colonne de thématique', async () => {
   continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ declared: [{ perimeterId: 3, perimeterName: 'Siège', assessment: null, themes: [] }] })))
   renderAt()
+  fireEvent.click(await screen.findByRole('tab', { name: 'Calculé et déclaré (NIS 2)' }))
   const table = await screen.findByRole('table', { name: 'Déclaré de la dernière évaluation NIS 2 validée' })
   expect(within(table).getAllByRole('columnheader').map(c => c.textContent)).toEqual(['Périmètre', 'Évaluation validée'])
   expect(within(table).getByText('Aucune évaluation validée')).toBeTruthy()
@@ -346,4 +350,75 @@ it('#801 : les filtres des priorités côte à côte, la matrice qui tient en 1 
   // Les priorités : la colonne Service garde une largeur minimale quand le tableau a la place.
   expect(screen.getByRole('table', { name: 'Priorités' }).classList.contains('capacity-priorities')).toBe(true)
   expect(css).toMatch(/^@container \(min-width: 861px\) \{ table\.capacity-priorities \[data-cell="title"\] \{ min-width: 11rem; \} \}$/m)
+})
+
+it('la matrice Criticité × Niveau et les barres de niveau filtrent les priorités au clic, et Tout afficher réinitialise', async () => {
+  renderAt()
+  await screen.findByText('Priorités')
+  // Clic sur la cellule (Élevée, niveau 1) : seule Paie reste.
+  const cell = screen.getByRole('button', { name: 'Élevée, niveau 1 : 1 service' })
+  fireEvent.click(cell)
+  expect(cell.getAttribute('aria-pressed')).toBe('true')
+  expect(rows().map(r => r.querySelector('a').textContent)).toEqual(['SVC-2026-0001 Paie'])
+  // Clic sur la barre du niveau 2 : bascule sur Messagerie.
+  fireEvent.click(screen.getByRole('button', { name: /2 · Cadré/ }))
+  expect(rows().map(r => r.querySelector('a').textContent)).toEqual(['SVC-2026-0002 Messagerie'])
+  // Tout afficher retire les filtres.
+  fireEvent.click(screen.getByRole('button', { name: 'Tout afficher' }))
+  expect(rows()).toHaveLength(3)
+})
+
+it('ouvre le tiroir de détail d’un service, lance la simulation au niveau suivant et se ferme par Échap', async () => {
+  renderAt('/continuity/capacity?perimeter=3')
+  await screen.findByText('Priorités')
+  fireEvent.click(screen.getByRole('button', { name: 'Détail de Messagerie' }))
+  const drawer = screen.getByRole('complementary', { name: 'Détail du service sélectionné' })
+  expect(within(drawer).getByText('Messagerie')).toBeTruthy()
+  expect(within(drawer).getByText('Sans durée de reconstruction : CI-2026-0007 srv-mail.')).toBeTruthy()
+  expect(within(drawer).getByRole('link', { name: 'Cartographie' }).getAttribute('href')).toBe('/configuration/map?service=2')
+
+  fireEvent.click(within(drawer).getByRole('button', { name: 'Simuler au niveau 3' }))
+  expect(await screen.findByText(/Projection simulée/)).toBeTruthy()
+  expect(continuity.simulate).toHaveBeenCalledWith('3', [{ serviceId: 2, level: 3 }])
+
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(screen.queryByRole('complementary', { name: 'Détail du service sélectionné' })).toBeNull()
+})
+
+it('propose des raccourcis de simulation guidée (chemin minimal vers l’objectif et +1 sur Élevée < 3) via l’API', async () => {
+  continuity.capacity.mockImplementation(() => Promise.resolve(capacity({ target })))
+  continuity.simulate.mockImplementation(() => Promise.resolve({ index: 23, simulatedIndex: 60, gain: 37, simulatedWeightedLevel: 3.0, target: { index: 60, gap: -37, simulatedGap: 0 } }))
+  renderAt('/continuity/capacity?perimeter=3')
+  await screen.findByText('Priorités')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Chemin minimal vers l’objectif (60)' }))
+  expect(await screen.findByText(/Simulé : 3,0 \/ 5/)).toBeTruthy()
+  expect(continuity.simulate).toHaveBeenCalledWith('3', expect.arrayContaining([{ serviceId: 1, level: 5 }]))
+
+  fireEvent.click(screen.getByRole('button', { name: '+1 niv. sur Élevée < 3' }))
+  expect(continuity.simulate).toHaveBeenLastCalledWith('3', [{ serviceId: 1, level: 2 }])
+})
+
+it('filtre par recherche texte et par preuves à confirmer depuis le rail de santé, et bascule vers l’onglet Évolution sans double lecture', async () => {
+  const proven = { ...service(4, 'Annuaire', 'Élevée', 5, '', null, 4), missing: [], proofToConfirm: true }
+  continuity.capacity.mockImplementation(() => Promise.resolve(capacity({
+    proofs: { expected: 2, proven: 1, withinRto: 1, toConfirm: 1 }, services: [...capacity().services, proven],
+  })))
+  renderAt()
+  await screen.findByText('Priorités')
+
+  // Filtre « Preuves à confirmer » depuis le rail de santé.
+  fireEvent.click(screen.getByRole('button', { name: 'Filtrer à confirmer (1)' }))
+  expect(rows().map(r => r.querySelector('a').textContent)).toEqual(['SVC-2026-0004 Annuaire'])
+  fireEvent.click(screen.getByRole('button', { name: 'Afficher tous les services' }))
+
+  // Recherche texte sur les priorités.
+  fireEvent.change(screen.getByLabelText('Filtrer par service ou référence'), { target: { value: 'arch' } })
+  expect(rows().map(r => r.querySelector('a').textContent)).toEqual(['SVC-2026-0003 Archives'])
+
+  // Onglet Évolution : réutilise l'historique préchargé (1 seul appel API).
+  expect(continuity.history).toHaveBeenCalledTimes(1)
+  fireEvent.click(screen.getByRole('tab', { name: 'Évolution sur 12 mois' }))
+  expect(await screen.findByRole('region', { name: 'Évolution' })).toBeTruthy()
+  expect(continuity.history).toHaveBeenCalledTimes(1)
 })

@@ -1,5 +1,5 @@
 // Poste de pilotage, évolution (F20, étape 1f-2, SCM-32) : l'indice relevé chaque lundi face à son objectif, l'écart avec
-// le relevé d'il y a trois mois, la répartition par niveau et l'histoire de chaque service. Tout vient des relevés.
+// le relevé d'il y a trois mois, la répartition par niveau et l'histoire de chaque service avec mini courbe de tendance.
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../../api'
@@ -14,15 +14,31 @@ const points = n => `${signed(n)} ${Math.abs(n) > 1 ? 'points' : 'point'}`
 /** Les niveaux successifs d'un service, sans répéter une semaine inchangée : « 1 → 2 → 3 ». */
 export const trace = levels => levels.filter(l => l != null).filter((l, i, all) => i === 0 || l !== all[i - 1]).join(' → ')
 
-export default function CapacityHistory({ perimeter }) {
+/** Mini courbe SVG (0 à 5) décorative à côté de la trace textuelle d'un service. */
+function LevelSpark({ levels }) {
+  const valid = levels.map((v, i) => (v == null ? null : { i, v })).filter(Boolean)
+  if (valid.length < 2) return null
+  const span = Math.max(1, levels.length - 1)
+  const pts = valid.map(p => `${(3 + (p.i / span) * 66).toFixed(1)},${(21 - (p.v / 5) * 16).toFixed(1)}`).join(' ')
+  const delta = valid[valid.length - 1].v - valid[0].v
+  const tone = delta > 0 ? 'is-up' : delta < 0 ? 'is-down' : 'is-flat'
+  return (
+    <svg className={`history-spark ${tone}`} width="72" height="24" viewBox="0 0 72 24" aria-hidden="true">
+      <polyline fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={pts} />
+    </svg>
+  )
+}
+
+export default function CapacityHistory({ perimeter, initial }) {
   const [state, setState] = useState({ data: null, error: '' })
   useEffect(() => {
+    if (initial !== undefined) return undefined
     let live = true
     setState({ data: null, error: '' })
     api.continuity.history(perimeter).then(data => live && setState({ data, error: '' }), e => live && setState({ data: null, error: e.message }))
     return () => { live = false }
-  }, [perimeter])
-  const { data, error } = state
+  }, [perimeter, initial])
+  const { data, error } = initial !== undefined ? initial : state
   const weeks = data?.weeks ?? []
   const last = weeks.length - 1
   const earlier = data?.comparison ? weeks.findIndex(w => w.weekOf === data.comparison.weekOf) : -1
@@ -56,7 +72,7 @@ export default function CapacityHistory({ perimeter }) {
         <DataTable label="Histoire de chaque service" rows={data.services} columns={[
           { h: 'Service', cell: 'title', v: s => <Link to={'/services/' + s.id}><b>{s.reference}</b> {s.title}</Link> },
           { h: 'Criticité', v: s => s.criticality },
-          { h: 'Niveaux relevés', cell: 'wide', v: s => trace(s.levels) },
+          { h: 'Niveaux relevés', cell: 'wide', v: s => <span className="history-trace-cell"><span>{trace(s.levels)}</span><LevelSpark levels={s.levels} /></span> },
           { h: 'Dernier relevé', v: s => s.levels[last] ?? <span className="muted">absent</span> },
           { h: 'Variation', v: s => {
             const seen = s.levels.filter(l => l != null)
