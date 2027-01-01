@@ -45,8 +45,17 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
     private static double? Avg(IEnumerable<double> v) { var l = v.ToList(); return l.Count == 0 ? null : Math.Round(l.Average(), 1); }
     private static readonly string[] OpenProjects = ["En cours", "Suspendu"];
 
-    private async Task<List<Incident>> Incidents(Filters f) =>
-        (await In(db.Incidents.AsNoTracking()).ToListAsync()).Where(i => InService(i.AffectedService, f)).ToList();
+    // #938 : un incident du catalogue se range sous le nom courant de son service ; le libellé recopié dans
+    // l'incident garde l'ancien nom après un renommage et ne sert que hors catalogue.
+    private Dictionary<int, string> _serviceNames = [];
+    private string ServiceOf(Incident i) =>
+        i.ServiceId is { } id && _serviceNames.TryGetValue(id, out var name) ? name : i.AffectedService;
+
+    private async Task<List<Incident>> Incidents(Filters f)
+    {
+        _serviceNames = await db.Services.AsNoTracking().ToDictionaryAsync(s => s.Id, s => s.Title);
+        return (await In(db.Incidents.AsNoTracking()).ToListAsync()).Where(i => InService(ServiceOf(i), f)).ToList();
+    }
 
     /// <summary>REP-05 : état des tolérances d'un projet (même calcul que sa synthèse, PRJ-31/32).</summary>
     private (string Time, string Cost) Tolerance(Project p)
@@ -210,7 +219,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             }),
             ByCategory = created.GroupBy(i => i.Category == "" ? "Non catégorisé" : i.Category)
                 .Select(g => new { Label = g.Key, Count = g.Count() }).OrderByDescending(x => x.Count),
-            ByService = created.GroupBy(i => i.AffectedService == "" ? "Non renseigné" : i.AffectedService)
+            ByService = created.GroupBy(i => ServiceOf(i) is "" ? "Non renseigné" : ServiceOf(i))
                 .Select(g => new { Label = g.Key, Count = g.Count() }).OrderByDescending(x => x.Count),
             // REP-15 : incidents à suivre — majeurs, et SLA en risque ou dépassé.
             Watch = open.Select(i => new { i, sla = Sla(i) }).Where(x => x.i.IsMajor || x.sla is "SLA en risque" or "SLA dépassé")
@@ -218,7 +227,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
                 .Select(x => new
                 {
                     x.i.Id, x.i.Reference, x.i.Title, x.i.Priority, x.i.IsMajor, x.i.Status, x.i.OwnerDisplayName,
-                    x.i.ResolutionDueAt, Sla = x.sla, x.i.AffectedService
+                    x.i.ResolutionDueAt, Sla = x.sla, AffectedService = ServiceOf(x.i)
                 }),
         });
     }
@@ -493,7 +502,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
 
         // REP-41 : respect des SLA par service (incidents résolus sur la période, INC-21).
         var incidents = (await Incidents(f)).Where(i => i.ResolvedAt >= f.From && i.ResolvedAt < f.To && i.ResolutionDueAt != null).ToList();
-        var sla = incidents.GroupBy(i => i.AffectedService).Select(g => new
+        var sla = incidents.GroupBy(ServiceOf).Select(g => new
         {
             Service = g.Key, Resolved = g.Count(), WithinSla = g.Count(i => i.ResolvedAt <= i.ResolutionDueAt),
             Rate = Pct(g.Count(i => i.ResolvedAt <= i.ResolutionDueAt), g.Count())
