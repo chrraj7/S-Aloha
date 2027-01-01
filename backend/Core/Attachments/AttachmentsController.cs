@@ -100,7 +100,7 @@ public class AttachmentsController(AppDbContext db, PerimeterAccess access, Obje
                 hash.AppendData(buffer, 0, read);
                 await temp.WriteAsync(buffer.AsMemory(0, read), HttpContext.RequestAborted);
             }
-            var (contentType, error) = AttachmentTypes.Check(name, header.AsSpan(0, headerLen));
+            var (contentType, error) = AttachmentTypes.Check(name, header[..headerLen]);
             if (error is not null) return BadRequest(new { message = error });
 
             var a = new Attachment
