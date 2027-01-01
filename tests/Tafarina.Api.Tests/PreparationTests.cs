@@ -211,4 +211,50 @@ public class PreparationPointsTests(ApiFixture api)
             await admin.PutAsJsonAsync("/api/settings/continuity", new { ownPreparationPerimeters = Array.Empty<int>() });
         }
     }
+
+    [Fact]
+    public async Task SCM_41_un_article_archive_d_un_autre_perimetre_est_masque_au_perimetre_qui_suit_l_organisation()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var admin = api.Client("Admin", $"admin.{tag}");
+        async Task<int> Site(string name) => (await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name }))).GetProperty("id").GetInt32();
+        var (hidden, follower) = (await Site($"Siège {tag}"), await Site($"Agence {tag}"));
+        await using (var db = api.Database())
+        {
+            db.PerimeterAssignments.Add(new PerimeterAssignment { PerimeterId = follower, PrincipalType = "User", PrincipalId = $"chef.{tag}", PrincipalDisplayName = "Chef", Role = "Manager" });
+            await db.SaveChangesAsync();
+        }
+        var chief = api.Client("User", $"chef.{tag}");
+        var body = new { title = $"Sauvegardes {tag}", description = "Où sont les sauvegardes", articleType = "Procédure", content = "Coffre B.", keywords = "pra", perimeterId = hidden };
+        var articleId = (await Json(await admin.PostAsJsonAsync("/api/knowledge", body))).GetProperty("id").GetInt32();
+        await Json(await admin.PutAsJsonAsync($"/api/knowledge/{articleId}", new { body.title, body.description, body.articleType, body.content, body.keywords, status = "Publié" }));
+        // Un point de l'organisation, prouvé par un article Publié d'un périmètre que le chef d'agence ne voit pas.
+        const int point = 24;
+        try
+        {
+            await Json(await admin.PutAsJsonAsync($"{State}/{point}?perimeter=1", new { status = "Prêt", articleIds = new[] { articleId } }));
+            JsonElement Proof(JsonElement list) => list.GetProperty("points").EnumerateArray().Single(p => p.GetProperty("pointId").GetInt32() == point).GetProperty("articles")[0];
+            // Publié, il est partagé de tous (PER-05) : le périmètre qui suit l'organisation le lit.
+            var shared = Proof(await Json(await chief.GetAsync($"{State}?perimeter={follower}")));
+            Assert.Equal((articleId, $"Sauvegardes {tag}"), (shared.GetProperty("id").GetInt32(), shared.GetProperty("title").GetString()));
+
+            // Archivé, il ne l'est plus : ni référence ni titre pour l'agence, qui garde le point À revoir ; l'Admin le lit toujours.
+            await using (var db = api.Database())
+                await db.KnowledgeArticles.Where(a => a.Id == articleId).ExecuteUpdateAsync(u => u.SetProperty(a => a.Status, "Archivé"));
+            var list = await Json(await chief.GetAsync($"{State}?perimeter={follower}"));
+            Assert.DoesNotContain($"Sauvegardes {tag}", list.GetRawText());
+            var masked = Proof(list);
+            Assert.Equal((0, "", "Enregistrement d'un autre périmètre", true, false),
+                (masked.GetProperty("id").GetInt32(), masked.GetProperty("reference").GetString(), masked.GetProperty("title").GetString(),
+                 masked.GetProperty("hidden").GetBoolean(), masked.GetProperty("usable").GetBoolean()));
+            Assert.Equal("À revoir", list.GetProperty("points").EnumerateArray().Single(p => p.GetProperty("pointId").GetInt32() == point).GetProperty("effective").GetString());
+            var seen = Proof(await Json(await admin.GetAsync($"{State}?perimeter=1")));
+            Assert.Equal(($"Sauvegardes {tag}", false), (seen.GetProperty("title").GetString(), seen.GetProperty("hidden").GetBoolean()));
+        }
+        finally
+        {
+            await using var db = api.Database();
+            await db.PreparationStates.Where(s => s.PerimeterId == 1 && s.PointId == point).ExecuteDeleteAsync();
+        }
+    }
 }

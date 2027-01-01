@@ -82,7 +82,7 @@ public static class OfflineKit
         var settings = await ContinuitySettings.ReadAsync(db);
         var holder = PreparationStates.Holder(perimeterId, settings);
         var withNotes = scope.ManagerOn(holder);
-        var points = await PreparationStates.ReadAsync(db, holder, today, withNotes);
+        var points = await PreparationStates.ReadAsync(db, holder, today, withNotes, scope);
         var holderName = holder == perimeterId ? perimeter : await db.Perimeters.AsNoTracking().Where(p => p.Id == holder).Select(p => p.Name).FirstAsync();
         var preparationIds = points.SelectMany(p => p.Articles).Where(a => a.Status == "Publié").Select(a => a.Id).Distinct().ToList();
 
@@ -98,7 +98,7 @@ public static class OfflineKit
                     i.Procedure is { Hidden: false } proc ? proc.Reference : null, i.Hidden ? null : owners.GetValueOrDefault(i.Id), i.InCycle))).ToList())).ToList(),
             Texts(procedureIds),
             points.Select(p => new KitPoint(p.Reference, p.Theme, p.Title, p.Description, p.Origin, p.Effective, p.Reason, p.OwnerDisplayName,
-                p.Articles.Select(a => a.Reference).ToList(), p.Note)).ToList(),
+                p.Articles.Where(a => !a.Hidden).Select(a => a.Reference).ToList(), p.Note)).ToList(),
             Texts(preparationIds));
     }
 

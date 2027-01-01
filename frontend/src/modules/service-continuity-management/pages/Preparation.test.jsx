@@ -80,3 +80,17 @@ it('SCM-41 : un périmètre qui suit l\'organisation lit son état sans le tenir
   expect(screen.getByText('Mention lue des gestionnaires de « Organisation »')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Tenir Licences' })).toBeNull()
 })
+
+it('SCM-41, PER-08 : un article masqué se lit sans référence ni lien, et ne part pas dans le formulaire', async () => {
+  const hidden = { id: 0, reference: '', title: 'Enregistrement d\'un autre périmètre', status: '', reviewDate: null, usable: false, hidden: true }
+  preparation.mockImplementation(() => Promise.resolve(state({ points: [point(22, 'IX.a', 'Médias d\'installation', { status: 'Prêt', effective: 'À revoir',
+    articles: [hidden, { id: 12, reference: 'KB-2026-0012', title: 'Armoire forte', status: 'Publié', reviewDate: null, usable: true }] })] })))
+  try {
+    show()
+    expect(await screen.findByText('Enregistrement d\'un autre périmètre')).toBeTruthy()
+    expect(screen.getAllByRole('link').map(l => l.getAttribute('href'))).not.toContain('/knowledge/0')
+    fireEvent.click(screen.getByRole('button', { name: 'Tenir Médias d\'installation' }))
+    const form = screen.getByRole('form', { name: 'Tenir le point Médias d\'installation' })
+    expect(within(form).getByLabelText('Articles de connaissance Publiés').value).toBe('KB-2026-0012')
+  } finally { preparation.mockImplementation(() => Promise.resolve(state())) }
+})
