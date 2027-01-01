@@ -40,6 +40,18 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             string.IsNullOrWhiteSpace(service) ? null : service.Trim().ToLower());
     }
 
+    /// <summary>
+    /// Jours de la période, dans le calendrier de l'organisation (ORG-12) : un jour de changement d'heure dure
+    /// 23 h ou 25 h ; avancer de 24 h en 24 h depuis minuit perdait le dernier jour de la période (#939).
+    /// </summary>
+    private List<(DateTime Start, DateTime End)> Days(Filters f)
+    {
+        var days = new List<(DateTime, DateTime)>();
+        for (var d = clock.Local(f.From).Date; clock.StartOfDayUtc(d) < f.To; d = d.AddDays(1))
+            days.Add((clock.StartOfDayUtc(d), clock.StartOfDayUtc(d.AddDays(1))));
+        return days;
+    }
+
     private static bool InService(string affected, Filters f) => f.Service is null || affected.Trim().ToLower() == f.Service;
     private static double? Pct(int part, int total) => total == 0 ? null : Math.Round(100.0 * part / total, 1);
     private static double? Avg(IEnumerable<double> v) { var l = v.ToList(); return l.Count == 0 ? null : Math.Round(l.Average(), 1); }
@@ -105,14 +117,14 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             .Select(x => new { x.p.Id, x.p.Reference, x.p.Title, x.t.Time, x.t.Cost }).ToList();
 
         // REP-03 : volumétrie croisée, par jour.
-        var days = Enumerable.Range(0, (int)(f.To - f.From).TotalDays).Select(n => f.From.AddDays(n)).ToList();
+        var days = Days(f);
         var volume = days.Select(d => new
         {
-            Date = d,
-            Incidents = incidents.Count(i => i.CreatedAt >= d && i.CreatedAt < d.AddDays(1)),
-            Requests = requests.Count(r => r.CreatedAt >= d && r.CreatedAt < d.AddDays(1)),
+            Date = d.Start,
+            Incidents = incidents.Count(i => i.CreatedAt >= d.Start && i.CreatedAt < d.End),
+            Requests = requests.Count(r => r.CreatedAt >= d.Start && r.CreatedAt < d.End),
             // Mise en œuvre (début planifié) des changements autorisés : c'est elle qui peut provoquer des incidents.
-            Changes = changes.Count(c => c.PlannedStart >= d && c.PlannedStart < d.AddDays(1) && c.Status is "Planifié" or "Mis en œuvre" or "Clos"),
+            Changes = changes.Count(c => c.PlannedStart >= d.Start && c.PlannedStart < d.End && c.Status is "Planifié" or "Mis en œuvre" or "Clos"),
         });
 
         // REP-04 : matrice des priorités des flux ouverts.
@@ -176,7 +188,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         var created = all.Where(i => i.CreatedAt >= f.From && i.CreatedAt < f.To).ToList();
         var resolved = all.Where(i => i.ResolvedAt >= f.From && i.ResolvedAt < f.To).ToList();
         var open = all.Where(i => !Incident.Done.Contains(i.Status)).ToList();
-        var days = Enumerable.Range(0, (int)(f.To - f.From).TotalDays).Select(n => f.From.AddDays(n)).ToList();
+        var days = Days(f);
         string Sla(Incident i) => IncidentSla.State(i, now);   // INC-24
         return Ok(new
         {
@@ -204,9 +216,9 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             // REP-14 : burn-up — cumul des créés et des résolus depuis le début de la période.
             BurnUp = days.Select(d => new
             {
-                Date = d,
-                Created = created.Count(i => i.CreatedAt < d.AddDays(1)),
-                Resolved = resolved.Count(i => i.ResolvedAt < d.AddDays(1)),
+                Date = d.Start,
+                Created = created.Count(i => i.CreatedAt < d.End),
+                Resolved = resolved.Count(i => i.ResolvedAt < d.End),
             }),
             ByCategory = created.GroupBy(i => i.Category == "" ? "Non catégorisé" : i.Category)
                 .Select(g => new { Label = g.Key, Count = g.Count() }).OrderByDescending(x => x.Count),
@@ -706,7 +718,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         if (managed is not { Count: 0 })
         {
             var assets = await Staged(managed).ToListAsync();
-            var days = Enumerable.Range(0, (int)(f.To - f.From).TotalDays).Select(n => f.From.AddDays(n)).ToList();
+            var days = Days(f);
             staging = new
             {
                 ToReconcile = assets.Count(a => a.Status == DiscoveredAsset.ToReconcile),
@@ -715,9 +727,9 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
                 Reconciled = assets.Count(a => a.Status == DiscoveredAsset.Reconciled),
                 Discovered = days.Select(d => new
                 {
-                    Date = d,
-                    Discovered = assets.Count(a => a.FirstSeenAt >= d && a.FirstSeenAt < d.AddDays(1)),
-                    Reconciled = assets.Count(a => a.ReconciledAt >= d && a.ReconciledAt < d.AddDays(1)),
+                    Date = d.Start,
+                    Discovered = assets.Count(a => a.FirstSeenAt >= d.Start && a.FirstSeenAt < d.End),
+                    Reconciled = assets.Count(a => a.ReconciledAt >= d.Start && a.ReconciledAt < d.End),
                 }),
                 BySource = assets.SelectMany(a => a.Sources.Split(',', StringSplitOptions.RemoveEmptyEntries))
                     .GroupBy(s => s).OrderByDescending(g => g.Count()).Select(g => new { Label = g.Key, Count = g.Count() }),

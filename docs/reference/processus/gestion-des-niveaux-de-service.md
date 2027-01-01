@@ -112,7 +112,7 @@ ci-dessous sont permises (SOC-05).
 | SLM-11 | Un service **En service** a obligatoirement un propriétaire | ✅ | 1 |
 | SLM-12 | **Transitions contraintes** selon le § 4 (SOC-05) | ✅ | 1 |
 | SLM-13 | **Délais de prise en charge** P1 à P4 dans le SLA (`ResponseHoursP1…P4`), mesurés sur `FirstResponseAt` des incidents (INC-06) | ✅ (délais dans le SLA ; échéance `ResponseDueAt` de l'incident, comparée à `FirstResponseAt`) / 🔜 (taux de respect, avec SLM-20) | |
-| SLM-14 | **Heures de service structurées** : jours ouvrés, plages horaires, jours fériés, fuseau (défaut : 24 h/24 et 7 j/7) ; tous les délais SLA se comptent dans ces heures | ✅ (`Core/Itil/ServiceCalendar.cs` ; échéances des incidents, INC-22 ; une plage par jour, sans passage de minuit) | |
+| SLM-14 | **Heures de service structurées** : jours ouvrés, plages horaires, jours fériés, fuseau (défaut : 24 h/24 et 7 j/7) ; tous les délais SLA se comptent dans ces heures | ✅ (`Core/Itil/ServiceCalendar.cs` ; échéances des incidents, INC-22 ; une plage par jour, sans passage de minuit ; les plages se lisent en heure locale et les durées se mesurent en UTC : un jour de changement d'heure compte 23 h ou 25 h réelles, #939) | |
 | SLM-15 | Un service **Retiré** ne peut plus être choisi pour un nouvel incident, demande ou SLA | ✅ (400 ; les enregistrements qui le portaient le gardent et restent modifiables) | |
 | SLM-16 | Un service **ne se retire pas** tant qu'il porte un SLA En vigueur, un incident ouvert (ni Résolu ni Clos) ou une demande ouverte (ni Satisfaite, Close, Rejetée ni Annulée) | ✅ (400 citant les références en cause ; contrôlé au retrait seulement) | |
 
