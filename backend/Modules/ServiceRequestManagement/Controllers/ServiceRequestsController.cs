@@ -263,6 +263,10 @@ public class ServiceRequestsController(AppDbContext db, Tafarina.Api.Core.Organi
     [HttpPost("{id:int}/requalify")]
     public async Task<IActionResult> Requalify(int id, RequalifyDto dto)
     {
+        // #933 : la ligne de la demande reste verrouillée jusqu'à la requalification enregistrée : deux envois simultanés
+        // se suivent, et le second lit la demande annulée (sinon chacun créait son changement).
+        await using var transaction = await Db.Database.BeginTransactionAsync();
+        await Db.ServiceRequests.Where(x => x.Id == id).ExecuteUpdateAsync(u => u.SetProperty(x => x.UpdatedAt, x => x.UpdatedAt));
         var e = await Db.ServiceRequests.FirstOrDefaultAsync(x => x.Id == id);
         if (e is null || !await VisibleAsync(e)) return NotFound();
         await ScopeAsync();
@@ -308,6 +312,7 @@ public class ServiceRequestsController(AppDbContext db, Tafarina.Api.Core.Organi
         n.ToCreator(e, LinkType, "Demande requalifiée");
         if (dto.Target == "change") n.ToManagers(target, "change", "Changement demandé");
         await n.SaveAsync();
+        await transaction.CommitAsync();
         return Ok(new { Request = View(e), Target = new { Type = dto.Target, target.Id, target.Reference } });
     }
 

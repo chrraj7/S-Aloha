@@ -309,7 +309,39 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
     {
         var e = await WithDetails(db.Set<T>().AsNoTracking()).FirstOrDefaultAsync(x => x.Id == id);
         // Hors de ses périmètres, l'enregistrement n'existe pas pour l'utilisateur (PER-05).
-        return e is null || !await VisibleAsync(e) ? NotFound() : Ok(View(e));
+        if (e is null || !await VisibleAsync(e)) return NotFound();
+        // #933 : la version lue, que le client renvoie en If-Match avec sa modification.
+        if (await VersionAsync(id) is { } version) Response.Headers.ETag = Tag(version);
+        return Ok(View(e));
+    }
+
+    /// <summary>
+    /// #933 : version de la ligne, <c>xmin</c> de PostgreSQL, qui change à chaque écriture de la ligne, par
+    /// quelque chemin que ce soit (aucune colonne ajoutée). <paramref name="lockRow"/> verrouille la ligne
+    /// jusqu'à la fin de la transaction en cours : la version lue ne change plus avant l'enregistrement.
+    /// </summary>
+    private async Task<uint?> VersionAsync(int id, bool lockRow = false)
+    {
+        var entity = db.Model.FindEntityType(typeof(T))!;
+        var table = entity.GetSchema() is { } schema ? $"\"{schema}\".\"{entity.GetTableName()}\"" : $"\"{entity.GetTableName()}\"";
+        // Le nom de la table vient du modèle EF, jamais de la requête ; l'identifiant passe en paramètre.
+        var sql = "SELECT xmin::text::bigint AS \"Value\" FROM " + table + " WHERE \"Id\" = {0}" + (lockRow ? " FOR UPDATE" : "");
+        var rows = await db.Database.SqlQueryRaw<long>(sql, id).ToListAsync();
+        return rows.Count == 0 ? null : (uint)rows[0];
+    }
+
+    private static string Tag(uint version) => $"\"{version}\"";
+
+    /// <summary>
+    /// #933 : version attendue par le client (en-tête If-Match, facultatif, décision du mainteneur du 2026-12-31) ;
+    /// null sans en-tête ou avec « * ». <c>Invalid</c> : en-tête illisible.
+    /// </summary>
+    private (uint? Expected, bool Invalid) IfMatch()
+    {
+        var raw = Request.Headers.IfMatch.ToString().Trim();
+        if (raw is "" or "*") return (null, false);
+        if (raw.StartsWith("W/")) raw = raw[2..];
+        return uint.TryParse(raw.Trim('"'), out var version) ? (version, false) : (null, true);
     }
 
     [HttpPost]
@@ -360,6 +392,12 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
     [HttpPut("{id:int}")]
     public async Task<ActionResult<TView>> Update(int id, TDto dto)
     {
+        // #933 : avec If-Match, la ligne reste verrouillée jusqu'à l'enregistrement ; une version qui n'est plus
+        // celle de la base est refusée (409) au lieu d'effacer la modification d'un autre. Sans l'en-tête, rien ne
+        // change (client mobile, outil MCP, scripts).
+        var (version, invalidVersion) = IfMatch();
+        await using var transaction = version is null ? null : await db.Database.BeginTransactionAsync();
+        var stored = version is null ? null : await VersionAsync(id, lockRow: true);
         var e = await db.Set<T>().FindAsync(id);
         if (e is null || !await VisibleAsync(e)) return NotFound();
         var scope = await ScopeAsync();
@@ -367,6 +405,9 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         if (!scope.Sees(e.PerimeterId)) return Forbid();
         ActOn(e.PerimeterId);
         if (!CanEdit(e)) return Forbid();
+        if (invalidVersion) return BadRequest(new { message = "Version invalide (en-tête If-Match)." });
+        if (version is not null && stored != version)
+            return Conflict(new { message = $"{e.Reference} a été modifié depuis votre lecture : rechargez la fiche, puis reprenez votre saisie." });
         // OPT-15 : cette modification applique une proposition d'une fonctionnalité optionnelle ;
         // elle passe par toutes les règles de la pratique, et le journal d'audit en garde l'origine.
         Proposal? proposal = null;
@@ -461,6 +502,8 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
                     .ExecuteUpdateAsync(u => u.SetProperty(s => s.CiPerimeterId, moveTo.Value));
         }
         await NotifyAsync(e, left, ownerBefore);
+        if (await VersionAsync(id) is { } saved) Response.Headers.ETag = Tag(saved);
+        if (transaction is not null) await transaction.CommitAsync();
         return Ok(View(e));
     }
 
