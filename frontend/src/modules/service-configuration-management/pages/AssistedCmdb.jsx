@@ -229,12 +229,17 @@ export default function AssistedCmdb() {
       if (decided > 0) setMeasure(`Sur ${w.days} jours : ${Math.round(accepted * 100 / decided)} % acceptées`)
     }).catch(() => setMeasure('Mesure des propositions indisponible'))
   }, [])
-  // Une analyse active se suit d'elle-même : relue toutes les 10 secondes.
+  // Une analyse active se suit d'elle-même : relue toutes les 10 secondes, onglet visible seulement, et au retour sur
+  // l'onglet si la dernière lecture date de plus de 10 secondes, comme useLive (#1018).
   const running = analyses.filter(a => ['En file', 'En cours'].includes(a.status))
   useEffect(() => {
     if (running.length === 0) return undefined
-    const t = setInterval(() => setVersion(v => v + 1), 10000)
-    return () => clearInterval(t)
+    let last = Date.now()
+    const tick = () => { last = Date.now(); setVersion(v => v + 1) }
+    const t = setInterval(() => { if (!document.hidden) tick() }, 10000)
+    const onVisible = () => { if (!document.hidden && Date.now() - last >= 10000) tick() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVisible) }
   }, [running.length])
   return (
     <>
