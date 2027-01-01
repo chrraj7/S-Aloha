@@ -1342,7 +1342,9 @@ tbody th.health-name { text-transform: none; padding: 9px 12px; letter-spacing: 
   border: 1px solid var(--border-default); box-shadow: var(--shadow-lg); max-height: 220px; overflow: auto;
 }
 .raci-results div { padding: 9px 12px; font-size: var(--fs-sm); cursor: pointer; }
-.raci-results div:hover { background: var(--bg-surface-hover); }
+.raci-results div:hover, .raci-results div.active { background: var(--bg-surface-hover); }
+/* #941 : l'option active au clavier se voit comme au survol ; l'état de la recherche sous le champ. */
+.raci-status { margin-top: 4px; }
 .chip {
   display: inline-flex; align-items: center; gap: 6px; background: var(--accent-blue-soft); color: var(--text-primary);
   border: 1px solid color-mix(in srgb, var(--accent-blue) 30%, transparent); border-radius: var(--radius-xs); padding: 4px 10px; font-size: var(--fs-sm); font-weight: 500; margin: 3px 4px 3px 0;
