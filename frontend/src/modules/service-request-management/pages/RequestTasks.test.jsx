@@ -33,3 +33,15 @@ it('REQ-32 : le demandeur note la demande close ; rien pour une demande ouverte'
   fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }))
   await waitFor(() => expect(rate).toHaveBeenCalledWith(5, { score: 4, comment: '' }))
 })
+
+// #1018 : un double-clic sur « Envoyer » n'envoie l'avis qu'une fois.
+it('REQ-32 : un double-clic sur « Envoyer » n’envoie qu’une demande', async () => {
+  rate.mockImplementationOnce(() => new Promise(() => {}))
+  render(<MemoryRouter><Satisfaction request={{ id: 5, status: 'Close', createdBy: 'demandeur' }} /></MemoryRouter>)
+  fireEvent.click(screen.getByRole('button', { name: 'Note 4 sur 5' }))
+  const send = screen.getByRole('button', { name: 'Envoyer' })
+  fireEvent.click(send)
+  fireEvent.click(send)
+  await waitFor(() => expect(rate).toHaveBeenCalled())
+  expect(rate).toHaveBeenCalledTimes(1)
+})

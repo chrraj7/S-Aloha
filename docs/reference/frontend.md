@@ -490,7 +490,7 @@ tableau).
 
 | Entrée | Visible par | Règle | Statut |
 |---|---|---|---|
-| Catégories (incidents, problèmes) | Manager, Admin | [ADM-50 à ADM-53](administration.md) | ✅ |
+| Catégories (incidents, problèmes) : boutons en attente pendant une demande (un double-clic n'envoie qu'une demande), suppression confirmée par `confirmAction` | Manager, Admin | [ADM-50 à ADM-53](administration.md) | ✅ |
 | Catalogue de demandes (modèles) : menu Demandes, `/requests/catalog` | Manager, Admin | [REQ-20](processus/gestion-des-demandes.md) | ✅ |
 | Modèles de changement standard : menu Changements, `/changes/models` | Manager, Admin | [CHG-26](processus/habilitation-des-changements.md) | ✅ |
 | Périodes de gel : bloc du calendrier des changements, `/changes/schedule` | Manager, Admin | [CHG-25](processus/habilitation-des-changements.md) | ✅ |

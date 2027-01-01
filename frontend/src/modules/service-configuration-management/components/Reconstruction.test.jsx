@@ -60,3 +60,14 @@ it('A43 : lecture en liste de champs, saisie d’un test sous des libellés visi
     expect(screen.getByText(name).tagName).toBe('LABEL')
   }
 })
+
+// #1018 : un double-clic n'enregistre le test qu'une fois.
+it('un double-clic sur « Enregistrer le test » n’envoie qu’une demande', async () => {
+  addTest.mockImplementationOnce(() => new Promise(() => {}))
+  show()
+  const button = await screen.findByRole('button', { name: 'Enregistrer le test' })
+  fireEvent.click(button)
+  fireEvent.click(button)
+  await waitFor(() => expect(addTest).toHaveBeenCalled())
+  expect(addTest).toHaveBeenCalledTimes(1)
+})
