@@ -53,12 +53,16 @@ public class PerimeterAccess(AppDbContext db, IHttpContextAccessor http)
     {
         var mine = assignments
             .Where(a => a.PrincipalType == "Group" ? groups.Contains(a.PrincipalId.ToLowerInvariant()) : a.PrincipalId.ToLowerInvariant() == me)
-            .ToList();
+            .Select(a => (a.PerimeterId, a.Role)).ToList();
+        return Effective(mine, adRole);
+    }
+
+    /// <summary>Le plus élevé des rôles reçus par périmètre, ou le rôle AD sur « Organisation » sans aucune affectation.</summary>
+    private static Dictionary<int, string> Effective(List<(int PerimeterId, string Role)> mine, string adRole) =>
         // ADR-0014 D4 : le rôle par périmètre prime sur le rôle AD (un User AD peut être Manager d'un périmètre).
-        return mine.Count == 0
+        mine.Count == 0
             ? new Dictionary<int, string> { [Perimeter.DefaultId] = adRole }
             : mine.GroupBy(a => a.PerimeterId).ToDictionary(g => g.Key, g => g.Any(a => a.Role == "Manager") ? "Manager" : "User");
-    }
 
     /// <summary>
     /// Rôle par périmètre d'un compte, d'après ses affectations directes ou par groupe ; sans
@@ -69,8 +73,8 @@ public class PerimeterAccess(AppDbContext db, IHttpContextAccessor http)
         var mine = await db.PerimeterAssignments.AsNoTracking()
             .Where(a => a.Perimeter!.DeletedAt == null
                         && (a.PrincipalType == "Group" ? groups.Contains(a.PrincipalId.ToLower()) : a.PrincipalId.ToLower() == me))
-            .ToListAsync();
-        return RolesFromAssignments(mine, me, groups, adRole);
+            .Select(a => new { a.PerimeterId, a.Role }).ToListAsync();
+        return Effective([.. mine.Select(a => (a.PerimeterId, a.Role))], adRole);
     }
 
     /// <summary>

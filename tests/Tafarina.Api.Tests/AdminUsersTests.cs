@@ -1,7 +1,9 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Tafarina.Api.Core.Auth;
 
 namespace Tafarina.Api.Tests;
@@ -76,5 +78,54 @@ public class AdminUsersTests(ApiFixture api)
         var fallback = Tafarina.Api.Core.Perimeters.PerimeterAccess.RolesFromAssignments(assignments, "nouveau.mem", [], "User");
         Assert.Equal(Tafarina.Api.Core.Perimeters.Perimeter.DefaultId, Assert.Single(fallback).Key);
         Assert.Equal("User", fallback.Values.Single());
+    }
+
+    [Fact]
+    public async Task ADM_10_le_nombre_de_requetes_ne_depend_pas_du_nombre_de_comptes()
+    {
+        var admin = api.Client("Admin", "admin.adm10n");
+        async Task<int> ReadingsAsync(int accounts)
+        {
+            FakeRoster.Members.Clear();
+            for (var i = 0; i < accounts; i++)
+                FakeRoster.Members.Add(new RosterEntry($"compte{i}.adm10n", $"Compte {i}", "User", ["GRP-TAFARINA-USERS"], ["GRP-TAFARINA-USERS"]));
+            using var readings = new AssignmentReadings();
+            var users = (await Json(await admin.GetAsync("/api/admin/users"))).GetProperty("users");
+            Assert.Equal(accounts, users.GetArrayLength());
+            return readings.Count;
+        }
+        try
+        {
+            var few = await ReadingsAsync(2);
+            Assert.InRange(few, 1, 2);
+            Assert.Equal(few, await ReadingsAsync(40));
+        }
+        finally { FakeRoster.Members.Clear(); }
+    }
+
+    /// <summary>Compte les lectures SQL des affectations de périmètre dans le processus (la collection « api-seul » tourne seule).</summary>
+    private sealed class AssignmentReadings : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>, IDisposable
+    {
+        private readonly List<IDisposable> subscriptions = [];
+        private int count;
+
+        public AssignmentReadings() => subscriptions.Add(DiagnosticListener.AllListeners.Subscribe(this));
+
+        public int Count => Volatile.Read(ref count);
+
+        public void OnNext(DiagnosticListener listener)
+        {
+            if (listener.Name == DbLoggerCategory.Name) subscriptions.Add(listener.Subscribe(this));
+        }
+
+        public void OnNext(KeyValuePair<string, object?> e)
+        {
+            if (e.Key == RelationalEventId.CommandExecuting.Name && e.Value is CommandEventData { Command.CommandText: var sql }
+                && sql.Contains("\"PerimeterAssignments\"")) Interlocked.Increment(ref count);
+        }
+
+        public void OnCompleted() { }
+        public void OnError(Exception error) { }
+        public void Dispose() => subscriptions.ForEach(s => s.Dispose());
     }
 }
