@@ -17,6 +17,8 @@ const PLACED = ['ref', 'title', 'status', 'actions']
  *   `fold` une colonne secondaire : quand le cadre du tableau est étroit, elle quitte les colonnes et se lit sous
  *   le titre de la ligne, en ligne grise (rien n'est masqué) ;
  * - `rows`, `rowKey(row, index)` (par défaut `row.id`), `rowClass(row)`, `rowStyle(row)` ;
+ * - `onRowClick(row)` : un clic sur la ligne, hors de ses liens, boutons et champs, et hors d'une sélection de texte. Un raccourci de
+ *   la souris : la même action doit s'offrir au clavier par un bouton de la ligne ;
  * - `caption` : légende lue par les lecteurs d'écran (`label` : le nom du tableau, sans légende) ; `empty` : phrase d'une liste vide (sans elle, rien) ;
  * - `headless` : en-têtes de colonne réservés aux lecteurs d'écran (liste à deux colonnes qui se lit seule) ;
  * - `compact` : lignes serrées ; `cards` (vrai par défaut) : une carte par ligne sous 640 px ;
@@ -24,7 +26,7 @@ const PLACED = ['ref', 'title', 'status', 'actions']
  *   donne la classe du cadre à la place de `table-wrap` ;
  * - `busy` : chargement en cours — `aria-busy` et trois lignes d'attente à la place des lignes (`skeleton` : leur nombre).
  */
-export default function DataTable({ columns, rows, rowKey = r => r.id, rowClass, rowStyle, caption, label, empty, compact = false, cards = true,
+export default function DataTable({ columns, rows, rowKey = r => r.id, rowClass, rowStyle, onRowClick, caption, label, empty, compact = false, cards = true,
   wrap = true, busy = false, skeleton = 3, headless = false, className = '', style }) {
   const cols = columns.filter(Boolean)
   const titled = cols.some(c => c.cell === 'title' || c.cell === 'ref')
@@ -43,7 +45,8 @@ export default function DataTable({ columns, rows, rowKey = r => r.id, rowClass,
             {cols.map((c, i) => <td key={c.key ?? c.h ?? i}><span className="skeleton" /></td>)}
           </tr>))}
         {rows.map((r, n) => (
-          <tr key={rowKey(r, n)} className={rowClass?.(r) || undefined} style={rowStyle?.(r)}>
+          <tr key={rowKey(r, n)} className={rowClass?.(r) || undefined} style={rowStyle?.(r)}
+            onClick={onRowClick && (e => { if (!e.target.closest('a, button, input, select, label') && !window.getSelection()?.toString()) onRowClick(r) })}>
             {cols.map((c, i) => {
               const cell = place(c, i), value = c.v(r, n)
               const Cell = c.rowHeader ? 'th' : 'td'

@@ -1,5 +1,5 @@
-// Calculs locaux d'aide au pilotage (SCM-34 à SCM-36) : reprennent exactement les poids et l'arrondi du serveur
-// (`ReconstructionCapacity.cs`). Toute simulation officielle affichée passe toujours par `api.continuity.simulate`.
+// Aide au choix d'une simulation (SCM-36), avec les poids et l'arrondi du serveur (`ReconstructionCapacity.cs`). Aucun
+// indice affiché ne vient d'ici : ceux de la page, simulés compris, viennent de l'API.
 
 export const WEIGHTS = { 'Élevée': 3, Moyenne: 2, Faible: 1 }
 

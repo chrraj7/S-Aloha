@@ -1,9 +1,10 @@
 ### Ajouté
 
-- **Capacité de reconstruction (SCM-30, SCM-36)** : jauge d'indice face à l'objectif avec projection visuelle en cours de simulation ; rail de santé du dispositif regroupant preuves, exercices de crise, constats, préparation et dossier hors ligne avec filtre rapide sur les preuves à confirmer.
-- **Capacité de reconstruction** : matrice Criticité × Niveau et barres de répartition cliquables pour filtrer les priorités ; recherche par service ou référence ; raccourcis de simulation guidée (*Chemin minimal vers l'objectif*, *+1 niv. sur Élevée < 3*) appuyés sur l'API ; tiroir latéral de détail par service (RTO, dernière épreuve, checklist, lien cartographie, simulation directe).
-- **Capacité de reconstruction** : cartes comparatives *Calculé vs Déclaré (NIS 2)* par périmètre et mini courbes de trajectoire dans l'historique sur 12 mois (SCM-32).
+- **Capacité de reconstruction (SCM-30, SCM-36)** : jauge de l'indice face à l'objectif, qui montre la projection d'une simulation ; santé du dispositif en cinq tuiles (preuves, exercices de crise, constats et suites, préparation, dossier hors ligne), chacune ouvrant sa phrase complète et ses liens.
+- **Capacité de reconstruction** : la matrice criticité × niveau et les barres de niveau filtrent les priorités au clic ; recherche par service ou référence, sans tenir compte des accents ; filtre des preuves à confirmer ; raccourcis de simulation (chemin minimal vers l'objectif, un niveau de plus pour les services de criticité Élevée sous le niveau 3) ; détail d'un service (RTO, durée estimée, dernière épreuve, ce qui manque) à côté du tableau.
+- **Capacité de reconstruction** : par périmètre, l'écart entre l'indice calculé et le score déclaré des thématiques de continuité, de crise et d'exercices. L'API rend les deux chiffres (`index`, `percent`), et la simulation l'indice des services de criticité Élevée (`simulatedHighIndex`).
+- **Évolution sur 12 mois (SCM-32)** : la courbe des niveaux de chaque service.
 
 ### Modifié
 
-- **Capacité de reconstruction** : réorganisation de la page en trois vues par onglets (*Pilotage et priorités*, *Évolution sur 12 mois*, *Calculé et déclaré NIS 2*) et mise en avant contextuelle des opérations en cours (SCM-25, SCM-30).
+- **Capacité de reconstruction** : la page se lit en trois onglets, pilotage et priorités, évolution sur 12 mois, calculé et déclaré (NIS 2) ; l'objectif se modifie depuis sa tuile (SCM-30, SCM-35).

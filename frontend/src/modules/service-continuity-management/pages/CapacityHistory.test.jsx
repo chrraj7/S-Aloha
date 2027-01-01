@@ -49,11 +49,12 @@ it('raconte chaque service : ses niveaux relevés, le dernier et la variation', 
   renderFor()
   const rows = within(await screen.findByRole('table', { name: 'Histoire de chaque service' })).getAllByRole('row').slice(1)
   const cells = r => [...r.querySelectorAll('td')].map(c => c.textContent)
-  expect(cells(rows[0])).toEqual(['SVC-2026-0001 Paie', 'Élevée', '1 → 2 → 3', '3', '+2'])
+  expect(cells(rows[0])).toEqual(['SVC-2026-0001 Paie', 'Élevée', '1 → 2 → 3', '', '3', '+2'])
+  expect(rows[0].querySelector('.history-spark').classList.contains('is-up')).toBe(true)
   // Arrivé au deuxième relevé : sa variation part de son premier niveau relevé.
-  expect(cells(rows[1])).toEqual(['SVC-2026-0003 Archives', 'Faible', '0 → 1', '1', '+1'])
+  expect(cells(rows[1])).toEqual(['SVC-2026-0003 Archives', 'Faible', '0 → 1', '', '1', '+1'])
   // Sorti du dernier relevé : dit absent, sans variation.
-  expect(cells(rows[2])).toEqual(['SVC-2026-0004 Ancien portail', 'Faible', '2', 'absent', '—'])
+  expect(cells(rows[2])).toEqual(['SVC-2026-0004 Ancien portail', 'Faible', '2', '', 'absent', '—'])
   expect(rows[0].querySelector('a').getAttribute('href')).toBe('/services/1')
 })
 

@@ -1,9 +1,9 @@
 // Pilotage › Capacité de reconstruction (F20, SCM-30 à SCM-37, SCM-41, SCM-42, NIS-10) : poste de pilotage unifié —
-// opérations en cours, jauge d'indice face à l'objectif avec projection simulée, rail de santé du dispositif, onglets
-// focalisés (Pilotage et priorités, Évolution sur 12 mois, Calculé et déclaré NIS 2), matrice cliquable Criticité ×
-// Niveau, simulateur What-if guidé et tiroir de détail par service. Relu toutes les 60 secondes tant que la page est
+// opérations en cours, indice et jauge face à l'objectif avec projection simulée, santé du dispositif en cinq tuiles,
+// puis trois onglets (Pilotage et priorités, Évolution sur 12 mois, Calculé et déclaré NIS 2), matrice Criticité ×
+// Niveau cliquable, simulation guidée et détail par service. Relu toutes les 60 secondes tant que la page est
 // à l'écran (SCM-26).
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ago } from '../config'
 import { api, getUser } from '../../../api'
@@ -17,7 +17,8 @@ import { confirmAction } from '../../../core/components/ConfirmDialog'
 import { Kpi } from '../../../core/pages/reporting/charts'
 import CapacityHistory from './CapacityHistory'
 import useLive from '../../../core/useLive'
-import { capacityIndex, heatTone, highUnderThreePreset, minimalPathToTarget } from './capacityHelpers'
+import { fold } from '../../../core/navigation'
+import { heatTone, highUnderThreePreset, minimalPathToTarget } from './capacityHelpers'
 
 export const PERIOD_MS = 60_000
 const CRITICALITIES = ['Élevée', 'Moyenne', 'Faible']
@@ -29,321 +30,264 @@ const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + numberFr(Math.abs(n))
 const hours = h => h == null ? null : `${numberFr(h)} h`
 const Level = ({ level, name }) => <span className={'badge ' + LEVEL_TONE[level]}>{level} · {name}</span>
 
-/** Barre de progression SVG sans style en ligne (A27) : `value` en pourcentage [0..100]. */
-function MiniBar({ value, className = '' }) {
-  const pct = Math.max(0, Math.min(100, value || 0))
+/** Barre SVG à angles droits, sans style en ligne (A27) : `value` et `projected`, en pourcentage [0..100]. */
+function Bar({ value, projected, className = '' }) {
+  const pct = v => `${Math.max(0, Math.min(100, v || 0))}%`
   return (
-    <svg className={`capacity-mini-svg ${className}`.trim()} viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true">
-      <rect className="track" x="0" y="0" width="100" height="6" rx="3" />
-      {pct > 0 && <rect className="fill" x="0" y="0" width={pct} height="6" rx="3" />}
+    <svg className={`capacity-bar ${className}`.trim()} aria-hidden="true">
+      <rect className="track" width="100%" height="100%" />
+      {projected != null && <rect className="proj" width={pct(projected)} height="100%" />}
+      <rect className="fill" width={pct(value)} height="100%" />
     </svg>
   )
 }
 
-/** SCM-30, SCM-25 : les opérations en cours du champ ; discret sur une ligne quand aucune ne tourne. */
+/**
+ * SCM-30, SCM-25 : les opérations en cours du champ, une ligne par opération vers son tableau de conduite. Une ligne
+ * discrète quand aucune ne tourne, ou quand le lecteur a réduit celles du moment ; une nouvelle opération les remontre.
+ */
 function Operations({ operations }) {
-  if (operations.length === 0) {
-    return (
-      <section className="capacity-ops-idle" aria-label="Opérations en cours">
-        <span className="capacity-dot is-ok" aria-hidden="true" />
-        <p className="muted small">Aucune opération en cours.</p>
-      </section>
-    )
-  }
+  const [reduced, setReduced] = useState('')
+  const key = operations.map(o => o.id).join(',')
+  if (operations.length === 0) return <p className="capacity-ops-idle muted small">Aucune opération en cours.</p>
+  const real = operations.some(o => o.real)
   return (
-    <section className="card capacity-ops is-live" aria-label="Opérations en cours">
+    <section className={'capacity-ops' + (real ? ' is-real' : '')} aria-label="Opérations en cours">
       <div className="capacity-ops-head">
-        <h2 className="card-title tight">
-          <span className="capacity-dot is-bad is-live" aria-hidden="true" /> Opérations en cours{' '}
-          <span className="tab-badge">{operations.length}</span>
-        </h2>
-        <p className="muted small">Exercices et activations réelles partis et non terminés. La reprise projetée est celle du dernier service visé encore à reprendre.</p>
+        <h2><span className="capacity-dot is-live" aria-hidden="true" />{operations.length > 1 ? `${operations.length} opérations en cours` : 'Opération en cours'}</h2>
+        <button type="button" className="btn ghost small" aria-expanded={reduced !== key} onClick={() => setReduced(reduced === key ? '' : key)}>
+          {reduced === key ? 'Afficher' : 'Réduire'}</button>
       </div>
-      <DataTable compact caption="Opérations en cours" rows={operations} rowKey={o => o.id} columns={[
-        { h: 'Opération', rowHeader: true, v: o => <Link to={`/continuity/exercises/${o.id}`}>{o.reference} {o.title}</Link> },
-        { h: 'Nature', v: o => o.real ? <span className="badge t-bad">Activation réelle</span> : o.format },
-        { h: 'Départ', v: o => o.startedAt ? dateTimeFr(o.startedAt) : '' },
-        {
-          h: 'Avancement',
-          v: o => {
-            const pct = o.total > 0 ? Math.round((o.done / o.total) * 100) : 0
-            return (
-              <span className="capacity-ops-progress">
-                <span>{o.done} / {plural(o.total, 'étape', 'étapes')}</span>
-                {o.total > 0 && <MiniBar value={pct} />}
-              </span>
-            )
-          },
-        },
-        { h: 'Services repris', v: o => <>{o.recovered} / {o.aimed}{o.atRisk > 0 && <b> · {o.atRisk} en risque ou dépassé(s)</b>}</> },
-        { h: 'Reprise projetée', v: o => o.projectedAt ? `${o.incomplete ? 'au plus tôt ' : ''}${dateTimeFr(o.projectedAt)}` : <span className="muted">—</span> },
-      ]} />
+      {reduced !== key && (
+        <ul>
+          {operations.map(o => (
+            <li key={o.id}>
+              <div>
+                <Link to={`/continuity/exercises/${o.id}`}><b>{o.reference}</b> {o.title}</Link>{' '}
+                <span className={'badge ' + (o.real ? 't-bad' : 't-closed')}>{o.real ? 'Activation réelle' : o.format}</span>
+                <p className="muted small">
+                  {o.startedAt && `Départ ${dateTimeFr(o.startedAt)} · `}{o.done} / {plural(o.total, 'étape faite', 'étapes faites')} · {o.recovered} / {plural(o.aimed, 'service repris', 'services repris')}
+                  {o.atRisk > 0 && <b className="text-danger"> · {o.atRisk} en risque ou dépassé(s)</b>}
+                  {o.projectedAt && <> · Reprise projetée : {o.incomplete && 'au plus tôt '}{dateTimeFr(o.projectedAt)}</>}
+                </p>
+              </div>
+              {o.total > 0 && <Bar value={(o.done / o.total) * 100} className="is-short" />}
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }
 
-/** Jauge de posture (SCM-35, SCM-36) : indice courant, repère d'objectif et projection de simulation. */
-function PostureGauge({ index, target, simulation }) {
-  if (index == null) return null
-  const sim = simulation?.result
-  const simIndex = sim?.simulatedIndex
-  const hasSim = simIndex != null
-  const clamp = v => Math.max(0, Math.min(100, v))
-  const lower = hasSim ? Math.min(index, simIndex) : index
-  const upper = hasSim ? Math.max(index, simIndex) : index
-
+/** SCM-35, SCM-36 : l'indice, sa tendance, et sa jauge face à l'objectif ; une simulation y ajoute sa projection. */
+function Posture({ data, target, trend, simulation }) {
+  const hatch = useId()
+  const pct = v => `${Math.max(0, Math.min(100, v))}%`
+  const { index } = data
+  const sim = simulation?.simulatedIndex != null ? simulation : null
+  const low = sim ? Math.min(index, sim.simulatedIndex) : index
+  const gap = n => `${signed(n)} ${Math.abs(n) > 1 ? 'points' : 'point'}`
   return (
-    <div className="capacity-gauge" aria-label="Jauge de capacité de reconstruction">
-      <div className="capacity-gauge-head">
-        <span className="muted small">
-          {hasSim ? (
-            <>
-              Projection simulée : <b>{index} → {simIndex} / 100</b>{' '}
-              <span className={'badge ' + (sim.gain >= 0 ? 't-progress' : 't-bad')}>{signed(sim.gain)}</span>
-              {sim.target && <> · écart objectif : {signed(sim.target.gap)} → <b>{signed(sim.target.simulatedGap)}</b></>}
-            </>
-          ) : target ? (
-            <>
-              Objectif <b>{target.index} / 100</b> ({calendarFr(target.dueOn)}) ·{' '}
-              {target.reached ? 'atteint' : `écart : ${signed(target.gap)} ${Math.abs(target.gap) > 1 ? 'points' : 'point'}`}
-            </>
-          ) : (
-            <>Indice actuel : <b>{index} / 100</b></>
-          )}
-        </span>
-        <span className="muted small mono">0 — 100</span>
+    <div className="capacity-posture">
+      <div className="l">Indice de capacité de reconstruction</div>
+      <div className="capacity-posture-value">
+        <span className="n">{index ?? '—'}</span>{index != null && <span className="muted">/ 100</span>}
+        {sim && <span className="badge t-progress">→ {sim.simulatedIndex} ({signed(sim.gain)})</span>}
+        {trend && <span className={'badge ' + (trend.gap > 0 ? 't-done' : trend.gap < 0 ? 't-bad' : 't-closed')}>{gap(trend.gap)} sur 3 mois</span>}
       </div>
-      <div className="capacity-gauge-track">
-        <svg className="capacity-gauge-svg" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
-          <rect className="track" x="0" y="2" width="100" height="12" rx="6" />
-          {lower > 0 && <rect className="fill" x="0" y="2" width={clamp(lower)} height="12" rx="6" />}
-          {hasSim && upper > lower && (
-            <rect
-              className={'proj' + (simIndex < index ? ' is-drop' : '')}
-              x={clamp(lower)}
-              y="2"
-              width={clamp(upper - lower)}
-              height="12"
-              rx="4"
-            />
-          )}
-          {target && (
-            <line className="target" x1={clamp(target.index)} x2={clamp(target.index)} y1="0" y2="16" />
-          )}
+      {index == null ? <p className="muted small">Sans objet : aucun service En service</p> : <>
+        <svg className="capacity-gauge" aria-hidden="true">
+          <defs>
+            <pattern id={hatch} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect className={'hatch' + (sim?.gain < 0 ? ' is-drop' : '')} width="5" height="8" />
+            </pattern>
+          </defs>
+          <rect className="track" y="5" width="100%" height="14" />
+          <rect className="fill" y="5" width={pct(low)} height="14" />
+          {sim && <rect x={pct(low)} y="5" width={pct(Math.abs(sim.simulatedIndex - index))} height="14" fill={`url(#${hatch})`} />}
+          {target && <line className="target" x1={pct(target.index)} x2={pct(target.index)} y1="0" y2="24" />}
         </svg>
-      </div>
+        <div className="capacity-gauge-scale small">
+          <span className="muted">0</span>
+          <span>{sim
+            ? <>Projection simulée : <b>{index} → {sim.simulatedIndex}</b>{sim.target && <>, écart à l’objectif : {signed(sim.target.simulatedGap)}</>}</>
+            : target
+              ? target.reached ? `Objectif de ${target.index} atteint (échéance le ${calendarFr(target.dueOn)})`
+                : `Écart à l’objectif de ${target.index} : ${gap(target.gap)} (échéance le ${calendarFr(target.dueOn)})`
+              : 'Sans objectif à comparer'}</span>
+          <span className="muted">100</span>
+        </div>
+      </>}
+      <p className="muted small">
+        Indice = {data.formula}. Les niveaux vont de 0 à 5 et se cumulent. L’indice se lit dans le temps : il ne compare pas deux
+        organisations et ne garantit rien.
+      </p>
     </div>
   )
 }
 
-/** Rail « Santé du dispositif » : transforme les 5 signaux opérationnels en tuiles lisibles sans perdre aucun lien. */
-function HealthRail({ data, services, perimeter, proofOnly, onToggleProofFilter }) {
-  const hasAny = data.proofs || data.crises || data.findings || data.preparation || data.offlineKit
-  if (!hasAny) return null
+/** Une liste de liens séparés par des virgules. */
+const listed = (items, render) => items.map((x, k) => <React.Fragment key={k}>{k > 0 && ', '}{render(x)}</React.Fragment>)
+
+/** Les cinq signaux de la santé du dispositif (SCM-30) : pour chacun sa tuile, et la phrase complète avec ses liens. */
+function healthSignals({ data, services, perimeter }) {
+  const { proofs, crises, findings, preparation, offlineKit } = data
   const toConfirm = services.filter(s => s.proofToConfirm)
+  const pct = preparation?.rate.percent
+  return [
+    // SCM-37 : les preuves du champ ; chaque service dont la preuve est à confirmer mène à sa fiche.
+    proofs && {
+      key: 'proofs', title: 'Preuves (12 mois)', value: `${proofs.proven} / ${proofs.expected}`,
+      short: toConfirm.length > 0 ? `${toConfirm.length} à confirmer` : proofs.proven < proofs.expected ? `${proofs.expected - proofs.proven} sans épreuve` : 'À jour',
+      tone: proofs.expected > 0 && proofs.proven === 0 ? 'is-bad' : toConfirm.length > 0 || proofs.proven < proofs.expected ? 'is-warn' : 'is-ok',
+      full: <>
+        <b>Preuves</b> : {proofs.proven} service(s) éprouvé(s) depuis 12 mois sur {proofs.expected} doté(s) d’un RTO cible
+        {proofs.proven > 0 && `, dont ${proofs.withinRto} dans le RTO cible`} ;{' '}
+        {toConfirm.length === 0 ? 'aucune preuve à confirmer' : <>
+          {plural(toConfirm.length, 'preuve à confirmer', 'preuves à confirmer')} :{' '}
+          {listed(toConfirm, s => <Link to={'/services/' + s.id}>{s.reference} {s.title}</Link>)}
+        </>}.</>,
+    },
+    // SCM-21 : les périmètres exercés en crise depuis 12 mois ; chacun des autres mène à son programme annuel.
+    crises && {
+      key: 'crises', title: 'Exercices de crise', value: `${crises.exercised} / ${crises.perimeters}`,
+      short: crises.missing.length === 0 ? 'À jour' : `${plural(crises.missing.length, 'périmètre', 'périmètres')} sans exercice`,
+      tone: crises.missing.length === 0 ? 'is-ok' : crises.exercised === 0 ? 'is-bad' : 'is-warn',
+      full: <>
+        <b>Crise</b> : {crises.exercised} périmètre(s) exercé(s) en crise depuis 12 mois sur {crises.perimeters}
+        {crises.missing.length > 0 && <> ; sans Crise réalisée depuis 12 mois :{' '}
+          {listed(crises.missing, p => <><Link to={`/continuity/programme?perimeter=${p.id}`}>{p.name}</Link> ({p.lastCrisisOn ? `dernière le ${calendarFr(p.lastCrisisOn)}` : 'jamais'})</>)}
+        </>}.</>,
+    },
+    // SCM-07 : les constats sans suite, chaque exercice vers sa fiche, et les suites en retard, chaque amélioration vers la sienne.
+    findings && {
+      key: 'findings', title: 'Constats et suites', value: findings.open === 0 ? 'Aucun sans suite' : `${findings.open} sans suite`,
+      short: findings.late > 0 ? `${plural(findings.late, 'suite', 'suites')} en retard` : 'Aucune suite en retard',
+      tone: findings.late > 0 ? 'is-bad' : findings.open > 0 ? 'is-warn' : 'is-ok',
+      full: <>
+        <b>Constats</b> :{' '}
+        {findings.open === 0 ? 'aucun constat sans suite' : <>
+          {findings.open} constat(s) sans suite : {listed(findings.exercises, e => <><Link to={'/continuity/exercises/' + e.id}>{e.reference} {e.title}</Link> ({e.open})</>)}
+        </>} ;{' '}
+        {findings.late === 0 ? 'aucune suite en retard' : <>
+          {findings.late} suite(s) en retard :{' '}
+          {/* PER-08 : une amélioration d'un périmètre qu'on ne voit pas est comptée, sans nom, sans échéance ni lien. */}
+          {listed(findings.improvements, i => i.hidden ? i.title : <><Link to={'/improvements/' + i.id}>{i.reference} {i.title}</Link> (échéance le {calendarFr(i.dueDate)})</>)}
+        </>}.</>,
+    },
+    // SCM-41 : le taux de préparation du périmètre lu, sur l'état qu'il tient ou qu'il suit.
+    preparation && {
+      key: 'preparation', title: 'Préparation', value: pct == null ? '—' : `${numberFr(pct, 1)} %`,
+      short: pct == null ? 'Aucun point à préparer'
+        : `${preparation.rate.ready} / ${preparation.rate.total} prêts${preparation.toReview > 0 ? ` · ${preparation.toReview} à revoir` : ''}`,
+      tone: pct == null ? '' : preparation.rate.ready < preparation.rate.total ? 'is-warn' : 'is-ok',
+      full: <>
+        <b>Préparation</b> : {pct == null ? 'aucun point à préparer' : `${numberFr(pct, 1)} %`}
+        {' '}({preparation.rate.ready} point(s) prêt(s) et à jour sur {preparation.rate.total}
+        {preparation.toReview > 0 && `, ${preparation.toReview} à revoir`}){preparation.follows && ', sur l’état de l’organisation'}.{' '}
+        <Link to={'/continuity/preparation' + (perimeter ? `?perimeter=${perimeter}` : '')}>Ouvrir la préparation</Link></>,
+    },
+    // SCM-42 : l'âge du dernier dossier hors ligne du périmètre lu.
+    offlineKit && {
+      key: 'kit', title: 'Dossier hors ligne', value: offlineKit.producedAt ? ago(offlineKit.ageDays) : 'Jamais produit',
+      short: !offlineKit.producedAt ? 'À produire' : offlineKit.overdue ? `En retard (plus de ${offlineKit.maxDays} jours)` : 'À jour',
+      tone: !offlineKit.producedAt || offlineKit.overdue ? 'is-bad' : 'is-ok',
+      full: <>
+        <b>Dossier hors ligne</b> : {offlineKit.producedAt ? `produit ${ago(offlineKit.ageDays)}` : 'jamais produit'}
+        {offlineKit.overdue && <b> — au-delà de {offlineKit.maxDays} jours, à produire de nouveau</b>}.{' '}
+        <Link to={`/continuity/offline-kit?perimeter=${perimeter}`}>Ouvrir le dossier</Link></>,
+    },
+  ].filter(Boolean)
+}
 
+/**
+ * Santé du dispositif (SCM-30) : une tuile par signal ; l'ouvrir donne dessous la phrase complète et ses liens, une à la
+ * fois. Les phrases restent dans la page : l'impression les donne toutes.
+ */
+function Health({ signals, toConfirm, proofOnly, onToggleProof }) {
+  const [open, setOpen] = useState('')
+  const base = useId()
+  if (signals.length === 0) return null
   return (
-    <div className="capacity-health-rail" role="region" aria-label="Santé du dispositif">
-      {data.proofs && (() => {
-        const tone = toConfirm.length > 0 || (data.proofs.expected > 0 && data.proofs.proven < data.proofs.expected)
-          ? (data.proofs.proven === 0 && data.proofs.expected > 0 ? 'is-bad' : 'is-warn') : 'is-ok'
-        return (
-          <div className={`capacity-signal ${tone}`}>
-            <div className="capacity-signal-head">
-              <span className="capacity-signal-title">Preuves (12 mois)</span>
-              <span className={`capacity-dot ${tone}`} aria-hidden="true" />
+    <div className="capacity-health" role="group" aria-label="Santé du dispositif">
+      <div className="capacity-health-head"><h2>Santé du dispositif</h2><span className="muted small no-print">Ouvrez une tuile pour le détail et ses liens.</span></div>
+      <div className="capacity-health-rail">
+        {signals.map(s => (
+          <React.Fragment key={s.key}>
+            <button type="button" className={`capacity-signal ${s.tone}`} aria-expanded={open === s.key} aria-controls={`${base}-${s.key}`}
+              onClick={() => setOpen(open === s.key ? '' : s.key)}>
+              <span className="capacity-signal-title">{s.title}<span className={`capacity-dot ${s.tone}`} aria-hidden="true" /></span>
+              <span className="capacity-signal-value">{s.value}</span>
+              <span className="capacity-signal-short">{s.short}</span>
+            </button>
+            <div id={`${base}-${s.key}`} className="capacity-signal-full" hidden={open !== s.key}>
+              <p>{s.full}</p>
+              {s.key === 'proofs' && toConfirm > 0 && (
+                <button type="button" className={'btn small' + (proofOnly ? '' : ' ghost')} aria-pressed={proofOnly} onClick={onToggleProof}>
+                  {proofOnly ? 'Afficher tous les services' : `Filtrer à confirmer (${toConfirm})`}</button>)}
             </div>
-            <div className="capacity-signal-value">{data.proofs.proven} / {data.proofs.expected}</div>
-            <p className="capacity-signal-detail">
-              <b>Preuves</b> : {data.proofs.proven} service(s) éprouvé(s) depuis 12 mois sur {data.proofs.expected} doté(s) d’un RTO cible
-              {data.proofs.proven > 0 && `, dont ${data.proofs.withinRto} dans le RTO cible`} ;{' '}
-              {toConfirm.length === 0 ? 'aucune preuve à confirmer' : <>
-                {plural(toConfirm.length, 'preuve à confirmer', 'preuves à confirmer')} :{' '}
-                {toConfirm.map((s, k) => <React.Fragment key={s.id}>{k > 0 && ', '}<Link to={'/services/' + s.id}>{s.reference} {s.title}</Link></React.Fragment>)}
-              </>}.
-            </p>
-            {toConfirm.length > 0 && (
-              <button type="button" className={'btn small' + (proofOnly ? '' : ' ghost')} aria-pressed={proofOnly} onClick={onToggleProofFilter}>
-                {proofOnly ? 'Afficher tous les services' : `Filtrer à confirmer (${toConfirm.length})`}
-              </button>
-            )}
-          </div>
-        )
-      })()}
-
-      {data.crises && (() => {
-        const tone = data.crises.missing.length === 0 ? 'is-ok' : data.crises.exercised === 0 ? 'is-bad' : 'is-warn'
-        return (
-          <div className={`capacity-signal ${tone}`}>
-            <div className="capacity-signal-head">
-              <span className="capacity-signal-title">Exercices de crise</span>
-              <span className={`capacity-dot ${tone}`} aria-hidden="true" />
-            </div>
-            <div className="capacity-signal-value">{data.crises.exercised} / {data.crises.perimeters}</div>
-            <p className="capacity-signal-detail">
-              <b>Crise</b> : {data.crises.exercised} périmètre(s) exercé(s) en crise depuis 12 mois sur {data.crises.perimeters}
-              {data.crises.missing.length > 0 && <> ; sans Crise réalisée depuis 12 mois :{' '}
-                {data.crises.missing.map((p, k) => <React.Fragment key={p.id}>{k > 0 && ', '}
-                  <Link to={`/continuity/programme?perimeter=${p.id}`}>{p.name}</Link> ({p.lastCrisisOn ? `dernière le ${calendarFr(p.lastCrisisOn)}` : 'jamais'})
-                </React.Fragment>)}
-              </>}.
-            </p>
-          </div>
-        )
-      })()}
-
-      {data.findings && (() => {
-        const tone = data.findings.late > 0 ? 'is-bad' : data.findings.open > 0 ? 'is-warn' : 'is-ok'
-        return (
-          <div className={`capacity-signal ${tone}`}>
-            <div className="capacity-signal-head">
-              <span className="capacity-signal-title">Constats et suites</span>
-              <span className={`capacity-dot ${tone}`} aria-hidden="true" />
-            </div>
-            <div className="capacity-signal-value">
-              {data.findings.open === 0 && data.findings.late === 0 ? 'À jour'
-                : `${data.findings.open} sans suite${data.findings.late > 0 ? ` · ${data.findings.late} en retard` : ''}`}
-            </div>
-            <p className="capacity-signal-detail">
-              <b>Constats</b> :{' '}
-              {data.findings.open === 0 ? 'aucun constat sans suite' : <>
-                {data.findings.open} constat(s) sans suite :{' '}
-                {data.findings.exercises.map((e, k) => <React.Fragment key={e.id}>{k > 0 && ', '}
-                  <Link to={'/continuity/exercises/' + e.id}>{e.reference} {e.title}</Link> ({e.open})
-                </React.Fragment>)}
-              </>} ;{' '}
-              {data.findings.late === 0 ? 'aucune suite en retard' : <>
-                {data.findings.late} suite(s) en retard :{' '}
-                {data.findings.improvements.map((i, k) => <React.Fragment key={i.hidden ? 'masquée-' + k : i.id}>{k > 0 && ', '}
-                  {/* PER-08 : une amélioration d'un périmètre qu'on ne voit pas est comptée, sans nom, sans échéance ni lien. */}
-                  {i.hidden ? i.title : <><Link to={'/improvements/' + i.id}>{i.reference} {i.title}</Link> (échéance le {calendarFr(i.dueDate)})</>}
-                </React.Fragment>)}
-              </>}.
-            </p>
-          </div>
-        )
-      })()}
-
-      {data.preparation && (() => {
-        const pct = data.preparation.rate.percent
-        const tone = pct == null ? 'is-ok' : data.preparation.toReview > 0 || pct < 75 ? 'is-warn' : 'is-ok'
-        return (
-          <div className={`capacity-signal ${tone}`}>
-            <div className="capacity-signal-head">
-              <span className="capacity-signal-title">Préparation</span>
-              <span className={`capacity-dot ${tone}`} aria-hidden="true" />
-            </div>
-            <div className="capacity-signal-value">{pct == null ? '—' : `${numberFr(pct, 1)} %`}</div>
-            <p className="capacity-signal-detail">
-              <b>Préparation</b> : {pct == null ? 'aucun point à préparer' : `${numberFr(pct, 1)} %`}
-              {' '}({data.preparation.rate.ready} point(s) prêt(s) et à jour sur {data.preparation.rate.total}
-              {data.preparation.toReview > 0 && `, ${data.preparation.toReview} à revoir`}){data.preparation.follows && ', sur l’état de l’organisation'}.{' '}
-              <Link to={'/continuity/preparation' + (perimeter ? `?perimeter=${perimeter}` : '')}>Ouvrir la préparation</Link>
-            </p>
-          </div>
-        )
-      })()}
-
-      {data.offlineKit && (() => {
-        const tone = !data.offlineKit.producedAt || data.offlineKit.overdue ? 'is-bad' : 'is-ok'
-        return (
-          <div className={`capacity-signal ${tone}`}>
-            <div className="capacity-signal-head">
-              <span className="capacity-signal-title">Dossier hors ligne</span>
-              <span className={`capacity-dot ${tone}`} aria-hidden="true" />
-            </div>
-            <div className="capacity-signal-value">
-              {data.offlineKit.producedAt ? ago(data.offlineKit.ageDays) : 'Jamais'}
-            </div>
-            <p className="capacity-signal-detail">
-              <b>Dossier hors ligne</b> : {data.offlineKit.producedAt ? `produit ${ago(data.offlineKit.ageDays)}` : 'jamais produit'}
-              {data.offlineKit.overdue && <b> — au-delà de {data.offlineKit.maxDays} jours, à produire de nouveau</b>}.{' '}
-              <Link to={`/continuity/offline-kit?perimeter=${perimeter}`}>Ouvrir le dossier</Link>
-            </p>
-          </div>
-        )
-      })()}
+          </React.Fragment>
+        ))}
+      </div>
     </div>
   )
 }
 
 /**
- * SCM-30, NIS-10 : à côté du calculé, le déclaré — cartes comparatives Calculé vs Déclaré par périmètre puis tableau
- * détaillé de la dernière évaluation NIS 2 validée.
+ * SCM-30, NIS-10 : à côté du calculé, le déclaré — une carte par périmètre du champ. Les deux chiffres viennent de l'API :
+ * l'indice du périmètre, celui qu'on lit en le choisissant, et le score de ses thématiques de continuité, de crise et
+ * d'exercices ensemble, chaque exigence pesant autant. L'écart se donne dans les deux sens, sans le juger.
  */
-function Declared({ declared, services }) {
-  const themes = declared.find(d => d.assessment)?.themes.map(t => t.theme) ?? []
-  const score = t => t.percent == null
-    ? <span className="muted">{t.applicable === 0 ? 'sans exigence' : 'non noté'}</span>
-    : <>{numberFr(t.percent, 1)} %<span className="muted small"> ({t.rated} / {t.applicable})</span></>
-
+function Declared({ declared }) {
   return (
     <section className="card" aria-label="Déclaré">
       <h2 className="card-title tight">Calculé et déclaré (NIS 2)</h2>
-      <p className="muted small">Scores des thématiques de la dernière évaluation NIS 2 validée de chaque périmètre, mis en regard de la capacité calculée sur la cartographie.</p>
-
-      {declared.length > 0 && (
-        <div className="capacity-declared-grid">
-          {declared.map(d => {
-            const perimServices = services.filter(s => s.perimeterId === d.perimeterId)
-            const calc = capacityIndex(perimServices)
-            const rated = (d.themes ?? []).filter(t => t.percent != null)
-            const avgDeclared = rated.length > 0 ? Math.round(rated.reduce((sum, t) => sum + t.percent, 0) / rated.length) : null
-            const gap = calc != null && avgDeclared != null ? avgDeclared - calc : null
-            return (
-              <article key={d.perimeterId} className="capacity-declared-card">
-                <div className="capacity-declared-head">
-                  <h3>{d.perimeterName}</h3>
-                  {gap != null && gap >= 15
-                    ? <span className="badge t-wait">Écart {signed(gap)} pts</span>
-                    : gap != null
-                      ? <span className="badge t-done">Cohérent</span>
-                      : <span className="badge t-closed">{d.assessment ? 'Sans calcul' : 'Non évalué'}</span>}
-                </div>
-                <div className="capacity-declared-pair">
-                  <div>
-                    <span className="muted small">Calculé (cartographie)</span>
-                    <strong>{calc == null ? '—' : `${calc} / 100`}</strong>
-                  </div>
-                  <div>
-                    <span className="muted small">Moyenne déclarée NIS 2</span>
-                    <strong>{avgDeclared == null ? '—' : `${avgDeclared} %`}</strong>
-                  </div>
-                </div>
-                {d.assessment && d.themes?.length > 0 && (
-                  <ul className="capacity-declared-themes">
-                    {d.themes.map((t, idx) => (
-                      <li key={idx}>
-                        <div className="capacity-declared-theme-row">
-                          <span>{t.theme}</span>
-                          <span className="mono small">{t.percent == null ? (t.applicable === 0 ? 'sans exigence' : 'non noté') : `${numberFr(t.percent, 1)} %`}</span>
-                        </div>
-                        {t.percent != null && <MiniBar value={t.percent} className="is-declared is-full" />}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </article>
-            )
-          })}
-        </div>
-      )}
-
-      <DataTable compact caption="Déclaré de la dernière évaluation NIS 2 validée" rows={declared} rowKey={d => d.perimeterId}
-        empty="Aucun périmètre dans ce champ." columns={[
-          { h: 'Périmètre', rowHeader: true, v: d => d.perimeterName },
-          { h: 'Évaluation validée', v: d => d.assessment
-            ? <><Link to={'/assessments/' + d.assessment.id}>{d.assessment.reference} {d.assessment.title}</Link>
-              {d.assessment.validatedAt && <span className="muted small"> · validée le {dateFr(d.assessment.validatedAt)}</span>}</>
-            : <span className="muted">Aucune évaluation validée</span> },
-          ...themes.map((theme, k) => ({ key: 'theme' + k, h: theme, v: d => d.assessment ? score(d.themes[k]) : <span className="muted">—</span> })),
-        ]} />
+      <p className="muted small">
+        Par périmètre, l’indice calculé sur la cartographie et le score des thématiques de continuité, de crise et d’exercices de la dernière
+        évaluation NIS 2 validée, sur les exigences figées à sa validation. L’écart est le déclaré moins le calculé ; entre parenthèses, les
+        exigences notées sur celles de la thématique.
+      </p>
+      {declared.length === 0 && <p className="muted">Aucun périmètre dans ce champ.</p>}
+      <div className="capacity-declared">
+        {declared.map(d => {
+          const gap = d.index != null && d.percent != null ? Math.round(d.percent - d.index) : null
+          return (
+            <article key={d.perimeterId} aria-label={d.perimeterName}>
+              <div className="capacity-declared-head">
+                <h3>{d.perimeterName}</h3>
+                {gap != null && <span className="badge t-closed">{gap === 0 ? 'Sans écart' : `Écart ${signed(gap)} ${Math.abs(gap) > 1 ? 'points' : 'point'}`}</span>}
+              </div>
+              <p className="small">{d.assessment
+                ? <><Link to={'/assessments/' + d.assessment.id}>{d.assessment.reference} {d.assessment.title}</Link>
+                  {d.assessment.validatedAt && <span className="muted"> · validée le {dateFr(d.assessment.validatedAt)}</span>}</>
+                : <span className="muted">Aucune évaluation validée</span>}</p>
+              <dl className="capacity-pair">
+                <div><dt>Calculé</dt><dd>{d.index == null ? 'Sans objet' : `${d.index} / 100`}</dd></div>
+                <div><dt>Déclaré NIS 2</dt><dd>{d.percent == null ? '—' : `${numberFr(d.percent, 1)} %`}</dd></div>
+              </dl>
+              {d.themes.length > 0 && (
+                <ul className="capacity-themes">
+                  {d.themes.map(t => (
+                    <li key={t.theme}>
+                      <span>{t.theme}</span>
+                      <span>{t.percent == null ? <span className="muted">{t.applicable === 0 ? 'sans exigence' : 'non noté'}</span>
+                        : <>{numberFr(t.percent, 1)} %<span className="muted"> ({t.rated} / {t.applicable})</span></>}</span>
+                      {t.percent != null && <Bar value={t.percent} className="is-declared" />}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </article>
+          )
+        })}
+      </div>
     </section>
   )
 }
 
-/** L'objectif d'un périmètre (SCM-35) : où l'on en est face à lui, et le formulaire compact qui le fixe ou le retire. */
-function Target({ perimeter, name, target, onChanged }) {
+/** L'objectif d'un périmètre (SCM-35), ouvert depuis sa tuile : où l'on en est face à lui, et le formulaire qui le fixe ou le retire. */
+function Target({ id, perimeter, name, target, onChanged, onClose }) {
   // Les champs partent de l'objectif lu, et le suivent quand il change (autre périmètre, relecture après une écriture).
   const [index, setIndex] = useState(target ? String(target.index) : '')
   const [dueOn, setDueOn] = useState(target ? target.dueOn.slice(0, 10) : '')
@@ -365,27 +309,24 @@ function Target({ perimeter, name, target, onChanged }) {
   }).then(ok => ok && act(() => api.continuity.removeTarget(perimeter), 'Objectif retiré.'))
 
   return (
-    <section className="card capacity-target-card" aria-label="Objectif">
-      <div className="capacity-target-row">
-        <div>
-          <h2 className="card-title tight">Objectif de « {name} »</h2>
-          {target ? (
-            <p className="capacity-target-meta">
-              Indice visé : <b>{target.index}</b> pour le {calendarFr(target.dueOn)}{' '}
-              <span className={'badge ' + (target.reached ? 't-done' : target.overdue ? 't-bad' : 't-progress')}>
-                {target.reached ? 'Atteint' : target.overdue ? 'En retard' : 'En cours'}</span>
-              {target.gap != null && <> · écart : {signed(target.gap)} {Math.abs(target.gap) > 1 ? 'points' : 'point'}</>}
-              <span className="muted small"> · fixé par {target.updatedBy} le {dateTimeFr(target.updatedAt)}</span>
-            </p>
-          ) : <p className="muted small">Aucun objectif fixé pour ce périmètre.</p>}
-        </div>
-        <form className="inline-form" onSubmit={save}>
-          <label>Indice visé <input type="number" min="1" max="100" step="1" required value={index} onChange={e => setIndex(e.target.value)} /></label>
-          <label>Échéance <input type="date" min={todayIso()} required value={dueOn} onChange={e => setDueOn(e.target.value)} /></label>
-          <button className="btn small" disabled={busy}>{target ? 'Modifier l’objectif' : 'Fixer l’objectif'}</button>
-          {target && <button type="button" className="btn ghost small" disabled={busy} onClick={remove}>Retirer</button>}
-        </form>
-      </div>
+    <section id={id} className="capacity-target" aria-label="Objectif">
+      <h2>Objectif de « {name} »</h2>
+      {target ? (
+        <p>
+          Indice visé : <b>{target.index}</b> pour le {calendarFr(target.dueOn)}{' '}
+          <span className={'badge ' + (target.reached ? 't-done' : target.overdue ? 't-bad' : 't-progress')}>
+            {target.reached ? 'Atteint' : target.overdue ? 'En retard' : 'En cours'}</span>
+          {target.gap != null && <> · écart : {signed(target.gap)} {Math.abs(target.gap) > 1 ? 'points' : 'point'}</>}
+          <span className="muted small"> · fixé par {target.updatedBy} le {dateTimeFr(target.updatedAt)}</span>
+        </p>
+      ) : <p className="muted">Aucun objectif fixé pour ce périmètre.</p>}
+      <form className="inline-form" onSubmit={save}>
+        <label>Indice visé <input type="number" min="1" max="100" step="1" required value={index} onChange={e => setIndex(e.target.value)} /></label>
+        <label>Échéance <input type="date" min={todayIso()} required value={dueOn} onChange={e => setDueOn(e.target.value)} /></label>
+        <button className="btn small" disabled={busy}>Enregistrer</button>
+        {target && <button type="button" className="btn ghost danger small" disabled={busy} onClick={remove}>Retirer</button>}
+        <button type="button" className="btn ghost small" onClick={onClose}>Fermer</button>
+      </form>
       <Notice msg={msg} />
     </section>
   )
@@ -394,7 +335,7 @@ function Target({ perimeter, name, target, onChanged }) {
 /** Résultat d'une simulation (SCM-36) : l'indice qu'on obtiendrait, et l'écart à l'objectif. Rien n'est enregistré. */
 function Simulation({ result, error, count, onClear }) {
   return (
-    <div className="notice info capacity-sim-banner" role="status">
+    <div className="notice info capacity-simulation" role="status">
       <div>
         {error ? <>Simulation impossible : {error} </> : !result ? <>Simulation en cours… </> : <>
           <b>Simulation</b> ({plural(count, 'service porté à un autre niveau', 'services portés à un autre niveau')}) : indice {result.index ?? '—'} → <b>{result.simulatedIndex ?? '—'}</b>
@@ -408,136 +349,75 @@ function Simulation({ result, error, count, onClear }) {
   )
 }
 
-/** Barres horizontales cliquables de répartition par niveau, avec projection de simulation. */
-function InteractiveLevelBars({ levels, services, choices, activeLevel, onSelectLevel }) {
-  const hasSim = Object.keys(choices).length > 0
-  const projectedCounts = useMemo(() => {
-    const counts = [0, 0, 0, 0, 0, 0]
-    for (const s of services) {
-      const lv = choices[s.id] != null ? choices[s.id] : s.level
-      if (lv >= 0 && lv <= 5) counts[lv]++
-    }
-    return counts
-  }, [services, choices])
-  const top = Math.max(1, ...levels.map(l => Math.max(l.count, hasSim ? projectedCounts[l.level] : 0)))
-
+/** SCM-34 : les services par niveau, chaque barre filtrant les priorités ; une simulation y ajoute le compte projeté. */
+function LevelBars({ levels, services, choices, activeLevel, onSelect }) {
+  const simulated = Object.keys(choices).length > 0
+  const projected = services.reduce((n, s) => { n[choices[s.id] ?? s.level]++; return n }, [0, 0, 0, 0, 0, 0])
+  const top = Math.max(1, ...levels.map(l => Math.max(l.count, simulated ? projected[l.level] : 0)))
   return (
-    <figure className="card chart-card">
-      <figcaption>
-        <h3>Services par niveau de préparation</h3>
-        {hasSim && <span className="badge t-progress">Simulation active</span>}
-      </figcaption>
+    <section className="card" aria-label="Services par niveau">
+      <h2 className="card-title tight">Services par niveau de préparation</h2>
+      <p className="muted small">Cliquez un niveau pour filtrer les priorités.</p>
       {services.length === 0 ? <p className="muted small">Aucun service En service.</p> : (
-        <div className="hbars capacity-level-bars">
+        <div className="capacity-levels">
           {levels.map(l => {
-            const proj = projectedCounts[l.level]
+            const moved = simulated && projected[l.level] !== l.count
             const pressed = activeLevel === String(l.level)
             return (
-              <button
-                type="button"
-                key={l.level}
-                className={`bar-row capacity-bar-btn${l.count > 0 ? '' : ' is-zero'}${pressed ? ' is-selected' : ''}`}
-                aria-pressed={pressed}
-                onClick={() => onSelectLevel(pressed ? '' : String(l.level))}
-              >
-                <span className="lbl" title={`${l.level} · ${l.name}`}>{l.level} · {l.name}</span>
-                <span className="bar-track">
-                  <svg className="capacity-bar-svg" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
-                    {hasSim && proj !== l.count && proj > 0 && (
-                      <rect className="bar-proj" x="0" y="0" width={(proj / top) * 100} height="10" rx="4" />
-                    )}
-                    {l.count > 0 && (
-                      <rect className={`bar-val capacity-level-${l.level}`} x="0" y="0" width={(l.count / top) * 100} height="10" rx="4" />
-                    )}
-                  </svg>
-                </span>
-                <span className="val">
-                  {l.count}
-                  {hasSim && proj !== l.count && <small className="capacity-val-proj"> → {proj}</small>}
-                </span>
+              <button type="button" key={l.level} className="capacity-level" aria-pressed={pressed} onClick={() => onSelect(pressed ? '' : String(l.level))}>
+                <span className="lbl">{l.level} · {l.name}</span>
+                <Bar value={(l.count / top) * 100} projected={moved ? (projected[l.level] / top) * 100 : undefined} className={'is-level-' + l.level} />
+                <span className="val">{l.count}{moved && <small> → {projected[l.level]}</small>}</span>
               </button>
             )
           })}
         </div>
       )}
-    </figure>
+    </section>
   )
 }
 
-/** Tiroir latéral de détail d'un service dans les priorités (SCM-31, SCM-36, SCM-37). */
-function ServiceDrawer({ service, levels, simulatedLevel, onSimulate, onClose }) {
+/**
+ * Le détail d'un service des priorités (SCM-31, SCM-36, SCM-37), à droite du tableau quand la place le permet, au-dessus
+ * sinon : jamais sous une longue liste. Le focus y va à l'ouverture ; Échap, pressé dedans, le ferme.
+ */
+function ServiceDetail({ id, service, levels, simulatedLevel, onSimulate, onClose }) {
   const closeRef = useRef(null)
-  useEffect(() => {
-    const onKey = e => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
-  const rtoBad = service.rtoHours != null && service.estimatedHours != null && service.estimatedHours > service.rtoHours
-  const nextLevel = service.level < 5 ? levels.find(l => l.level === service.level + 1) : null
-
+  useEffect(() => { closeRef.current?.focus() }, [service.id])
+  const next = service.level < 5 ? levels.find(l => l.level === service.level + 1) : null
+  const late = service.rtoHours != null && service.estimatedHours > service.rtoHours
   return (
-    <aside className="capacity-drawer" aria-label="Détail du service sélectionné">
-      <div className="capacity-drawer-head">
-        <div>
-          <div className="muted small mono">{service.reference}</div>
-          <h3>{service.title}</h3>
-        </div>
-        <button ref={closeRef} type="button" className="btn ghost small" aria-label="Fermer le détail du service" onClick={onClose}>✕</button>
+    <aside id={id} className="capacity-detail" aria-label="Détail du service" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }}>
+      <div className="capacity-detail-head">
+        <div><span className="muted small">{service.reference}</span><h3>{service.title}</h3></div>
+        <button ref={closeRef} type="button" className="btn ghost small" aria-label="Fermer le détail" onClick={onClose}>✕</button>
       </div>
-
-      <div className="capacity-drawer-badges">
+      <p className="capacity-detail-badges">
         <span className={'badge ' + CRITICALITY_TONE[service.criticality]}>Criticité {service.criticality}</span>
         <Level level={service.level} name={service.levelName} />
         {service.proofToConfirm && <span className="badge t-wait">Preuve à confirmer</span>}
-        {service.nextLevelGain != null && <span className="badge t-progress">Suivant : {signed(service.nextLevelGain)}</span>}
+        {service.nextLevelGain != null && <span className="badge t-progress">Niveau suivant : {signed(service.nextLevelGain)}</span>}
+      </p>
+      <dl className="capacity-pair">
+        <div><dt>RTO cible</dt><dd>{hours(service.rtoHours) ?? 'Non fixé'}</dd></div>
+        <div><dt>Durée estimée</dt><dd className={late ? 'text-danger' : undefined}>{hours(service.estimatedHours) ?? 'Incomplète'}{late && <small> · au-delà du RTO</small>}</dd></div>
+      </dl>
+      <div>
+        <h4>Dernière épreuve</h4>
+        {service.lastProofOn ? <>
+          <p>Le {calendarFr(service.lastProofOn)}{service.lastRecoveryHours != null && <>, reprise en <b>{hours(service.lastRecoveryHours)}</b></>}.</p>
+          {service.gaps?.length > 0 ? <ul className="issue-list">{service.gaps.map((g, k) => <li key={k}>{g}</li>)}</ul> : <p className="muted">Aucun écart relevé.</p>}
+        </> : <p className="muted">Aucune épreuve mesurée.</p>}
       </div>
-
-      <div className="capacity-drawer-grid">
-        <div className="capacity-drawer-kv">
-          <span className="muted small">RTO cible</span>
-          <strong>{hours(service.rtoHours) ?? 'Non fixé'}</strong>
-        </div>
-        <div className="capacity-drawer-kv">
-          <span className="muted small">Durée estimée</span>
-          <strong className={rtoBad ? 'text-danger' : undefined}>{hours(service.estimatedHours) ?? 'Incomplète'}</strong>
-        </div>
+      <div>
+        <h4>{next ? `Ce qui manque pour le niveau ${next.level} (${next.name})` : 'Niveau maximal atteint'}</h4>
+        {service.missing.length > 0 ? <ul className="issue-list">{service.missing.map((m, k) => <li key={k}>{m}</li>)}</ul> : <p className="muted">Rien ne manque.</p>}
       </div>
-
-      <div className="capacity-drawer-block">
-        <div className="capacity-drawer-label">Dernière épreuve (SCM-31)</div>
-        {service.lastProofOn ? (
-          <>
-            <p className="small">
-              Le <b>{calendarFr(service.lastProofOn)}</b>
-              {service.lastRecoveryHours != null && <> · reprise en <b>{hours(service.lastRecoveryHours)}</b></>}
-            </p>
-            {service.gaps?.length > 0
-              ? <ul className="issue-list small">{service.gaps.map((g, k) => <li key={k}>{g}</li>)}</ul>
-              : <p className="muted small">Aucun écart relevé.</p>}
-          </>
-        ) : <p className="muted small">Aucune épreuve mesurée depuis 12 mois.</p>}
-      </div>
-
-      <div className="capacity-drawer-block">
-        <div className="capacity-drawer-label">
-          {nextLevel ? `Ce qui manque pour le niveau ${nextLevel.level} (${nextLevel.name})` : 'Niveau maximal atteint'}
-        </div>
-        {service.missing?.length > 0
-          ? <ul className="issue-list small">{service.missing.map((m, k) => <li key={k}>{m}</li>)}</ul>
-          : <p className="muted small">Aucune action manquante.</p>}
-      </div>
-
-      <div className="capacity-drawer-actions">
-        {nextLevel && (
-          <button
-            type="button"
-            className={'btn small' + (simulatedLevel === nextLevel.level ? '' : ' ghost')}
-            onClick={() => onSimulate(service.id, simulatedLevel === nextLevel.level ? '' : String(nextLevel.level))}
-          >
-            {simulatedLevel === nextLevel.level ? `Simulation niv. ${nextLevel.level} active` : `Simuler au niveau ${nextLevel.level}`}
-          </button>
-        )}
+      <div className="capacity-detail-actions">
+        {next && (
+          <button type="button" className={'btn small' + (simulatedLevel === next.level ? ' ghost' : '')} aria-pressed={simulatedLevel === next.level}
+            onClick={() => onSimulate(service.id, simulatedLevel === next.level ? '' : next.level)}>
+            {simulatedLevel === next.level ? `Niveau ${next.level} simulé` : `Simuler au niveau ${next.level}`}</button>)}
         <Link className="btn ghost small" to={'/services/' + service.id}>Ouvrir la fiche</Link>
         <Link className="btn ghost small" to={`/configuration/map?service=${service.id}`}>Cartographie</Link>
       </div>
@@ -559,6 +439,7 @@ export default function ReconstructionCapacity() {
   }, { replace: true })
 
   const tabIds = useTabs()
+  const ids = useId()
   const admin = getUser()?.role === 'Admin'
   const perimeters = usePerimeters()
   const managed = perimeters.filter(p => admin || p.role === 'Manager')
@@ -579,23 +460,22 @@ export default function ReconstructionCapacity() {
     return () => { live = false }
   }, [perimeter])
 
-  // Filtres locaux (recherche texte, preuves à confirmer) et tiroir de détail service.
+  // Filtres locaux (recherche, preuves à confirmer), panneau de l'objectif et détail d'un service.
   const [query, setQuery] = useState('')
   const [proofOnly, setProofOnly] = useState(false)
   const [selectedServiceId, setSelectedServiceId] = useState(null)
-  const inspectRefs = useRef({})
-  const closeDrawer = useCallback(() => {
-    setSelectedServiceId(cur => {
-      if (cur != null) requestAnimationFrame(() => inspectRefs.current[cur]?.focus())
-      return null
-    })
-  }, [])
+  const [targetOpen, setTargetOpen] = useState(false)
+  const targetToggle = useRef(null)
+  const searchRef = useRef(null)
+  const detailButtons = useRef({})
+  // Le focus revient au bouton de la ligne ; à la recherche si un filtre a retiré la ligne entre-temps.
+  const closeDetail = () => { (detailButtons.current[selectedServiceId] ?? searchRef.current)?.focus(); setSelectedServiceId(null) }
 
   // Simulation : les niveaux choisis, par service ; recalculée à chaque lecture.
   const [choices, setChoices] = useState({})
   const [simulation, setSimulation] = useState({ result: null, error: '' })
   const [exportError, setExportError] = useState('')
-  useEffect(() => { setChoices({}); setExportError(''); setSelectedServiceId(null); setProofOnly(false) }, [perimeter])
+  useEffect(() => { setChoices({}); setExportError(''); setSelectedServiceId(null); setProofOnly(false); setTargetOpen(false) }, [perimeter])
 
   const services = useMemo(() => data?.services ?? [], [data])
   const asked = useMemo(
@@ -618,24 +498,21 @@ export default function ReconstructionCapacity() {
     return n
   }), [])
 
-  const shown = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return services.filter(s =>
-      (!criticality || s.criticality === criticality)
-      && (level === '' || s.level === Number(level))
-      && (!proofOnly || s.proofToConfirm)
-      && (!q || `${s.reference} ${s.title}`.toLowerCase().includes(q)),
-    )
-  }, [services, criticality, level, proofOnly, query])
+  const toConfirm = services.filter(s => s.proofToConfirm).length
+  // La dernière preuve confirmée pendant le filtre, il n'a plus d'objet : la liste revient entière.
+  const proofFilter = proofOnly && toConfirm > 0
+  const wanted = fold(query.trim())
+  const shown = services.filter(s => (!criticality || s.criticality === criticality) && (level === '' || s.level === Number(level))
+    && (!proofFilter || s.proofToConfirm) && fold(`${s.reference} ${s.title}`).includes(wanted))
 
   const levels = data?.byLevel ?? []
-  const high = useMemo(() => services.filter(s => s.criticality === 'Élevée').length, [services])
-  const hasHighUnderThree = useMemo(() => services.some(s => s.criticality === 'Élevée' && s.level < 3), [services])
-  const proofToConfirmCount = useMemo(() => services.filter(s => s.proofToConfirm).length, [services])
+  const high = services.filter(s => s.criticality === 'Élevée')
   const target = data?.target
-  const hasFilters = !!(criticality || level !== '' || proofOnly || query.trim())
-  const selectedService = useMemo(() => services.find(s => s.id === selectedServiceId) ?? null, [services, selectedServiceId])
-  const trend = historyState.data?.comparison
+  const sim = asked.length > 0 ? simulation.result : null
+  const hasFilters = !!(criticality || level !== '' || proofFilter || wanted)
+  const selected = services.find(s => s.id === selectedServiceId)
+  const belowTarget = target && data.index != null && data.index < target.index
+  const guided = belowTarget || high.some(s => s.level < 3)
 
   const tabs = useMemo(() => [
     { id: 'pilotage', label: 'Pilotage et priorités' },
@@ -656,12 +533,18 @@ export default function ReconstructionCapacity() {
           <h1 className="page-title">Capacité de reconstruction</h1>
           <p className="page-sub">Où en est chaque service, ce qui lui manque, et quoi faire d’abord. Calculé sur la cartographie, sans rien saisir.</p>
         </div>
-        <div className="report-export">
+        <div className="report-export capacity-tools">
           {managed.length > 1 && (
             <select aria-label="Périmètre" value={perimeter} onChange={e => set('perimeter', e.target.value)}>
               <option value="">{admin ? 'Tous les périmètres' : 'Tous mes périmètres'}</option>
               {managed.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>)}
+          {data && (
+            <div className="capacity-live small" title="Relu toutes les 60 secondes tant que la page est à l’écran.">
+              <span className={'capacity-dot ' + (error ? 'is-bad' : 'is-ok')} aria-hidden="true" />
+              <span role="status">Lu à {timeFr(readAt)}</span>
+              <button type="button" className="btn ghost small" onClick={read} disabled={busy}>{busy ? 'Lecture…' : 'Relire maintenant'}</button>
+            </div>)}
           <button type="button" className="btn ghost small" disabled={!data}
             onClick={() => { setExportError(''); api.continuity.capacityCsv({ perimeter, criticality, level }).catch(e => setExportError(e?.message || 'Export impossible.')) }}>Exporter le tableau (CSV)</button>
         </div>
@@ -671,104 +554,66 @@ export default function ReconstructionCapacity() {
         <div className="report-body">
           {error && <Notice tone="warn">Le serveur ne répond plus ({error}). Les données affichées datent de {timeFr(readAt)} : elles ne sont plus à jour.</Notice>}
 
-          <div className="capacity-live-bar muted small">
-            <span className="capacity-dot is-ok" aria-hidden="true" />
-            <span role="status">Lu à {timeFr(readAt)}.</span>
-            <span>Relu toutes les 60 secondes tant que la page est à l’écran.</span>
-            <button type="button" className="btn ghost small" onClick={read} disabled={busy}>{busy ? 'Lecture…' : 'Relire maintenant'}</button>
-          </div>
-
           <Operations operations={data.operations ?? []} />
 
           <section className="card capacity-cockpit" aria-label="Posture de reconstruction">
-            <div className="kpi-row">
-              <Kpi value={data.index} suffix=" / 100" label="Indice de capacité de reconstruction"
-                sub={data.index == null ? 'Sans objet : aucun service En service'
-                  : `${plural(services.length, 'service En service', 'services En service')}${trend ? ` · ${signed(trend.gap)} pts sur 3 mois` : ''}`} />
-              <Kpi value={data.weightedLevel == null ? null : numberFr(data.weightedLevel, 1)} suffix=" / 5" label="Niveau moyen pondéré"
-                sub={simulation.result?.simulatedWeightedLevel != null
-                  ? `Simulé : ${numberFr(simulation.result.simulatedWeightedLevel, 1)} / 5`
-                  : 'Pondéré par la criticité des services'} />
-              <Kpi value={data.highIndex} suffix=" / 100" label="Indice des services de criticité Élevée"
-                sub={plural(high, 'service de criticité Élevée', 'services de criticité Élevée')} />
-              <Kpi value={target?.index ?? null} suffix=" / 100" label="Objectif" alert={target?.overdue ? 'En retard' : null}
-                sub={target ? `${target.reached ? 'Atteint' : `Échéance : ${calendarFr(target.dueOn)}`}${target.gap != null ? ` · écart : ${signed(target.gap)}` : ''}`
-                  : targetPerimeter ? 'Aucun objectif fixé' : 'Se fixe par périmètre'} />
+            <div className="capacity-head">
+              <Posture data={data} target={target} trend={historyState.data?.comparison} simulation={sim} />
+              <div className="kpi-row">
+                <Kpi value={data.weightedLevel == null ? null : numberFr(data.weightedLevel, 1)} suffix=" / 5" label="Niveau moyen pondéré"
+                  sub={<>{plural(services.length, 'service En service', 'services En service')}
+                    {sim?.simulatedWeightedLevel != null && <b className="capacity-projected">Simulé : {numberFr(sim.simulatedWeightedLevel, 1)} / 5</b>}</>} />
+                <Kpi value={data.highIndex} suffix=" / 100" label="Indice des services de criticité Élevée"
+                  sub={<>{plural(high.length, 'service de criticité Élevée', 'services de criticité Élevée')}
+                    {sim?.simulatedHighIndex != null && <b className="capacity-projected">Simulé : {sim.simulatedHighIndex} / 100</b>}</>} />
+                <Kpi value={target?.index ?? null} suffix=" / 100" label="Objectif" alert={target?.overdue ? 'En retard' : null}
+                  sub={<>{target ? `${target.reached ? 'Atteint' : `Échéance : ${calendarFr(target.dueOn)}`}${target.gap != null ? ` · écart : ${signed(target.gap)}` : ''}`
+                    : targetPerimeter ? 'Aucun objectif fixé' : 'Se fixe par périmètre'}
+                    {targetPerimeter && <button ref={targetToggle} type="button" className="btn ghost small no-print" aria-expanded={targetOpen} aria-controls={ids + 'objectif'}
+                      onClick={() => setTargetOpen(o => !o)}>{target ? 'Modifier l’objectif' : 'Fixer l’objectif'}</button>}</>} />
+              </div>
             </div>
-
-            <PostureGauge index={data.index} target={target} simulation={asked.length > 0 ? simulation : null} />
-
-            <p className="muted small capacity-formula">
-              Indice = {data.formula}. Les niveaux vont de 0 à 5 et se cumulent. L’indice se lit dans le temps : il ne compare pas deux
-              organisations et ne garantit rien.
-            </p>
-
-            <HealthRail
-              data={data}
-              services={services}
-              perimeter={perimeter}
-              proofOnly={proofOnly}
-              onToggleProofFilter={() => {
-                setProofOnly(v => !v)
-                if (activeTab !== 'pilotage') set('tab', 'pilotage')
-              }}
-            />
+            {targetPerimeter
+              ? targetOpen && <Target id={ids + 'objectif'} perimeter={targetPerimeter} name={perimeterName(perimeters, targetPerimeter)} target={target} onChanged={read}
+                onClose={() => { setTargetOpen(false); targetToggle.current?.focus() }} />
+              : managed.length > 1 && <p className="muted small">L’objectif se fixe par périmètre : choisissez un périmètre pour le lire ou le fixer.</p>}
+            <Health signals={healthSignals({ data, services, perimeter })} toConfirm={toConfirm} proofOnly={proofFilter}
+              onToggleProof={() => { setProofOnly(!proofFilter); if (activeTab !== 'pilotage') set('tab', '') }} />
           </section>
 
           <Tabs ids={tabIds} tabs={tabs} current={activeTab} onSelect={id => set('tab', id === 'pilotage' ? '' : id)} label="Vues du poste de pilotage" />
 
           {activeTab === 'pilotage' && (
             <div {...tabIds.panel('pilotage')} className="capacity-tab-panel">
-              {targetPerimeter
-                ? <Target perimeter={targetPerimeter} name={perimeterName(perimeters, targetPerimeter)} target={target} onChanged={read} />
-                : managed.length > 1 && <p className="muted">L’objectif se fixe par périmètre : choisissez un périmètre pour le lire ou le fixer.</p>}
-
-              {/* #801 : la matrice reçoit la plus large des deux colonnes (`split`), pour tenir en 1 024 px. */}
-              <div className="report-grid split">
-                <InteractiveLevelBars
-                  levels={levels}
-                  services={services}
-                  choices={choices}
-                  activeLevel={!criticality ? level : ''}
-                  onSelectLevel={lv => setMany([['criticality', ''], ['level', lv]])}
-                />
+              {/* #801 : la matrice reçoit la plus large des deux colonnes (`split`) ; sur un cadre étroit, elles s'empilent. */}
+              <div className="report-grid split capacity-split">
                 <section className="card" aria-label="Services par criticité et par niveau">
-                  <div className="card-head tight-head">
+                  <div className="card-head">
                     <div>
-                      <h2 className="card-title tight">Par criticité et par niveau</h2>
+                      <h2 className="card-title tight">Criticité et niveau</h2>
                       <p className="muted small">Cliquez une case pour filtrer les priorités.</p>
                     </div>
-                    {hasFilters && (
-                      <button type="button" className="btn ghost small" onClick={() => { setMany([['criticality', ''], ['level', '']]); setProofOnly(false); setQuery('') }}>
-                        Tout afficher
-                      </button>
-                    )}
+                    {hasFilters && <button type="button" className="btn ghost small" onClick={() => { setMany([['criticality', ''], ['level', '']]); setProofOnly(false); setQuery('') }}>Tout afficher</button>}
                   </div>
                   <DataTable compact cards={false} className="matrix" caption="Nombre de services par criticité et par niveau de préparation" rows={data.byCriticality}
                     rowKey={r => r.criticality} columns={[
-                      { h: 'Criticité', rowHeader: true, v: r => r.criticality },
+                      { h: 'Criticité', rowHeader: true, v: r => <span className={'badge ' + CRITICALITY_TONE[r.criticality]}>{r.criticality}</span> },
                       ...levels.map(l => ({
-                        key: 'n' + l.level,
-                        h: `Niv. ${l.level}`,
+                        key: 'n' + l.level, h: `Niv. ${l.level}`, head: <>Niv. {l.level}<small>{l.name}</small></>,
                         v: r => {
                           const count = r.counts[l.level] || 0
-                          const pressed = criticality === r.criticality && level === String(l.level)
-                          return (
-                            <button
-                              type="button"
-                              className={`matrix-cell ${heatTone(r.criticality, l.level, count)}${pressed ? ' is-selected' : ''}`}
-                              aria-label={`${r.criticality}, niveau ${l.level} : ${plural(count, 'service', 'services')}`}
-                              aria-pressed={pressed}
-                              onClick={() => toggleMatrixCell(r.criticality, l.level)}
-                            >
-                              {count}
-                            </button>
-                          )
+                          return <button type="button" className={`matrix-cell ${heatTone(r.criticality, l.level, count)}`}
+                            aria-label={`${r.criticality}, niveau ${l.level} : ${plural(count, 'service', 'services')}`}
+                            aria-pressed={criticality === r.criticality && level === String(l.level)} onClick={() => toggleMatrixCell(r.criticality, l.level)}>{count}</button>
                         },
                       })),
                     ]} />
                 </section>
+                <LevelBars levels={levels} services={services} choices={choices} activeLevel={criticality ? '' : level}
+                  onSelect={lv => setMany([['criticality', ''], ['level', lv]])} />
               </div>
+
+              {asked.length > 0 && <Simulation {...simulation} count={asked.length} onClear={() => setChoices({})} />}
 
               <section className="card" aria-label="Priorités">
                 <div className="card-head">
@@ -776,15 +621,14 @@ export default function ReconstructionCapacity() {
                     <h2 className="card-title tight">Priorités</h2>
                     <p className="muted small">Par criticité, puis du niveau le plus bas au plus haut, puis par RTO cible le plus court. Le gain est celui du niveau suivant.</p>
                   </div>
-                  <div className="toolbar">
-                    <input
-                      type="search"
-                      className="capacity-search"
-                      aria-label="Filtrer par service ou référence"
-                      placeholder="Service ou référence…"
-                      value={query}
-                      onChange={e => setQuery(e.target.value)}
-                    />
+                  {guided && (
+                    <div className="capacity-presets no-print">
+                      <span className="muted small">Simuler :</span>
+                      {belowTarget && <button type="button" className="btn ghost small" onClick={() => setChoices(minimalPathToTarget(services, target.index))}>Chemin minimal vers l’objectif ({target.index})</button>}
+                      {high.some(s => s.level < 3) && <button type="button" className="btn ghost small" onClick={() => setChoices(highUnderThreePreset(services))}>+1 niv. sur Élevée &lt; 3</button>}
+                    </div>)}
+                  <div className="toolbar capacity-filters no-print">
+                    <input ref={searchRef} type="search" aria-label="Filtrer par service ou référence" placeholder="Service ou référence" value={query} onChange={e => setQuery(e.target.value)} />
                     <select aria-label="Criticité" value={criticality} onChange={e => set('criticality', e.target.value)}>
                       <option value="">Toutes les criticités</option>
                       {CRITICALITIES.map(c => <option key={c} value={c}>{c}</option>)}
@@ -793,81 +637,40 @@ export default function ReconstructionCapacity() {
                       <option value="">Tous les niveaux</option>
                       {levels.map(l => <option key={l.level} value={l.level}>{l.level} · {l.name}</option>)}
                     </select>
-                    {proofToConfirmCount > 0 && (
-                      <button type="button" className={'btn small' + (proofOnly ? '' : ' ghost')} aria-pressed={proofOnly} onClick={() => setProofOnly(v => !v)}>
-                        Preuves à confirmer ({proofToConfirmCount})
-                      </button>
-                    )}
+                    {toConfirm > 0 && (
+                      <button type="button" className={'btn small' + (proofFilter ? '' : ' ghost')} aria-pressed={proofFilter} onClick={() => setProofOnly(!proofFilter)}>Preuves à confirmer ({toConfirm})</button>)}
+                    <span className="muted small capacity-count" role="status">{shown.length} / {plural(services.length, 'service', 'services')}</span>
                   </div>
                 </div>
+                {(wanted || proofFilter) && <p className="muted small no-print">L’export CSV suit le périmètre, la criticité et le niveau, pas la recherche ni les preuves à confirmer.</p>}
 
-                {((target && data.index != null && data.index < target.index) || hasHighUnderThree) && (
-                  <div className="capacity-presets">
-                    <span className="muted small">Simulation guidée :</span>
-                    {target && data.index != null && data.index < target.index && (
-                      <button type="button" className="btn ghost small" onClick={() => setChoices(minimalPathToTarget(services, target.index))}>
-                        Chemin minimal vers l’objectif ({target.index})
-                      </button>
-                    )}
-                    {hasHighUnderThree && (
-                      <button type="button" className="btn ghost small" onClick={() => setChoices(highUnderThreePreset(services))}>
-                        +1 niv. sur Élevée &lt; 3
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                {asked.length > 0 && <Simulation {...simulation} count={asked.length} onClear={() => setChoices({})} />}
-
-                <div className={'capacity-priorities-wrap' + (selectedService ? ' has-drawer' : '')}>
-                  <div className="capacity-priorities-main">
-                    <DataTable label="Priorités" className="capacity-priorities" rows={shown}
-                      empty={services.length ? 'Aucun service ne répond à ces filtres.' : 'Aucun service En service dans ce champ.'} columns={[
-                        {
-                          h: 'Service',
-                          cell: 'title',
-                          v: s => (
-                            <span className="capacity-service-cell">
-                              <Link to={'/services/' + s.id}><b>{s.reference}</b> {s.title}</Link>
-                              <button
-                                ref={el => { inspectRefs.current[s.id] = el }}
-                                type="button"
-                                className="btn ghost small capacity-inspect-btn"
-                                aria-label={`Détail de ${s.title}`}
-                                aria-expanded={selectedServiceId === s.id}
-                                onClick={() => setSelectedServiceId(cur => (cur === s.id ? null : s.id))}
-                              >
-                                {selectedServiceId === s.id ? 'Fermer' : 'Détail'}
-                              </button>
-                            </span>
-                          ),
-                        },
-                        { h: 'Criticité', v: s => <span className={'badge ' + CRITICALITY_TONE[s.criticality]}>{s.criticality}</span> },
-                        { h: 'Niveau', cell: 'status', v: s => <><Level level={s.level} name={s.levelName} />{s.proofToConfirm && <span className="badge t-wait trailing">preuve à confirmer</span>}</> },
-                        { h: 'Ce qui manque pour le niveau suivant', cell: 'wide', v: s => s.missing.length > 0 && <ul className="issue-list">{s.missing.map((m, k) => <li key={k}>{m}</li>)}</ul> },
-                        { h: 'RTO cible', fold: true, v: s => hours(s.rtoHours) },
-                        { h: 'Durée estimée', fold: true, v: s => hours(s.estimatedHours) },
-                        // SCM-31 : la dernière épreuve du service, son temps de reprise mesuré et ses écarts.
-                        { h: 'Dernière épreuve', fold: true, v: s => s.lastProofOn && <span title={(s.gaps ?? []).join('\n')}>
-                          {calendarFr(s.lastProofOn)}{s.lastRecoveryHours != null && `, ${hours(s.lastRecoveryHours)}`}
-                          {s.gaps?.length > 0 && <span className="badge t-wait trailing">{plural(s.gaps.length, 'écart', 'écarts')}</span>}</span> },
-                        { h: 'Gain d’indice', v: s => s.nextLevelGain != null && signed(s.nextLevelGain) },
-                        { h: 'Simuler', cell: 'actions', v: s => (
-                          <select aria-label={`Simuler le niveau de ${s.title}`} value={choices[s.id] ?? ''} onChange={e => choose(s.id, e.target.value)}>
-                            <option value="">—</option>
-                            {levels.filter(l => l.level !== s.level).map(l => <option key={l.level} value={l.level}>{l.level} · {l.name}</option>)}
-                          </select>) },
-                      ]} />
-                  </div>
-                  {selectedService && (
-                    <ServiceDrawer
-                      service={selectedService}
-                      levels={levels}
-                      simulatedLevel={choices[selectedService.id]}
-                      onSimulate={choose}
-                      onClose={closeDrawer}
-                    />
-                  )}
+                <div className={'capacity-list' + (selected ? ' has-detail' : '')}>
+                  {selected && <ServiceDetail id={ids + 'detail'} service={selected} levels={levels} simulatedLevel={choices[selected.id]} onSimulate={choose} onClose={closeDetail} />}
+                  <DataTable label="Priorités" className="capacity-priorities" rows={shown} rowClass={s => s.id === selectedServiceId && 'is-selected'} onRowClick={s => setSelectedServiceId(s.id)}
+                    empty={services.length ? 'Aucun service ne répond à ces filtres.' : 'Aucun service En service dans ce champ.'} columns={[
+                      { h: 'Service', cell: 'title', v: s => <>
+                        <Link to={'/services/' + s.id}><b>{s.reference}</b> {s.title}</Link>
+                        {!perimeter && perimeterName(perimeters, s.perimeterId) && <span className="muted small capacity-of">{perimeterName(perimeters, s.perimeterId)}</span>}
+                        <button ref={el => { if (el) detailButtons.current[s.id] = el; else delete detailButtons.current[s.id] }} type="button" className="btn ghost small capacity-open no-print"
+                          aria-label={`Détail de ${s.title}`} aria-expanded={s.id === selectedServiceId} aria-controls={s.id === selectedServiceId ? ids + 'detail' : undefined}
+                          onClick={() => setSelectedServiceId(s.id === selectedServiceId ? null : s.id)}>Détail</button></> },
+                      { h: 'Criticité', v: s => <span className={'badge ' + CRITICALITY_TONE[s.criticality]}>{s.criticality}</span> },
+                      { h: 'Niveau', cell: 'status', v: s => <><Level level={s.level} name={s.levelName} />{s.proofToConfirm && <span className="badge t-wait trailing">preuve à confirmer</span>}</> },
+                      { h: 'Ce qui manque pour le niveau suivant', cell: 'wide', v: s => s.missing.length > 0 && <ul className="issue-list">{s.missing.map((m, k) => <li key={k}>{m}</li>)}</ul> },
+                      { h: 'RTO cible', fold: true, v: s => hours(s.rtoHours) },
+                      { h: 'Durée estimée', fold: true, v: s => s.estimatedHours != null && (s.rtoHours != null && s.estimatedHours > s.rtoHours
+                        ? <b className="text-danger" title="Au-delà du RTO cible">{hours(s.estimatedHours)}</b> : hours(s.estimatedHours)) },
+                      // SCM-31 : la dernière épreuve du service, son temps de reprise mesuré et ses écarts.
+                      { h: 'Dernière épreuve', fold: true, v: s => s.lastProofOn && <span title={(s.gaps ?? []).join('\n')}>
+                        {calendarFr(s.lastProofOn)}{s.lastRecoveryHours != null && `, ${hours(s.lastRecoveryHours)}`}
+                        {s.gaps?.length > 0 && <span className="badge t-wait trailing">{plural(s.gaps.length, 'écart', 'écarts')}</span>}</span> },
+                      { h: 'Gain d’indice', fold: true, v: s => s.nextLevelGain != null && signed(s.nextLevelGain) },
+                      { h: 'Simuler', cell: 'actions', v: s => (
+                        <select className={choices[s.id] != null ? 'is-simulated' : undefined} aria-label={`Simuler le niveau de ${s.title}`} value={choices[s.id] ?? ''} onChange={e => choose(s.id, e.target.value)}>
+                          <option value="">—</option>
+                          {levels.filter(l => l.level !== s.level).map(l => <option key={l.level} value={l.level}>{l.level} · {l.name}</option>)}
+                        </select>) },
+                    ]} />
                 </div>
               </section>
             </div>
@@ -881,7 +684,7 @@ export default function ReconstructionCapacity() {
 
           {activeTab === 'declare' && data.declared && (
             <div {...tabIds.panel('declare')} className="capacity-tab-panel">
-              <Declared declared={data.declared} services={services} />
+              <Declared declared={data.declared} />
             </div>
           )}
         </div>)}
