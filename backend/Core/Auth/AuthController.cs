@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 
 namespace Tafarina.Api.Core.Auth;
 
@@ -10,25 +9,34 @@ namespace Tafarina.Api.Core.Auth;
 /// </summary>
 [ApiController]
 [Route("api/auth")]
-public class AuthController(IAuthenticator directory, TokenService tokens, Data.AppDbContext db, ILogger<AuthController> logger) : ControllerBase
+public class AuthController(IAuthenticator directory, TokenService tokens, Data.AppDbContext db, LoginGuard guard, ILogger<AuthController> logger) : ControllerBase
 {
     [HttpPost("login")]
-    [EnableRateLimiting("login")]
     public async Task<ActionResult<LoginResponse>> Login(LoginRequest req)
     {
         if (string.IsNullOrWhiteSpace(req.Username) || string.IsNullOrWhiteSpace(req.Password))
             return BadRequest(new { message = "Identifiant et mot de passe requis." });
+
+        // Le refus vient avant l'annuaire, même si le mot de passe est bon : il ne renseigne pas sur lui.
+        var now = DateTime.UtcNow;
+        if (!guard.TryBegin(req.Username, now))
+        {
+            Response.Headers.RetryAfter = LoginGuard.RetryAfter(now).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return StatusCode(429, new { message = "Trop d'essais refusés pour cet identifiant : patienter une minute avant de réessayer." });
+        }
 
         (string Username, string DisplayName, string Role, IReadOnlyCollection<string> Groups)? result;
         try { result = await directory.AuthenticateAsync(req.Username.Trim(), req.Password); }
         catch (DirectoryUnavailableException ex)
         {
             // R6 : un annuaire injoignable n'est pas une erreur d'identifiants.
+            guard.Forgive(req.Username, now);
             logger.LogError(ex, "Connexion impossible : annuaire injoignable");
             return StatusCode(503, new { message = "Annuaire injoignable : la connexion est impossible pour le moment. Réessayer dans quelques minutes." });
         }
         if (result is null)
             return Unauthorized(new { message = "Identifiants invalides ou compte hors des groupes autorisés." });
+        guard.Forgive(req.Username, now);
 
         var (account, display, role, groups) = result.Value;
         // ADM-12 : seule la date de connexion est retenue.

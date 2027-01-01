@@ -112,28 +112,20 @@ builder.Services.AddAuthentication(SessionOrToken)
     // OPT-10 : le conteneur des fonctionnalités optionnelles, sur le port interne seulement (OPT-11).
     .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, Tafarina.Api.Core.Features.ContainerTokenHandler>(
         Tafarina.Api.Core.Features.ContainerTokenHandler.SchemeName, null);
-// Derrière nginx : HTTPS se lit dans X-Forwarded-Proto (cookie Secure) depuis les seuls proxies déclarés.
-// Par défaut, seul le bouclage est cru ; en conteneur, ForwardedHeaders:KnownNetworks ou KnownProxies désigne le proxy.
-builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
-{
-    o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
-    foreach (var proxy in builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [])
-        if (System.Net.IPAddress.TryParse(proxy.Trim(), out var ip)) o.KnownProxies.Add(ip);
-    foreach (var network in builder.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [])
-        if (System.Net.IPNetwork.TryParse(network.Trim(), out var cidr)) o.KnownIPNetworks.Add(cidr);
-});
+// Derrière nginx : HTTPS se lit dans X-Forwarded-Proto (cookie Secure), depuis les seuls proxies déclarés.
+builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o => TrustedProxies.Configure(o, builder.Configuration));
 
-// Limitation de débit sur la connexion et la recherche dans l'annuaire (réponse 429).
-var loginLimit = Math.Max(1, builder.Configuration.GetValue("RateLimit:LoginPerMinute", 10));
-var directoryLimit = Math.Max(1, builder.Configuration.GetValue("RateLimit:DirectoryPerMinute", 30));
+// Réponse 429 : échecs de connexion par identifiant (LoginGuard), recherches dans l'annuaire par compte.
+builder.Services.AddSingleton(new LoginGuard(Math.Max(1, builder.Configuration.GetValue("RateLimit:LoginPerMinute", 10))));
+// Le sélecteur de personnes cherche à chaque frappe : 120 par minute laissent saisir plusieurs noms de suite.
+var directoryLimit = Math.Max(1, builder.Configuration.GetValue("RateLimit:DirectoryPerMinute", 120));
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    o.AddPolicy("login", ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
-        ctx.Connection.RemoteIpAddress?.ToString() ?? "inconnu",
-        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = loginLimit, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    o.OnRejected = async (rejected, ct) => await rejected.HttpContext.Response.WriteAsJsonAsync(
+        new { message = "Trop de recherches dans l'annuaire en une minute : patienter quelques secondes." }, ct);
     o.AddPolicy("directory", ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
-        ctx.User.Identity?.Name ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "inconnu",
+        ctx.User.Identity?.Name ?? "inconnu",
         _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = directoryLimit, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 
@@ -180,6 +172,8 @@ var app = builder.Build();
 
 // S7 : pas de démarrage hors développement avec les secrets d'exemple.
 SampleSecrets.Check(app.Configuration, app.Environment, app.Logger);
+if (TrustedProxies.Unreadable(app.Configuration) is { Count: > 0 } unreadable)
+    app.Logger.LogWarning("Proxies déclarés illisibles, sans effet : {Values} (attendu : une adresse, ou un réseau comme 10.89.0.0/24).", string.Join(", ", unreadable));
 
 // Schéma par migrations EF ; une base créée par l'ancien EnsureCreated est reprise telle quelle.
 // Puis structure du référentiel NIS 2 embarquée (ADR-0012), alignée à chaque démarrage.
@@ -202,6 +196,7 @@ app.Use(Telemetry.TraceparentHeader);
 // OPT-11 : routes internes sur le port interne seulement, et rien d'autre sur ce port.
 app.Use(Tafarina.Api.Core.Features.InternalPort.Guard(app.Configuration));
 app.UseForwardedHeaders();
+app.Use(TrustedProxies.Warn(app.Logger));
 app.UseCors();
 app.UseAuthentication();
 app.Use(SessionCookie.CsrfGuard);

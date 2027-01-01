@@ -62,6 +62,12 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
                 await directory.ProbeAsync();
                 return (Healthy, "Compte de service accepté.");
             }),
+            // Jugé sur la requête de l'Admin elle-même : elle a suivi le même chemin que celles des utilisateurs.
+            TrustedProxies.Undeclared(HttpContext) is { } proxy
+                ? new Component("HTTPS et proxy", Degraded, $"Le proxy {proxy} annonce HTTPS sans être déclaré : le cookie de session est posé sans Secure. "
+                    + "Déclarer son adresse (ForwardedHeaders:KnownProxies) ou son réseau (ForwardedHeaders:KnownNetworks).", 0)
+                : new Component("HTTPS et proxy", Healthy, Request.IsHttps ? "Page reçue en HTTPS : cookie de session Secure."
+                    : "Page reçue en HTTP : cookie de session sans Secure, pour un essai seulement.", 0),
             await CheckAsync("Embeddings (recherche sémantique)", async () =>
                 !embeddings.Enabled ? (Healthy, "Non configuré : recherche par les mots seulement.")
                 : await embeddings.EmbedAsync(["test"], TimeSpan.FromSeconds(5)) is not null ? (Healthy, $"Modèle {embeddings.Model} joignable.")

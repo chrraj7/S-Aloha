@@ -20,9 +20,9 @@ public class AttachmentsTests(ApiFixture api, FakeS3Server s3) : IClassFixture<F
 
     private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
 
-    private Task<HttpResponseMessage> Storage(bool enabled, int maxFileMb = 1) => api.Client("Admin", "admin.soc25").PutAsJsonAsync("/api/admin/settings/storage", new
+    private Task<HttpResponseMessage> Storage(bool enabled, int maxFileMb = 1, string? endpoint = null) => api.Client("Admin", "admin.soc25").PutAsJsonAsync("/api/admin/settings/storage", new
     {
-        enabled, endpoint = s3.Url, region = "us-east-1", bucket = FakeS3Server.Bucket, accessKey = FakeS3Server.AccessKey, secretKey = "cle-secrete-s3", pathStyle = true, maxFileMb
+        enabled, endpoint = endpoint ?? s3.Url, region = "us-east-1", bucket = FakeS3Server.Bucket, accessKey = FakeS3Server.AccessKey, secretKey = "cle-secrete-s3", pathStyle = true, maxFileMb
     });
 
     private static Task<HttpResponseMessage> Upload(HttpClient c, int incident, string name, byte[] bytes)
@@ -77,6 +77,27 @@ public class AttachmentsTests(ApiFixture api, FakeS3Server s3) : IClassFixture<F
             await using var check = api.Database();
             Assert.False(await check.Attachments.AnyAsync(x => x.TargetType == "incident" && x.TargetId == Id(inc)));
             Assert.DoesNotContain(s3.Objects.Keys, k => k.Contains($"/incident/{Id(inc)}/"));
+        }
+        finally { await Json(await Storage(false)); }
+    }
+
+    [Fact]
+    public async Task SOC_25_un_envoi_qui_echoue_rend_sa_place()
+    {
+        // Quatre envois au plus en même temps : six refus puis six pannes du stockage ne doivent rien retenir.
+        var agent = api.Client("User", "agent.places");
+        var inc = await Json(await agent.PostAsJsonAsync("/api/incidents", new { title = "Écran noir", impact = "Faible", urgency = "Faible" }));
+        var pdf = Encoding.ASCII.GetBytes("%PDF-1.7\n% essai\n");
+        try
+        {
+            await Json(await Storage(true, endpoint: "http://127.0.0.1:1"));
+            var refused = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Upload(agent, Id(inc), "faux.pdf", Encoding.UTF8.GetBytes("MZ exécutable"))));
+            Assert.All(refused, r => Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode));
+            var down = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Upload(agent, Id(inc), "rapport.pdf", pdf)));
+            Assert.All(down, r => Assert.Equal(HttpStatusCode.ServiceUnavailable, r.StatusCode));
+
+            await Json(await Storage(true));
+            await Json(await Upload(agent, Id(inc), "rapport.pdf", pdf).WaitAsync(TimeSpan.FromSeconds(30)));
         }
         finally { await Json(await Storage(false)); }
     }
