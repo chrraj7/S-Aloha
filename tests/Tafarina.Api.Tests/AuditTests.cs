@@ -54,6 +54,42 @@ public class AuditTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SOC_20_les_dates_saisies_et_le_type_de_responsable_sont_traces()
+    {
+        var c = api.Client("Manager", "rssi.soc20");
+        var occurred = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
+        object Body(DateTime at, string ownerType) => new
+        {
+            title = "Audit dates saisies", description = "d", impact = "Élevé", urgency = "Élevée", category = "", affectedService = "",
+            isSecurity = true, occurredAt = at, ownerType, ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto"
+        };
+        var i = await Json(await c.PostAsJsonAsync("/api/incidents", Body(occurred, "User")));
+        await Json(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Body(occurred.AddHours(-5), "Group")));
+        var h = await History(c, "incident", Id(i));
+        Assert.Contains(h, e => S(e, "field") == "occurredAt" && S(e, "oldValue") == "2026-12-01T08:00:00.0000000Z"
+                                && S(e, "newValue") == "2026-12-01T03:00:00.0000000Z");
+        Assert.Contains(h, e => S(e, "field") == "ownerType" && S(e, "oldValue") == "User" && S(e, "newValue") == "Group");
+        Assert.DoesNotContain(h, e => S(e, "field") is "updatedAt" or "createdAt");
+
+        // La prise de connaissance d'une déclaration : ses échéances suivent, elle se trace avec l'ancienne et la nouvelle date.
+        var aware = DateTime.UtcNow.AddHours(-2);
+        await Json(await c.PostAsJsonAsync($"/api/incidents/{Id(i)}/qualification", new
+        {
+            nis2Important = true, personalDataBreach = false, personalDataBreachReason = "Aucune donnée personnelle", awareAt = aware
+        }));
+        var d = (await Json(await c.GetAsync($"/api/regulatory-notifications?incident={Id(i)}"))).EnumerateArray().Single();
+        var dto = JsonSerializer.Deserialize<Dictionary<string, object?>>(d.GetRawText())!;
+        dto["awareAt"] = aware.AddHours(-29);
+        dto["awareAtReason"] = "Alerte du prestataire reçue la veille";
+        await Json(await c.PutAsJsonAsync($"/api/regulatory-notifications/{Id(d)}", dto));
+        var onDeclaration = await History(c, "notification", Id(d));
+        var moved = onDeclaration.Single(e => S(e, "field") == "awareAt");
+        Assert.Equal((S(d, "awareAt")![..16], "Modification"), (S(moved, "oldValue")?[..16], S(moved, "action")));
+        Assert.NotNull(S(moved, "newValue"));
+        Assert.DoesNotContain(onDeclaration, e => S(e, "field") is "earlyWarningDueAt" or "notificationDueAt" or "updatedAt");
+    }
+
+    [Fact]
     public async Task Un_lien_est_trace_des_deux_cotes_a_l_ajout_et_au_retrait()
     {
         var c = api.Client();

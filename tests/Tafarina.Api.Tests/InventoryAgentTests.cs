@@ -47,6 +47,10 @@ public class InventoryAgentTests(ApiFixture api)
         return (e.GetProperty("agentId").GetInt32(), e.GetProperty("secret").GetString()!);
     }
 
+    /// <summary>CFG-59 : accord d'un gestionnaire aux enrôlements en attente (un seul ou groupés).</summary>
+    private static async Task<HttpResponseMessage> Approve(HttpClient manager, params int[] ids) =>
+        await manager.PostAsJsonAsync("/api/discovery/agents/approve", new { ids });
+
     private static object Report(string serial = "SN-AGT-1", params string[] software) => new
     {
         hostname = "PC-01", domain = "corp.local", operatingSystem = "Windows 11 Pro", osVersion = "24H2", kind = "workstation",
@@ -133,10 +137,12 @@ public class InventoryAgentTests(ApiFixture api)
         tokenAsAgent.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Agent", $"1.{token}");
         Assert.Equal(HttpStatusCode.Unauthorized, (await tokenAsAgent.PostAsJsonAsync("/api/agent/report", Report())).StatusCode);
 
-        // Réenrôlé, le même poste reçoit une identité neuve ; l'ancienne est révoquée, l'actif gardé.
+        // Réenrôlé, le même poste reçoit une identité neuve, en attente d'accord ; accordée, l'ancienne est
+        // révoquée, l'actif gardé.
         var first = (e.GetProperty("agentId").GetInt32(), e.GetProperty("secret").GetString()!);
         await Json(await AgentClient(first).PostAsJsonAsync("/api/agent/report", Report()));
         var second = await Enroll(token);
+        await Json(await Approve(manager, second.Id));
         Assert.Equal(HttpStatusCode.Unauthorized, (await AgentClient(first).PostAsJsonAsync("/api/agent/report", Report())).StatusCode);
         await using (var db = api.Database())
         {
@@ -164,6 +170,88 @@ public class InventoryAgentTests(ApiFixture api)
     {
         var reste = TimeSpan.FromMinutes(1) - TimeSpan.FromTicks(DateTime.UtcNow.Ticks % TimeSpan.TicksPerMinute);
         if (reste < TimeSpan.FromSeconds(10)) await Task.Delay(reste + TimeSpan.FromMilliseconds(100));
+    }
+
+    [Fact]
+    public async Task CFG_59_un_enrolement_sous_un_nom_connu_attend_l_accord_d_un_gestionnaire()
+    {
+        AgentEnrollGuard.Reset();
+        var (p, manager) = await Perimeter($"cfg59a-{Guid.NewGuid():N}"[..16]);
+        var (_, stranger) = await Perimeter($"cfg59b-{Guid.NewGuid():N}"[..16]);
+        var name = $"srv-59-{p}";
+        var ci = await Server(manager, p, name, $"SN-59-{p}", "00:1A:2B:3C:59:01");
+        var token = await Token(manager, p);
+        var report = ReportOf(name, $"SN-59-{p}", "00:1A:2B:3C:59:01", "10.59.0.5");
+
+        // Témoin : un nom inconnu du périmètre s'enrôle et rapporte comme avant.
+        var fresh = await Enroll(token, $"pc-neuf-{p}");
+        await Json(await AgentClient(fresh).PostAsJsonAsync("/api/agent/report", ReportOf($"pc-neuf-{p}", null, "00:1A:2B:3C:59:77", "10.59.0.77")));
+
+        // Le nom d'un CI sans agent : identité rendue, mais en attente ; son rapport attend (429), rien n'entre au sas.
+        var pending = await Enroll(token, name);
+        var waiting = await AgentClient(pending).PostAsJsonAsync("/api/agent/report", report);
+        Assert.Equal((HttpStatusCode)429, waiting.StatusCode);
+        Assert.True(int.Parse(waiting.Headers.GetValues("Retry-After").Single()) > 0);
+        Assert.Equal(("10.60.0.10", "Debian 13"), await Technical(manager, ci));
+        var staged = (await Json(await manager.GetAsync($"/api/discovery/staging?perimeter={p}"))).EnumerateArray().ToList();
+        Assert.DoesNotContain(staged, a => a.GetProperty("hostname").GetString() == name);
+        var listed = (await Json(await manager.GetAsync("/api/discovery/agents"))).GetProperty("agents").EnumerateArray()
+            .Single(a => Id(a) == pending.Id);
+        Assert.Equal(JsonValueKind.String, listed.GetProperty("pendingSince").ValueKind);
+
+        // Seul un gestionnaire du périmètre l'accorde ; accordée, l'identité rapporte.
+        Assert.Equal(HttpStatusCode.NotFound, (await Approve(stranger, pending.Id)).StatusCode);
+        await Json(await Approve(manager, pending.Id));
+        Assert.Equal(HttpStatusCode.BadRequest, (await Approve(manager, pending.Id)).StatusCode);
+        await Json(await AgentClient(pending).PostAsJsonAsync("/api/agent/report", report));
+        Assert.Equal(("10.59.0.5", "Windows 11 Pro"), await Technical(manager, ci));
+
+        // Le nom d'un agent en place : l'agent en place reste actif tant que la nouvelle identité attend.
+        var again = await Enroll(token, name);
+        var other = await Enroll(token, name.ToUpperInvariant());
+        await Rewind(pending.Id, TimeSpan.FromMinutes(31));
+        await Json(await AgentClient(pending).PostAsJsonAsync("/api/agent/report", report));
+        Assert.Equal((HttpStatusCode)429, (await AgentClient(again).PostAsJsonAsync("/api/agent/report", report)).StatusCode);
+
+        // Refusée par la révocation, une identité en attente n'a plus cours ; l'accord groupé ne laisse rien à moitié.
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"/api/discovery/agents/{other.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await AgentClient(other).PostAsJsonAsync("/api/agent/report", report)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Approve(manager, again.Id, other.Id)).StatusCode);
+        Assert.Equal((HttpStatusCode)429, (await AgentClient(again).PostAsJsonAsync("/api/agent/report", report)).StatusCode);
+        await Json(await Approve(manager, again.Id));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await AgentClient(pending).PostAsJsonAsync("/api/agent/report", report)).StatusCode);
+        await using var db = api.Database();
+        var agents = await db.DiscoveryAgents.AsNoTracking().Where(a => a.PerimeterId == p).ToListAsync();
+        Assert.Equal("Réenrôlement", agents.Single(a => a.Id == pending.Id).RevokedBy);
+        Assert.NotNull(agents.Single(a => a.Id == pending.Id).AssetId);
+        Assert.Equal(agents.Single(a => a.Id == pending.Id).AssetId, agents.Single(a => a.Id == again.Id).AssetId);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CFG_59_le_nom_court_d_un_ci_titre_en_nom_complet_est_connu(bool otherDomain)
+    {
+        AgentEnrollGuard.Reset();
+        var (p, manager) = await Perimeter($"cfg59c-{Guid.NewGuid():N}"[..16]);
+        var shortName = $"srv-59c-{p}";
+        var ci = await Server(manager, p, $"{shortName}.corp.local", $"SN-59C-{p}", "00:1A:2B:3C:59:0C");
+        var token = await Token(manager, p);
+
+        // Témoin : un nom qui n'est que le début du nom court du titre reste inconnu.
+        var near = await Enroll(token, "srv-59c");
+        await using (var db = api.Database())
+            Assert.Null((await db.DiscoveryAgents.AsNoTracking().SingleAsync(a => a.Id == near.Id)).PendingSince);
+
+        // Le nom court du titre, seul ou sous un autre domaine : l'identité attend, son rapport aussi, le CI reste tel quel.
+        var pending = await Enroll(token, otherDomain ? $"{shortName.ToUpperInvariant()}.autre.local" : shortName);
+        var report = new
+        {
+            hostname = shortName, domain = "corp.local", operatingSystem = "Windows 11 Pro", kind = "workstation",
+            serialNumber = $"SN-59C-{p}", interfaces = new[] { new { name = "Ethernet", mac = "00:1A:2B:3C:59:0C", addresses = new[] { "10.66.6.6" } } }
+        };
+        Assert.Equal((HttpStatusCode)429, (await AgentClient(pending).PostAsJsonAsync("/api/agent/report", report)).StatusCode);
+        Assert.Equal(("10.60.0.10", "Debian 13"), await Technical(manager, ci));
     }
 
     [Fact]
@@ -303,12 +391,14 @@ public class InventoryAgentTests(ApiFixture api)
         // Même nom, mais aucune carte ne porte la MAC du CI : au gestionnaire de décider.
         var doubtful = await Server(manager, p, "pc-61", null, "00:1A:2B:3C:61:01");
         var first = await Enroll(await Token(manager, p), "pc-61");
+        await Json(await Approve(manager, first.Id));
         await Json(await AgentClient(first).PostAsJsonAsync("/api/agent/report", ReportOf("pc-61", null, "00:1A:2B:3C:61:99", "10.61.0.5")));
         Assert.Equal(("10.60.0.10", "Debian 13"), await Technical(manager, doubtful));
 
         // Même nom et même MAC : rapproché, et l'historique du CI nomme l'agent.
         var ci = await Server(manager, p, "pc-62", null, "00:1A:2B:3C:62:01");
         var second = await Enroll(await Token(manager, p), "pc-62");
+        await Json(await Approve(manager, second.Id));
         await Json(await AgentClient(second).PostAsJsonAsync("/api/agent/report", ReportOf("pc-62", null, "00:1A:2B:3C:62:01", "10.62.0.5")));
         Assert.Equal(("10.62.0.5", "Windows 11 Pro"), await Technical(manager, ci));
         var history = (await Json(await manager.GetAsync($"/api/audit?type=ci&id={Id(ci)}"))).EnumerateArray().ToList();
@@ -327,12 +417,14 @@ public class InventoryAgentTests(ApiFixture api)
         var ci = await Server(manager, p, name, $"SN-64-{p}", "00:1A:2B:3C:64:01");
         var token = await Token(manager, p);
         var first = await Enroll(token, name);
+        await Json(await Approve(manager, first.Id)); // nom d'un CI : l'enrôlement attend l'accord (CFG-59)
         await Json(await AgentClient(first).PostAsJsonAsync("/api/agent/report", ReportOf(name, $"SN-64-{p}", "00:1A:2B:3C:64:01", "10.64.0.5")));
         Assert.Equal(("10.64.0.5", "Windows 11 Pro"), await Technical(manager, ci));
 
         // Réenrôlé sous le même nom : la nouvelle identité reprend l'actif du poste, mais son premier
         // rapport repasse le contrôle du numéro de série et de la MAC contre le CI.
         var again = await Enroll(token, name);
+        await Json(await Approve(manager, again.Id)); // nom d'un agent en place : accordé, il le remplace (CFG-59)
         var report = ReportOf(name, serial is null ? null : $"{serial}-{p}", mac, "10.64.0.99");
         await Json(await AgentClient(again).PostAsJsonAsync("/api/agent/report", report));
         var own = (await Json(await manager.GetAsync($"/api/discovery/staging?perimeter={p}"))).EnumerateArray().Single();

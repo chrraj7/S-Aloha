@@ -105,11 +105,45 @@ public class AgentsController(AppDbContext db, PerimeterAccess access) : Control
             Agents = agents.Select(a => new
             {
                 a.Id, a.PerimeterId, a.Hostname, a.OperatingSystem, a.AgentVersion, a.EnrolledAt, a.LastReportAt,
-                a.RevokedAt, a.RevokedBy,
+                a.RevokedAt, a.RevokedBy, a.PendingSince, a.ApprovedAt, a.ApprovedBy,
                 Asset = a.AssetId is { } id ? assets.GetValueOrDefault(id) : null,
                 FollowUp = AgentReports.FollowUp(a, now)
             })
         });
+    }
+
+    /// <summary>
+    /// CFG-59 : accord d'un gestionnaire du périmètre aux identités en attente, une ou plusieurs (accord
+    /// groupé d'un déploiement). L'agent en place sous le même nom est alors révoqué (« Réenrôlement ») et
+    /// son actif du sas passe à l'identité accordée. Refuser une identité en attente, c'est la révoquer.
+    /// </summary>
+    [HttpPost("agents/approve")]
+    public async Task<IActionResult> ApproveAgents(AgentApprovalDto dto)
+    {
+        var ids = (dto.Ids ?? []).Distinct().ToList();
+        if (ids.Count is 0 or > 500) return BadRequest(new { message = "De 1 à 500 agents à accorder." });
+        var scope = await access.GetAsync();
+        var agents = await db.DiscoveryAgents.Where(a => ids.Contains(a.Id)).OrderBy(a => a.EnrolledAt).ToListAsync();
+        if (agents.Count != ids.Count || agents.Any(a => !scope.ManagerOn(a.PerimeterId))) return NotFound();
+        if (agents.FirstOrDefault(a => a.PendingSince is null || a.RevokedAt is not null) is { } done)
+            return BadRequest(new { message = $"L'agent de {done.Hostname} n'attend pas d'accord." });
+
+        var now = DateTime.UtcNow;
+        var perimeters = agents.Select(a => a.PerimeterId).Distinct().ToList();
+        var inPlace = await db.DiscoveryAgents
+            .Where(a => perimeters.Contains(a.PerimeterId) && a.RevokedAt == null && a.PendingSince == null)
+            .OrderByDescending(a => a.EnrolledAt).ToListAsync();
+        foreach (var agent in agents)
+        {
+            var previous = inPlace.Where(a => a.PerimeterId == agent.PerimeterId && a.RevokedAt == null
+                && AgentNames.Short(a.Hostname) == AgentNames.Short(agent.Hostname)).ToList();
+            foreach (var p in previous) (p.RevokedAt, p.RevokedBy) = (now, "Réenrôlement");
+            agent.AssetId ??= previous.FirstOrDefault(p => p.AssetId != null)?.AssetId;
+            (agent.PendingSince, agent.ApprovedAt, agent.ApprovedBy) = (null, now, Me.Length > 200 ? Me[..200] : Me);
+            inPlace.Add(agent);
+        }
+        await db.SaveChangesAsync();
+        return Ok(agents.Select(a => new { a.Id, a.Hostname, a.ApprovedAt, a.ApprovedBy, a.AssetId }));
     }
 
     [HttpDelete("agents/{id:int}")]
@@ -168,17 +202,27 @@ public class AgentController(AppDbContext db, MatchingEngine matching) : Control
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.Uses, t => t.Uses + 1));
         if (taken == 0) return Refused(now);
 
-        // Réenrôlé dans le même périmètre : l'identité précédente est révoquée, son actif gardé.
-        var previous = await db.DiscoveryAgents.Where(a => a.PerimeterId == token.PerimeterId && a.Hostname == hostname && a.RevokedAt == null)
-            .OrderByDescending(a => a.EnrolledAt).ToListAsync();
-        foreach (var p in previous) (p.RevokedAt, p.RevokedBy) = (now, "Réenrôlement");
+        // Un nom déjà connu du périmètre (un agent non révoqué, ou un CI d'équipement de la CMDB) : l'identité
+        // attend l'accord d'un gestionnaire, et l'agent en place reste actif d'ici là. Le jeton seul ne
+        // prouve pas que le poste est celui qui porte ce nom.
+        var shortName = AgentNames.Short(hostname);
+        var agentNames = await db.DiscoveryAgents.AsNoTracking()
+            .Where(a => a.PerimeterId == token.PerimeterId && a.RevokedAt == null).Select(a => a.Hostname).ToListAsync();
+        var types = ConfigurationItem.HardwareTypes;
+        // Le titre d'un CI compte par son nom complet et par son nom court : le rapport se rapproche par le
+        // nom complet (nom d'hôte et domaine), un enrôlement sous le seul nom court du titre est donc connu.
+        var shortPrefix = shortName + ".";
+        var known = agentNames.Any(n => AgentNames.Short(n) == shortName)
+            || await db.ConfigurationItems.AnyAsync(c => c.PerimeterId == token.PerimeterId && c.Status != "Retiré"
+                && types.Contains(c.CiType) && (c.Title.ToLower() == hostname || c.Title.ToLower() == shortName
+                    || c.Title.ToLower().StartsWith(shortPrefix)));
 
         var secret = AgentReports.NewSecret(DiscoveryAgent.SecretPrefix);
         var agent = new DiscoveryAgent
         {
             PerimeterId = token.PerimeterId, Hostname = hostname, TokenId = token.Id, EnrolledAt = now,
             OperatingSystem = Cut(dto.OperatingSystem, 150), AgentVersion = Cut(dto.AgentVersion, 30),
-            SecretHash = AgentReports.HashOf(secret), AssetId = previous.FirstOrDefault()?.AssetId
+            SecretHash = AgentReports.HashOf(secret), PendingSince = known ? now : null
         };
         db.DiscoveryAgents.Add(agent);
         await db.SaveChangesAsync();
@@ -209,6 +253,12 @@ public class AgentController(AppDbContext db, MatchingEngine matching) : Control
     {
         var agent = await AuthenticateAsync();
         if (agent is null) return Unauthorized();
+        // CFG-59 : en attente d'accord, l'agent réessaie plus tard ; un 401 lui ferait effacer son identité.
+        if (agent.PendingSince is not null)
+        {
+            Response.Headers.RetryAfter = AgentNames.PendingRetrySeconds.ToString();
+            return StatusCode(StatusCodes.Status429TooManyRequests);
+        }
         if (Request.ContentLength > AgentReports.MaxReportBytes) return StatusCode(StatusCodes.Status413PayloadTooLarge);
 
         var now = DateTime.UtcNow;
@@ -265,4 +315,12 @@ public class AgentController(AppDbContext db, MatchingEngine matching) : Control
         v = v?.Trim();
         return string.IsNullOrEmpty(v) ? null : v.Length <= max ? v : v[..max];
     }
+}
+
+/// <summary>CFG-59 : nom court d'un poste, comparé sans domaine ni casse ; délai de réessai d'un agent en attente.</summary>
+internal static class AgentNames
+{
+    public const int PendingRetrySeconds = 900;
+
+    public static string Short(string host) => host.Split('.')[0].ToLowerInvariant();
 }

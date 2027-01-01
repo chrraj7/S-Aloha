@@ -231,17 +231,31 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
     }
 
     /// <summary>
-    /// Champs réellement modifiés, hors champs techniques et effets automatiques
-    /// (horodatages *At, auteurs *By, identifiants *Id, propriétaire technique).
+    /// SOC-20 : champs écartés du journal, nommés un à un ; tout autre champ modifié se trace, dates saisies
+    /// comprises (début d'un incident, prise de connaissance et envois d'une déclaration, début d'un exercice).
     /// </summary>
+    private static readonly HashSet<string> Untraced =
+    [
+        "Id", "Reference", "DataJson", "CreatedAt", "CreatedBy", "CreatedByDisplayName", "UpdatedAt", "UpdatedBy",
+        // Échéances calculées par l'API.
+        "ResolutionDueAt", "ResponseDueAt", "EarlyWarningDueAt", "NotificationDueAt", "FinalReportDueAt",
+        // Horodatages et auteurs posés par une transition ou un geste dédié, que sa propre ligne date et signe.
+        "QualifiedAt", "QualifiedBy", "FirstResponseAt", "ResolvedAt", "ClosedAt", "ApprovedAt", "ApprovedBy", "FulfilledAt",
+        "CancelledAt", "SatisfactionAt", "AuthorizedAt", "AuthorizedBy", "ImplementedAt", "ValidatedAt", "ValidatedBy",
+        "CompletedAt", "FollowUpDoneAt", "FollowUpDoneBy", "SubmittedAt", "SubmittedBy", "PublishedAt", "PublishedBy",
+        "LastReviewedAt", "LastReviewedBy", "ArchiveRequestedAt", "ArchiveRequestedBy", "ApprovalRequestedAt",
+        "ApprovalRequestedBy", "LastVerifiedAt", "LastVerifiedBy", "EndedAt", "DeletedAt", "DeletedBy",
+        // Identifiants doublés d'un libellé déjà tracé (le responsable : ci-dessous), ou parent qui ne change pas.
+        "ServiceId", "OwnerId", "CallerId", "BusinessOwnerId", "TechnicalOwnerId", "ChangeId", "PrincipalId", "ProblemId"
+    ];
+
+    /// <summary>Champs réellement modifiés, hors champs écartés (<see cref="Untraced"/>).</summary>
     private static IEnumerable<(string Name, string? Old, string? New)> Changes(EntityEntry entry)
     {
         foreach (var p in entry.Properties.Where(p => p.IsModified))
         {
             var name = p.Metadata.Name;
-            // PER-07 : le changement de périmètre se trace, contrairement aux autres identifiants.
-            if (name is "Reference" or "DataJson" or "OwnerType" || name.EndsWith("At") || name.EndsWith("By")
-                || (name.EndsWith("Id") && name != "PerimeterId") || name.EndsWith("ByDisplayName")) continue;
+            if (Untraced.Contains(name)) continue;
             var (old, now) = (Format(p.OriginalValue), Format(p.CurrentValue));
             if (old == now) continue;
             yield return (char.ToLowerInvariant(name[0]) + name[1..], old, now);
