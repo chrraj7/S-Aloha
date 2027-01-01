@@ -30,7 +30,7 @@ async function resolveArticles(text) {
 
 function PointForm({ point, busy, onSave, onCancel }) {
   const [f, setF] = useState({
-    status: point.status, reason: point.reason ?? '', note: point.note ?? '', articles: point.articles.map(a => a.reference).join(', '),
+    status: point.status, reason: point.reason ?? '', note: point.note ?? '', articles: point.articles.filter(a => !a.hidden).map(a => a.reference).join(', '),
     owner: point.ownerId ? { type: point.ownerType, id: point.ownerId, displayName: point.ownerDisplayName } : null, reviewed: false,
   })
   const submit = e => {
@@ -141,7 +141,8 @@ export default function Preparation() {
               {p.toReviewWhy && <div className="muted small">{p.toReviewWhy}</div>}{p.reason && <div className="muted small">{p.reason}</div>}</> },
             { h: 'Responsable', fold: true, v: p => p.ownerDisplayName ?? '—' },
             { h: 'Preuve', v: p => <>
-              {p.articles.map(a => <div key={a.id}><Link to={`/knowledge/${a.id}`}>{a.reference}</Link> {a.title}{!a.usable && <span className="muted small"> — {a.status === 'Publié' ? 'revue échue' : a.status}</span>}</div>)}
+              {p.articles.map((a, i) => a.hidden ? <div key={`masque-${i}`} className="muted">{a.title}</div>
+                : <div key={a.id}><Link to={`/knowledge/${a.id}`}>{a.reference}</Link> {a.title}{!a.usable && <span className="muted small"> — {a.status === 'Publié' ? 'revue échue' : a.status}</span>}</div>)}
               {p.note ? <div>{p.note}</div> : p.hasNote && <div className="muted small">Mention lue des gestionnaires de « {data.holder.name} »</div>}
               {p.articles.length === 0 && !p.hasNote && '—'}</> },
             { h: 'À revoir le', fold: true, v: p => p.reviewDueOn ? calendarFr(p.reviewDueOn) : '—' },

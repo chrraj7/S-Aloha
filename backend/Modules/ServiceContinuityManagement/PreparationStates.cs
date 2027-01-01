@@ -40,7 +40,8 @@ public class PreparationState
 }
 
 public record PreparationStateDto(string? Status, string? Reason, string? OwnerType, string? OwnerId, string? OwnerDisplayName, string? Note, int[]? ArticleIds, bool? Reviewed);
-public record PreparationArticle(int Id, string Reference, string Title, string Status, DateTime? ReviewDate, bool Usable);
+/// <summary>Un article relié à un point ; <c>Hidden</c> : d'un périmètre que le lecteur ne voit pas, et plus Publié (PER-08).</summary>
+public record PreparationArticle(int Id, string Reference, string Title, string Status, DateTime? ReviewDate, bool Usable, bool Hidden = false);
 public record PreparationRate(int Ready, int Total, double? Percent);
 public record PreparationPointState(int PointId, string Reference, string Theme, string Title, string Description, string Origin, bool Sensitive,
     string Status, string Effective, string? ToReviewWhy, string? Reason, string? OwnerType, string? OwnerId, string? OwnerDisplayName,
@@ -74,18 +75,25 @@ public static class PreparationStates
         return new PreparationRate(ready, counted.Count, counted.Count == 0 ? null : Math.Round(100.0 * ready / counted.Count, 1));
     }
 
+    private const string HiddenArticle = "Enregistrement d'un autre périmètre";
+
     /// <summary>
     /// L'état des points actifs tenu par <paramref name="holder"/>, dans l'ordre du référentiel. La mention n'est rendue
-    /// qu'avec <paramref name="withNotes"/> : à qui gère le périmètre qui tient l'état.
+    /// qu'avec <paramref name="withNotes"/> : à qui gère le périmètre qui tient l'état. Avec <paramref name="reader"/>, un
+    /// article qui n'est plus Publié ne se lit que s'il est dans un périmètre du lecteur : Publié, il était partagé de tous
+    /// (PER-05) ; archivé ou repassé en revue, il ne l'est plus, et un périmètre qui suit l'état de l'organisation n'en voit
+    /// ni la référence ni le titre (PER-08). Masqué, il compte toujours pour « À revoir ».
     /// </summary>
-    public static async Task<List<PreparationPointState>> ReadAsync(AppDbContext db, int holder, DateTime today, bool withNotes)
+    public static async Task<List<PreparationPointState>> ReadAsync(AppDbContext db, int holder, DateTime today, bool withNotes, PerimeterScope? reader = null)
     {
         var points = await db.PreparationPoints.AsNoTracking().Where(p => p.Active).OrderBy(p => p.Position).ThenBy(p => p.Id).ToListAsync();
         var states = await db.PreparationStates.AsNoTracking().Where(s => s.PerimeterId == holder).ToDictionaryAsync(s => s.PointId);
         var ids = states.Values.SelectMany(s => s.ArticleIds).Distinct().ToList();
         var articles = ids.Count == 0 ? [] : (await db.KnowledgeArticles.AsNoTracking().Where(a => ids.Contains(a.Id))
-            .Select(a => new { a.Id, a.Reference, a.Title, a.Status, a.ReviewDate }).ToListAsync())
-            .ToDictionary(a => a.Id, a => new PreparationArticle(a.Id, a.Reference, a.Title, a.Status, a.ReviewDate, Usable(a.Status, a.ReviewDate, today)));
+            .Select(a => new { a.Id, a.Reference, a.Title, a.Status, a.ReviewDate, a.PerimeterId }).ToListAsync())
+            .ToDictionary(a => a.Id, a => reader is not null && a.Status != "Publié" && !reader.Sees(a.PerimeterId)
+                ? new PreparationArticle(0, "", HiddenArticle, "", null, false, true)
+                : new PreparationArticle(a.Id, a.Reference, a.Title, a.Status, a.ReviewDate, Usable(a.Status, a.ReviewDate, today)));
         return points.Select(p =>
         {
             var s = states.GetValueOrDefault(p.Id) ?? new PreparationState { PointId = p.Id };
@@ -122,7 +130,7 @@ public class ContinuityPreparationController(AppDbContext db, PerimeterAccess ac
         var holderId = PreparationStates.Holder(id, await ContinuitySettings.ReadAsync(db));
         var holder = holderId == id ? asked : await db.Perimeters.AsNoTracking().Where(p => p.Id == holderId).Select(p => new { p.Id, p.Name }).FirstAsync();
         var canEdit = scope.ManagerOn(holderId);
-        var points = await PreparationStates.ReadAsync(db, holderId, clock.Today, canEdit);
+        var points = await PreparationStates.ReadAsync(db, holderId, clock.Today, canEdit, scope);
         return Ok(new
         {
             Perimeter = asked, Holder = holder, Follows = holderId != id, CanEdit = canEdit, Rate = PreparationStates.Rate(points),
@@ -179,7 +187,7 @@ public class ContinuityPreparationController(AppDbContext db, PerimeterAccess ac
         if (s.Status != PreparationState.Ready) s.ReviewedOn = null;
         (s.UpdatedAt, s.UpdatedBy) = (DateTime.UtcNow, MyDisplay);
         await db.SaveChangesAsync();
-        return Ok((await PreparationStates.ReadAsync(db, id, clock.Today, true)).First(p => p.PointId == pointId));
+        return Ok((await PreparationStates.ReadAsync(db, id, clock.Today, true, scope)).First(p => p.PointId == pointId));
     }
 
     private static string? Blank(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
