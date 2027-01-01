@@ -86,6 +86,16 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
             Db.ChangeApprovals.RemoveRange(await Db.ChangeApprovals.Where(a => a.ChangeId == e.Id).ToListAsync());
     }
 
+    /// <summary>CHG-20 (#947) : la dernière baisse d'un risque Élevé, lue au journal des changements de champ, est de moi.</summary>
+    private async Task<bool> LoweredByMeAsync(Change e)
+    {
+        if (e.Id == 0) return false;
+        var author = await Db.AuditEntries.AsNoTracking()
+            .Where(a => a.EntityType == LinkType && a.EntityId == e.Id && a.Action == Core.Audit.AuditEntry.Modification && a.Field == "risk" && a.OldValue == "Élevé")
+            .OrderByDescending(a => a.Id).Select(a => a.Author).FirstOrDefaultAsync();
+        return author is not null && string.Equals(author, Me, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>Type, risque, plans ou créneau changés par cet envoi (les champs de CHG-07).</summary>
     private bool EvaluationChanged(Change e)
     {
@@ -124,6 +134,8 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
         if (!Modified(e, dto)) return null;
         if (!User.IsInRole("Admin") && string.Equals(e.CreatedBy, Me, StringComparison.OrdinalIgnoreCase)) return "Évalué";
         if (dto.ChangeType == "Normal" && dto.Risk == "Élevé") return "Évalué";
+        // CHG-20 (#947) : abaisser un risque Élevé ne vaut pas autorisation, et celui qui l'a abaissé ne réautorise pas.
+        if ((e.Risk == "Élevé" && dto.Risk != "Élevé") || await LoweredByMeAsync(e)) return "Évalué";
         if (await NewConflictAsync(e, dto)) return "Évalué";
         (e.AuthorizedAt, e.AuthorizedBy) = (DateTime.UtcNow, MyDisplay);
         return null;
@@ -194,6 +206,12 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
         // CHG-20 : Normal à risque Élevé → le CAB autorise (deux gestionnaires, POST /approvals).
         if (entering && status == "Autorisé" && e.Id != 0 && e.RequiresCab)
             return "Changement normal à risque élevé : il est autorisé par le CAB, deux gestionnaires distincts approuvent (Approbations du CAB).";
+        // CHG-20 (décision du mainteneur du 2026-12-30, #947) : un risque Élevé s'abaisse dans un envoi qui ne change pas
+        // l'étape, et celui qui l'a abaissé n'autorise pas ensuite : le CAB ne s'évite ni d'un envoi ni par une personne.
+        if (entering && status == "Autorisé" && e.Id != 0 && Db.Entry(e).Property(x => x.Risk).OriginalValue == "Élevé" && e.Risk != "Élevé")
+            return "Un risque élevé s'abaisse dans un envoi qui ne change pas l'étape : enregistrer le risque revu, puis une autre personne autorise le changement.";
+        if (entering && status == "Autorisé" && e.Id != 0 && await LoweredByMeAsync(e))
+            return "Vous avez abaissé le risque élevé de ce changement : une autre personne l'autorise.";
         // CHG-25 : pas de créneau dans une période de gel, sauf changement Urgent.
         if (status == "Planifié" && e.ChangeType != "Urgent" && e.PlannedStart is { } start && e.PlannedEnd is { } end)
         {
