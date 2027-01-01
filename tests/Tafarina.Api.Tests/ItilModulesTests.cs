@@ -291,7 +291,10 @@ public class ItilModulesTests(ApiFixture api)
         // Le gestionnaire est l'autorité de changement : sa modification vaut autorisation…
         // … sauf à risque Élevé, que le CAB autorise (CHG-20).
         Assert.Equal(HttpStatusCode.BadRequest, (await Put(manager, "/api/changes", Id(normal), Change("Risque revu", "Normal", "Autorisé", risk: "Élevé"))).StatusCode);
-        var byManager = await Json(await Put(manager, "/api/changes", Id(normal), Change("Risque revu", "Normal", "Autorisé", risk: "Faible")));
+        // … et un risque Élevé abaissé s'enregistre seul, puis une autre personne autorise (CHG-20, décision du 2026-12-30, #947).
+        Assert.Equal(HttpStatusCode.BadRequest, (await Put(manager, "/api/changes", Id(normal), Change("Risque revu", "Normal", "Autorisé", risk: "Faible"))).StatusCode);
+        await Json(await Put(manager, "/api/changes", Id(normal), Change("Risque revu", "Normal", "Évalué", risk: "Faible")));
+        var byManager = await Json(await Put(api.Client("Manager", "autre.itil"), "/api/changes", Id(normal), Change("Risque revu", "Normal", "Autorisé", risk: "Faible")));
         Assert.Equal("Autorisé", Str(byManager, "status"));
 
         // Renommer ou décrire n'est pas une modification du changement lui-même.

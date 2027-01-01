@@ -126,6 +126,48 @@ public class ChangeGovernanceTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task CHG_20_abaisser_un_risque_eleve_ne_contourne_pas_le_CAB()
+    {
+        // Décision du mainteneur du 2026-12-30 (#947, option A).
+        var requester = api.Client("Manager", "chg20r.demandeur");
+        var a = api.Client("Manager", "chg20r.a");
+        var b = api.Client("Manager", "chg20r.b");
+        var slot = DateTime.UtcNow.Date.AddDays(72).AddHours(20);
+        async Task<string> Evaluated(DateTime start)
+        {
+            var e = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Normal", "Élevé", null, start)));
+            await ChangeTestData.LinkCiAsync(requester, Id(e));
+            await Json(await requester.PutAsJsonAsync($"/api/changes/{Id(e)}", Change("Normal", "Élevé", "Évalué", start)));
+            return $"/api/changes/{Id(e)}";
+        }
+        static (string?, string?) State(JsonElement e) => (e.GetProperty("status").GetString(), e.GetProperty("risk").GetString());
+
+        // Abaisser le risque et autoriser dans le même envoi : 400, rien ne change.
+        var url = await Evaluated(slot);
+        var both = await a.PutAsJsonAsync(url, Change("Normal", "Moyen", "Autorisé", slot));
+        Assert.Equal(HttpStatusCode.BadRequest, both.StatusCode);
+        Assert.Contains("risque", await both.Content.ReadAsStringAsync());
+        Assert.Equal(("Évalué", "Élevé"), State(await Json(await a.GetAsync(url))));
+
+        // Abaissé seul : permis ; celui qui l'a abaissé n'autorise pas ensuite, une autre personne le fait.
+        Assert.Equal(("Évalué", "Moyen"), State(await Json(await a.PutAsJsonAsync(url, Change("Normal", "Moyen", "Évalué", slot)))));
+        Assert.Equal(HttpStatusCode.BadRequest, (await a.PutAsJsonAsync(url, Change("Normal", "Moyen", "Autorisé", slot))).StatusCode);
+        var byB = await Json(await b.PutAsJsonAsync(url, Change("Normal", "Moyen", "Autorisé", slot)));
+        Assert.Equal(("Autorisé", "chg20r.b"), (byB.GetProperty("status").GetString(), byB.GetProperty("authorizedBy").GetString()));
+
+        // Geste voisin : autorisé par le CAB, puis abaissé par un gestionnaire, il n'est pas réautorisé à son nom (CHG-07)
+        // mais revient à Évalué ; ce gestionnaire ne l'autorise pas non plus ensuite.
+        url = await Evaluated(slot.AddDays(1));
+        await Json(await a.PostAsJsonAsync($"{url}/approvals", new { approve = true }));
+        Assert.Equal("Autorisé", (await Json(await b.PostAsJsonAsync($"{url}/approvals", new { approve = true }))).GetProperty("status").GetString());
+        var lowered = await Json(await a.PutAsJsonAsync(url, Change("Normal", "Moyen", "Autorisé", slot.AddDays(1))));
+        Assert.Equal(("Évalué", "Moyen"), State(lowered));
+        Assert.Equal(JsonValueKind.Null, lowered.GetProperty("authorizedAt").ValueKind);
+        Assert.Equal(HttpStatusCode.BadRequest, (await a.PutAsJsonAsync(url, Change("Normal", "Moyen", "Autorisé", slot.AddDays(1)))).StatusCode);
+        Assert.Equal("Autorisé", State(await Json(await b.PutAsJsonAsync(url, Change("Normal", "Moyen", "Autorisé", slot.AddDays(1))))).Item1);
+    }
+
+    [Fact]
     public async Task CHG_07_la_modification_par_un_gestionnaire_ne_contourne_ni_le_CAB_ni_la_separation_des_taches()
     {
         var requester = api.Client("Manager", "chg07.demandeur");
