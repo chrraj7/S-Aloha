@@ -5,16 +5,17 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import NotificationBell from './NotificationBell'
 
 const read = vi.fn(() => Promise.resolve())
+const readAll = vi.fn(() => Promise.resolve())
 vi.mock('../../api', () => ({
   api: { notifications: {
     list: () => Promise.resolve({ unread: 1, items: [
       { id: 5, targetType: 'incident', targetId: 12, reference: 'INC-2026-0012', title: 'Imprimante', event: 'Confié à vous',
         actorDisplayName: 'Marc', createdAt: '2026-10-13T08:00:00Z', read: false }] }),
-    read: (...a) => read(...a), readAll: vi.fn(),
+    read: (...a) => read(...a), readAll: (...a) => readAll(...a),
   } },
 }))
 
-afterEach(() => { cleanup(); read.mockClear() })
+afterEach(() => { cleanup(); read.mockClear(); readAll.mockClear() })
 
 describe('Cloche des notifications (SOC-21)', () => {
   it('affiche le compteur, et une notification ouverte est lue puis mène à la fiche', async () => {
@@ -49,5 +50,13 @@ describe('Cloche des notifications (SOC-21)', () => {
     fireEvent.click(bell)
     fireEvent.click(bell)
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('affiche une alerte si « Tout marquer lu » échoue', async () => {
+    readAll.mockImplementationOnce(() => Promise.reject(new Error('Service indisponible')))
+    render(<MemoryRouter><NotificationBell /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Notifications : 1 non lue(s)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tout marquer lu' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Service indisponible')
   })
 })

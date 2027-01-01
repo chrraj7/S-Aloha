@@ -1,0 +1,1 @@
+- Interface : les exports CSV de la continuité, « Tout marquer lu » des notifications et deux appels secondaires affichent désormais un message explicite en cas d'erreur (#993).

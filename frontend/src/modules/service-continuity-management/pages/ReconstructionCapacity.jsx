@@ -205,7 +205,8 @@ export default function ReconstructionCapacity() {
   // Simulation : les niveaux choisis, par service ; recalculée à chaque lecture.
   const [choices, setChoices] = useState({})
   const [simulation, setSimulation] = useState({ result: null, error: '' })
-  useEffect(() => { setChoices({}) }, [perimeter])
+  const [exportError, setExportError] = useState('')
+  useEffect(() => { setChoices({}); setExportError('') }, [perimeter])
   const services = data?.services ?? []
   const asked = services.filter(s => choices[s.id] != null).map(s => ({ serviceId: s.id, level: choices[s.id] }))
   const askedKey = JSON.stringify(asked)
@@ -237,9 +238,10 @@ export default function ReconstructionCapacity() {
               {managed.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>)}
           <button type="button" className="btn ghost small" disabled={!data}
-            onClick={() => api.continuity.capacityCsv({ perimeter, criticality, level }).catch(() => {})}>Exporter le tableau (CSV)</button>
+            onClick={() => { setExportError(''); api.continuity.capacityCsv({ perimeter, criticality, level }).catch(e => setExportError(e?.message || 'Export impossible.')) }}>Exporter le tableau (CSV)</button>
         </div>
       </div>
+      {exportError && <Notice tone="error">{exportError}</Notice>}
       {!data ? (error ? <Notice tone="error">{error}</Notice> : <Loading lines={5} />) : (
         <div className="report-body">
           {error && <Notice tone="warn">Le serveur ne répond plus ({error}). Les données affichées datent de {timeFr(readAt)} : elles ne sont plus à jour.</Notice>}

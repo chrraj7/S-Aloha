@@ -23,13 +23,18 @@ export default function Programme() {
   const perimeters = usePerimeters()
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
+  const [exportError, setExportError] = useState('')
   const set = (key, value) => setParams(p => { const n = new URLSearchParams(p); value ? n.set(key, value) : n.delete(key); return n }, { replace: true })
   useEffect(() => {
     let live = true
-    setData(null); setError('')
+    setData(null); setError(''); setExportError('')
     api.exercises.programme(year, perimeter).then(d => live && setData(d), e => live && setError(e.message))
     return () => { live = false }
   }, [year, perimeter])
+  const exportCsv = () => {
+    setExportError('')
+    return api.exercises.programmeCsv(year, perimeter).catch(e => setExportError(e?.message || 'Export impossible.'))
+  }
   const c = data?.counts
 
   return (
@@ -48,10 +53,11 @@ export default function Programme() {
               <option value="">Tous mes périmètres</option>
               {perimeters.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>)}
-          <button type="button" className="btn ghost small" disabled={!data} onClick={() => api.exercises.programmeCsv(year, perimeter).catch(() => {})}>Exporter (CSV)</button>
+          <button type="button" className="btn ghost small" disabled={!data} onClick={exportCsv}>Exporter (CSV)</button>
         </div>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
+      {exportError && <Notice tone="error">{exportError}</Notice>}
       {!data ? !error && <Loading lines={5} /> : (
         <div className="report-body">
           <div className="kpi-row">

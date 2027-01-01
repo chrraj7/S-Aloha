@@ -19,10 +19,11 @@ const Bell = () => (
 export default function NotificationBell({ placement = 'side', onNavigate }) {
   const [data, setData] = useState({ unread: 0, items: [] })
   const [open, setOpen] = useState(false)
+  const [actionError, setActionError] = useState('')
   const nav = useNavigate()
   const box = useRef(null)
   const bell = useRef(null)
-  useDismiss(open, box, reason => { setOpen(false); if (reason === 'escape') bell.current?.focus() })
+  useDismiss(open, box, reason => { setOpen(false); setActionError(''); if (reason === 'escape') bell.current?.focus() })
   const load = () => api.notifications?.list().then(setData).catch(() => {})
   useEffect(() => {
     load()
@@ -31,15 +32,18 @@ export default function NotificationBell({ placement = 'side', onNavigate }) {
   }, [])
 
   const go = (n) => {
-    const done = () => { setOpen(false); onNavigate?.(); nav(hrefOf(n.targetType, n.targetId)); load() }
+    const done = () => { setOpen(false); setActionError(''); onNavigate?.(); nav(hrefOf(n.targetType, n.targetId)); load() }
     n.read ? done() : api.notifications.read(n.id).then(done).catch(done)
   }
-  const readAll = () => api.notifications.readAll().then(load).catch(() => {})
+  const readAll = () => {
+    setActionError('')
+    return api.notifications.readAll().then(load).catch(e => setActionError(e?.message || 'Impossible de marquer les notifications comme lues.'))
+  }
   const label = data.unread ? `Notifications : ${data.unread} non lue(s)` : 'Notifications'
 
   return (
     <div className={'notif ' + placement} ref={box}>
-      <button ref={bell} className="notif-btn" onClick={() => setOpen(o => !o)} aria-label={label} title={label} aria-expanded={open}>
+      <button ref={bell} className="notif-btn" onClick={() => setOpen(o => { setActionError(''); return !o })} aria-label={label} title={label} aria-expanded={open}>
         <Bell />{data.unread > 0 && <span className="notif-count">{data.unread > 99 ? '99+' : data.unread}</span>}
       </button>
       {open && (
@@ -48,6 +52,7 @@ export default function NotificationBell({ placement = 'side', onNavigate }) {
             <b>Notifications</b>
             {data.unread > 0 && <button className="btn ghost small" onClick={readAll}>Tout marquer lu</button>}
           </div>
+          {actionError && <p className="error" role="alert">{actionError}</p>}
           {data.items.length === 0 && <p className="muted notif-empty">Rien de nouveau.</p>}
           <ul>
             {data.items.map(n => (
