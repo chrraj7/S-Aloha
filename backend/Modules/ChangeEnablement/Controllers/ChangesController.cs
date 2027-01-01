@@ -388,11 +388,32 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
             .ToListAsync();
         var conflicts = await ConflictsAsync();
         var visible = await VisibleChangeIdsAsync();
+        var cis = await LinkedCisAsync(items.Select(c => c.Id).ToList());
         return Ok(items.Select(c => new
         {
             c.Id, c.Reference, c.Title, c.Status, c.ChangeType, c.Risk, c.PlannedStart, c.PlannedEnd,
-            c.OwnerDisplayName, Conflicts = Visible(conflicts.GetValueOrDefault(c.Id, []), visible)
+            c.OwnerDisplayName, Conflicts = Visible(conflicts.GetValueOrDefault(c.Id, []), visible), Cis = cis[c.Id]
         }));
+    }
+
+    /// <summary>CI relié à un changement ; celui d'un autre périmètre est compté sans être décrit (PER-08).</summary>
+    public record ScheduledCi(int Id, string Reference, string Title, bool Hidden);
+
+    /// <summary>CHG-08 : les CI reliés à chaque changement du calendrier, dans un sens ou dans l'autre.</summary>
+    private async Task<ILookup<int, ScheduledCi>> LinkedCisAsync(List<int> changeIds)
+    {
+        var scope = await ScopeAsync();
+        var links = await Db.ItemLinks.AsNoTracking()
+            .Where(l => (l.FromType == "change" && l.ToType == "ci" && changeIds.Contains(l.FromId))
+                        || (l.FromType == "ci" && l.ToType == "change" && changeIds.Contains(l.ToId)))
+            .Select(l => l.FromType == "change" ? new { Change = l.FromId, Ci = l.ToId } : new { Change = l.ToId, Ci = l.FromId })
+            .Distinct().ToListAsync();
+        var ciIds = links.Select(l => l.Ci).Distinct().ToList();
+        var targets = await ItemLinks.ByType("ci")!.Query(Db).Where(c => ciIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id);
+        return links.Where(l => targets.ContainsKey(l.Ci)).Select(l => (l.Change, Ci: targets[l.Ci]))
+            .OrderBy(x => x.Ci.Title, StringComparer.CurrentCultureIgnoreCase)
+            .ToLookup(x => x.Change, x => scope.Sees(x.Ci) ? new ScheduledCi(x.Ci.Id, x.Ci.Reference, x.Ci.Title, false)
+                : new ScheduledCi(0, "", "CI d'un autre périmètre", true));
     }
 
     /// <summary>Conflits de calendrier d'un changement (vide s'il n'en a pas).</summary>
