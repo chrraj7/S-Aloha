@@ -17,7 +17,7 @@ it('CAR-20 : les indicateurs de la résilience, pour les gestionnaires, et leur 
   expect(screen.getByText('Résilience')).toBeTruthy()
   expect(screen.getByText('Services dont la reconstruction dépasse le RTO')).toBeTruthy()
   expect(screen.getByText('Alerte : continuité (NIS 2)')).toBeTruthy()
-  expect(screen.getByRole('link', { name: '3 composant(s) critique(s)' }).getAttribute('href')).toBe('/configuration/resilience')
+  expect(screen.getByRole('link', { name: '3 composant(s) critique(s)' }).getAttribute('href')).toBe('/configuration/resilience?tab=critical')
   const rows = configurationCsv(data)[0].rows.map(r => r[0])
   expect(rows).toContain('Tests de restauration à jour (%)')
 })
