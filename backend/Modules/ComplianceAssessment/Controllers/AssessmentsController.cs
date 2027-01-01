@@ -301,7 +301,14 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
             .FirstOrDefaultAsync(i => linked.Contains(i.Id) && i.RequirementCode == requirement.Code);
         if (existing is not null)
             return (await ScopeAsync()).Sees(existing.PerimeterId)
-                ? Conflict(new { message = $"Cet écart est déjà traité par {existing.Reference}.", existing.Id, existing.Reference })
+                // Une seule action par écart, même abandonnée (décision du 2026-12-31, #931) : elle se relance depuis sa fiche.
+                ? Conflict(new
+                {
+                    message = existing.Status == "Abandonnée"
+                        ? $"Cet écart est traité par {existing.Reference}, abandonnée : la reproposer depuis sa fiche."
+                        : $"Cet écart est déjà traité par {existing.Reference}.",
+                    existing.Id, existing.Reference
+                })
                 : Conflict(new { message = "Cet écart est déjà traité par une action d'un autre périmètre." });
 
         var improvement = await References.CreateAsync(Db, "AMI", () => new Improvement

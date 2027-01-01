@@ -115,7 +115,9 @@ export default function Synthesis({ assessment, onChanged }) {
               return <>{c?.hidden
                 ? <span className="muted small other-perimeter">Action d'un autre périmètre</span>
                 : c?.reference
-                  ? <Link to={'/improvements/' + c.id}>{c.reference}{c.status ? ` — ${c.status}` : ''} →</Link>
+                  ? <><Link to={'/improvements/' + c.id}>{c.reference}{c.status ? ` — ${c.status}` : ''} →</Link>
+                    {/* NIS-15 : une seule action par écart ; abandonnée, elle se relance depuis sa fiche (#931). */}
+                    {c.status === 'Abandonnée' && <div className="muted small">À reproposer depuis sa fiche pour traiter l'écart.</div>}</>
                   : <button className="btn ghost small" onClick={() => act(g.code)}>Créer une action d'amélioration</button>}
               {c?.error && <div className="error small gap-error" role="alert">{c.error}</div>}</>
             } },
