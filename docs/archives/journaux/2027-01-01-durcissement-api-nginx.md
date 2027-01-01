@@ -4,7 +4,7 @@
 
 - **Quoi** :
   - `backend/Program.cs` : Swagger/OpenAPI limité à l'environnement de développement (ou `Swagger:Enabled=true`), routes `internal/*` exclues du document ; `ForwardedHeadersOptions` ne vide plus `KnownIPNetworks` ni `KnownProxies` (lecture depuis `ForwardedHeaders:KnownProxies` et `ForwardedHeaders:KnownNetworks`) ; limitation de débit intégrée (`AddRateLimiter` / `UseRateLimiter`) sur `POST /api/auth/login` (10 req/min par IP par défaut) et `GET /api/directory/search` (30 req/min par compte par défaut), réponse `429`.
-  - `docker-compose.yml` : déclaration explicite des plages privées (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) dans `ForwardedHeaders__KnownNetworks__*` pour relayer `X-Forwarded-Proto` depuis le proxy `web`.
+  - `docker-compose.yml` : déclaration explicite du sous-réseau interne du compose (`${COMPOSE_SUBNET:-10.89.0.0/24}`) dans `ForwardedHeaders__KnownNetworks__0` et `networks.default.ipam` pour relayer `X-Forwarded-Proto` depuis le proxy `web`.
   - `backend/Core/Attachments/AttachmentsController.cs` : lecture du fichier téléversé par flux vers un fichier temporaire `FileOptions.DeleteOnClose` avec calcul SHA-256 incrémental (`IncrementalHash`), sans `MemoryStream` ni `ToArray()`, et plafond de quatre téléversements simultanés (`SemaphoreSlim`).
   - `backend/Modules/ServiceConfigurationManagement/Discovery/WinRmCollector.cs` : méthode `WsManClient.ParseSoap` utilisant `XmlReader` avec `DtdProcessing.Prohibit`, `XmlResolver = null` et `MaxCharactersInDocument` borné à 2 Mio.
   - `frontend/nginx.conf` : ajout de `X-Frame-Options: DENY` et `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
