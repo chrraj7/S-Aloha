@@ -59,4 +59,22 @@ public class AdminUsersTests(ApiFixture api)
         finally { FakeRoster.Unavailable = false; }
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("Manager", "chef.adm10").GetAsync("/api/admin/users")).StatusCode);
     }
+
+    [Fact]
+    public void ADM_10_RolesFromAssignments_reproduit_les_roles_effectifs_en_memoire()
+    {
+        var assignments = new List<Tafarina.Api.Core.Perimeters.PerimeterAssignment>
+        {
+            new() { PerimeterId = 2, PrincipalType = "User", PrincipalId = "tiana.mem", Role = "User" },
+            new() { PerimeterId = 2, PrincipalType = "Group", PrincipalId = "GRP-CHEF", Role = "Manager" },
+            new() { PerimeterId = 3, PrincipalType = "Group", PrincipalId = "GRP-AUTRE", Role = "Manager" },
+        };
+        var withGroup = Tafarina.Api.Core.Perimeters.PerimeterAccess.RolesFromAssignments(assignments, "tiana.mem", ["grp-chef"], "User");
+        Assert.Equal("Manager", Assert.Single(withGroup).Value);
+        Assert.Equal(2, withGroup.Keys.Single());
+
+        var fallback = Tafarina.Api.Core.Perimeters.PerimeterAccess.RolesFromAssignments(assignments, "nouveau.mem", [], "User");
+        Assert.Equal(Tafarina.Api.Core.Perimeters.Perimeter.DefaultId, Assert.Single(fallback).Key);
+        Assert.Equal("User", fallback.Values.Single());
+    }
 }

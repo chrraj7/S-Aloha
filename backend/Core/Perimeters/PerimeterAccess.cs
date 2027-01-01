@@ -45,6 +45,22 @@ public class PerimeterAccess(AppDbContext db, IHttpContextAccessor http)
     }
 
     /// <summary>
+    /// Rôle par périmètre d'un compte, d'après ses affectations directes ou par groupe déjà chargées ;
+    /// sans aucune affectation, son rôle AD vaut sur « Organisation » (PER-10).
+    /// </summary>
+    public static Dictionary<int, string> RolesFromAssignments(
+        IEnumerable<PerimeterAssignment> assignments, string me, IReadOnlyCollection<string> groups, string adRole)
+    {
+        var mine = assignments
+            .Where(a => a.PrincipalType == "Group" ? groups.Contains(a.PrincipalId.ToLowerInvariant()) : a.PrincipalId.ToLowerInvariant() == me)
+            .ToList();
+        // ADR-0014 D4 : le rôle par périmètre prime sur le rôle AD (un User AD peut être Manager d'un périmètre).
+        return mine.Count == 0
+            ? new Dictionary<int, string> { [Perimeter.DefaultId] = adRole }
+            : mine.GroupBy(a => a.PerimeterId).ToDictionary(g => g.Key, g => g.Any(a => a.Role == "Manager") ? "Manager" : "User");
+    }
+
+    /// <summary>
     /// Rôle par périmètre d'un compte, d'après ses affectations directes ou par groupe ; sans
     /// aucune affectation, son rôle AD vaut sur « Organisation » (PER-10).
     /// </summary>
@@ -53,11 +69,8 @@ public class PerimeterAccess(AppDbContext db, IHttpContextAccessor http)
         var mine = await db.PerimeterAssignments.AsNoTracking()
             .Where(a => a.Perimeter!.DeletedAt == null
                         && (a.PrincipalType == "Group" ? groups.Contains(a.PrincipalId.ToLower()) : a.PrincipalId.ToLower() == me))
-            .Select(a => new { a.PerimeterId, a.Role }).ToListAsync();
-        // ADR-0014 D4 : le rôle par périmètre prime sur le rôle AD (un User AD peut être Manager d'un périmètre).
-        return mine.Count == 0
-            ? new Dictionary<int, string> { [Perimeter.DefaultId] = adRole }
-            : mine.GroupBy(a => a.PerimeterId).ToDictionary(g => g.Key, g => g.Any(a => a.Role == "Manager") ? "Manager" : "User");
+            .ToListAsync();
+        return RolesFromAssignments(mine, me, groups, adRole);
     }
 
     /// <summary>
