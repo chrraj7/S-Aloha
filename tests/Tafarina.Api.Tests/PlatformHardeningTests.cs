@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Tafarina.Api.Core.Auth;
@@ -208,6 +209,17 @@ public class PlatformHardeningTests(ApiFixture api)
         // L'adresse que le client écrit lui-même, avant celle qu'ajoute nginx, ne change rien.
         Assert.Equal(StatusCodes.Status429TooManyRequests, await Enroll("192.0.2.77, 198.51.100.10"));
         Assert.Equal(StatusCodes.Status401Unauthorized, await Enroll("198.51.100.20"));
+    }
+
+    [Fact]
+    public void Un_proxy_declare_illisible_est_signale()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ForwardedHeaders:KnownProxies:0"] = "192.0.2.5", ["ForwardedHeaders:KnownProxies:1"] = "proxy.exemple.org",
+            ["ForwardedHeaders:KnownNetworks:0"] = "10.1.0.0/16", ["ForwardedHeaders:KnownNetworks:1"] = "10.1.0.0", ["ForwardedHeaders:KnownNetworks:2"] = "",
+        }).Build();
+        Assert.Equal(["proxy.exemple.org", "10.1.0.0"], TrustedProxies.Unreadable(config));
     }
 
     [Fact]
