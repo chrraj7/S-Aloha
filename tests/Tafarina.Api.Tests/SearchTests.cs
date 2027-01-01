@@ -121,7 +121,7 @@ public class SearchTests(ApiFixture api)
         await Json(await manager.PutAsJsonAsync($"/api/knowledge/{id}", new
         {
             title = "Réarmer la sonde BK-QZ93", description = "", status = "Publié", articleType = "Solution",
-            content = "Réarmer la sonde BK-QZ93 depuis la baie C.", keywords = ""
+            content = "Réarmer la sonde BK-QZ93 depuis la baie C.", keywords = "", reviewDate = DateTime.UtcNow.Date.AddMonths(12)
         }));
         await WaitFor("BK-QZ93", reference);
         Assert.Equal(before.Indexed, (await Index()).Indexed);
