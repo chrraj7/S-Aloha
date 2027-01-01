@@ -44,10 +44,10 @@ function Relations({ ci, onChanged }) {
         ]} />
       )}
       <div className="ci-relation-add">
-        <select className="ci-relation-type" value={type} onChange={e => setType(e.target.value)}>
+        <select className="ci-relation-type" aria-label="Type de relation" value={type} onChange={e => setType(e.target.value)}>
           {RELATION_TYPES.map(t => <option key={t}>{t}</option>)}
         </select>
-        <input className="ci-relation-target" value={reference} onChange={e => setReference(e.target.value)}
+        <input className="ci-relation-target" aria-label="Référence du CI cible" value={reference} onChange={e => setReference(e.target.value)}
           placeholder="CI cible, ex. CI-2026-0002" />
         <button className="btn ghost" onClick={add} disabled={!reference}>Ajouter</button>
       </div>

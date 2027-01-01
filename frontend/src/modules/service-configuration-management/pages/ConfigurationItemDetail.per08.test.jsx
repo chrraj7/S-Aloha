@@ -46,3 +46,12 @@ it("PER-08 : la relation vers un CI d'un autre périmètre est citée sans lien 
   expect(screen.getAllByRole('button', { name: /Retirer la relation/ }).map(b => b.getAttribute('aria-label')))
     .toEqual(['Retirer la relation avec CI-2026-0004'])
 })
+
+// #1017 : les deux champs d'ajout d'une relation sont nommés pour un lecteur d'écran.
+it('les champs d’ajout d’une relation ont un nom accessible', async () => {
+  render(<MemoryRouter initialEntries={['/configuration/3']}>
+    <Routes><Route path="/configuration/:id" element={<ConfigurationItemDetail />} /></Routes></MemoryRouter>)
+  fireEvent.click(await screen.findByRole('tab', { name: /Relations et impact/ }))
+  expect((await screen.findByRole('combobox', { name: 'Type de relation' })).className).toBe('ci-relation-type')
+  expect(screen.getByRole('textbox', { name: 'Référence du CI cible' }).className).toBe('ci-relation-target')
+})
