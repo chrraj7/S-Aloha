@@ -20,13 +20,20 @@ public class WsManClient(HypervisorApi http)
     private const string Enumerate = "http://schemas.xmlsoap.org/ws/2004/09/enumeration/Enumerate";
     private const string Pull = "http://schemas.xmlsoap.org/ws/2004/09/enumeration/Pull";
     private const int MaxElements = 200, MaxPages = 50;
+    /// <summary>0x80338104 : « The WMI service returned an 'access denied' error ».</summary>
+    private const string WmiAccessDenied = "2150859012";
 
     /// <summary>Instances de la classe ; une classe absente (ancien Windows) donne une liste vide.</summary>
-    public async Task<List<Dictionary<string, List<string>>>> EnumerateAsync(string resourceUri, CancellationToken ct, int max = 5000)
+    public async Task<List<Dictionary<string, List<string>>>> EnumerateAsync(string resourceUri, CancellationToken ct, int max = 5000) =>
+        await TryEnumerateAsync(resourceUri, ct, max) ?? [];
+
+    /// <summary>Instances de la classe ; null si l'hôte ne connaît pas la classe (ancien Windows).</summary>
+    public async Task<List<Dictionary<string, List<string>>>?> TryEnumerateAsync(string resourceUri, CancellationToken ct, int max = 5000)
     {
         var items = new List<Dictionary<string, List<string>>>();
         var reply = await SendAsync(resourceUri, Enumerate, "<n:Enumerate><w:OptimizeEnumeration/>"
             + $"<w:MaxElements>{MaxElements}</w:MaxElements></n:Enumerate>", ct);
+        if (reply is null) return null;
         for (var page = 0; reply is not null && page < MaxPages; page++)
         {
             items.AddRange(Instances(reply).Take(max - items.Count));
@@ -56,7 +63,8 @@ public class WsManClient(HypervisorApi http)
 
     /// <summary>
     /// Requête SOAP ; une faute « classe inconnue » (ancien Windows, espace WMI absent) donne
-    /// null ; une autre faute est levée avec son motif.
+    /// null ; une classe que le compte n'a pas le droit de lire est un refus d'accès ; une autre
+    /// faute est levée avec son motif.
     /// </summary>
     private async Task<XDocument?> SendAsync(string resourceUri, string action, string body, CancellationToken ct)
     {
@@ -85,16 +93,26 @@ public class WsManClient(HypervisorApi http)
         // Classe ou espace de noms WMI absents : pas une erreur de l'inventaire.
         if (detail.Contains("InvalidSelectors") || detail.Contains("DestinationUnreachable") || reason.Contains("not found", StringComparison.OrdinalIgnoreCase)
             || detail.Contains("2150858752") || detail.Contains("0x80041010")) return null;
+        // Refus de WMI : Windows Server 2022 et 2025 le rendent en « InternalError », avec ce code, qui ne dépend
+        // pas de la langue du serveur ; AccessDenied est le sous-code de la norme.
+        var codes = fault.Descendants().Where(e => e.Name.LocalName == "error_Code").Select(e => e.Value.Trim())
+            .Concat(fault.Descendants().Attributes("Code").Select(a => a.Value));
+        if (codes.Contains(WmiAccessDenied) || detail.Contains("AccessDenied"))
+            throw new WsManAccessDeniedException($"{http.BaseUri.Host} : lecture refusée au compte.");
         throw new InvalidOperationException($"{http.BaseUri.Host} : {reason.Trim()}");
     }
 }
 
+/// <summary>Le compte est authentifié par WinRM, mais n'a pas le droit de lire la classe demandée.</summary>
+public class WsManAccessDeniedException(string message) : Exception(message);
+
 /// <summary>
 /// Collecteur WinRM (Windows, CFG-57) : inventaire en lecture seule par WS-Management sur HTTPS
-/// (port 5986), avec un compte de domaine ou local du coffre (authentification NTLM). Système,
+/// (port 5986), avec un compte de domaine ou local du coffre (authentification Negotiate). Système,
 /// constructeur, modèle et numéro de série, adresses, logiciels, services actifs, ports en
-/// écoute et connexions établies (flux, CFG-56). Le certificat est retenu au premier contact
-/// (CFG-53). À valider sur un Windows réel : testé contre un serveur WS-Management factice.
+/// écoute et connexions établies (flux, CFG-56). Une classe que le compte n'a pas le droit de
+/// lire, ou que l'hôte ne rend pas, manque à l'inventaire sans l'empêcher ; la tâche le dit. Le certificat est retenu au premier
+/// contact (CFG-53).
 /// </summary>
 public class WinRmCollector(AppDbContext db, ILogger<WinRmCollector> logger) : IDiscoveryCollector
 {
@@ -106,7 +124,7 @@ public class WinRmCollector(AppDbContext db, ILogger<WinRmCollector> logger) : I
 
     /// <summary>
     /// Tests seulement : accepte aussi l'authentification Basic du serveur factice. En service,
-    /// seul NTLM est proposé, pour qu'un serveur qui réclamerait Basic n'obtienne pas le mot de passe.
+    /// seuls Negotiate et NTLM sont proposés, pour qu'un serveur qui réclamerait Basic n'obtienne pas le mot de passe.
     /// </summary>
     public bool AllowBasic { get; init; }
 
@@ -121,7 +139,7 @@ public class WinRmCollector(AppDbContext db, ILogger<WinRmCollector> logger) : I
         var network = new NetworkCredential(credential.Username, context.Secret, credential.Domain);
 
         var results = new List<Observation>();
-        var refused = 0;
+        int refused = 0, denied = 0, partial = 0;
         using var throttle = new SemaphoreSlim(Math.Max(1, context.MaxConcurrency));
         await Task.WhenAll(hosts.Select(async ip =>
         {
@@ -130,17 +148,23 @@ public class WinRmCollector(AppDbContext db, ILogger<WinRmCollector> logger) : I
             {
                 if (!await IsOpenAsync(ip, port, ct)) return;
                 var uri = new Uri($"https://{ip}:{port}/");
-                var cache = new CredentialCache { { uri, "NTLM", network } };
+                var cache = Accounts(uri, network);
                 if (AllowBasic) cache.Add(uri, "Basic", network);
                 using var http = HypervisorApi.ForHost(uri, perimeter, known, cache);
                 try
                 {
-                    if (await ReadAsync(new WsManClient(http), ip.ToString(), port, ct) is { } seen) lock (results) results.Add(seen);
+                    var missing = new List<string>();
+                    if (await ReadAsync(new WsManClient(http), ip.ToString(), port, ct, missing) is not { } seen) return;
+                    lock (results) results.Add(seen);
+                    if (missing.Count == 0) return;
+                    Interlocked.Increment(ref partial);
+                    logger.LogInformation("WinRM : inventaire partiel de {Host}, classes non lues : {Classes}", ip, string.Join(", ", missing));
                 }
-                catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException or HttpRequestException
+                catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException or WsManAccessDeniedException or HttpRequestException
                                                or TaskCanceledException && !ct.IsCancellationRequested)
                 {
                     if (ex is UnauthorizedAccessException) Interlocked.Increment(ref refused);
+                    if (ex is WsManAccessDeniedException) Interlocked.Increment(ref denied);
                     logger.LogDebug("WinRM sans inventaire pour {Host} : {Error}", ip, ex.Message);
                 }
             }
@@ -148,23 +172,55 @@ public class WinRmCollector(AppDbContext db, ILogger<WinRmCollector> logger) : I
         }));
         foreach (var key in known.Values.Where(k => k.Id == 0)) db.SshHostKeys.Add(key);
         await db.SaveChangesAsync(ct);
-        if (results.Count == 0 && refused > 0)
-            throw new InvalidOperationException($"Accès refusé par {refused} hôte(s) WinRM : vérifier le compte du coffre et son appartenance au groupe « Remote Management Users ».");
+        // Ce que les hôtes ont refusé : motif de l'échec si rien n'a été lu, sinon réserve affichée sous la tâche réussie.
+        var refusals = new List<string>();
+        if (refused > 0) refusals.Add($"Accès refusé par {refused} hôte(s) WinRM : vérifier le compte du coffre et son appartenance au groupe « Remote Management Users ».");
+        if (denied > 0) refusals.Add($"Lecture refusée par {denied} hôte(s) WinRM : donner au compte le droit de lire WMI (« Activer le compte » et « Appel à distance autorisé » sur root\\cimv2).");
+        if (results.Count == 0 && refusals.Count > 0) throw new InvalidOperationException(string.Join(" ", refusals));
+        if (partial > 0) refusals.Add($"Inventaire partiel de {partial} hôte(s) WinRM : des classes n'ont pas été lues (logiciels et services demandent en général un compte administrateur de l'hôte).");
+        if (refusals.Count > 0) context.Job.LastError = string.Join(" ", refusals);
         return results;
     }
 
-    /// <summary>Inventaire d'un hôte ; null si l'hôte ne publie pas même son système.</summary>
-    public static async Task<Observation?> ReadAsync(WsManClient wsman, string ip, int port, CancellationToken ct)
+    /// <summary>
+    /// Schémas proposés à l'hôte. WinRM n'annonce que Negotiate (#531) : avec NTLM seul, aucun Windows
+    /// n'authentifiait le compte. NTLM reste pour un serveur qui n'annoncerait que lui ; Basic jamais.
+    /// </summary>
+    public static CredentialCache Accounts(Uri uri, NetworkCredential account) => new() { { uri, "Negotiate", account }, { uri, "NTLM", account } };
+
+    /// <summary>
+    /// Inventaire d'un hôte ; null si l'hôte ne publie pas même son système. Sans droit sur le
+    /// système, le refus est levé ; les autres classes non lues (refusées au compte, en faute ou trop
+    /// longues à répondre) vont dans <paramref name="missing"/> et leurs champs restent nuls : ils n'effacent pas ce qu'un passage précédent avait lu.
+    /// </summary>
+    public static async Task<Observation?> ReadAsync(WsManClient wsman, string ip, int port, CancellationToken ct, List<string>? missing = null)
     {
+        missing ??= [];
+        async Task<List<Dictionary<string, List<string>>>> Read(string ns, string cls, int max = 5000)
+        {
+            try
+            {
+                var items = await wsman.TryEnumerateAsync(ns + cls, ct, max);
+                // La connexion qui pose la question en est une : une liste vide n'est pas un relevé.
+                if (items is { Count: 0 } && cls == "MSFT_NetTCPConnection") missing.Add(cls);
+                return items ?? [];
+            }
+            catch (Exception ex) when (ex is WsManAccessDeniedException or InvalidOperationException || (ex is TaskCanceledException && !ct.IsCancellationRequested))
+            {
+                missing.Add(cls);
+                return [];
+            }
+        }
         var os = (await wsman.EnumerateAsync(WsManClient.Cimv2 + "Win32_OperatingSystem", ct)).FirstOrDefault();
         if (os is null) return null;
-        var system = (await wsman.EnumerateAsync(WsManClient.Cimv2 + "Win32_ComputerSystem", ct)).FirstOrDefault() ?? [];
-        var bios = (await wsman.EnumerateAsync(WsManClient.Cimv2 + "Win32_BIOS", ct)).FirstOrDefault() ?? [];
-        var adapters = await wsman.EnumerateAsync(WsManClient.Cimv2 + "Win32_NetworkAdapterConfiguration", ct, 64);
-        var programs = await wsman.EnumerateAsync(WsManClient.Cimv2 + "Win32_InstalledWin32Program", ct, SshCollector.MaxSoftware);
-        var services = await wsman.EnumerateAsync(WsManClient.Cimv2 + "Win32_Service", ct, 1000);
-        var tcp = await wsman.EnumerateAsync(WsManClient.StandardCimv2 + "MSFT_NetTCPConnection", ct, 5000);
-        return Build(ip, port, os, system, bios, adapters, programs, services, tcp);
+        var system = (await Read(WsManClient.Cimv2, "Win32_ComputerSystem")).FirstOrDefault() ?? [];
+        var bios = (await Read(WsManClient.Cimv2, "Win32_BIOS")).FirstOrDefault() ?? [];
+        var adapters = await Read(WsManClient.Cimv2, "Win32_NetworkAdapterConfiguration", 64);
+        var programs = await Read(WsManClient.Cimv2, "Win32_InstalledWin32Program", SshCollector.MaxSoftware);
+        var services = await Read(WsManClient.Cimv2, "Win32_Service", 1000);
+        var tcp = await Read(WsManClient.StandardCimv2, "MSFT_NetTCPConnection");
+        var seen = Build(ip, port, os, system, bios, adapters, programs, services, tcp);
+        return missing.Contains("Win32_InstalledWin32Program") ? seen with { Software = null } : seen;
     }
 
     public static Observation Build(string ip, int port, Dictionary<string, List<string>> os, Dictionary<string, List<string>> system,

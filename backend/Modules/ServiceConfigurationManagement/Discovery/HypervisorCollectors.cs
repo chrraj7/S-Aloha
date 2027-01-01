@@ -103,7 +103,7 @@ public sealed class HypervisorApi : IDisposable
     /// <summary>
     /// Client d'un hôte parmi d'autres (WinRM, CFG-57) : les certificats retenus du périmètre sont
     /// chargés une fois par la tâche et partagés entre hôtes ; <paramref name="credentials"/>
-    /// porte l'authentification négociée par HTTP (NTLM).
+    /// porte l'authentification négociée par HTTP (Negotiate, NTLM).
     /// </summary>
     public static HypervisorApi ForHost(Uri baseUri, int perimeter, ConcurrentDictionary<string, SshHostKey> known, ICredentials? credentials) =>
         new(baseUri, perimeter, known, credentials);

@@ -29,8 +29,8 @@ const SCAN_TYPES = {
   Proxmox: { label: 'Proxmox VE', target: 'Adresse de l’API, ex. https://pve.corp.local:8006', credentials: ['ProxmoxToken'],
     help: 'Nœuds, machines virtuelles et conteneurs, avec un jeton d’API en lecture seule (rôle PVEAuditor). Relation « Héberge » proposée.' },
   WinRm: { label: 'Inventaire WinRM (Windows)', target: 'Réseau CIDR (/24 au plus) ou adresse', credentials: ['WindowsDomain'],
-    help: 'WS-Management sur HTTPS (5986), compte de domaine ou local membre de « Remote Management Users » (NTLM) : système, '
-      + 'constructeur, logiciels, services actifs, ports en écoute, connexions (flux proposés). À valider sur un Windows réel.' },
+    help: 'WS-Management sur HTTPS (5986), compte de domaine ou local membre de « Remote Management Users » et autorisé à lire WMI : système, '
+      + 'constructeur, ports en écoute, connexions (flux proposés). Logiciels et services actifs : en général, compte administrateur de l’hôte.' },
   VCenter: { label: 'VMware vCenter', target: 'Adresse de vCenter, ex. https://vcenter.corp.local', credentials: ['VCenter'],
     help: 'Hôtes ESXi et machines virtuelles (vCenter 7 et suivants), avec un compte en lecture seule. Relation « Héberge » proposée.' },
 }
