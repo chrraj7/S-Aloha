@@ -31,7 +31,7 @@ public static class DiscoveryEvidence
     /// <summary>
     /// État de la découverte du périmètre : CI par type, actifs du sas par statut, actifs inconnus
     /// (CFG-42), fins de support dépassées ou proches (CFG-47), dernier scan réussi par type, agents
-    /// d'inventaire actifs et silencieux (CFG-62).
+    /// d'inventaire actifs et silencieux (CFG-62), hors identités en attente d'accord (CFG-59).
     /// </summary>
     public static async Task<Snapshot> ComputeAsync(AppDbContext db, int perimeterId, DateTime now, TimeZoneInfo zone)
     {
@@ -45,7 +45,9 @@ public static class DiscoveryEvidence
         var scans = await db.DiscoveryJobs.AsNoTracking()
             .Where(j => j.PerimeterId == perimeterId && j.LastStatus == DiscoveryJob.Succeeded && j.LastRunAt != null)
             .GroupBy(j => j.ScanType).Select(g => new { ScanType = g.Key, Last = g.Max(j => j.LastRunAt) }).ToListAsync();
-        var agents = await db.DiscoveryAgents.AsNoTracking().Where(a => a.PerimeterId == perimeterId && a.RevokedAt == null).ToListAsync();
+        // CFG-59 : une identité en attente d'accord n'est pas encore un agent du parc (ses rapports attendent).
+        var agents = await db.DiscoveryAgents.AsNoTracking()
+            .Where(a => a.PerimeterId == perimeterId && a.RevokedAt == null && a.PendingSince == null).ToListAsync();
 
         int unknown = assets.Count(a => a.Unknown), passed = support.Count(s => s == Obsolescence.Passed), near = support.Count(s => s == Obsolescence.Near);
         var silent = agents.Count(a => now - (a.LastReportAt ?? a.EnrolledAt) > AgentReports.SilentAfter);

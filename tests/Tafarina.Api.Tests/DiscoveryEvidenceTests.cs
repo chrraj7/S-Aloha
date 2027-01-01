@@ -5,6 +5,8 @@ using System.Text.Json;
 using Tafarina.Api.Core.Perimeters;
 using Tafarina.Api.Modules.ComplianceAssessment;
 using Tafarina.Api.Modules.ServiceConfigurationManagement;
+using Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery;
+using Microsoft.EntityFrameworkCore;
 
 namespace Tafarina.Api.Tests;
 
@@ -41,6 +43,37 @@ public class DiscoveryEvidenceTests(ApiFixture api)
         await using var db = api.Database();
         db.DiscoveredAssets.Add(new DiscoveredAsset { PerimeterId = perimeter, Hostname = hostname, Status = DiscoveredAsset.ToReconcile });
         await db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task NIS_25_une_identite_en_attente_d_accord_n_est_pas_comptee_parmi_les_agents()
+    {
+        AgentEnrollGuard.Reset();
+        var tag = $"nis25b-{Guid.NewGuid():N}"[..16];
+        var admin = api.Client("Admin", $"admin.{tag}");
+        var p = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = $"Site {tag}" })));
+        await Json(await admin.PostAsJsonAsync($"/api/admin/perimeters/{p}/assignments",
+            new { principalType = "User", principalId = $"chef.{tag}", principalDisplayName = "Chef", role = "Manager" }));
+        var manager = api.Client("User", $"chef.{tag}");
+        await Json(await admin.PostAsJsonAsync("/api/configuration-items", Server($"srv-{tag}", p, DateTime.UtcNow.Date.AddYears(3))));
+        var token = (await Json(await manager.PostAsJsonAsync("/api/discovery/agent-tokens", new { name = "Postes", perimeterId = p })))
+            .GetProperty("token").GetString()!;
+        async Task<int> Enroll(string hostname) => (await Json(await api.AnonymousClient().PostAsJsonAsync("/api/agent/enroll",
+            new { token, hostname, operatingSystem = "Windows 11 Pro", agentVersion = "1.1.0" }))).GetProperty("agentId").GetInt32();
+
+        // Un poste actif ; deux identités sous le nom du CI, en attente d'accord (CFG-59), dont une depuis plus de 30 jours.
+        await Enroll($"pc-{tag}");
+        await Enroll($"srv-{tag}");
+        var old = await Enroll($"srv-{tag}");
+        await using var db = api.Database();
+        var agent = await db.DiscoveryAgents.FirstAsync(a => a.Id == old);
+        Assert.NotNull(agent.PendingSince);
+        (agent.EnrolledAt, agent.PendingSince) = (agent.EnrolledAt.AddDays(-31), agent.PendingSince!.Value.AddDays(-31));
+        await db.SaveChangesAsync();
+
+        // En attente, une identité n'est ni un agent actif ni un agent silencieux du parc.
+        var snapshot = await DiscoveryEvidence.ComputeAsync(db, p, DateTime.UtcNow, TimeZoneInfo.Utc);
+        Assert.Contains("Agents d'inventaire : 1 actif(s), 0 silencieux depuis plus de 30 jours", snapshot.Content);
     }
 
     [Fact]
