@@ -2059,3 +2059,178 @@ label.check-field > input { width: auto; }
 }
 .exercise-report tbody tr:last-child th[scope="row"] { border-bottom: none; }
 
+/* ---- Capacité de reconstruction (SCM-30 à SCM-37) : cockpit, jauge, tuiles, matrice et détail d'un service. Barres,
+   jauge, cases et tuiles à angles droits. ---- */
+.capacity-tools { align-items: center; justify-content: flex-end; }
+.capacity-tools select { width: auto; max-width: 240px; min-height: 36px; padding-block: 6px; }
+.capacity-live { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text-secondary); }
+.capacity-dot { width: 8px; height: 8px; display: inline-block; flex-shrink: 0; background: var(--border-strong); }
+.capacity-dot.is-ok { background: var(--accent-emerald); }
+.capacity-dot.is-warn { background: var(--accent-amber); }
+.capacity-dot.is-bad { background: var(--accent-red); }
+.capacity-dot.is-live { margin-right: 8px; background: var(--accent-blue); }
+.is-real .capacity-dot.is-live { background: var(--accent-red); }
+
+.capacity-bar { display: block; width: 100%; height: 8px; }
+.capacity-bar.is-short { width: 160px; flex-shrink: 0; }
+.capacity-bar .track { fill: var(--border-default); }
+.capacity-bar .proj { fill: color-mix(in srgb, var(--accent-teal) 45%, transparent); }
+.capacity-bar .fill, .capacity-bar.is-level-3 .fill { fill: var(--accent-blue); }
+.capacity-bar.is-declared .fill { fill: var(--chart-2); }
+.capacity-bar:is(.is-level-0, .is-level-1) .fill { fill: var(--accent-red); }
+.capacity-bar.is-level-2 .fill { fill: var(--accent-amber); }
+.capacity-bar:is(.is-level-4, .is-level-5) .fill { fill: var(--accent-emerald); }
+
+.capacity-ops-idle { margin: 0; }
+.capacity-ops { padding: 12px 16px; background: var(--bg-surface); border: 1px solid var(--border-default); border-left: 4px solid var(--accent-blue); }
+.capacity-ops.is-real { border-left-color: var(--accent-red); }
+.capacity-ops-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.capacity-ops h2, .capacity-health h2, .capacity-target h2 { margin: 0; font-size: var(--fs-base); }
+.capacity-ops ul { list-style: none; margin: 0; padding: 0; }
+.capacity-ops li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--border-subtle); }
+.capacity-ops li p { margin: 4px 0 0; }
+
+.capacity-cockpit, .capacity-tab-panel { container-type: inline-size; }
+.capacity-tab-panel { display: flex; flex-direction: column; gap: 16px; }
+.capacity-tab-panel > * { margin: 0; }
+.capacity-head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px 24px; align-items: start; }
+.report-body .capacity-head .kpi-row { margin: 0; align-items: stretch; }
+.report-body .capacity-head .kpi-row > .kpi { flex: 1 1 150px; padding: 14px; background: var(--bg-app); border-radius: 0; box-shadow: none; }
+.capacity-head .kpi .btn { display: block; margin-top: 8px; }
+.capacity-posture .l { font-size: var(--fs-sm); font-weight: 600; color: var(--text-secondary); }
+.capacity-posture-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 4px 0 8px; }
+.capacity-posture-value .n { font-family: var(--font-display); font-size: calc(var(--fs-2xl) * 1.35); line-height: 1; font-weight: 500; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.capacity-posture p { margin: 8px 0 0; }
+.capacity-gauge { display: block; width: 100%; height: 24px; }
+.capacity-gauge .track { fill: var(--border-default); }
+.capacity-gauge .fill { fill: var(--accent-blue); }
+.capacity-gauge .hatch { fill: var(--accent-teal); }
+.capacity-gauge .hatch.is-drop { fill: var(--accent-red); }
+.capacity-gauge .target { stroke: var(--text-primary); stroke-width: 3; }
+.capacity-gauge-scale { display: flex; justify-content: space-between; gap: 12px; }
+.capacity-gauge-scale > :nth-child(2) { text-align: center; }
+.capacity-projected { display: block; margin-top: 2px; color: var(--accent-teal); }
+.capacity-target { margin-top: 16px; padding: 14px 16px; background: var(--bg-app); border: 1px solid var(--border-default); }
+.capacity-target p { margin: 6px 0 10px; }
+
+.capacity-health { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-subtle); }
+.capacity-health-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 10px; }
+/* Le détail d'une tuile suit sa tuile et prend toute la largeur : `dense` remet les tuiles suivantes sur sa rangée. */
+.capacity-health-rail { display: grid; grid-auto-flow: dense; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.capacity-signal { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; text-align: left; font: inherit; color: inherit; cursor: pointer; background: var(--bg-app); border: 1px solid var(--border-default); border-radius: 0; }
+.capacity-signal:hover { background: var(--bg-surface-hover); border-color: var(--border-strong); }
+.capacity-signal[aria-expanded="true"] { border-color: var(--accent-blue); box-shadow: inset 0 -3px 0 var(--accent-blue); }
+.capacity-signal-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary); }
+.capacity-signal-value { font-family: var(--font-display); font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; }
+.capacity-signal-short { font-size: var(--fs-xs); color: var(--text-secondary); }
+.capacity-signal:is(.is-warn, .is-bad) .capacity-signal-short { font-weight: 600; }
+.capacity-signal.is-warn .capacity-signal-short { color: var(--accent-amber); }
+.capacity-signal.is-bad .capacity-signal-short { color: var(--accent-red); }
+.capacity-signal-full { grid-column: 1 / -1; padding: 10px 14px; background: var(--bg-app); border-left: 3px solid var(--accent-blue); font-size: var(--fs-sm); }
+.capacity-signal-full p { margin: 0; }
+.capacity-signal-full .btn { margin-top: 8px; }
+
+/* La matrice à gauche, dans la plus large des deux colonnes. */
+.report-grid.split.capacity-split { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+table.matrix thead th { width: 15%; white-space: nowrap; letter-spacing: normal; }
+table.matrix thead th:first-child { width: auto; }
+table.matrix th small { display: block; white-space: normal; margin-top: 2px; font-size: var(--fs-2xs); font-weight: 400; text-transform: none; letter-spacing: normal; color: var(--text-secondary); }
+.matrix-cell { width: 100%; min-width: 30px; height: 34px; padding: 0 4px; border: 1px solid var(--border-subtle); border-radius: 0; font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.matrix-cell:hover { border-color: var(--border-strong); }
+.matrix-cell[aria-pressed="true"] { outline: 2px solid var(--accent-blue); outline-offset: 1px; }
+.matrix-cell.is-zero { background: transparent; color: var(--text-tertiary); font-weight: 400; }
+.matrix-cell.is-bad { background: var(--accent-red-soft); color: var(--accent-red); border-color: color-mix(in srgb, var(--accent-red) 40%, var(--border-subtle)); }
+.matrix-cell.is-wait { background: var(--accent-amber-soft); color: var(--accent-amber); border-color: color-mix(in srgb, var(--accent-amber) 40%, var(--border-subtle)); }
+.matrix-cell.is-progress { background: var(--accent-blue-soft); color: var(--accent-blue); border-color: color-mix(in srgb, var(--accent-blue) 40%, var(--border-subtle)); }
+.matrix-cell.is-done { background: var(--accent-emerald-soft); color: var(--accent-emerald); border-color: color-mix(in srgb, var(--accent-emerald) 40%, var(--border-subtle)); }
+
+.capacity-levels { display: flex; flex-direction: column; gap: 2px; }
+.capacity-level { display: grid; grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr) 3.6rem; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 1px solid transparent; border-radius: 0; background: none; font: inherit; font-size: var(--fs-sm); color: inherit; text-align: left; cursor: pointer; }
+.capacity-level:hover { background: var(--bg-surface-hover); }
+.capacity-level[aria-pressed="true"] { background: var(--accent-blue-soft); border-color: var(--accent-blue); }
+.capacity-level .capacity-bar { height: 12px; }
+.capacity-level .val { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.capacity-level .val small { color: var(--accent-teal); }
+
+.capacity-simulation { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.capacity-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.card-head .capacity-filters { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.capacity-filters input[type="search"] { width: 220px; }
+.capacity-count { margin-left: auto; }
+
+.capacity-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.capacity-of { display: block; }
+.capacity-open { display: flex; width: fit-content; margin-top: 6px; }
+table.capacity-priorities :is(th, td) { padding-left: 8px; padding-right: 8px; }
+table.capacity-priorities td select { min-width: 104px; padding-left: 8px; padding-right: 4px; font-size: var(--fs-sm); }
+table.capacity-priorities .issue-list { padding-left: 16px; }
+table.capacity-priorities tbody tr { cursor: pointer; }
+table.capacity-priorities tr.is-selected > * { background: var(--accent-blue-soft); }
+select.is-simulated { border-color: var(--accent-teal); box-shadow: inset 3px 0 0 var(--accent-teal); }
+.capacity-detail { display: flex; flex-direction: column; gap: 14px; padding: 16px; background: var(--bg-app); border: 1px solid var(--border-default); border-top: 3px solid var(--accent-blue); font-size: var(--fs-sm); }
+.capacity-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.capacity-detail h3 { margin: 2px 0 0; font-size: var(--fs-md); }
+.capacity-detail h4 { margin: 0 0 4px; font-size: var(--fs-sm); }
+.capacity-detail p { margin: 0; }
+.capacity-detail-badges, .capacity-detail-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.capacity-detail-actions { padding-top: 12px; border-top: 1px solid var(--border-subtle); }
+.capacity-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+.capacity-pair > div { padding: 8px 10px; background: var(--bg-surface); border: 1px solid var(--border-subtle); }
+.capacity-pair dt { font-size: var(--fs-xs); color: var(--text-secondary); }
+.capacity-pair dd { margin: 2px 0 0; font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.capacity-declared { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-top: 14px; }
+.capacity-declared > article { display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--bg-app); border: 1px solid var(--border-default); }
+.capacity-declared p { margin: 0; }
+.capacity-declared-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.capacity-declared-head h3 { margin: 0; font-size: var(--fs-base); }
+.capacity-themes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-sm); }
+.capacity-themes li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; }
+
+.capacity-history > :is(figure, .table-wrap) { margin: 14px 0; }
+@media (min-width: 641px) { .capacity-history table:not(.compact) :is(th, td) { padding-left: 12px; padding-right: 12px; } }
+.history-spark { display: block; }
+.history-spark polyline { stroke: var(--text-tertiary); }
+.history-spark.is-up polyline { stroke: var(--accent-emerald); }
+.history-spark.is-down polyline { stroke: var(--accent-red); }
+
+@container (min-width: 1000px) {
+  .capacity-list.has-detail { grid-template-columns: minmax(0, 1fr) 320px; }
+  .capacity-list.has-detail > .capacity-detail { grid-column: 2; position: sticky; top: 16px; }
+  .capacity-list.has-detail > :not(.capacity-detail) { grid-column: 1; grid-row: 1; }
+}
+@container (max-width: 1000px) {
+  .report-grid.split.capacity-split { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 860px) {
+  .capacity-head { grid-template-columns: minmax(0, 1fr); }
+  .capacity-health-rail { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .capacity-signal { grid-column: span 2; }
+  .capacity-signal:nth-of-type(n+4) { grid-column: span 3; }
+}
+/* Neuf colonnes ne tiennent pas sous 1 000 px : celles que le tableau replie à 860 px se replient ici dès cette largeur. */
+@container (min-width: 861px) and (max-width: 1000px) {
+  table.capacity-priorities .col-fold { display: none; }
+  table.capacity-priorities .row-folded { display: block; }
+}
+@media (max-width: 640px) {
+  /* En cartes, c'est la carte entière qui se colore. */
+  table.capacity-priorities tr.is-selected { background: var(--accent-blue-soft); }
+  table.capacity-priorities tr.is-selected > * { background: none; }
+}
+@container (max-width: 560px) {
+  .capacity-health-rail { grid-template-columns: minmax(0, 1fr); }
+  .capacity-signal:nth-of-type(n) { grid-column: auto; }
+  .capacity-filters select { flex: 1 1 130px; }
+  .capacity-filters input[type="search"] { width: 100%; }
+  table.matrix th small { display: none; }
+  table.matrix thead th { white-space: normal; }
+  table.matrix :is(th, td):not(:first-child) { padding-left: 2px; padding-right: 2px; }
+  .matrix-cell { min-width: 24px; }
+  .capacity-level { grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr) 3rem; }
+}
+/* À l'impression, chaque signal donne sa phrase. */
+@media print {
+  .capacity-detail, .capacity-live .btn { display: none; }
+  .capacity-signal-full[hidden] { display: block; }
+}

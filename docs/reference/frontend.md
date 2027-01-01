@@ -167,7 +167,7 @@ sauf le registre `modules/registry.js` (lu par `Layout`).
 | `/login` | `core/pages/Login` | — (publique) |
 | `/` | `core/pages/Console` | Pilotage › Ma console |
 | `/reports` | `core/pages/Reporting` | Pilotage › Reporting |
-| `/continuity/capacity` (`?perimeter=`, `?criticality=`, `?level=`) | `modules/service-continuity-management/pages/ReconstructionCapacity` | Pilotage › Capacité de reconstruction (gestionnaires) |
+| `/continuity/capacity` (`?perimeter=`, `?criticality=`, `?level=`, `?tab=`) | `modules/service-continuity-management/pages/ReconstructionCapacity` | Pilotage › Capacité de reconstruction (gestionnaires) |
 | `/problems` | `modules/problem-management/pages/Problems` | Pratiques › Problèmes |
 | `/problems/:id` | `modules/problem-management/pages/ProblemDetail` | Pratiques › Problèmes |
 | `/actions` | `modules/problem-management/pages/Actions` | Pratiques › Problèmes |
@@ -389,7 +389,7 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 |---|---|---|---|
 | Ma console (filtre « Périmètre » dès que l'on en a plusieurs, PER-09) | Tous | [socle § 2](regles-metier.md#2-consoles-par-rôle) | ✅ |
 | Reporting : tableau de bord à onglets (synthèse, incidents, demandes, problèmes, changements et projets, conformité, configuration et inventaire ; fonctionnalités assistées pour les gestionnaires, une fonctionnalité activée), période, service, export CSV et PDF | Tous | [REP-01 à REP-70](reporting.md), [SOC-18, SOC-19](regles-metier.md#7-reporting) | ✅ |
-| Capacité de reconstruction : indice et objectif, niveau de chaque service et ce qui lui manque, priorités et simulation, opérations en cours, preuves, organisation, déclaré NIS 2, évolution sur 12 mois ; relu toutes les 60 secondes | Manager, Admin | [SCM-30 à SCM-37](processus/gestion-de-la-continuite-des-services.md#53-pilotage-de-la-capacité-de-reconstruction) | ✅ (2026-12-21) : indice et objectif, répartition par niveau, priorités, simulation, export CSV, relecture toutes les 60 secondes, évolution sur 12 mois ; opérations en cours, chacune vers sa fiche (2026-12-28) ; preuves, éprouvées depuis 12 mois, tenues dans le RTO cible ou à confirmer, chaque service à confirmer vers sa fiche (2026-12-29) ; périmètres exercés en crise depuis 12 mois, chacun des autres vers son programme annuel (2026-12-29) ; constats sans suite, chaque exercice vers sa fiche, et suites en retard, chaque amélioration vers la sienne (2026-12-29) ; déclaré de la dernière évaluation NIS 2 validée de chaque périmètre, vers sa fiche, et scores de ses thématiques de continuité, de crise et d'exercices (2026-12-30) |
+| Capacité de reconstruction : opérations en cours, indice et jauge face à l'objectif, santé du dispositif en cinq tuiles, puis trois onglets : pilotage et priorités (matrice et barres cliquables, recherche, simulation, détail par service), évolution sur 12 mois, calculé et déclaré NIS 2 ; relu toutes les 60 secondes | Manager, Admin | [SCM-30 à SCM-37](processus/gestion-de-la-continuite-des-services.md#53-pilotage-de-la-capacité-de-reconstruction) | ✅ (2026-12-21) : indice et objectif, répartition par niveau, priorités, simulation, export CSV, relecture toutes les 60 secondes, évolution sur 12 mois ; opérations en cours, chacune vers sa fiche (2026-12-28) ; preuves, éprouvées depuis 12 mois, tenues dans le RTO cible ou à confirmer, chaque service à confirmer vers sa fiche (2026-12-29) ; périmètres exercés en crise depuis 12 mois, chacun des autres vers son programme annuel (2026-12-29) ; constats sans suite, chaque exercice vers sa fiche, et suites en retard, chaque amélioration vers la sienne (2026-12-29) ; déclaré de la dernière évaluation NIS 2 validée de chaque périmètre, vers sa fiche, et scores de ses thématiques de continuité, de crise et d'exercices (2026-12-30) ; page en trois onglets, tuiles de santé, filtres au clic, détail d'un service, raccourcis de simulation et écart entre calculé et déclaré (2027-01-01) |
 | Épinglés et récents | Tous | NAV-06 | ✅ |
 | Notifications : **cloche** au pied du rail (barre supérieure en mobile) avec compteur, pas une entrée de menu ; son panneau se ferme par la cloche, par Échap (le focus revient à la cloche) ou par un clic ailleurs, comme les menus du rail (`core/useDismiss.js`) ; `core/components/NotificationBell.jsx` | Tous | [SOC-21](regles-metier.md#8-notifications) | ✅ |
 
@@ -930,7 +930,8 @@ vont dans la cellule `actions`.
 de colonne (`scope="col"`), un en-tête d'actions réservé aux lecteurs d'écran (`hidden`), « — » pour une valeur vide,
 la phrase d'une liste vide (`empty`), le cadre qui défile en largeur et la carte par ligne sous 640 px (la première
 colonne est le titre de la carte si aucune ne l'est). Il porte aussi le chargement (`busy` : `aria-busy` et des lignes
-d'attente), la cellule qui nomme la ligne (`rowHeader`) et un cadre propre (`wrap="c-table"`). Dans la carte, le
+d'attente), la cellule qui nomme la ligne (`rowHeader`) et un cadre propre (`wrap="c-table"`). Avec `onRowClick`, un
+clic sur la ligne hors de ses liens, boutons et champs fait une action, que la ligne offre aussi au clavier par un bouton. Dans la carte, le
 titre ouvre la carte, ou vient sous la référence et le statut quand la ligne en porte. Premier lot migré le 2026-12-11 : les tableaux du reporting,
 les onglets Liens et Historique des fiches, l'inventaire, la résilience, les modèles de changement standard, les
 périmètres, les utilisateurs, la santé, le journal d'audit, l'index de recherche, les jetons d'accès ; deuxième lot

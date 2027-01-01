@@ -1497,6 +1497,9 @@ public class ContinuityExercisesTests(ApiFixture api)
         Assert.Equal("aucune", await Declared());
         await Validate(first.Id, DateTime.UtcNow.AddDays(-30));
         Assert.Equal($"{first.Reference} 50 66.7 -", await Declared());
+        // Ces thématiques ensemble (NIS-10) : 3, 0 et 2 sur 9, 55,6 %, chaque exigence pesant autant ; la moyenne des scores dirait 58,4.
+        var together = (await Json(await manager.GetAsync($"/api/continuity/capacity?perimeter={site}"))).GetProperty("declared")[0];
+        Assert.Equal(55.6, together.GetProperty("percent").GetDouble());
         // Une évaluation plus récente, encore en cours, ne remplace pas la dernière validée ; validée, elle la remplace.
         var second = await Evaluate(site, new() { ["Continuité et reprise d'activité"] = [3], ["Exercices, tests et entraînements"] = [1] });
         Assert.Equal($"{first.Reference} 50 66.7 -", await Declared());

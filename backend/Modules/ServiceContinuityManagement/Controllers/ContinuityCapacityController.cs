@@ -165,9 +165,11 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
     /// SCM-30, NIS-10 : le déclaré — pour chaque périmètre du champ, sa dernière évaluation NIS 2 validée et, pour chacune des
     /// thématiques de <see cref="DeclaredThemes"/>, son score, calculé comme la synthèse de l'évaluation sur les exigences
     /// figées à la validation (NIS-18) ; null sans réponse notée ou sans exigence de la thématique. Un périmètre sans évaluation
-    /// validée figure avec <c>Assessment</c> à null : le poste de pilotage dit qu'il n'a rien déclaré.
+    /// validée figure avec <c>Assessment</c> à null : le poste de pilotage dit qu'il n'a rien déclaré. <c>Index</c> est l'indice
+    /// du périmètre, celui qu'on lit en le choisissant (SCM-35) ; <c>Percent</c>, le score de ces thématiques ensemble, chaque
+    /// exigence notée pesant autant (NIS-10), et non la moyenne de leurs scores.
     /// </summary>
-    private async Task<List<object>> DeclaredAsync(List<int>? managed)
+    private async Task<List<object>> DeclaredAsync(List<int>? managed, List<ServiceReadiness> rows)
     {
         var perimeters = await db.Perimeters.AsNoTracking().Where(p => p.DeletedAt == null && (managed == null || managed.Contains(p.Id)))
             .OrderBy(p => p.Name).Select(p => new { p.Id, p.Name }).ToListAsync();
@@ -181,16 +183,19 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
         var declared = new List<object>();
         foreach (var p in perimeters)
         {
+            var index = ReconstructionCapacity.Index(rows.Where(r => r.CountsIn(p.Id)));
             if (!last.TryGetValue(p.Id, out var a))
             {
-                declared.Add(new { PerimeterId = p.Id, PerimeterName = p.Name, Assessment = (object?)null, Themes = Array.Empty<object>() });
+                declared.Add(new { PerimeterId = p.Id, PerimeterName = p.Name, Index = index, Percent = (double?)null, Assessment = (object?)null, Themes = Array.Empty<object>() });
                 continue;
             }
             var requirements = await AssessmentReferential.RequirementsAsync(db, a);
             var scores = responses[a.Id].ToDictionary(r => r.RequirementId, r => r.NotApplicable ? null : r.Score);
+            var themes = DeclaredThemes.Select(StructureFile.Norm).ToHashSet();
             declared.Add(new
             {
-                PerimeterId = p.Id, PerimeterName = p.Name,
+                PerimeterId = p.Id, PerimeterName = p.Name, Index = index,
+                Percent = Scoring.Percent(requirements.Where(r => themes.Contains(StructureFile.Norm(r.Theme))).Select(r => scores.GetValueOrDefault(r.Id))),
                 Assessment = (object?)new { a.Id, a.Reference, a.Title, a.ValidatedAt },
                 Themes = DeclaredThemes.Select(theme =>
                 {
@@ -230,7 +235,7 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
             Proofs = Proofs(rows, clock.Today),
             Crises = await CrisesAsync(managed),
             Findings = await FindingsAsync(scope, managed),
-            Declared = await DeclaredAsync(managed),
+            Declared = await DeclaredAsync(managed, rows),
             Preparation = await PreparationAsync(managed),
             // SCM-30, SCM-42 : l'âge du dernier dossier hors ligne du périmètre lu.
             OfflineKit = managed is [var kitOf] ? await OfflineKit.AgeAsync(db, kitOf, clock.Today, clock.Zone) : null,
@@ -352,6 +357,7 @@ public class ContinuityCapacityController(AppDbContext db, PerimeterAccess acces
             SimulatedIndex = simulatedIndex,
             Gain = simulatedIndex - index,
             SimulatedWeightedLevel = ReconstructionCapacity.WeightedLevel(simulated),
+            SimulatedHighIndex = ReconstructionCapacity.Index(simulated.Where(r => r.Criticality == "Élevée")),
             Target = target is null ? null : new { target.Index, target.DueOn, Gap = index - target.Index, SimulatedGap = simulatedIndex - target.Index },
             Services = rows.Where(r => levels.ContainsKey(r.Id))
                 .Select(r => new { r.Id, r.Reference, r.Title, r.Criticality, r.Level, SimulatedLevel = levels[r.Id] }),
