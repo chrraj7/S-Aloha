@@ -65,4 +65,21 @@ public class ConfigurationLot3Tests(ApiFixture api)
         Assert.Equal(("En service", "Recette", "hery.rakoto"), (b.Status, b.Environment, b.OwnerId));
         Assert.True(await check.AuditEntries.AnyAsync(a => a.EntityType == "ci" && a.EntityId == b.Id && a.Action == "Création"));
     }
+
+    [Fact]
+    public async Task CFG_30_un_import_de_plus_de_5_Mo_est_refuse_avant_d_etre_lu()
+    {
+        var admin = api.Client("Admin", "admin.cfg30");
+        // 5 000 lignes de 200 caractères tiennent en 1 Mo : au-delà de 5 Mo, rien n'est désérialisé.
+        var huge = "nom;type\n" + new string('a', 5_000_000) + ";Serveur\n";
+        // Corps à longueur annoncée, comme l'envoie le navigateur.
+        var body = new StringContent(JsonSerializer.Serialize(new { csv = huge }), System.Text.Encoding.UTF8, "application/json");
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge,
+            (await admin.PostAsync("/api/configuration-items/import?dryRun=true", body)).StatusCode);
+
+        // Juste sous le plafond : le corps est lu, et le contrôle des lignes répond.
+        var large = "nom;type\n" + string.Concat(Enumerable.Repeat("x;Serveur\n", 5001));
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await admin.PostAsJsonAsync("/api/configuration-items/import?dryRun=true", new { csv = large })).StatusCode);
+    }
 }
