@@ -62,6 +62,24 @@ public class ServiceCalendarTests
         _ = always.Add(Utc(2026, 3, 29, 0, 30), TimeSpan.FromHours(3));
     }
 
+    [Fact]
+    public void SLM_14_une_duree_de_service_se_mesure_en_UTC_aux_deux_changements_d_heure()
+    {
+        // #939 : service 24 h/24 avec un férié (donc pas « toujours ouvert »), P1 de 4 h créé la nuit du changement.
+        // Avant la correction, la durée s'ajoutait en heure locale : une heure de trop ou de moins.
+        var paris = Cal(days: "1,2,3,4,5,6,7", open: null, close: null, holidays: "2027-12-25", zone: "Europe/Paris");
+        // Heure d'été, 28/03/2027 (2 h → 3 h locale) : 4 h réelles, 03:30 UTC (02:30 avant).
+        Assert.Equal(Utc(2027, 3, 28, 3, 30), paris.Add(Utc(2027, 3, 27, 23, 30), TimeSpan.FromHours(4)));
+        // Heure d'hiver, 25/10/2026 (3 h → 2 h locale) : 02:30 UTC (03:30 avant).
+        Assert.Equal(Utc(2026, 10, 25, 2, 30), paris.Add(Utc(2026, 10, 24, 22, 30), TimeSpan.FromHours(4)));
+        // Même mesure dans l'autre sens : 4 h de service entre les deux instants, ni 3 ni 5.
+        Assert.Equal(TimeSpan.FromHours(4), paris.Between(Utc(2027, 3, 27, 23, 30), Utc(2027, 3, 28, 3, 30)));
+        Assert.Equal(TimeSpan.FromHours(4), paris.Between(Utc(2026, 10, 24, 22, 30), Utc(2026, 10, 25, 2, 30)));
+        // Une journée entière de service le jour du changement compte 23 h ou 25 h réelles.
+        Assert.Equal(TimeSpan.FromHours(23), paris.Between(Utc(2027, 3, 27, 23), Utc(2027, 3, 28, 22)));
+        Assert.Equal(TimeSpan.FromHours(25), paris.Between(Utc(2026, 10, 24, 22), Utc(2026, 10, 25, 23)));
+    }
+
     [Theory]
     [InlineData("8", null, null, "", null)]
     [InlineData("1", "08:00", null, "", null)]

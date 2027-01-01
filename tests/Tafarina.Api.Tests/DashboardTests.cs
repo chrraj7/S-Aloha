@@ -318,4 +318,25 @@ public class DashboardTests(ApiFixture api)
         var body = await Json(await api.Client("User").GetAsync($"/api/reports/dashboard/{tab}?from=2026-01-01&to=2026-12-31"));
         Assert.True(body.TryGetProperty(key, out _));
     }
+
+    [Fact]
+    public async Task ORG_12_les_courbes_comptent_chaque_jour_de_la_periode_au_changement_d_heure()
+    {
+        // #939 : du 15/03 au 05/04/2026, 22 jours ; avancer de 24 h en 24 h depuis minuit local en perdait le dernier
+        // (heure d'été du 29/03 à Paris, fuseau par défaut de l'organisation).
+        var m = api.Client("Manager");
+        var zone = TimeZoneInfo.FindSystemTimeZoneById((await Json(await m.GetAsync("/api/organisation"))).GetProperty("timeZone").GetString()!);
+        var incidents = await Json(await m.GetAsync("/api/reports/dashboard/incidents?from=2026-03-15&to=2026-04-05"));
+        var overview = await Json(await m.GetAsync("/api/reports/dashboard/overview?from=2026-03-15&to=2026-04-05"));
+        foreach (var points in new[] { incidents.GetProperty("burnUp"), overview.GetProperty("volume") })
+        {
+            var days = points.EnumerateArray()
+                .Select(p => p.GetProperty("date").GetDateTime())
+                .Select(t => TimeZoneInfo.ConvertTimeFromUtc(t.Kind == DateTimeKind.Local ? t.ToUniversalTime() : DateTime.SpecifyKind(t, DateTimeKind.Utc), zone))
+                .ToList();
+            Assert.Equal(22, days.Count);
+            Assert.All(days, d => Assert.Equal(TimeSpan.Zero, d.TimeOfDay));   // chaque point est un minuit local
+            Assert.Equal(new DateTime(2026, 4, 5), days[^1].Date);
+        }
+    }
 }
