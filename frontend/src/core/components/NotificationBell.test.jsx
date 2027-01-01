@@ -1,21 +1,25 @@
 import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import NotificationBell from './NotificationBell'
 
 const read = vi.fn(() => Promise.resolve())
 const readAll = vi.fn(() => Promise.resolve())
+const list = vi.fn()
 vi.mock('../../api', () => ({
   api: { notifications: {
-    list: () => Promise.resolve({ unread: 1, items: [
-      { id: 5, targetType: 'incident', targetId: 12, reference: 'INC-2026-0012', title: 'Imprimante', event: 'Confié à vous',
-        actorDisplayName: 'Marc', createdAt: '2026-10-13T08:00:00Z', read: false }] }),
+    list: (...a) => list(...a),
     read: (...a) => read(...a), readAll: (...a) => readAll(...a),
   } },
 }))
+list.mockImplementation(() => Promise.resolve({ unread: 1, items: [
+      { id: 5, targetType: 'incident', targetId: 12, reference: 'INC-2026-0012', title: 'Imprimante', event: 'Confié à vous',
+        actorDisplayName: 'Marc', createdAt: '2026-10-13T08:00:00Z', read: false }] }))
 
-afterEach(() => { cleanup(); read.mockClear(); readAll.mockClear() })
+const hidden = (value) => Object.defineProperty(document, 'hidden', { configurable: true, get: () => value })
+
+afterEach(() => { cleanup(); read.mockClear(); readAll.mockClear(); list.mockClear(); vi.useRealTimers(); hidden(false) })
 
 describe('Cloche des notifications (SOC-21)', () => {
   it('affiche le compteur, et une notification ouverte est lue puis mène à la fiche', async () => {
@@ -58,5 +62,26 @@ describe('Cloche des notifications (SOC-21)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Notifications : 1 non lue(s)' }))
     fireEvent.click(screen.getByRole('button', { name: 'Tout marquer lu' }))
     expect((await screen.findByRole('alert')).textContent).toBe('Service indisponible')
+  })
+
+  // #962 : le gabarit monte deux cloches (barre latérale, barre mobile) ; chacune lisait les notifications et se relisait
+  // chaque minute, même onglet caché.
+  it('deux cloches font une seule lecture, et aucune relecture tant que l’onglet est caché', async () => {
+    vi.useFakeTimers()
+    render(<MemoryRouter><NotificationBell placement="side" /><NotificationBell placement="top" /></MemoryRouter>)
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(screen.getAllByRole('button', { name: 'Notifications : 1 non lue(s)' })).toHaveLength(2)
+    expect(list).toHaveBeenCalledTimes(1)
+
+    await act(() => vi.advanceTimersByTimeAsync(60000))
+    expect(list).toHaveBeenCalledTimes(2)
+
+    hidden(true)
+    await act(() => vi.advanceTimersByTimeAsync(180000))
+    expect(list).toHaveBeenCalledTimes(2)
+    // Au retour sur l'onglet, une lecture si la dernière date de plus d'une minute.
+    hidden(false)
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); await vi.advanceTimersByTimeAsync(0) })
+    expect(list).toHaveBeenCalledTimes(3)
   })
 })
