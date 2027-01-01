@@ -252,15 +252,31 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
     public async Task<IActionResult> Duplicates([FromServices] Duplicates duplicates)
     {
         var pairs = await duplicates.FindAsync();
-        async Task<object> Describe(string type, Duplicates.Side s) => new
+        // Liens et commentaires comptés par pratique, pour tous les côtés à la fois (#1013) : trois requêtes par
+        // pratique présente au lieu de deux par côté, soit jusqu'à 800 pour 200 paires.
+        var links = new Dictionary<(string, int), int>();
+        var comments = new Dictionary<(string, int), int>();
+        foreach (var group in pairs.GroupBy(p => p.Type))
+        {
+            var type = group.Key;
+            var ids = group.SelectMany(p => new[] { p.First.Id, p.Second.Id }).Distinct().ToList();
+            var outgoing = await db.ItemLinks.Where(l => l.FromType == type && ids.Contains(l.FromId))
+                .GroupBy(l => l.FromId).Select(g => new { Id = g.Key, Count = g.Count() }).ToListAsync();
+            // Un lien d'un côté vers lui-même n'est compté qu'une fois, comme par le filtre « de ou vers » d'avant.
+            var incoming = await db.ItemLinks.Where(l => l.ToType == type && ids.Contains(l.ToId) && !(l.FromType == type && l.FromId == l.ToId))
+                .GroupBy(l => l.ToId).Select(g => new { Id = g.Key, Count = g.Count() }).ToListAsync();
+            foreach (var c in outgoing.Concat(incoming)) links[(type, c.Id)] = links.GetValueOrDefault((type, c.Id)) + c.Count;
+            foreach (var c in await db.Comments.Where(x => x.TargetType == type && ids.Contains(x.TargetId))
+                .GroupBy(c => c.TargetId).Select(g => new { Id = g.Key, Count = g.Count() }).ToListAsync())
+                comments[(type, c.Id)] = c.Count;
+        }
+        object Describe(string type, Duplicates.Side s) => new
         {
             s.Id, s.Reference, s.Title, s.Status, s.CreatedAt,
-            Links = await db.ItemLinks.CountAsync(l => (l.FromType == type && l.FromId == s.Id) || (l.ToType == type && l.ToId == s.Id)),
-            Comments = await db.Comments.CountAsync(c => c.TargetType == type && c.TargetId == s.Id),
+            Links = links.GetValueOrDefault((type, s.Id)),
+            Comments = comments.GetValueOrDefault((type, s.Id)),
         };
-        var result = new List<object>();
-        foreach (var p in pairs) result.Add(new { p.Type, First = await Describe(p.Type, p.First), Second = await Describe(p.Type, p.Second) });
-        return Ok(result);
+        return Ok(pairs.Select(p => new { p.Type, First = Describe(p.Type, p.First), Second = Describe(p.Type, p.Second) }).ToList());
     }
 
     public record MergeDto(string Type, int KeepId, int RemoveId);
