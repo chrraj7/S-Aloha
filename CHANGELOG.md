@@ -22,7 +22,7 @@ ci-dessous, chaque lundi.
 
 Version de sécurité et de corrections : **mise à jour recommandée à toute installation**, et d'abord à celles
 qui déploient l'agent d'inventaire. Un poste qui s'enrôle sous un nom déjà connu attend l'accord d'un
-gestionnaire, et un rapport qui désigne un équipement d'un autre nom est un conflit à trancher. Treize
+gestionnaire, et un rapport qui désigne un équipement d'un autre nom est un conflit à trancher. Quatorze
 corrections suivent, des incidents à la continuité ; les références passent la 9 999e fiche de l'année. Deux
 migrations de la base, additives. Images
 `ghcr.io/tafarina-project/tafarina-{api,web,features,mcp,annuaire-demo}:v1.5.2` et `latest`.
@@ -58,6 +58,8 @@ réserves de la 1.5.0 demeurent.
 - **Nettoyage des doublons** : un incident parent fusionné dans un autre ne laisse plus ses enfants sans parent ; ils sont rattachés à l'incident conservé, et la fusion le dit. Elle est refusée si l'incident conservé est clos ou lui-même rattaché à un parent (ADM-41).
 
 - **Preuve de la découverte (NIS 2)** : une identité d'agent d'inventaire en attente d'accord n'est plus comptée parmi les agents actifs ou silencieux de l'état de la découverte joint à une évaluation (NIS-25, CFG-59).
+
+- **Journal d'audit** : l'onglet « Historique » d'un projet trace désormais sa création, ses champs modifiés et ses transitions, et celui d'une évaluation NIS 2 trace chaque réponse (score, non applicable, justification), avec l'ancienne et la nouvelle valeur (SOC-20, #925).
 
 ### Sécurité
 
