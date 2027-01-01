@@ -125,8 +125,8 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
         {
             e.PublishedAt = DateTime.UtcNow; e.PublishedBy = MyDisplay;
             e.Version++; _published = true;   // KB-15
-            // KB-11 : sans date de revue, l'article se revoit un an après sa publication.
-            e.ReviewDate ??= Clock.Today.AddMonths(12);
+            // KB-11 : sans date de revue, ou avec une revue déjà passée, l'article se revoit un an après sa publication.
+            if (e.ReviewDate is not { } review || review < Clock.Today) e.ReviewDate = Clock.Today.AddMonths(12);
         }
         else if (e.Status == "Brouillon") { e.PublishedAt = null; e.PublishedBy = null; }
         // Une décision est prise : la soumission (KB-21) et la demande d'archivage (KB-17) sont soldées.

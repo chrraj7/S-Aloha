@@ -69,7 +69,9 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         if (e.Status == "Validée")
         {
             e.ValidatedAt = DateTime.UtcNow; e.ValidatedBy = MyDisplay;
-            e.NextAssessmentDate ??= e.ValidatedAt.Value.Date.AddMonths(12);   // NIS-16
+            // NIS-16 : absente ou déjà passée, l'échéance repart de la validation ; une date future choisie reste.
+            if (e.NextAssessmentDate is not { } next || next < e.ValidatedAt.Value.Date)
+                e.NextAssessmentDate = e.ValidatedAt.Value.Date.AddMonths(12);
         }
         else { e.ValidatedAt = null; e.ValidatedBy = null; }
     }
