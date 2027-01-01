@@ -216,7 +216,7 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
             var key = m.Username.ToLowerInvariant();
             var groups = m.Groups.Select(g => g.ToLowerInvariant()).ToList();
             var effective = m.Role == "Admin" ? null
-                : await Perimeters.PerimeterAccess.RolesAsync(db, key, groups, m.Role == "Manager" ? "Manager" : "User");
+                : Perimeters.PerimeterAccess.RolesFromAssignments(assignments, key, groups, m.Role == "Manager" ? "Manager" : "User");
             users.Add(new
             {
                 m.Username, m.DisplayName, m.Role, m.RoleGroups,
