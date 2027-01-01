@@ -1,0 +1,149 @@
+# Validation temporaire du collecteur WinRM (CFG-57, #531) sur Windows Server réel.
+name: Essai WinRM Windows Server
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/essai-winrm-windows.yml'
+      - 'tests/Tafarina.Api.Tests/WinRmLiveWindowsTests.cs'
+
+permissions:
+  contents: read
+
+jobs:
+  winrm-windows:
+    name: WinRM réel (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Configurer WinRM HTTPS (5986) et comptes de test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $os = Get-CimInstance Win32_OperatingSystem
+          Write-Host "OS: $($os.Caption) | Version: $($os.Version) | Build: $($os.BuildNumber) | ProductType: $($os.ProductType)"
+
+          Set-Service -Name WinRM -StartupType Automatic
+          Start-Service -Name WinRM
+          Enable-PSRemoting -Force -SkipNetworkProfileCheck | Out-Null
+
+          Get-ChildItem WSMan:\LocalHost\Listener -ErrorAction SilentlyContinue |
+            Where-Object { $_.Keys -contains 'Transport=HTTPS' } |
+            Remove-Item -Recurse -Force
+
+          $cert = New-SelfSignedCertificate `
+            -DnsName "localhost", "127.0.0.1", $env:COMPUTERNAME `
+            -CertStoreLocation "Cert:\LocalMachine\My"
+          Write-Host "Certificat autosigne cree: $($cert.Thumbprint)"
+
+          New-Item -Path WSMan:\LocalHost\Listener `
+            -Transport HTTPS `
+            -Address * `
+            -CertificateThumbPrint $cert.Thumbprint `
+            -Force | Out-Null
+
+          Set-Item -Path WSMan:\LocalHost\Service\Auth\Basic -Value $false
+          Set-Item -Path WSMan:\LocalHost\Service\Auth\Negotiate -Value $true
+          Restart-Service WinRM
+
+          Write-Host "--- Configuration WinRM Service Auth ---"
+          winrm get winrm/config/service/auth
+          Write-Host "--- Listeners WinRM ---"
+          winrm enumerate winrm/config/listener
+          Write-Host "--- Port 5986 en ecoute ---"
+          Get-NetTCPConnection -LocalPort 5986 -State Listen | Format-Table LocalAddress, LocalPort, State
+
+          $passNonAdmin = "Tf!" + [guid]::NewGuid().ToString("N") + "9a"
+          $secNonAdmin = ConvertTo-SecureString $passNonAdmin -AsPlainText -Force
+          New-LocalUser -Name "tafarina_inv" -Password $secNonAdmin -AccountNeverExpires -PasswordNeverExpires | Out-Null
+          Add-LocalGroupMember -Group "Remote Management Users" -Member "tafarina_inv"
+
+          Write-Host "--- Membres Remote Management Users ---"
+          Get-LocalGroupMember -Group "Remote Management Users" | Format-Table Name, ObjectClass
+          $isAdmin = (Get-LocalGroupMember -Group "Administrators").Name -like "*\tafarina_inv"
+          Write-Host "tafarina_inv dans Administrators: $([bool]$isAdmin)"
+
+          Write-Host "::add-mask::$passNonAdmin"
+          "WINRM_PASS_NONADMIN=$passNonAdmin" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+          $passAdmin = "Tf!" + [guid]::NewGuid().ToString("N") + "9b"
+          $secAdmin = ConvertTo-SecureString $passAdmin -AsPlainText -Force
+          New-LocalUser -Name "tafarina_adm" -Password $secAdmin -AccountNeverExpires -PasswordNeverExpires | Out-Null
+          Add-LocalGroupMember -Group "Administrators" -Member "tafarina_adm"
+
+          Write-Host "::add-mask::$passAdmin"
+          "WINRM_PASS_ADMIN=$passAdmin" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Essai 1 - Compte non-admin (Remote Management Users uniquement, defaut Windows)
+        shell: pwsh
+        env:
+          WINRM_LIVE_HOST: 127.0.0.1
+          WINRM_LIVE_PORT: "5986"
+          WINRM_LIVE_USER: tafarina_inv
+          WINRM_LIVE_PASS: ${{ env.WINRM_PASS_NONADMIN }}
+          WINRM_LIVE_LABEL: "non-admin-defaut"
+        run: |
+          dotnet test tests/Tafarina.Api.Tests --filter "FullyQualifiedName~WinRmLiveWindowsTests" --logger "console;verbosity=detailed"
+
+      - name: Ajouter ACL WMI lecture seule (root/cimv2 et root/StandardCimv2) pour Remote Management Users
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Grant-WmiReadRemote {
+            param([string]$Namespace)
+            $sec = Invoke-CimMethod -Namespace $Namespace -ClassName __SystemSecurity -MethodName GetSecurityDescriptor
+            $sd = $sec.Descriptor
+            $sid = New-Object System.Security.Principal.SecurityIdentifier("S-1-5-32-580")
+            $binSid = New-Object byte[] ($sid.BinaryLength)
+            $sid.GetBinaryForm($binSid, 0)
+
+            $trustee = New-CimInstance -ClassName Win32_Trustee -Property @{ SID = $binSid } -ClientOnly
+            # 0x01 Enable Account | 0x20 Remote Enable = 0x21 (33)
+            $ace = New-CimInstance -ClassName Win32_ACE -Property @{
+              AccessMask = [uint32]0x21
+              AceFlags   = [uint32]0x02
+              AceType    = [uint32]0
+              Trustee    = $trustee
+            } -ClientOnly
+            $dacl = @($sd.DACL) + @($ace)
+            $sd.DACL = [CimInstance[]]$dacl
+            $res = Invoke-CimMethod -Namespace $Namespace -ClassName __SystemSecurity -MethodName SetSecurityDescriptor -Arguments @{ Descriptor = $sd }
+            Write-Host "WMI ACL $Namespace -> ReturnValue=$($res.ReturnValue)"
+          }
+          Grant-WmiReadRemote -Namespace "root/cimv2"
+          Grant-WmiReadRemote -Namespace "root/StandardCimv2"
+
+      - name: Essai 2 - Compte non-admin (Remote Management Users + ACL WMI lecture)
+        shell: pwsh
+        env:
+          WINRM_LIVE_HOST: 127.0.0.1
+          WINRM_LIVE_PORT: "5986"
+          WINRM_LIVE_USER: tafarina_inv
+          WINRM_LIVE_PASS: ${{ env.WINRM_PASS_NONADMIN }}
+          WINRM_LIVE_LABEL: "non-admin-avec-acl-wmi"
+        run: |
+          dotnet test tests/Tafarina.Api.Tests --no-build --filter "FullyQualifiedName~WinRmLiveWindowsTests" --logger "console;verbosity=detailed"
+
+      - name: Essai 3 - Compte administrateur local (comparaison)
+        shell: pwsh
+        env:
+          WINRM_LIVE_HOST: 127.0.0.1
+          WINRM_LIVE_PORT: "5986"
+          WINRM_LIVE_USER: tafarina_adm
+          WINRM_LIVE_PASS: ${{ env.WINRM_PASS_ADMIN }}
+          WINRM_LIVE_LABEL: "admin-comparaison"
+        run: |
+          New-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" -Name "LocalAccountTokenFilterPolicy" -Value 1 -PropertyType DWord -Force | Out-Null
+          dotnet test tests/Tafarina.Api.Tests --no-build --filter "FullyQualifiedName~WinRmLiveWindowsTests" --logger "console;verbosity=detailed"
