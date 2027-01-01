@@ -226,9 +226,9 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
         if (entering && status == "Autorisé" && e.Id != 0 && e.ConflictComment is null
             && (await ConflictsAsync()).GetValueOrDefault(e.Id) is { Count: > 0 } conflicts)
         {
-            // PER-08 : un changement d'un autre périmètre est compté sans être nommé, comme dans /conflicts.
-            var cited = Visible(conflicts, await VisibleChangeIdsAsync())
-                .Select(c => $"{(c.ChangeId == 0 ? "un changement d'un autre périmètre" : c.ChangeReference)} (CI {c.CiReference})").Distinct();
+            // PER-08 : un changement ou un CI d'un autre périmètre est compté sans être nommé, comme dans /conflicts.
+            var cited = (await ConflictViewAsync(conflicts))(conflicts)
+                .Select(c => $"{(c.ChangeId == 0 ? "un changement d'un autre périmètre" : c.ChangeReference)} ({(c.CiId == 0 ? c.CiTitle : "CI " + c.CiReference)})").Distinct();
             return $"Conflit de calendrier avec {string.Join(", ", cited)} : "
                    + "commenter l'autorisation (pourquoi le conflit est acceptable ou comment il sera géré).";
         }
@@ -387,12 +387,12 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
             })
             .ToListAsync();
         var conflicts = await ConflictsAsync();
-        var visible = await VisibleChangeIdsAsync();
+        var view = await ConflictViewAsync(items.SelectMany(c => conflicts.GetValueOrDefault(c.Id, [])));
         var cis = await LinkedCisAsync(items.Select(c => c.Id).ToList());
         return Ok(items.Select(c => new
         {
             c.Id, c.Reference, c.Title, c.Status, c.ChangeType, c.Risk, c.PlannedStart, c.PlannedEnd,
-            c.OwnerDisplayName, Conflicts = Visible(conflicts.GetValueOrDefault(c.Id, []), visible), Cis = cis[c.Id]
+            c.OwnerDisplayName, Conflicts = view(conflicts.GetValueOrDefault(c.Id, [])), Cis = cis[c.Id]
         }));
     }
 
@@ -418,19 +418,32 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
 
     /// <summary>Conflits de calendrier d'un changement (vide s'il n'en a pas).</summary>
     [HttpGet("{id:int}/conflicts")]
-    public async Task<IActionResult> Conflicts(int id) =>
-        await VisibleAsync(id)
-            ? Ok(Visible((await ConflictsAsync()).GetValueOrDefault(id, []), await VisibleChangeIdsAsync()))
-            : NotFound();
+    public async Task<IActionResult> Conflicts(int id)
+    {
+        if (!await VisibleAsync(id)) return NotFound();
+        var conflicts = (await ConflictsAsync()).GetValueOrDefault(id, []);
+        return Ok((await ConflictViewAsync(conflicts))(conflicts));
+    }
 
-    /// <summary>PER-08 : un conflit avec un changement d'un autre périmètre est signalé sans le décrire.</summary>
-    private async Task<HashSet<int>?> VisibleChangeIdsAsync() =>
-        (await ScopeAsync()).Global ? null
-            : (await (await InScopeAsync(Db.Changes.AsNoTracking())).Select(c => c.Id).ToListAsync()).ToHashSet();
-
-    private static List<ScheduleConflict> Visible(List<ScheduleConflict> list, HashSet<int>? visible) =>
-        visible is null ? list : list.Select(c => visible.Contains(c.ChangeId) ? c
-            : c with { ChangeId = 0, ChangeReference = "Autre périmètre", ChangeTitle = "Changement d'un autre périmètre" }).ToList();
+    /// <summary>
+    /// PER-08 : un conflit avec un changement ou sur un CI d'un autre périmètre est signalé sans le décrire ;
+    /// il reste compté. La vue se calcule une fois pour les conflits donnés, puis s'applique à chaque liste.
+    /// </summary>
+    private async Task<Func<List<ScheduleConflict>, List<ScheduleConflict>>> ConflictViewAsync(IEnumerable<ScheduleConflict> conflicts)
+    {
+        var scope = await ScopeAsync();
+        if (scope.Global) return list => list;
+        var changes = (await (await InScopeAsync(Db.Changes.AsNoTracking())).Select(c => c.Id).ToListAsync()).ToHashSet();
+        var ciIds = conflicts.Select(c => c.CiId).Distinct().ToList();
+        var cis = (await ItemLinks.ByType("ci")!.Query(Db).Where(c => ciIds.Contains(c.Id)).ToListAsync())
+            .Where(scope.Sees).Select(c => c.Id).ToHashSet();
+        return list => list.Select(c =>
+        {
+            if (!changes.Contains(c.ChangeId))
+                c = c with { ChangeId = 0, ChangeReference = "Autre périmètre", ChangeTitle = "Changement d'un autre périmètre" };
+            return cis.Contains(c.CiId) ? c : c with { CiId = 0, CiReference = "", CiTitle = "CI d'un autre périmètre" };
+        }).ToList();
+    }
 
     /// <summary>Conflit : un autre changement planifié sur le même CI, sur un créneau qui chevauche.</summary>
     public record ScheduleConflict(int CiId, string CiReference, string CiTitle, int ChangeId, string ChangeReference, string ChangeTitle);
