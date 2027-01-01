@@ -38,23 +38,33 @@ public static class IncidentSla
     private static async Task<DateTime?> DeadlineAsync(AppDbContext db, Incident e, bool response)
     {
         if (e.ServiceId is not int serviceId) return null;
+        var zone = await Core.Organisation.OrganisationClock.ZoneAsync(db);
+        var agreements = await db.Agreements.AsNoTracking().Where(a => a.Status == "En vigueur" && a.ServiceId == serviceId).ToListAsync();
+        if (agreements.Count == 0) return null;
+        var service = await db.Services.AsNoTracking().FirstOrDefaultAsync(s => s.Id == serviceId);
+        return Deadline(e, agreements, CalendarOf(service, zone), zone, response);
+    }
+
+    /// <summary>
+    /// Échéance d'après les SLA En vigueur du service déjà lus : le plus court délai de la priorité parmi ceux valides
+    /// le jour de la déclaration. Partagé par le calcul d'un incident et par le rattrapage, qui lit les SLA une fois (#961).
+    /// </summary>
+    private static DateTime? Deadline(Incident e, IEnumerable<ServiceLevelManagement.ServiceLevelAgreement> agreements,
+        ServiceCalendar calendar, TimeZoneInfo zone, bool response)
+    {
         var at = e.CreatedAt;
         // SLM-04 : les bornes de validité sont des jours, inclus ; elles se comparent au jour de la
         // déclaration dans le fuseau de l'organisation, comme l'expiration (le lendemain de ValidTo).
-        var day = Core.Organisation.OrganisationClock.TodayIn(await Core.Organisation.OrganisationClock.ZoneAsync(db), at);
-        var agreements = db.Agreements.AsNoTracking()
-            .Where(a => a.Status == "En vigueur" && a.ServiceId == serviceId
-                        && (a.ValidFrom == null || a.ValidFrom <= day) && (a.ValidTo == null || a.ValidTo >= day));
-        var hours = response
-            ? await agreements.Select(a => e.Priority == "P1" ? a.ResponseHoursP1 : e.Priority == "P2" ? a.ResponseHoursP2
-                       : e.Priority == "P3" ? a.ResponseHoursP3 : a.ResponseHoursP4)
-                .Where(h => h != null).MinAsync(h => (int?)h)
-            : await agreements.Select(a => e.Priority == "P1" ? a.ResolutionHoursP1 : e.Priority == "P2" ? a.ResolutionHoursP2
-                       : e.Priority == "P3" ? a.ResolutionHoursP3 : a.ResolutionHoursP4)
-                .Where(h => h != null).MinAsync(h => (int?)h);
+        var day = Core.Organisation.OrganisationClock.TodayIn(zone, at);
+        var hours = agreements
+            .Where(a => a.Status == "En vigueur" && a.ServiceId == e.ServiceId
+                        && (a.ValidFrom == null || a.ValidFrom <= day) && (a.ValidTo == null || a.ValidTo >= day))
+            .Select(a => response
+                ? e.Priority == "P1" ? a.ResponseHoursP1 : e.Priority == "P2" ? a.ResponseHoursP2 : e.Priority == "P3" ? a.ResponseHoursP3 : a.ResponseHoursP4
+                : e.Priority == "P1" ? a.ResolutionHoursP1 : e.Priority == "P2" ? a.ResolutionHoursP2 : e.Priority == "P3" ? a.ResolutionHoursP3 : a.ResolutionHoursP4)
+            .Where(h => h != null).Min();
         if (hours is null) return null;
         // INC-22 : délai compté en heures de service (SLM-14), prolongé du temps passé En attente.
-        var calendar = await CalendarAsync(db, serviceId);
         return calendar.Add(at, TimeSpan.FromHours(hours.Value) + TimeSpan.FromMinutes(e.HeldMinutes));
     }
 
@@ -66,9 +76,12 @@ public static class IncidentSla
     {
         if (serviceId is null || await db.Services.AsNoTracking().FirstOrDefaultAsync(s => s.Id == serviceId) is not { } service)
             return ServiceCalendar.AlwaysOpen;
-        var zone = string.IsNullOrWhiteSpace(service.TimeZone) ? await Core.Organisation.OrganisationClock.ZoneAsync(db) : TimeZoneInfo.Utc;
-        return service.Calendar(zone);
+        return CalendarOf(service, await Core.Organisation.OrganisationClock.ZoneAsync(db));
     }
+
+    private static ServiceCalendar CalendarOf(ServiceLevelManagement.ItService? service, TimeZoneInfo organisationZone) =>
+        service is null ? ServiceCalendar.AlwaysOpen
+        : service.Calendar(string.IsNullOrWhiteSpace(service.TimeZone) ? organisationZone : TimeZoneInfo.Utc);
 
     /// <summary>Au démarrage : échéance des incidents antérieurs à INC-21 (ou dont le SLA est apparu depuis).</summary>
     /// <summary>Échéances manquantes calculées ; renvoie le nombre d'incidents mis à jour.</summary>
@@ -77,19 +90,29 @@ public static class IncidentSla
         // #961 : seul un service qui a un SLA En vigueur peut donner une échéance ; les incidents des autres
         // restaient sans échéance et se recalculaient à chaque démarrage.
         var covered = db.Agreements.Where(a => a.Status == "En vigueur").Select(a => (int?)a.ServiceId);
+        // #961 : les SLA En vigueur, leurs services et le fuseau de l'organisation lus une fois pour tous les incidents,
+        // au lieu de quatre lectures par échéance.
+        var zone = await Core.Organisation.OrganisationClock.ZoneAsync(db);
+        var agreements = (await db.Agreements.AsNoTracking().Where(a => a.Status == "En vigueur").ToListAsync())
+            .ToLookup(a => a.ServiceId);
+        var calendars = (await db.Services.AsNoTracking().Where(s => covered.Contains(s.Id)).ToListAsync())
+            .ToDictionary(s => s.Id, s => CalendarOf(s, zone));
+        DateTime? Due(Incident i, bool response) => i.ServiceId is int id
+            ? Deadline(i, agreements[id], calendars.GetValueOrDefault(id, ServiceCalendar.AlwaysOpen), zone, response)
+            : null;
         var updated = new HashSet<int>();
         var pending = await db.Incidents.Where(i => i.ResolutionDueAt == null && i.ServiceId != null && covered.Contains(i.ServiceId)).ToListAsync();
         foreach (var i in pending)
         {
             var response = i.ResponseDueAt;
-            (i.ResolutionDueAt, i.ResponseDueAt) = (await DueAsync(db, i), await ResponseDueAsync(db, i));
+            (i.ResolutionDueAt, i.ResponseDueAt) = (Due(i, false), Due(i, true));
             if (i.ResolutionDueAt is not null || i.ResponseDueAt != response) updated.Add(i.Id);
         }
         // SLM-13 : incidents ouverts pas encore pris en charge, dont le SLA a reçu des délais de prise en charge.
         var waiting = await db.Incidents.Where(i => i.ResponseDueAt == null && i.FirstResponseAt == null && i.ServiceId != null
                                                     && covered.Contains(i.ServiceId) && !Incident.Done.Contains(i.Status)).ToListAsync();
         foreach (var i in waiting.Except(pending))
-            if ((i.ResponseDueAt = await ResponseDueAsync(db, i)) is not null) updated.Add(i.Id);
+            if ((i.ResponseDueAt = Due(i, true)) is not null) updated.Add(i.Id);
         // Le nombre annoncé (journal, Santé) est celui des incidents qui ont reçu une échéance, pas celui des incidents relus.
         if (updated.Count > 0) await db.SaveChangesAsync();
         return updated.Count;
