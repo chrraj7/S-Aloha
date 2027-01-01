@@ -961,7 +961,11 @@ lignes modifiables sur place) restent écrits à la main tant qu'ils ne sont pas
   ou un rechargement retrouve la session par `GET /api/auth/me` (`Private` dans `App.jsx`).
 - Chaque requête (`api.js`) porte l'en-tête `X-Tafarina: 1`, exigé par l'API sur toute
   modification (protection CSRF).
-- Déconnexion : `POST /api/auth/logout` (cookie effacé), puis profil oublié.
+- Déconnexion : `POST /api/auth/logout` (cookie effacé), puis profil oublié. `clearSession()` (déconnexion, session
+  expirée) oublie aussi ce que la page garde d'un compte au-delà d'un composant, puisque la connexion suivante dans le
+  même onglet ne recharge pas la page : la liste « Mes périmètres » (`usePerimeters`) et les compteurs des files
+  (`useNavCounters`, NAV-04) s'inscrivent dans `core/sessionEnd.js`, et une réponse demandée avant la déconnexion n'est
+  ni gardée ni affichée. Un cache nouveau du même genre s'y inscrit ; la cloche oublie sa lecture au démontage (#962).
 - **Modifications simultanées** (#933) : `records(path).get` garde la version de la fiche (en-tête `ETag`) et
   `update` (comme `applyProposal`) la renvoie en `If-Match` ; la version rendue par la modification remplace la
   précédente. Si un autre a modifié la fiche entre-temps, l'API refuse (409, « … a été modifié depuis votre lecture :

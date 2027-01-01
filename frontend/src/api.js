@@ -1,3 +1,5 @@
+import { endSession } from './core/sessionEnd'
+
 const API = '/api'
 
 // S5 (ADR-0018) : le jeton de session vit dans un cookie HttpOnly posé par l'API, illisible
@@ -7,7 +9,7 @@ export function getUser() {
   return raw ? JSON.parse(raw) : null
 }
 export function setUser(user) { sessionStorage.setItem('user', JSON.stringify(user)) }
-export function clearSession() { sessionStorage.clear() }
+export function clearSession() { sessionStorage.clear(); endSession() }
 
 /**
  * Constat 83 de l'audit du 2026-11-30 : après la connexion, retour à la page demandée. Seul un
