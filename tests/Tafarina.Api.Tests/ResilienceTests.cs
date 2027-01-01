@@ -210,7 +210,7 @@ public class ResilienceTests(ApiFixture api)
     /// Commandes SQL envoyées à la base de cette collection, lues sur l'écouteur de diagnostic d'EF Core : les autres
     /// collections ont chacune leur base, et les tests d'une collection passent l'un après l'autre.
     /// </summary>
-    private sealed class SqlCounter : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>, IDisposable
+    internal sealed class SqlCounter : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>, IDisposable
     {
         private readonly NpgsqlConnectionStringBuilder _db;
         private readonly List<IDisposable> _subscriptions = [];

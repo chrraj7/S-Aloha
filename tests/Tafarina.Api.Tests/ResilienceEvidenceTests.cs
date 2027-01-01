@@ -125,6 +125,47 @@ public class ResilienceEvidenceTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task CAR_19_l_etat_de_la_resilience_lit_la_CMDB_une_fois_pour_tous_les_services()
+    {
+        // #1014 : la carte, le plan et les écarts de chaque service relisaient la CMDB, trois lectures par service.
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, siege, vm, app, _) = await Setup(tag);
+        await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(vm)}/reconstruction", new { rebuildHours = 1 }));
+        await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(app)}/reconstruction", new { rebuildHours = 2 }));
+        var manager = api.Client("Manager", $"chef.{tag}");
+        var id = Id(await Json(await manager.PostAsJsonAsync("/api/assessments", new
+        {
+            title = "CAR-19", description = "Siège", status = (string?)null, entityCategory = Assessment.Important,
+            ownerType = "User", ownerId = $"chef.{tag}", ownerDisplayName = "Chef", perimeterId = siege,
+        })));
+        var user = api.Client("User", $"user.{tag}");
+        var reprise = Id(Requirement(await Json(await user.GetAsync($"/api/assessments/{id}/questionnaire")), "13.1-EI/EE"));
+        var url = $"/api/assessments/{id}/responses/{reprise}/resilience-evidence";
+        using var sql = new ResilienceTests.SqlCounter(api);
+        await Json(await user.PostAsync(url, null));
+        var before = sql.Take();
+
+        // Vingt services de plus au siège, appuyés sur la même application : RTO tenu, sans écart (RTO et RPO cibles sans
+        // application ni données sur la carte, durée estimée de 3 h pour 4 h).
+        for (var i = 0; i < 20; i++)
+        {
+            var other = await Json(await admin.PostAsJsonAsync("/api/services", new
+            {
+                title = $"Sinistres {tag} {i:00}", status = "En service", criticality = "Élevée", serviceHours = "24/7", perimeterId = siege,
+                ownerType = "User", ownerId = $"chef.{tag}", ownerDisplayName = "Chef", rtoHours = 4, rpoHours = 1,
+            }));
+            await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "ci", fromId = Id(app), toReference = Ref(other) }));
+        }
+        sql.Take();
+        var content = (await Json(await user.PostAsync(url, null))).GetProperty("content").GetString()!;
+        var after = sql.Take();
+
+        Assert.True(after - before < 20, $"{before} commandes SQL avant, {after} avec vingt services de plus : la CMDB est relue par service.");
+        Assert.Contains("Services en service : 21, dont 21 cartographiés (au moins un CI), 21 avec RTO et RPO cibles, 21 dont la durée estimée de reconstruction tient le RTO cible", content);
+        Assert.Contains("Services aux écarts de continuité : 0", content);
+    }
+
+    [Fact]
     public async Task CAR_20_indicateurs_de_la_resilience_dans_le_reporting_de_la_configuration()
     {
         const string tag = "car20";

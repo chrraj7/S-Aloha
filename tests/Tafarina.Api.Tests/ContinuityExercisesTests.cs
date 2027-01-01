@@ -244,6 +244,34 @@ public class ContinuityExercisesTests(ApiFixture api)
         return Tafarina.Api.Core.Organisation.OrganisationClock.TodayIn(await Tafarina.Api.Core.Organisation.OrganisationClock.ZoneAsync(db), DateTime.UtcNow);
     }
 
+    [Fact]
+    public async Task SCM_42_le_dossier_hors_ligne_lit_la_CMDB_une_fois_pour_tous_les_services()
+    {
+        // #1014 : le plan de chaque service relisait le graphe, les CI et les procédures, une lecture de la CMDB par service.
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, _) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var (app, host) = (await Ci(admin, $"app-{tag}", site), await Ci(admin, $"srv-{tag}", site));
+        await Hosts(admin, host, app);
+        await Supports(admin, app, await Service(admin, $"Paie {tag} 00", site));
+        var url = $"/api/continuity/offline-kit?perimeter={site}&format=json";
+        using var sql = new ResilienceTests.SqlCounter(api);
+        await Json(await manager.PostAsync(url, null));
+        var before = sql.Take();
+
+        // Vingt services de plus, appuyés sur la même application : même plan pour chacun.
+        for (var i = 1; i <= 20; i++) await Supports(admin, app, await Service(admin, $"Paie {tag} {i:00}", site));
+        sql.Take();
+        var kit = await Json(await manager.PostAsync(url, null));
+        var after = sql.Take();
+
+        Assert.True(after - before < 20, $"{before} commandes SQL avant, {after} avec vingt services de plus : la CMDB est relue par service.");
+        var services = kit.GetProperty("services").EnumerateArray().ToList();
+        Assert.Equal(21, services.Count);
+        Assert.All(services, s => Assert.Equal(new[] { (Ref(host), 1), (Ref(app), 2) },
+            s.GetProperty("items").EnumerateArray().Select(i => (i.GetProperty("reference").GetString()!, i.GetProperty("wave").GetInt32()))));
+    }
+
     private static async Task<JsonElement> Ci(HttpClient admin, string title, int site) =>
         await Json(await admin.PostAsJsonAsync("/api/configuration-items", new
         {
