@@ -162,6 +162,55 @@ public class RegulatoryNotificationsTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task DRG_08_DRG_13_creee_a_la_main_notifiee_une_fois_et_rubriques_figees_a_l_envoi()
+    {
+        var incident = await Json(await User.PostAsJsonAsync("/api/incidents", Incident("Intrusion sur la messagerie")));
+        var (id, perimeter) = (Id(incident), incident.GetProperty("perimeterId").GetInt32());
+        // À la seconde : la réponse de la création rend l'instant envoyé, la base le garde à la microseconde.
+        var aware = DateTime.UtcNow.AddHours(-1);
+        aware = new DateTime(aware.Year, aware.Month, aware.Day, aware.Hour, aware.Minute, aware.Second, DateTimeKind.Utc);
+        async Task<int> Created(int declaration)
+        {
+            await using var db = api.Database();
+            return await db.Notifications.CountAsync(n => n.TargetType == "notification" && n.TargetId == declaration && n.Event == "Déclaration réglementaire créée");
+        }
+
+        // DRG-13 : créée à la main, la déclaration est notifiée aux gestionnaires ; sa qualification et ses éditions ne le sont pas.
+        var d = await Json(await Manager.PostAsJsonAsync("/api/regulatory-notifications",
+            new { title = "Intrusion messagerie", incidentId = id, regime = "NIS 2", perimeterId = perimeter, awareAt = aware }));
+        var did = Id(d);
+        var once = await Created(did);
+        Assert.True(once > 0);
+        d = await Json(await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{did}", Update(d, new { status = "À déclarer" })));
+        d = await Json(await User.PutAsJsonAsync($"/api/regulatory-notifications/{did}", Update(d, new { summary = "Boîtes lues", suspectedMalicious = true, crossBorderImpact = false })));
+        d = await Json(await User.PutAsJsonAsync($"/api/regulatory-notifications/{did}", Update(d, new { impact = "Direction" })));
+        Assert.Equal(once, await Created(did));
+
+        // DRG-08 : la malveillance supposée et les effets transfrontières sont figés à l'envoi ; changés ensuite, la version
+        // envoyée garde ce qui a été déclaré (après un envoi, seul un gestionnaire renvoie la fiche, qui porte la date de l'envoi).
+        d = await Json(await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{did}",
+            Update(d, new { status = "Alerte précoce envoyée", earlyWarningSentAt = DateTime.UtcNow.AddMinutes(-5) })));
+        d = await Json(await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{did}", Update(d, new { suspectedMalicious = false })));
+        var version = Assert.Single(d.GetProperty("sentVersions").EnumerateArray());
+        Assert.Equal((true, false), (version.GetProperty("suspectedMalicious").GetBoolean(), version.GetProperty("crossBorderImpact").GetBoolean()));
+
+        // RGPD : les catégories de données et le nombre de personnes le sont aussi.
+        var g = await Json(await Manager.PostAsJsonAsync("/api/regulatory-notifications",
+            new { title = "Données de la messagerie", incidentId = id, regime = "RGPD", perimeterId = perimeter, awareAt = aware }));
+        g = await Json(await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{Id(g)}", Update(g, new { status = "À déclarer" })));
+        g = await Json(await User.PutAsJsonAsync($"/api/regulatory-notifications/{Id(g)}", Update(g, new
+        {
+            summary = "Boîtes lues", impact = "Salariés", measuresTaken = "Mots de passe changés", breachNature = "Confidentialité",
+            personalDataCategories = "Identité, correspondance", dataSubjectsCount = 340, likelyConsequences = "Hameçonnage ciblé",
+        })));
+        g = await Json(await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{Id(g)}",
+            Update(g, new { status = "Notification envoyée", notificationSentAt = DateTime.UtcNow.AddMinutes(-5) })));
+        g = await Json(await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{Id(g)}", Update(g, new { dataSubjectsCount = 500 })));
+        var sent = Assert.Single(g.GetProperty("sentVersions").EnumerateArray());
+        Assert.Equal(("Identité, correspondance", 340), (Str(sent, "personalDataCategories"), sent.GetProperty("dataSubjectsCount").GetInt32()));
+    }
+
+    [Fact]
     public async Task DRG_04_DRG_12_RGPD_hors_delai_motive_puis_close()
     {
         var id = Id(await Json(await User.PostAsJsonAsync("/api/incidents", Incident("Base clients exposée"))));

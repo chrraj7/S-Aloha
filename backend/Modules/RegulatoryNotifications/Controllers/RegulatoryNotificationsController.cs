@@ -181,7 +181,8 @@ public class RegulatoryNotificationsController(AppDbContext db)
     /// <summary>DRG-13 : déclaration créée → tous les gestionnaires.</summary>
     protected override void OnNotify(RegulatoryNotification e, string? from, Notifier n)
     {
-        if (from is null) n.ToManagers(e, LinkType, "Déclaration réglementaire créée");
+        // DRG-13 : « from » vaut "" à la création, null quand le statut n'a pas changé (une édition).
+        if (from == "") n.ToManagers(e, LinkType, "Déclaration réglementaire créée");
     }
 
     /// <summary>La déclaration est reliée à son incident (onglet Liens des deux fiches).</summary>
