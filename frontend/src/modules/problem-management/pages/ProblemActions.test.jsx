@@ -14,15 +14,17 @@ const setChange = vi.fn(() => Promise.resolve({}))
 const requestApproval = vi.fn(() => Promise.resolve({}))
 const removeAction = vi.fn(() => Promise.resolve(null))
 let role = 'User'
+let status = 'En analyse'
+let actions = null
 
 vi.mock('../../../api', () => ({
   getUser: () => ({ username: 'hery.rakoto', displayName: 'Hery Rakoto', role }),
   api: {
     problems: {
       get: () => Promise.resolve({
-        id: 1, reference: 'PRB-2026-0001', title: 'Fuite mémoire', description: '', status: 'En analyse',
+        id: 1, reference: 'PRB-2026-0001', title: 'Fuite mémoire', description: '', status,
         impact: 'Moyen', urgency: 'Moyenne', priority: 'P3', category: '', affectedService: '',
-        createdByDisplayName: 'Hery Rakoto', createdAt: '2026-10-06T08:00:00Z', analyses: [], actions: [action],
+        createdByDisplayName: 'Hery Rakoto', createdAt: '2026-10-06T08:00:00Z', analyses: [], actions: actions ?? [action],
         perimeterId: 3
       })
     },
@@ -46,7 +48,7 @@ const renderActions = async () => {
   fireEvent.click(await screen.findByRole('tab', { name: /^Actions correctives/ }))
 }
 
-afterEach(() => { cleanup(); role = 'User'; removeAction.mockClear() })
+afterEach(() => { cleanup(); role = 'User'; status = 'En analyse'; actions = null; removeAction.mockClear() })
 
 describe('Actions correctives', () => {
   it('PRB-25 : le R demande l\'approbation de l\'action en cours', async () => {
@@ -120,4 +122,34 @@ it('signale une action en retard dans la fiche du problème, et nomme sa liste d
     const done = (await screen.findByText('Corriger la fuite')).closest('.card')
     expect(within(done).queryByText('en retard')).toBeNull()
   } finally { action.dueDate = null; action.status = 'En cours' }
+})
+
+describe('Problème clos (PRB-15)', () => {
+  // #1012 : depuis #940 (PRB-15), l'API refuse toute action sur un problème clos ; la fiche offrait encore la création.
+  it('PRB-15 : un problème clos n’offre pas « + Nouvelle action corrective » et dit de le rouvrir', async () => {
+    status = 'Clos'
+    actions = []
+    await renderActions()
+    expect(screen.queryAllByRole('button', { name: '+ Nouvelle action corrective' })).toHaveLength(0)
+    expect(screen.getByText(/Un problème clos ne reçoit plus d’action corrective : le rouvrir d’abord/)).toBeTruthy()
+    cleanup()
+
+    // Avec des actions : ni bouton au-dessus de la liste, et l'action existante garde les siens.
+    actions = null
+    await renderActions()
+    expect(screen.queryAllByRole('button', { name: '+ Nouvelle action corrective' })).toHaveLength(0)
+    expect(screen.getByText(/Un problème clos ne reçoit plus d’action corrective : le rouvrir d’abord/)).toBeTruthy()
+    expect(screen.getByText('Corriger la fuite')).toBeTruthy()
+  })
+
+  it('PRB-15 : témoin, un problème en analyse offre la création, sans liste comme avec', async () => {
+    actions = []
+    await renderActions()
+    expect(screen.getAllByRole('button', { name: '+ Nouvelle action corrective' })).toHaveLength(1)
+    cleanup()
+    actions = null
+    await renderActions()
+    expect(screen.getAllByRole('button', { name: '+ Nouvelle action corrective' })).toHaveLength(1)
+    expect(screen.queryByText(/Un problème clos ne reçoit plus/)).toBeNull()
+  })
 })

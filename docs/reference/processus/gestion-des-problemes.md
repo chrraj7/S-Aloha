@@ -132,7 +132,7 @@ stateDiagram-v2
 | PRB-12 | **Résolu** exige une cause racine validée et aucune action corrective ouverte | ✅ | 1 |
 | PRB-13 | **Clos** exige un code de clôture : *Corrigé* (depuis Résolu), *Erreur connue acceptée* (depuis Erreur connue), *Doublon* ou *Non retenu* (depuis Nouveau) | ✅ | 1 |
 | PRB-14 | `ResolvedAt` posé à l'entrée de Résolu, effacé à la sortie vers En analyse | ✅ | 1 |
-| PRB-15 | Chaque action porte titre, description, échéance (date) et statut (À faire, En cours, Terminée, Annulée) | ✅ (titre exigé à la création, et à la modification qui le vide, 400 ; un problème clos ne reçoit plus d'action, 400 : le rouvrir d'abord, #940) | |
+| PRB-15 | Chaque action porte titre, description, échéance (date) et statut (À faire, En cours, Terminée, Annulée) | ✅ (titre exigé à la création, et à la modification qui le vide, 400 ; un problème clos ne reçoit plus d'action, 400 : le rouvrir d'abord, #940 ; sur sa fiche, l'onglet « Actions correctives » ne propose plus « + Nouvelle action corrective » et le dit, les actions existantes gardant leurs boutons, #1012) | |
 | PRB-16 | **RACI** à la création : au moins **un R** et exactement **un A** ; C et I libres ; chaque rôle est un utilisateur ou un groupe AD (recherche dans l'annuaire) | ✅ | |
 | PRB-17 | Les règles RACI s'appliquent aussi **à la modification** d'une action | ✅ | 1 |
 | PRB-18 | `CompletedAt` posé **uniquement** au passage à Terminée, effacé si l'action en sort ; renommer une action terminée ne le change pas | ✅ | 1 |

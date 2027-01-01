@@ -189,7 +189,11 @@ function Rca({ p, onSaved }) {
   )
 }
 
+/** PRB-15 (#940) : l'API refuse toute action nouvelle sur un problème clos ; la fiche ne la propose donc pas (#1012). */
+const CLOSED_NOTE = 'Un problème clos ne reçoit plus d’action corrective : le rouvrir d’abord. Les actions existantes se mettent toujours à jour.'
+
 function ActionsTab({ p, onSaved }) {
+  const closed = p.status === 'Clos'
   const isManager = useManagerOn(p.perimeterId)
   // L'action désignée par l'adresse (`#action-12`) est amenée à l'écran et reçoit le focus.
   const { hash } = useLocation()
@@ -230,11 +234,12 @@ function ActionsTab({ p, onSaved }) {
   return (
     <>
       {msg && <Notice tone="error">{msg}</Notice>}
-      {(showForm || p.actions.length > 0) && <button className="btn gap-below" onClick={() => setShowForm(v => !v)}>
+      {closed && <p className="muted gap-below" role="note">{CLOSED_NOTE}</p>}
+      {!closed && (showForm || p.actions.length > 0) && <button className="btn gap-below" onClick={() => setShowForm(v => !v)}>
         {showForm ? 'Fermer' : '+ Nouvelle action corrective'}
       </button>}
 
-      {showForm && (
+      {showForm && !closed && (
         <div className="card action-form">
           <div className="field"><label htmlFor={fid + '-12'}>Titre</label>
             <input id={fid + '-12'} value={f.title} onChange={e => setF({ ...f, title: e.target.value })} /></div>
@@ -282,7 +287,7 @@ function ActionsTab({ p, onSaved }) {
           </div>
         </div>
       ))}
-      {p.actions.length === 0 && !showForm &&
+      {p.actions.length === 0 && !showForm && !closed &&
         <EmptyState plain title="Aucune action corrective pour l’instant"
           action={<button className="btn" onClick={() => setShowForm(true)}>+ Nouvelle action corrective</button>}>
           Une action corrective supprime la cause du problème ; une erreur connue doit en porter au moins une.</EmptyState>}
