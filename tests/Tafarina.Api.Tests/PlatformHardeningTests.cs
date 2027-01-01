@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Xml;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -60,7 +62,7 @@ public class PlatformHardeningTests(ApiFixture api)
     public async Task La_connexion_est_limitee_en_debit_avec_un_429()
     {
         await using var factory = ProductionFactory(("RateLimit:LoginPerMinute", "2"));
-        using var client = factory.CreateClient();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
         var body = new { username = "rl.user", password = FakeAuthenticator.Password };
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/auth/login", body)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/auth/login", body)).StatusCode);
@@ -71,15 +73,21 @@ public class PlatformHardeningTests(ApiFixture api)
     public async Task X_Forwarded_Proto_est_ignore_hors_proxies_declares()
     {
         await using var factory = ProductionFactory();
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
-        var req = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+        var ctx = await factory.Server.SendAsync(c =>
         {
-            Content = JsonContent.Create(new { username = "fp.user", password = FakeAuthenticator.Password })
-        };
-        req.Headers.Add("X-Forwarded-Proto", "https");
-        var res = await client.SendAsync(req);
-        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
-        var cookie = Assert.Single(res.Headers.GetValues("Set-Cookie"), c => c.StartsWith("tafarina_session="));
+            c.Connection.RemoteIpAddress = IPAddress.Parse("203.0.113.10");
+            c.Request.Method = HttpMethods.Post;
+            c.Request.Path = "/api/auth/login";
+            c.Request.Scheme = "http";
+            c.Request.Host = new HostString("localhost");
+            c.Request.ContentType = "application/json";
+            c.Request.Headers["X-Forwarded-Proto"] = "https";
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(new { username = "fp.user", password = FakeAuthenticator.Password });
+            c.Request.Body = new MemoryStream(bytes);
+            c.Request.ContentLength = bytes.Length;
+        });
+        Assert.Equal(StatusCodes.Status200OK, ctx.Response.StatusCode);
+        var cookie = Assert.Single(ctx.Response.Headers.SetCookie, c => c is not null && c.StartsWith("tafarina_session="))!;
         Assert.DoesNotContain("secure", cookie.ToLowerInvariant());
     }
 
