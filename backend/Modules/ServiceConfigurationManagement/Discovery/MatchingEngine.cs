@@ -158,7 +158,7 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
                 // L'actif hérité d'un réenrôlement (AssetId repris, aucun rapport encore) y passe aussi : sans
                 // cela, le nom seul suffirait à reprendre le CI du poste.
                 if (agent is not null && (asset.Id != agent.AssetId || agent.LastReportAt is null)
-                    && Divergence(current, reported!) is { } other)
+                    && (Divergence(current, reported!) ?? OtherName(agent, current, reported!)) is { } other)
                 { MarkConflict(asset, other); conflicts++; continue; }
                 if (await ApplyAsync(current, asset) is { } reason) { MarkConflict(asset, reason); conflicts++; }
                 continue;
@@ -171,7 +171,7 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
                 // le rapprocherait par une série que le poste ne donne plus.
                 var holder = staged.FirstOrDefault(x => x != asset && x.Status == DiscoveredAsset.Reconciled && x.MatchedCiId == found.Id);
                 var doubt = holder is not null ? $"{found.Reference} est déjà rapproché de {holder.Hostname ?? holder.IpAddress ?? "un autre actif"}."
-                    : Divergence(found, reported!);
+                    : Divergence(found, reported!) ?? OtherName(agent, found, reported!);
                 if (doubt is not null) match = match with { Action = "Conflict", Conflict = doubt };
             }
             asset.ConfidenceScore = match.Score;
@@ -297,6 +297,19 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
         return staged?.Hostname is { } name && staged.Id != agent.AssetId && ShortName(name) != enrolled
             ? $"L'agent enrôlé sur {agent.Hostname} donne le numéro de série ou l'adresse MAC de {name} : vérifier le poste."
             : null;
+    }
+
+    /// <summary>
+    /// CFG-60 : un rapport d'agent rapproché (numéro de série, MAC) d'un CI dont le titre n'est ni le nom
+    /// complet ni le nom court du poste ; null si le titre est l'un d'eux. Le numéro de série et la MAC se
+    /// recopient : seul un gestionnaire dit qu'un CI d'un autre nom est bien ce poste.
+    /// </summary>
+    private static string? OtherName(DiscoveryAgent agent, ConfigurationItem ci, Observation o)
+    {
+        var title = ci.Title.Trim().ToLowerInvariant();
+        return title == agent.Hostname.ToLowerInvariant() || title == ShortName(agent.Hostname) || title == o.Hostname
+            ? null
+            : $"Rapport d'agent rapproché de {ci.Reference} « {ci.Title} », qui ne porte pas le nom du poste {agent.Hostname} : vérifier qu'il s'agit du même équipement.";
     }
 
     /// <summary>Numéro de série ou adresses MAC du rapport différents de ceux du CI ; null s'ils concordent ou manquent.</summary>
