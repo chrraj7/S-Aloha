@@ -24,7 +24,7 @@ public sealed class FakeHypervisorFixture : IAsyncLifetime
     public const string VCenterUser = "inventaire@vsphere.local", VCenterPassword = "mot-de-passe-vc", Session = "jeton-session";
     private WebApplication _app = null!;
     public string Url { get; private set; } = "";
-    public int Logouts;
+    public int Logouts, Redirected;
 
     private static X509Certificate2 SelfSigned()
     {
@@ -74,6 +74,11 @@ public sealed class FakeHypervisorFixture : IAsyncLifetime
         _app.MapGet("/api/vcenter/vm/vm-42/guest/identity", (HttpContext c) => Session(c)
             ? Results.Json(new { host_name = "app-42.corp.local", ip_address = "10.55.0.42", full_name = new { default_message = "Ubuntu Linux (64-bit)" } })
             : Results.Unauthorized());
+
+        // Un hôte qui renvoie ailleurs, ou répond plus que le plafond de lecture du client.
+        _app.MapGet("/rebond", () => Results.Redirect("/cible-du-rebond"));
+        _app.MapGet("/cible-du-rebond", () => { Interlocked.Increment(ref Redirected); return Results.Json(new { data = "suivi" }); });
+        _app.MapGet("/enorme", () => Results.Text(new string('x', (int)HypervisorApi.MaxResponseBytes + 1), "application/json"));
 
         await _app.StartAsync();
         Url = _app.Urls.Single();
@@ -200,6 +205,28 @@ public class HypervisorTests(ApiFixture api, FakeHypervisorFixture hypervisor) :
         var vm = seen.Single(o => o.Hostname == "app-42.corp.local");
         Assert.Equal(("10.55.0.42", "00:50:56:AA:BB:42", "Ubuntu Linux (64-bit)", "esx1.corp.local"), (vm.IpAddress, vm.MacAddress, vm.Os, vm.HostedBy));
         Assert.Equal(before + 1, hypervisor.Logouts);
+    }
+
+    [Fact]
+    public async Task CFG_54_une_redirection_de_l_hote_n_est_pas_suivie()
+    {
+        var before = hypervisor.Redirected;
+        var perimeter = await NewPerimeter("cfg54r");
+        await using var db = api.Database();
+        using var http = await HypervisorApi.OpenAsync(db, perimeter, hypervisor.Url, CancellationToken.None);
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => http.SendAsync(HttpMethod.Get, "rebond", null, CancellationToken.None));
+        Assert.Contains("302", error.Message);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => http.PostRawAsync("rebond", "<a/>", "application/soap+xml", CancellationToken.None));
+        Assert.Equal(before, hypervisor.Redirected);
+    }
+
+    [Fact]
+    public async Task CFG_54_une_reponse_au_dela_du_plafond_est_refusee()
+    {
+        var perimeter = await NewPerimeter("cfg54t");
+        await using var db = api.Database();
+        using var http = await HypervisorApi.OpenAsync(db, perimeter, hypervisor.Url, CancellationToken.None);
+        await Assert.ThrowsAsync<HttpRequestException>(() => http.SendAsync(HttpMethod.Get, "enorme", null, CancellationToken.None));
     }
 
     [Theory]

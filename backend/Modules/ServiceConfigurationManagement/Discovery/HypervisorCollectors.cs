@@ -21,6 +21,8 @@ namespace Tafarina.Api.Modules.ServiceConfigurationManagement.Discovery;
 public sealed class HypervisorApi : IDisposable
 {
     private const int TimeoutSeconds = 30;
+    /// <summary>Plafond d'une réponse lue en mémoire : un hôte défaillant ou hostile ne peut pas épuiser celle de l'API.</summary>
+    public const long MaxResponseBytes = 16 * 1024 * 1024;
     private readonly HttpClient _http;
     private readonly ConcurrentDictionary<string, SshHostKey> _known;
     public Uri BaseUri { get; }
@@ -34,6 +36,10 @@ public sealed class HypervisorApi : IDisposable
         var handler = new SocketsHttpHandler
         {
             ConnectTimeout = TimeSpan.FromSeconds(5),
+            // Le client ne parle qu'à l'hôte déclaré, dont il vérifie le certificat : une réponse 3xx est une
+            // erreur, et la connexion est directe, comme celle des autres collecteurs de la découverte.
+            AllowAutoRedirect = false,
+            UseProxy = false,
             Credentials = credentials,
             PreAuthenticate = false,
             SslOptions = new SslClientAuthenticationOptions
@@ -41,7 +47,10 @@ public sealed class HypervisorApi : IDisposable
                 RemoteCertificateValidationCallback = (_, certificate, _, errors) => certificate is not null && Accepted(perimeter, certificate, errors)
             }
         };
-        _http = new HttpClient(handler) { BaseAddress = baseUri, Timeout = TimeSpan.FromSeconds(TimeoutSeconds) };
+        _http = new HttpClient(handler)
+        {
+            BaseAddress = baseUri, Timeout = TimeSpan.FromSeconds(TimeoutSeconds), MaxResponseContentBufferSize = MaxResponseBytes
+        };
     }
 
     /// <summary>Empreinte SHA-256 (base64) d'un certificat.</summary>
