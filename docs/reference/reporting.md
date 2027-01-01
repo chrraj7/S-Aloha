@@ -175,6 +175,9 @@ périmètres ; la mesure de toute l'installation reste en Administration.
   attente viendront avec [INC-22](processus/gestion-des-incidents.md).
 - Le service d'un incident est retrouvé **par son nom** dans le catalogue en attendant
   INC-20.
-- Les indicateurs se calculent en mémoire sur l'ensemble des incidents et problèmes
-  filtrés : adapté aux volumes d'une DSI, à revoir au-delà de quelques dizaines de
+- Les indicateurs se calculent en mémoire sur les enregistrements filtrés. Pour les incidents,
+  chaque onglet n'en lit qu'une fois, et dans la base, que ceux dont ses indicateurs ont besoin
+  (ouverts, ou créés, résolus ou pris en charge sur la période, selon l'onglet), et seulement
+  les colonnes lues, sans les textes (#956). Les problèmes, demandes et changements se lisent
+  encore en entier : adapté aux volumes d'une DSI, à revoir au-delà de quelques dizaines de
   milliers d'enregistrements.

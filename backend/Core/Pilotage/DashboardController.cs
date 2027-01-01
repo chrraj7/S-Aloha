@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -63,10 +64,24 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
     private string ServiceOf(Incident i) =>
         i.ServiceId is { } id && _serviceNames.TryGetValue(id, out var name) ? name : i.AffectedService;
 
-    private async Task<List<Incident>> Incidents(Filters f)
+    /// <summary>
+    /// Incidents de la portée retenus par <paramref name="needed"/>, puis ceux du service filtré (#938). #956 : chaque onglet
+    /// ne lit, en une fois et dans la base, que les incidents dont ses indicateurs ont besoin (ouverts, ou de la période),
+    /// et seulement les colonnes qu'ils lisent — jamais les textes (description, résolution, motifs). Charger toute la
+    /// table faisait passer l'API de 1,1 à 3,8 Go pour dix ouvertures simultanées sur 50 000 incidents.
+    /// </summary>
+    private async Task<List<Incident>> Incidents(Filters f, Expression<Func<Incident, bool>> needed)
     {
         _serviceNames = await db.Services.AsNoTracking().ToDictionaryAsync(s => s.Id, s => s.Title);
-        return (await In(db.Incidents.AsNoTracking()).ToListAsync()).Where(i => InService(ServiceOf(i), f)).ToList();
+        var rows = await In(db.Incidents.AsNoTracking()).Where(needed).Select(i => new Incident
+        {
+            Id = i.Id, PerimeterId = i.PerimeterId, Reference = i.Reference, Title = i.Title, Status = i.Status, Priority = i.Priority,
+            IsMajor = i.IsMajor, OwnerDisplayName = i.OwnerDisplayName, Category = i.Category, ServiceId = i.ServiceId,
+            AffectedService = i.AffectedService, CreatedAt = i.CreatedAt, OccurredAt = i.OccurredAt, FirstResponseAt = i.FirstResponseAt,
+            ResolvedAt = i.ResolvedAt, ResolutionDueAt = i.ResolutionDueAt, FirstContactResolution = i.FirstContactResolution,
+            ReopenCount = i.ReopenCount,
+        }).ToListAsync();
+        return rows.Where(i => InService(ServiceOf(i), f)).ToList();
     }
 
     /// <summary>REP-05 : état des tolérances d'un projet (même calcul que sa synthèse, PRJ-31/32).</summary>
@@ -90,7 +105,9 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         _scope = await ReportScope.ForAsync(access, perimeter);
         var f = Read(from, to, service);
         var now = DateTime.UtcNow;
-        var incidents = await Incidents(f);
+        // Ouverts (priorités, SLA dépassés), créés (courbe par jour) ou résolus (respect des SLA) sur la période.
+        var incidents = await Incidents(f, i => !Incident.Done.Contains(i.Status)
+            || (i.CreatedAt >= f.From && i.CreatedAt < f.To) || (i.ResolvedAt >= f.From && i.ResolvedAt < f.To));
         var open = incidents.Where(i => !Incident.Done.Contains(i.Status)).ToList();
         var problems = (await In(db.Problems.AsNoTracking()).ToListAsync()).Where(p => InService(p.AffectedService, f)).ToList();
         var requestsOverdue = (await In(db.ServiceRequests.AsNoTracking()).ToListAsync()).Count(r => r.IsOverdue(clock.Today, clock.StartOfDayUtc(clock.Today)) && InService(r.AffectedService, f));
@@ -193,7 +210,9 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         _scope = await ReportScope.ForAsync(access, perimeter);
         var f = Read(from, to, service);
         var now = DateTime.UtcNow;
-        var all = await Incidents(f);
+        // Créés, résolus ou pris en charge sur la période, et ouverts (ancienneté, incidents à suivre).
+        var all = await Incidents(f, i => !Incident.Done.Contains(i.Status) || (i.CreatedAt >= f.From && i.CreatedAt < f.To)
+            || (i.ResolvedAt >= f.From && i.ResolvedAt < f.To) || (i.FirstResponseAt >= f.From && i.FirstResponseAt < f.To));
         var created = all.Where(i => i.CreatedAt >= f.From && i.CreatedAt < f.To).ToList();
         var resolved = all.Where(i => i.ResolvedAt >= f.From && i.ResolvedAt < f.To).ToList();
         var open = all.Where(i => !Incident.Done.Contains(i.Status)).ToList();
@@ -512,8 +531,10 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             };
         }
 
-        // REP-41 : respect des SLA par service (incidents résolus sur la période, INC-21).
-        var incidents = (await Incidents(f)).Where(i => i.ResolvedAt >= f.From && i.ResolvedAt < f.To && i.ResolutionDueAt != null).ToList();
+        // REP-41 : respect des SLA par service (incidents résolus sur la période, INC-21). Une seule lecture des résolus de
+        // la période, reprise plus bas pour KB-32 (#956).
+        var resolvedInPeriod = await Incidents(f, i => i.ResolvedAt >= f.From && i.ResolvedAt < f.To);
+        var incidents = resolvedInPeriod.Where(i => i.ResolutionDueAt != null).ToList();
         var sla = incidents.GroupBy(ServiceOf).Select(g => new
         {
             Service = g.Key, Resolved = g.Count(), WithinSla = g.Count(i => i.ResolvedAt <= i.ResolutionDueAt),
@@ -557,7 +578,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         // DRG-21 : délai moyen entre la prise de connaissance et la qualification de l'incident (INC-41).
         var declaredIncidents = declarations.Select(d => d.IncidentId).Distinct().ToList();
         var qualified = await db.Incidents.AsNoTracking().Where(i => declaredIncidents.Contains(i.Id) && i.QualifiedAt != null)
-            .ToDictionaryAsync(i => i.Id, i => i.QualifiedAt!.Value);
+            .Select(i => new { i.Id, QualifiedAt = i.QualifiedAt!.Value }).ToDictionaryAsync(i => i.Id, i => i.QualifiedAt);
         var qualificationHours = Avg(declarations.GroupBy(d => d.IncidentId).Where(g => qualified.ContainsKey(g.Key))
             .Select(g => Math.Max(0, (qualified[g.Key] - g.Min(d => d.AwareAt)).TotalHours)));
 
@@ -578,7 +599,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
                 .Where(l => (l.FromType == "article" && (l.ToType == "incident" || l.ToType == "request")) || (l.ToType == "article" && (l.FromType == "incident" || l.FromType == "request")))
                 .Select(l => l.FromType == "article" ? l.FromId : l.ToId).ToListAsync())
             .Where(articleIds.Contains).GroupBy(x => x).ToDictionary(g => g.Key, g => g.Count());
-        var resolvedPeriod = (await Incidents(f)).Where(i => i.ResolvedAt >= f.From && i.ResolvedAt < f.To).Select(i => i.Id).ToList();
+        var resolvedPeriod = resolvedInPeriod.Select(i => i.Id).ToList();
         var withArticle = (await db.ItemLinks.AsNoTracking()
                 .Where(l => (l.FromType == "incident" && l.ToType == "article" && resolvedPeriod.Contains(l.FromId)) || (l.ToType == "incident" && l.FromType == "article" && resolvedPeriod.Contains(l.ToId)))
                 .Select(l => l.FromType == "incident" ? l.FromId : l.ToId).ToListAsync()).Distinct().Count();
