@@ -304,7 +304,7 @@ public class ItilModulesTests(ApiFixture api)
     {
         var user = api.Client("User", "redacteur.f9");   // KB-16 : rédacteur distinct du gestionnaire qui publie
         var manager = api.Client("Manager");
-        object Dto(string content, string? status) => new { title = "Procédure VPN", articleType = "Procédure", content, status };
+        object Dto(string content, string? status) => new { title = "Procédure VPN", articleType = "Procédure", content, status, reviewDate = DateTime.UtcNow.Date.AddMonths(12) };
         var a = await Create(user, "/api/knowledge", Dto("v1", null));
         await Json(await Put(manager, "/api/knowledge", Id(a), Dto("v1", "Publié")));
 

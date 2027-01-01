@@ -60,6 +60,10 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
         var error = CheckStatus(e, status);
         if (error is null && OwnerChangedByThirdParty(e))
             return "Seul le responsable de l'article (ou un membre du groupe responsable) ou un gestionnaire en change le responsable.";
+        // KB-03 (décision du mainteneur du 2026-12-31, #930) : un article qui reste publié garde une date de revue,
+        // sinon il échapperait à la relance de revue ; la publication, elle, la fixe d'elle-même (KB-11).
+        if (error is null && status == "Publié" && e.Status == "Publié" && e.ReviewDate is null)
+            return "Un article publié porte sa date de revue.";
         if (error is not null || status != "Publié" || e.Status == "Publié") return error;
         _authors = await WritersAsync(e);
         if (!User.IsInRole("Admin") && _authors.All(w => w == Me.ToLowerInvariant()))
