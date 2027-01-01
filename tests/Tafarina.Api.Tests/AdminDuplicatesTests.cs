@@ -214,6 +214,44 @@ public class AdminDuplicatesTests(ApiFixture api)
         }
     }
 
+    [Fact]
+    public async Task ADM_40_les_liens_et_commentaires_des_paires_se_comptent_en_quelques_requetes()
+    {
+        // #1013 : chaque côté de chaque paire comptait ses liens et ses commentaires, jusqu'à 800 requêtes pour 200 paires.
+        var admin = api.Client("Admin", "admin.adm40q");
+        var first = await Json(await admin.PostAsJsonAsync("/api/incidents", Incident("Lenteur VPN adm40q 00")));
+        var second = await Json(await admin.PostAsJsonAsync("/api/incidents", Incident("lenteur vpn — adm40q 00")));
+        var change = await Json(await admin.PostAsJsonAsync("/api/changes", new
+        {
+            title = "Changement adm40q", changeType = "Normal", risk = "Faible", implementationPlan = "p", backoutPlan = "b"
+        }));
+        // Un lien dans chaque sens, un lien entre les deux côtés (compté de chaque côté), deux commentaires.
+        await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(first), toReference = Ref(change) }));
+        await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "change", fromId = Id(change), toReference = Ref(second) }));
+        await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(first), toReference = Ref(second) }));
+        await Json(await admin.PostAsJsonAsync("/api/comments", new { type = "incident", id = Id(second), body = "Même lenteur." }));
+        await Json(await admin.PostAsJsonAsync("/api/comments", new { type = "incident", id = Id(second), body = "Toujours." }));
+
+        using var sql = new ResilienceTests.SqlCounter(api);
+        var pair = Assert.Single(await PairsWith(admin, Id(first)));
+        var before = sql.Take();
+        var side = (Id(pair.GetProperty("first")) == Id(first) ? ("first", "second") : ("second", "first"));
+        Assert.Equal((2, 0), (pair.GetProperty(side.Item1).GetProperty("links").GetInt32(), pair.GetProperty(side.Item1).GetProperty("comments").GetInt32()));
+        Assert.Equal((2, 2), (pair.GetProperty(side.Item2).GetProperty("links").GetInt32(), pair.GetProperty(side.Item2).GetProperty("comments").GetInt32()));
+
+        // Dix paires de plus : autant de requêtes qu'avant, à quelques-unes près.
+        for (var i = 1; i <= 10; i++)
+        {
+            await Json(await admin.PostAsJsonAsync("/api/incidents", Incident($"Lenteur VPN adm40q {i:00}")));
+            await Json(await admin.PostAsJsonAsync("/api/incidents", Incident($"lenteur vpn adm40q {i:00}")));
+        }
+        sql.Take();
+        var pairs = (await Json(await admin.GetAsync("/api/admin/duplicates"))).EnumerateArray().ToList();
+        var after = sql.Take();
+        Assert.True(after - before < 10, $"{before} commandes SQL avant, {after} avec dix paires de plus : les paires se comptent une à une.");
+        Assert.Equal(11, pairs.Count(p => p.GetProperty("first").GetProperty("title").GetString()!.Contains("adm40q")));
+    }
+
     private sealed class SqlCapture(List<string> log) : DbCommandInterceptor
     {
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
