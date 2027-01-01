@@ -176,4 +176,18 @@ public class NotificationsTests(ApiFixture api)
         Assert.Single(await Events(api.Client("User", "membre.prb31", "GRP-DBA-PRB31"), Ref(p)));
         Assert.Empty(await Events(api.Client("User", "info.prb31"), Ref(p)));
     }
+
+    [Fact]
+    public async Task SOC_21_read_all_est_idempotent_et_ne_cree_pas_de_doublon()
+    {
+        var m = api.Client("Manager", "chef.n21r");
+        var tech = api.Client("User", "tech.n21r");
+        await Json(await m.PostAsJsonAsync("/api/incidents", new
+        {
+            title = "Sauvegarde", impact = "Faible", urgency = "Faible", ownerType = "User", ownerId = "tech.n21r", ownerDisplayName = "Tech"
+        }));
+        Assert.Equal(HttpStatusCode.NoContent, (await tech.PostAsync("/api/notifications/read-all", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await tech.PostAsync("/api/notifications/read-all", null)).StatusCode);
+        Assert.Equal(0, (await Json(await tech.GetAsync("/api/notifications"))).GetProperty("unread").GetInt32());
+    }
 }
