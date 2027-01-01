@@ -4,8 +4,10 @@ import { dateTimeFr } from '../fields'
 import Notice from './Notice'
 import DataTable from './DataTable'
 import FilterField from './FilterField'
+import Pager from './Pager'
 
 const SAISIE = 'Saisie'
+const PAGE_SIZE = 100
 const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)
 /** Valeur d'une trace : « — » si vide, une date technique à l'heure de l'organisation. */
 export const show = v => (v == null || v === '' ? '—' : isDate(v) ? dateTimeFr(v) : v)
@@ -46,13 +48,30 @@ function Detail({ e, labels }) {
  */
 export default function History({ type, id, labels = {}, refreshKey }) {
   const [entries, setEntries] = useState(null)
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
   const [error, setError] = useState('')
   const [origin, setOrigin] = useState('')
-  useEffect(() => { api.audit.list(type, id).then(setEntries).catch(e => setError(e.message)) }, [type, id, refreshKey])
-  // OPT-08 : une modification qui applique une proposition porte son origine ; le filtre
-  // n'apparaît que si l'historique en compte plusieurs.
-  const origins = [...new Set((entries ?? []).map(e => e.origin ?? SAISIE))]
-  const shown = (entries ?? []).filter(e => !origin || (e.origin ?? SAISIE) === origin)
+  const [origins, setOrigins] = useState([])
+  // Une autre fiche : première page, toutes origines.
+  useEffect(() => { setPage(1); setOrigin('') }, [type, id])
+  useEffect(() => {
+    let live = true
+    api.audit.page(type, id, { page, size: PAGE_SIZE, origin }).then(res => {
+      if (!live) return
+      setEntries(res.items)
+      setTotal(res.total)
+      setError('')
+    }).catch(e => { if (live) setError(e.message) })
+    return () => { live = false }
+  }, [type, id, page, origin, refreshKey])
+  // OPT-08 : une modification qui applique une proposition porte son origine ; le filtre porte sur tout
+  // l'historique, pas sur la page affichée, et n'apparaît que s'il en compte plusieurs.
+  useEffect(() => {
+    let live = true
+    api.audit.origins(type, id).then(list => { if (live) setOrigins(list) }).catch(() => { if (live) setOrigins([]) })
+    return () => { live = false }
+  }, [type, id, refreshKey])
   return (
     <div className="card">
       <h3 className="card-title">Historique</h3>
@@ -61,7 +80,7 @@ export default function History({ type, id, labels = {}, refreshKey }) {
       {origins.length > 1 && (
         <div className="registry-toolbar">
           <FilterField label="Origine" width={240}>
-            <select value={origin} onChange={e => setOrigin(e.target.value)}>
+            <select value={origin} onChange={e => { setOrigin(e.target.value); setPage(1) }}>
               <option value="">Toutes les origines</option>
               {origins.map(o => <option key={o}>{o}</option>)}
             </select>
@@ -69,13 +88,16 @@ export default function History({ type, id, labels = {}, refreshKey }) {
         </div>
       )}
       {entries?.length > 0 && (
-        <DataTable wrap={false} rows={shown} columns={[
-          { h: 'Date', cell: 'ref', style: { whiteSpace: 'nowrap' }, v: e => dateTimeFr(e.at) },
-          { h: 'Auteur', cell: 'status', v: e => e.authorDisplayName },
-          { h: 'Action', cell: 'title', v: e => <>{e.action === 'Transition forcée' ? <span className="badge t-bad">{e.action}</span> : e.action}
-            {e.origin && e.origin !== SAISIE && <div><span className="badge t-progress">{e.origin}</span></div>}</> },
-          { h: 'Détail', cell: 'wide', v: e => <Detail e={e} labels={labels} /> },
-        ]} />
+        <>
+          <DataTable wrap={false} rows={entries} columns={[
+            { h: 'Date', cell: 'ref', style: { whiteSpace: 'nowrap' }, v: e => dateTimeFr(e.at) },
+            { h: 'Auteur', cell: 'status', v: e => e.authorDisplayName },
+            { h: 'Action', cell: 'title', v: e => <>{e.action === 'Transition forcée' ? <span className="badge t-bad">{e.action}</span> : e.action}
+              {e.origin && e.origin !== SAISIE && <div><span className="badge t-progress">{e.origin}</span></div>}</> },
+            { h: 'Détail', cell: 'wide', v: e => <Detail e={e} labels={labels} /> },
+          ]} />
+          <Pager page={page} size={PAGE_SIZE} total={total} onPage={setPage} label="Pages de l’historique" />
+        </>
       )}
     </div>
   )

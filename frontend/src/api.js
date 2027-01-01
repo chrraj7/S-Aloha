@@ -93,7 +93,12 @@ const records = (path) => ({
 })
 
 export const api = {
-  audit: { list: (type, id) => request(`/audit?type=${type}&id=${id}`) },
+  audit: {
+    page: (type, id, { page = 1, size = 100, origin = '' } = {}) =>
+      request('/audit?' + new URLSearchParams({ type, id, page, size, ...(origin && { origin }) }), { raw: true })
+      .then(async res => ({ items: await res.json(), total: Number(res.headers.get('X-Total-Count') ?? 0) })),
+    origins: (type, id) => request(`/audit/origins?type=${type}&id=${id}`),
+  },
   // ORG-07 : lecture publique (le fuseau, à l'étape 1a) ; ORG-16 : calendrier ouvré proposé à un nouveau service.
   organisation: {
     get: () => request('/organisation', { quiet: true }),
