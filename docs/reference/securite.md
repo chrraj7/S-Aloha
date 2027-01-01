@@ -158,7 +158,7 @@ les versions de Tafarina ne les portent plus depuis la 1.4.0.
 | CORS | ✅ Aucune origine externe par défaut ; `Cors:AllowedOrigins` les liste, sans cookie (S3) | Laisser vide si le frontend passe par nginx (même origine) |
 | Exposition | API et Swagger publiés sur 8080 | API joignable seulement via nginx ; Swagger désactivé en production |
 | Jeton côté navigateur | ✅ Cookie `HttpOnly`, `SameSite=Strict`, en-tête anti-CSRF, CSP servie par nginx ([ADR-0018](../decisions/adr-0018-jeton-en-cookie-httponly-et-csp.md)) ; non `Secure` en HTTP seul | HTTPS ([S2](exploitation.md#https)) pour un cookie `Secure` |
-| Conteneurs | ✅ `api`, `features` et `mcp` tournent sous l'utilisateur sans privilège de l'image, sans capacité, système de fichiers en lecture seule sauf `/tmp` ; l'image de l'interface installe les versions du fichier de verrouillage (`npm ci`), celles que la CI contrôle | Garder ces réglages dans une adaptation du compose ; un fichier monté dans l'API doit être lisible de l'utilisateur 1654 |
+| Conteneurs | ✅ `api`, `features`, `mcp` et `web` tournent sous l'utilisateur sans privilège de l'image, sans capacité, système de fichiers en lecture seule sauf `/tmp` ([`web`](exploitation.md#démarrage-rapide) garde son port 80) ; l'image de l'interface installe les versions du fichier de verrouillage (`npm ci`), celles que la CI contrôle | Garder ces réglages dans une adaptation du compose ; un fichier monté dans l'API doit être lisible de l'utilisateur 1654 |
 | Révocation | Aucune avant expiration | Durée courte et/ou contrôle de l'appartenance AD |
 | Tentatives de connexion | Aucune limitation de débit | Limitation par IP et par compte |
 

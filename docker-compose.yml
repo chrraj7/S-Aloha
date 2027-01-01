@@ -156,6 +156,17 @@ services:
     build: ./frontend
     depends_on:
       - api
+    # Sans privilège : utilisateur nginx de l'image (101), aucune capacité, système de fichiers en
+    # lecture seule sauf /tmp (fichier du processus et fichiers temporaires, frontend/nginx.conf).
+    user: "101:101"
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp"]
+    # Le port 80 reste celui du service (https/Caddyfile, proxys amont) : ouvert aux utilisateurs
+    # sans privilège de ce seul conteneur.
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: "0"
     ports:
       - "80:80"
 
