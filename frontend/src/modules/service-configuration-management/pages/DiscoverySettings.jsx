@@ -15,6 +15,23 @@ import CopyButton from '../../../core/components/CopyButton'
 import DataTable from '../../../core/components/DataTable'
 import EmptyState from '../../../core/components/EmptyState'
 
+/**
+ * Date et cause d'une révocation, date et auteur d'un accord, date d'enrôlement (#990) : de quoi relire les révocations
+ * et rapprocher un agent remplacé de celui qui l'a remplacé. Un réenrôlement révoque l'agent en place sous le nom
+ * « Réenrôlement » (`AgentsController.ApproveAgents`), qui n'est pas une personne.
+ */
+function AgentHistory({ agent: a }) {
+  const revoked = a.revokedAt && (a.revokedBy === 'Réenrôlement'
+    ? `Révoqué le ${dateTimeFr(a.revokedAt)}, remplacé par un réenrôlement`
+    : `Révoqué le ${dateTimeFr(a.revokedAt)}${a.revokedBy ? `, par ${a.revokedBy}` : ''}`)
+  const approved = a.approvedAt && `Accordé le ${dateTimeFr(a.approvedAt)}${a.approvedBy ? `, par ${a.approvedBy}` : ''}`
+  return <>
+    {revoked && <div className="small">{revoked}</div>}
+    {approved && <div className="small muted">{approved}</div>}
+    {a.enrolledAt && <div className="small muted">Enrôlé le {dateTimeFr(a.enrolledAt)}</div>}
+  </>
+}
+
 const SSH_HELP = 'Inventaire en lecture seule, sans sudo : système, constructeur, logiciels installés, services actifs, ports en écoute, connexions établies (flux proposés). '
   + 'La clé d’hôte est retenue au premier contact ; si elle change, l’hôte est refusé jusqu’à acceptation par l’Admin.'
 /** Types de scan : cible attendue et types d'identifiant du coffre utilisables. */
@@ -511,7 +528,8 @@ function Agents() {
         { h: 'Suivi', cell: 'status', v: a => <>{a.revokedAt ? <span className="badge t-closed">Révoqué</span>
           : a.pendingSince ? <span className="badge t-wait" title={`Depuis le ${dateTimeFr(a.pendingSince)}`}>En attente d’accord</span>
           : a.followUp ? <span className="badge t-wait" title={a.followUp}>À suivre</span> : <span className="badge t-done">Actif</span>}
-          {!a.revokedAt && a.followUp && <div className="small">{a.followUp}</div>}</> },
+          {!a.revokedAt && a.followUp && <div className="small">{a.followUp}</div>}
+          <AgentHistory agent={a} /></> },
         { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: a => a.revokedAt ? null : a.pendingSince
           ? <><button className="btn ghost small" onClick={() => approve([a])}>Accorder</button>{' '}
             <button className="btn ghost small" onClick={() => refuse(a)}>Refuser</button></>

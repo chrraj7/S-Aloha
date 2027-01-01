@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import DiscoverySettings from './DiscoverySettings'
+import { dateTimeFr } from '../../../core/fields'
 
 const createToken = vi.fn(() => Promise.resolve({ token: 'sae_secret-unique', detail: { id: 3 } }))
 const revoke = vi.fn(() => Promise.resolve(null))
@@ -120,4 +121,36 @@ it('CFG-59 : plus de 500 identités en attente s’accordent par lots de 500 au 
   await waitFor(() => expect(approve).toHaveBeenCalledTimes(3))
   expect(approve.mock.calls.map(c => c[0].length)).toEqual([500, 500, 201])
   expect(approve.mock.calls.flatMap(c => c[0])).toEqual(agents.map(a => a.id))
+})
+
+// #990 : l'avis de sécurité demande de relire les révocations ; la liste rendait déjà leur date et leur cause, l'écran
+// n'affichait que « Révoqué ».
+it('CFG-62 : le suivi dit quand et par qui un agent a été révoqué, remplacé ou accordé, et quand il s’est enrôlé', async () => {
+  const base = { perimeterId: 1, operatingSystem: 'Windows 11 Pro', agentVersion: '1.1.0', lastReportAt: null, asset: null, pendingSince: null }
+  agents = [
+    { ...base, id: 21, hostname: 'pc-revoque', enrolledAt: '2026-12-01T08:00:00Z', revokedAt: '2027-01-01T05:39:00Z', revokedBy: 'Alice Admin' },
+    { ...base, id: 22, hostname: 'pc-remplace', enrolledAt: '2026-12-02T08:00:00Z', revokedAt: '2027-01-01T06:10:00Z', revokedBy: 'Réenrôlement' },
+    { ...base, id: 23, hostname: 'pc-accorde', enrolledAt: '2027-01-01T06:05:00Z', revokedAt: null, approvedAt: '2027-01-01T06:10:00Z', approvedBy: 'Chef' },
+    { ...base, id: 24, hostname: 'pc-actif', enrolledAt: '2026-11-20T08:00:00Z', revokedAt: null },
+  ]
+  page()
+  const row = async name => (await screen.findByText(name, { selector: 'b' })).closest('tr')
+
+  const revoked = await row('pc-revoque')
+  expect(within(revoked).getByText('Révoqué')).toBeTruthy()
+  expect(within(revoked).getByText(`Révoqué le ${dateTimeFr('2027-01-01T05:39:00Z')}, par Alice Admin`)).toBeTruthy()
+  expect(within(revoked).getByText(`Enrôlé le ${dateTimeFr('2026-12-01T08:00:00Z')}`)).toBeTruthy()
+
+  const replaced = await row('pc-remplace')
+  expect(within(replaced).getByText(`Révoqué le ${dateTimeFr('2027-01-01T06:10:00Z')}, remplacé par un réenrôlement`)).toBeTruthy()
+  expect(within(replaced).queryByText(/par Réenrôlement/)).toBeNull()
+
+  const approved = await row('pc-accorde')
+  expect(within(approved).getByText('Actif')).toBeTruthy()
+  expect(within(approved).getByText(`Accordé le ${dateTimeFr('2027-01-01T06:10:00Z')}, par Chef`)).toBeTruthy()
+
+  // Témoin : un agent actif jamais soumis à accord ne porte ni accord ni révocation, seulement son enrôlement.
+  const active = await row('pc-actif')
+  expect(within(active).queryByText(/Accordé|Révoqué/)).toBeNull()
+  expect(within(active).getByText(`Enrôlé le ${dateTimeFr('2026-11-20T08:00:00Z')}`)).toBeTruthy()
 })
