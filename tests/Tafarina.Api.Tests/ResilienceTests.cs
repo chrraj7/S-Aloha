@@ -213,11 +213,14 @@ public class ResilienceTests(ApiFixture api)
     internal sealed class SqlCounter : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>, IDisposable
     {
         private readonly NpgsqlConnectionStringBuilder _db;
+        private readonly string? _contains;
         private readonly List<IDisposable> _subscriptions = [];
         private int _count;
 
-        public SqlCounter(ApiFixture api)
+        /// <param name="contains">Ne compter que les commandes dont le texte contient ce fragment (une table, par exemple).</param>
+        public SqlCounter(ApiFixture api, string? contains = null)
         {
+            _contains = contains;
             using var db = api.Database();
             _db = new NpgsqlConnectionStringBuilder(db.Database.GetConnectionString());
             _subscriptions.Add(DiagnosticListener.AllListeners.Subscribe(this));
@@ -234,7 +237,8 @@ public class ResilienceTests(ApiFixture api)
         public void OnNext(KeyValuePair<string, object?> e)
         {
             if (e.Key == RelationalEventId.CommandExecuting.Name && e.Value is CommandEventData { Command.Connection: NpgsqlConnection c }
-                && c.Host == _db.Host && c.Port == _db.Port && c.Database == _db.Database)
+                && c.Host == _db.Host && c.Port == _db.Port && c.Database == _db.Database
+                && (_contains is null || ((CommandEventData)e.Value).Command.CommandText.Contains(_contains, StringComparison.Ordinal)))
                 Interlocked.Increment(ref _count);
         }
 

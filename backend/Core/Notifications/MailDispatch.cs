@@ -12,7 +12,8 @@ namespace Tafarina.Api.Core.Notifications;
 /// nouvelles notifications depuis le dernier envoi, à chaque relevé ; « Résumé quotidien » :
 /// une fois par jour, au premier relevé après l'heure réglée par l'Admin, heure de l'organisation (ORG-18). Mêmes notifications que la cloche (SOC-21, SOC-23), une par
 /// événement, 24 heures au plus en arrière. SMTP non activé : rien ne part, rien n'est perdu.
-/// Un envoi en échec est réessayé au relevé suivant.
+/// Un envoi en échec est réessayé au relevé suivant. Une seule connexion SMTP et une seule lecture des affectations
+/// par relevé (#1016).
 /// </summary>
 public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch> logger, Organisation.OrganisationClock clock)
 {
@@ -32,13 +33,19 @@ public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch
         var prefix = organisation is null || Organisation.OrganisationController.ShortOf(organisation) == "" ? "Tafarina"
             : Organisation.OrganisationController.ShortOf(organisation);
         var support = Organisation.OrganisationController.SupportLine(organisation);
-        foreach (var p in await db.MailPreferences.Where(x => x.Mode != MailPreference.None && x.Address != null).ToListAsync())
+        var subscribers = await db.MailPreferences.Where(x => x.Mode != MailPreference.None && x.Address != null).ToListAsync();
+        // #1016 : les affectations de périmètres lues une fois pour tous les abonnés, mêmes droits que PerimeterAccess.RolesAsync.
+        var assignments = subscribers.Any(p => p.Role != "Admin")
+            ? await db.PerimeterAssignments.AsNoTracking().Where(a => a.Perimeter!.DeletedAt == null).ToListAsync()
+            : [];
+        await using var smtp = mail.Open(settings!);
+        foreach (var p in subscribers)
         {
             if (p.Mode == MailPreference.Daily && p.SentUntil >= lastDigest) continue;
             var since = p.SentUntil > now.AddHours(-24) ? p.SentUntil : now.AddHours(-24);
             var groups = p.GroupList();
             var all = p.Role == "Admin";
-            var roles = all ? new Dictionary<int, string>() : await PerimeterAccess.RolesAsync(db, p.Username, groups, p.Role == "Manager" ? "Manager" : "User");
+            var roles = all ? new Dictionary<int, string>() : PerimeterAccess.RolesFromAssignments(assignments, p.Username, groups, p.Role == "Manager" ? "Manager" : "User");
             var rows = await Notification.VisibleTo(db, p.Username, groups, all, roles.Keys.ToList(),
                     roles.Where(r => r.Value == "Manager").Select(r => r.Key).ToList(), since)
                 .Where(n => n.CreatedAt < now).OrderBy(n => n.CreatedAt).ToListAsync();
@@ -46,7 +53,7 @@ public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch
             if (items.Count == 0) { if (p.Mode == MailPreference.Daily) p.SentUntil = now; continue; }
             try
             {
-                await mail.SendAsync(settings!, [p.Address!], Subject(prefix, p, items.Count), Body(settings!, p, items, clock, support));
+                await smtp.SendAsync([p.Address!], Subject(prefix, p, items.Count), Body(settings!, p, items, clock, support));
                 p.SentUntil = now;
                 sent++;
             }
