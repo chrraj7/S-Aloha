@@ -46,7 +46,7 @@ l'organisation ; le rapport entre au sas de staging comme les autres actifs déc
 | Annuaire | Novell.Directory.Ldap.NETStandard 4 (API asynchrone) | Bind de service pour la recherche, bind utilisateur pour l'authentification ; référents AD ignorés, y compris dans la liste des membres des groupes de rôle (ADM-10) et la synchronisation de la découverte ; annuaire injoignable (serveur absent, compte de service refusé, délai `Ldap:TimeoutSeconds` dépassé) : 503 « Annuaire injoignable » à la connexion et à la recherche, jamais « identifiants invalides » (R6, R7) |
 | Découverte SNMP | Lextm.SharpSnmpLib 12.5 (licence MIT) | Codage des messages SNMP v2c et v3 et sécurité USM (authentification, chiffrement) ; envoi et attente des réponses bornés par un délai, dans `SnmpSession` (CFG-51) |
 | Inventaire SSH | SSH.NET 2026.0 (licence MIT) | Connexion par mot de passe ou clé privée, vérification de la clé d'hôte avant l'authentification (CFG-53), script d'inventaire en lecture seule (CFG-52) |
-| Inventaire WinRM | WS-Management (DSP0226) écrit dans `WsManClient`, `HttpClient` et NTLM géré de .NET | Énumération des classes CIM (Enumerate, Pull) sur HTTPS ; aucune bibliothèque GSSAPI requise dans l'image (CFG-57) |
+| Inventaire WinRM | WS-Management (DSP0226) écrit dans `WsManClient`, `HttpClient` et Negotiate (NTLM géré de .NET) | Énumération des classes CIM (Enumerate, Pull) sur HTTPS ; aucune bibliothèque GSSAPI requise dans l'image (CFG-57) |
 | Auth API | JWT Bearer (HS256, JwtBearer 11.0.1) | Claims : name, displayName, role, `adgroup` (un par groupe AD direct, SOC-10) ; expiration paramétrable |
 
 Observabilité ([ADR-0017](../decisions/adr-0017-observabilite-journal-json-et-opentelemetry.md)) : journal JSON

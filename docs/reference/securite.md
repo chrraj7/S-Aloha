@@ -82,7 +82,7 @@ d'hyperviseurs ne sont appelées qu'en HTTPS ; un certificat autosigné est rete
 contact de la même façon (CFG-54) ; des comptes en lecture seule suffisent (PVEAuditor,
 Lecture seule de vCenter). Le client de ces API et de WinRM ne suit aucune redirection (une
 réponse 3xx fait échouer la collecte), se connecte sans mandataire HTTP et ne lit pas plus de
-16 Mio par réponse (`HypervisorApi`). L'inventaire WinRM n'emploie que HTTPS et NTLM (implémentation
+16 Mio par réponse (`HypervisorApi`). L'inventaire WinRM n'emploie que HTTPS et Negotiate ou NTLM (implémentation
 gérée de .NET, `System.Net.Security.UseManagedNtlm`) : un serveur qui réclamerait Basic
 n'obtient pas le mot de passe (CFG-57).
 
