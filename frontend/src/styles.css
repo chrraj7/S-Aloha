@@ -827,16 +827,120 @@ label.updated-note { display: block; margin-top: 12px; }
 .catalog-card-facts { margin: 0; padding: 0; list-style: none; }
 .catalog-card-action { align-self: flex-start; margin-top: auto; }
 
-/* F15 5g : calendrier des changements navigable, gels posés sur les semaines. */
-.schedule-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
-.schedule-freezes { margin-bottom: 16px; }
-.schedule-freezes > summary { cursor: pointer; font-weight: 500; margin-bottom: 8px; }
+/* Calendrier des changements (CHG-08, CHG-09, CHG-25) : tuiles, trois vues et détail. Cases, barres, tuiles et panneau à angles
+   droits ; un gel se hachure en violet, une alerte est rouge et toujours écrite. */
+.schedule-head > :first-child { flex: 1 1 320px; }
+.schedule-head .page-sub { margin-bottom: 0; }
+.schedule-actions { margin-bottom: 0; }
+.schedule-kpis { margin: 16px 0; gap: 12px; }
+.schedule-kpis .kpi { display: flex; flex-direction: column; justify-content: flex-start; padding: 14px; border-radius: 0; box-shadow: none; }
+.schedule-kpis .kpi[aria-pressed="true"] { box-shadow: inset 0 -3px 0 var(--accent-blue); }
+.schedule-tools { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+.schedule-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.schedule-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.schedule-switch { display: flex; }
+.schedule-switch button { padding: 6px 12px; font: inherit; font-size: var(--fs-sm); color: var(--text-secondary); background: var(--bg-surface); border: 1px solid var(--border-default); cursor: pointer; }
+.schedule-switch button + button { border-left: none; }
+.schedule-switch button:hover { background: var(--bg-surface-hover); }
+.schedule-switch button[aria-pressed="true"] { color: var(--accent-blue); font-weight: 600; background: var(--accent-blue-soft); box-shadow: inset 0 -2px 0 var(--accent-blue); }
+.schedule-filters { justify-content: flex-start; }
+.schedule-filters input[type="search"] { width: 280px; max-width: 100%; }
+.schedule-filters select { width: auto; }
+.schedule-check { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: var(--fs-sm); }
+.schedule-check input { width: auto; }
+.schedule-count { margin-left: auto; }
+
+.schedule-zone, .schedule-main { container-type: inline-size; }
+.schedule-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .schedule-week { margin-bottom: 14px; }
 .schedule-week.is-current { border-color: color-mix(in srgb, var(--accent-blue) 45%, transparent); }
 .schedule-week-title { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: var(--fs-md); }
-.schedule-freeze { margin: 0 0 10px; padding: 8px 12px; border-left: 3px solid var(--accent-blue); background: var(--accent-blue-soft);
-  border-radius: var(--radius-sm); font-size: var(--fs-sm); }
-.schedule-warning { color: var(--accent-red); font-size: var(--fs-xs); font-weight: 600; }
+.schedule-freeze { margin: 0 0 10px; padding: 8px 12px; border-left: 3px solid var(--accent-violet); background: var(--accent-violet-soft); font-size: var(--fs-sm); }
+.schedule-warning { display: block; color: var(--accent-red); font-size: var(--fs-xs); font-weight: 600; }
+.schedule-open { display: flex; width: fit-content; margin-top: 6px; }
+.schedule-main table :is(th, td) { padding-left: 10px; padding-right: 10px; }
+.schedule-none { margin: 10px 0 0; }
+
+.schedule-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--border-default); }
+.schedule-day { min-height: 84px; padding: 6px; display: flex; flex-direction: column; gap: 6px; border-left: 1px solid var(--border-subtle); }
+.schedule-day:first-child { border-left: none; }
+.schedule-day.is-frozen { background: repeating-linear-gradient(45deg, var(--accent-violet-soft) 0 6px, transparent 6px 12px); }
+.schedule-day-name { display: flex; align-items: center; gap: 4px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary); }
+.schedule-day.is-today { box-shadow: inset 0 3px 0 var(--accent-blue); }
+.schedule-day.is-today .schedule-day-name { color: var(--accent-blue); }
+.is-normal { --kind: var(--accent-blue); --kind-soft: var(--accent-blue-soft); }
+.is-standard { --kind: var(--accent-emerald); --kind-soft: var(--accent-emerald-soft); }
+.is-urgent { --kind: var(--accent-red); --kind-soft: var(--accent-red-soft); }
+.schedule-event { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 5px 6px; text-align: left; font: inherit; font-size: var(--fs-xs); color: var(--text-primary); background: var(--kind-soft); border: 1px solid color-mix(in srgb, var(--kind) 35%, transparent); border-left: 3px solid var(--kind); border-radius: 0; cursor: pointer; }
+.schedule-event:hover { border-color: var(--kind); }
+.schedule-event[aria-expanded="true"] { outline: 2px solid var(--accent-blue); outline-offset: 1px; }
+.schedule-event-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.schedule-event-type { color: var(--text-secondary); }
+/* Sans la place de s'écrire, la référence reste lue par les lecteurs d'écran. */
+.schedule-event { position: relative; }
+.schedule-event-ref { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); font-weight: 600; }
+.schedule-event-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: break-word; hyphens: auto; }
+.schedule-alert { margin-left: auto; padding: 0 5px; font-weight: 700; color: var(--on-accent); background: var(--accent-red); }
+
+.schedule-timeline { border: 1px solid var(--border-default); }
+.schedule-row { display: grid; grid-template-columns: 250px minmax(0, 1fr); width: 100%; padding: 0; text-align: left; font: inherit; font-size: var(--fs-sm); color: inherit; background: none; border: none; border-top: 1px solid var(--border-subtle); border-radius: 0; }
+button.schedule-row { cursor: pointer; }
+button.schedule-row:hover { background: var(--bg-surface-hover); }
+.schedule-row[aria-expanded="true"] { background: var(--accent-blue-soft); }
+.schedule-row.is-head { border-top: none; }
+.schedule-row-name { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; }
+.schedule-ticks { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary); }
+.schedule-ticks > span { padding: 6px; border-left: 1px solid var(--border-subtle); }
+/* La hauteur vient du nom, à gauche : sans `height: 0`, un SVG en impose 150 px. */
+.schedule-track { display: block; width: 100%; height: 0; min-height: 100%; }
+.schedule-track .ground { fill: transparent; }
+.schedule-track .hatch { fill: color-mix(in srgb, var(--accent-violet) 30%, transparent); }
+.schedule-track line { stroke: var(--border-subtle); }
+.schedule-track .bar { fill: var(--kind); }
+
+.schedule-detail { display: flex; flex-direction: column; gap: 14px; padding: 16px; background: var(--bg-surface); border: 1px solid var(--border-default); border-top: 3px solid var(--accent-blue); font-size: var(--fs-sm); }
+.schedule-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.schedule-detail h3 { margin: 2px 0 0; font-size: var(--fs-md); }
+.schedule-detail h4 { margin: 0 0 4px; font-size: var(--fs-sm); }
+.schedule-detail p { margin: 0; }
+.schedule-detail ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.schedule-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.schedule-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+.schedule-facts > div { padding: 8px 10px; background: var(--bg-app); border: 1px solid var(--border-subtle); }
+.schedule-facts > :last-child { grid-column: 1 / -1; }
+.schedule-facts dt { font-size: var(--fs-xs); color: var(--text-secondary); }
+.schedule-facts dd { margin: 2px 0 0; font-weight: 600; }
+.schedule-note { padding: 10px 12px; background: var(--accent-violet-soft); border-left: 3px solid var(--accent-violet); }
+.schedule-note.is-alert { background: var(--accent-red-soft); border-left-color: var(--accent-red); }
+.schedule-cis > li { display: flex; justify-content: space-between; gap: 8px; }
+.schedule-note li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.schedule-detail-actions { padding-top: 12px; border-top: 1px solid var(--border-subtle); }
+
+@container (min-width: 960px) {
+  .schedule-body.has-detail { grid-template-columns: minmax(0, 1fr) 320px; }
+  .schedule-body.has-detail > .schedule-detail { grid-column: 2; position: sticky; top: 16px; }
+  .schedule-body.has-detail > .schedule-main { grid-column: 1; grid-row: 1; }
+  .schedule-event-ref { position: static; width: auto; height: auto; clip: auto; }
+}
+@container (max-width: 560px) {
+  /* Sept colonnes n'y tiennent pas : les jours s'empilent, et seuls ceux qui portent un changement restent. */
+  .schedule-days { grid-template-columns: minmax(0, 1fr); }
+  .schedule-day { min-height: 0; border-left: none; border-top: 1px solid var(--border-subtle); }
+  .schedule-day.is-empty { display: none; }
+  .schedule-days:not(:has(> .schedule-day:not(.is-empty))) { display: none; }
+  .schedule-event-ref { position: static; width: auto; height: auto; clip: auto; }
+  .schedule-row { grid-template-columns: minmax(0, 1fr); }
+  .schedule-row.is-head > :first-child { display: none; }
+  .schedule-track { height: 32px; min-height: 0; }
+  .schedule-ticks > span { padding: 4px 2px; text-align: center; }
+}
+@media (max-width: 640px) {
+  .schedule-kpis { grid-template-columns: 1fr 1fr; }
+  .schedule-filters :is(input[type="search"], select) { width: 100%; }
+}
+@media print {
+  .schedule-tools, .schedule-actions, .schedule-detail, .schedule-open { display: none; }
+}
 tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 
 /* F15 5h : questionnaire — progression, sans réponse seulement, exigence suivante sans réponse. */
