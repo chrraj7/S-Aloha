@@ -147,4 +147,25 @@ public class AdminDuplicatesTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"/api/incidents/{Id(h)}")).StatusCode);
         Assert.Equal(Id(h), await ParentOf(orphan));
     }
+
+    [Fact]
+    public async Task ADM_40_tranches_avec_chevauchement_respectent_la_fenetre_sans_doublon()
+    {
+        var admin = api.Client("Admin", "admin.adm40w");
+        var baseAt = new DateTime(2025, 6, 1, 12, 0, 0, DateTimeKind.Utc);
+        var a = await Json(await admin.PostAsJsonAsync("/api/incidents", Incident("Coupure WAN adm40w")));
+        var b = await Json(await admin.PostAsJsonAsync("/api/incidents", Incident("Coupure WAN adm40w")));
+        var c = await Json(await admin.PostAsJsonAsync("/api/incidents", Incident("Coupure WAN adm40w")));
+        await using (var db = api.Database())
+        {
+            (await db.Incidents.FindAsync(Id(a)))!.CreatedAt = baseAt;
+            (await db.Incidents.FindAsync(Id(b)))!.CreatedAt = baseAt.AddDays(-3);  // dans la fenêtre de 7 j
+            (await db.Incidents.FindAsync(Id(c)))!.CreatedAt = baseAt.AddDays(-40); // tranche précédente, hors fenêtre
+            await db.SaveChangesAsync();
+        }
+        var pairs = await PairsWith(admin, Id(a));
+        var pair = Assert.Single(pairs);
+        Assert.Equal(new[] { Id(a), Id(b) }.Order(), new[] { Id(pair.GetProperty("first")), Id(pair.GetProperty("second")) }.Order());
+        Assert.Empty(await PairsWith(admin, Id(c)));
+    }
 }
