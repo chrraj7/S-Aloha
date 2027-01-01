@@ -72,6 +72,29 @@ public class ProblemLifecycleTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task PRB_15_une_action_a_un_titre_et_un_probleme_clos_n_en_recoit_plus()
+    {
+        // #940 : titre vide et problème clos acceptés (200) avant la correction.
+        var manager = api.Client("Manager", "lova.rabe");
+        var id = await CreateProblem(manager, "PRB-15 actions");
+        object Body(string title) => new { title, description = "", dueDate = (DateTime?)null, raci = Raci("tiana.ravelo") };
+        var blank = await manager.PostAsJsonAsync($"/api/problems/{id}/actions", Body("  "));
+        Assert.Equal(HttpStatusCode.BadRequest, blank.StatusCode);
+        Assert.Contains("titre", await blank.Content.ReadAsStringAsync());
+        var action = await Json(await manager.PostAsJsonAsync($"/api/problems/{id}/actions", Body("Remplacer le commutateur")));
+        Assert.Equal(HttpStatusCode.BadRequest, (await manager.PutAsJsonAsync($"/api/actions/{action.GetProperty("id").GetInt32()}", Body(""))).StatusCode);
+
+        await Json(await manager.PutAsJsonAsync($"/api/problems/{id}", new
+        {
+            title = "PRB-15 actions", description = "d", status = "Clos", impact = "Moyen", urgency = "Moyenne",
+            category = "Test", affectedService = "Test", closureCode = "Non retenu"
+        }));
+        var closed = await manager.PostAsJsonAsync($"/api/problems/{id}/actions", Body("Action après la clôture"));
+        Assert.Equal(HttpStatusCode.BadRequest, closed.StatusCode);
+        Assert.Contains("clos", await closed.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task M5_la_recherche_ignore_la_casse()
     {
         var client = api.Client();

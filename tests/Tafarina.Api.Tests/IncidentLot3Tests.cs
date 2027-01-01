@@ -63,6 +63,11 @@ public class IncidentLot3Tests(ApiFixture api)
         }
         Assert.Equal("Nouveau", Str(await Json(await agent.GetAsync($"/api/incidents/{Id(other)}")), "status"));   // détaché : inchangé
         Assert.Equal(HttpStatusCode.BadRequest, (await Attach(child, null)).StatusCode);   // résolu : rattachement figé
+        // #940 : un parent résolu ne résoudra plus l'enfant qu'on lui rattache : refusé, l'enfant reste libre.
+        var late = await Attach(other, Str(parent, "reference"));
+        Assert.Equal(HttpStatusCode.BadRequest, late.StatusCode);
+        Assert.Contains("résolu ou clos", await late.Content.ReadAsStringAsync());
+        Assert.Equal(JsonValueKind.Null, (await Json(await agent.GetAsync($"/api/incidents/{Id(other)}"))).GetProperty("parentId").ValueKind);
     }
 
     [Fact]

@@ -443,7 +443,9 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
     /// <summary>
     /// INC-16 : rattacher un incident à un parent (même panne), par sa référence, ou l'en détacher.
     /// Un seul niveau : le parent n'a pas de parent, l'enfant n'a pas d'enfants ; même périmètre ;
-    /// ni soi-même ni un incident clos ; un incident résolu ou clos ne change plus de parent.
+    /// ni soi-même ni un parent résolu ou clos (#940 : la cascade ne joue qu'à la résolution du parent,
+    /// un enfant rattaché après elle ne serait jamais résolu par lui) ; un incident résolu ou clos ne
+    /// change plus de parent.
     /// </summary>
     [HttpPut("{id:int}/parent")]
     public async Task<IActionResult> SetParent(int id, IncidentParentDto dto)
@@ -463,7 +465,7 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
             var error = parent is null || !await VisibleAsync(parent) ? (string?)$"Incident {reference} introuvable."
                 : parent.Id == e.Id ? "Un incident ne peut pas être son propre parent."
                 : parent.PerimeterId != e.PerimeterId ? "Le parent doit être dans le même périmètre que l'incident."
-                : parent.Status == "Clos" ? "Le parent est clos : rattacher à un incident ouvert."
+                : Incident.Done.Contains(parent.Status) ? "Le parent est résolu ou clos : rattacher à un incident ouvert."
                 : parent.ParentId is not null ? $"{parent.Reference} est lui-même rattaché à un parent : rattacher à ce dernier."
                 : await Db.Incidents.AnyAsync(x => x.ParentId == e.Id) ? "Cet incident a des enfants : il ne peut pas être rattaché à un parent."
                 : null;
