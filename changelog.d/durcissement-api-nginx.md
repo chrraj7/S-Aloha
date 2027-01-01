@@ -1,7 +1,7 @@
 ### Sécurité
 
 - **Connexion** : au-delà de dix échecs par minute pour un même identifiant, l'API répond `429` jusqu'à la minute suivante (`RateLimit:LoginPerMinute`). Les connexions réussies ne comptent pas, et les échecs d'un identifiant ne gênent pas les autres utilisateurs. La recherche dans l'annuaire est limitée à 120 par minute et par compte (`RateLimit:DirectoryPerMinute`).
-- **Proxy HTTPS** : `X-Forwarded-Proto` n'est cru que des proxies déclarés (`ForwardedHeaders:KnownProxies`, `ForwardedHeaders:KnownNetworks`) ; Administration › Santé et le journal signalent un proxy HTTPS oublié.
+- **Proxy HTTPS** : `X-Forwarded-Proto` et `X-Forwarded-For` ne sont crus que des proxies déclarés (`ForwardedHeaders:KnownProxies`, `ForwardedHeaders:KnownNetworks`) ; Administration › Santé et le journal signalent un proxy HTTPS oublié.
 - **Swagger** : la documentation de l'API n'est plus publiée hors développement (`Swagger:Enabled` pour l'activer) et n'inclut plus les routes internes.
 - **Serveur web** : en-têtes `X-Frame-Options: DENY` et `Permissions-Policy` ; HSTS avec `docker-compose.https.yml`.
 - **Découverte Windows** : les réponses XML sont lues sans DTD et leur taille est bornée.

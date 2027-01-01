@@ -5,7 +5,8 @@ using Microsoft.AspNetCore.HttpOverrides;
 namespace Tafarina.Api.Core.Auth;
 
 /// <summary>
-/// Proxies dont X-Forwarded-Proto est cru (cookie de session Secure) : le bouclage, puis
+/// Proxies dont X-Forwarded-Proto (cookie de session Secure) et X-Forwarded-For (refus d'enrôlement des
+/// agents, comptés par adresse) sont crus : le bouclage, puis
 /// <c>ForwardedHeaders:KnownProxies</c> (adresses) et <c>ForwardedHeaders:KnownNetworks</c> (CIDR).
 /// Un proxy HTTPS oublié ne casse rien de visible : il se lit dans Administration › Santé et au journal.
 /// </summary>
@@ -18,7 +19,8 @@ public static class TrustedProxies
 
     public static void Configure(ForwardedHeadersOptions options, IConfiguration config)
     {
-        options.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
+        // Une seule étape est lue, la dernière : ce que le client écrit lui-même dans l'en-tête n'est jamais cru.
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
         foreach (var value in Values(config, Proxies))
             if (IPAddress.TryParse(value, out var ip)) options.KnownProxies.Add(ip);
         foreach (var value in Values(config, Networks))

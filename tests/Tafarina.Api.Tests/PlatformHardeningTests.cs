@@ -83,7 +83,7 @@ public class PlatformHardeningTests(ApiFixture api)
 
     /// <summary>Requête relayée par un proxy qui annonce HTTPS, depuis l'adresse donnée.</summary>
     private static Task<HttpContext> ForwardedAsync(WebApplicationFactory<Program> factory, string from, string method, string path,
-        object? body = null, string? bearer = null) => factory.Server.SendAsync(c =>
+        object? body = null, string? bearer = null, string? forwardedFor = null) => factory.Server.SendAsync(c =>
     {
         c.Connection.RemoteIpAddress = IPAddress.Parse(from);
         c.Request.Method = method;
@@ -91,6 +91,7 @@ public class PlatformHardeningTests(ApiFixture api)
         c.Request.Scheme = "http";
         c.Request.Host = new HostString("localhost");
         c.Request.Headers["X-Forwarded-Proto"] = "https";
+        if (forwardedFor is not null) c.Request.Headers["X-Forwarded-For"] = forwardedFor;
         if (bearer is not null) c.Request.Headers.Authorization = $"Bearer {bearer}";
         if (body is null) return;
         var bytes = JsonSerializer.SerializeToUtf8Bytes(body);
@@ -193,6 +194,20 @@ public class PlatformHardeningTests(ApiFixture api)
         var line = Assert.Single(root.GetProperty("components").EnumerateArray(), c => c.GetProperty("name").GetString() == "HTTPS et proxy");
         Assert.Equal(expected, line.GetProperty("state").GetString());
         if (expected == "Dégradé") Assert.Contains(from, line.GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task CFG_59_les_refus_d_enrolement_se_comptent_par_poste_derriere_un_proxy_declare()
+    {
+        await using var factory = ProductionFactory(("ForwardedHeaders:KnownNetworks:0", "10.89.0.0/24"));
+        await FullMinuteAsync();
+        async Task<int> Enroll(string forwardedFor) => (await ForwardedAsync(factory, "10.89.0.7", HttpMethods.Post, "/api/agent/enroll",
+            new { token = "jeton-inconnu", hostname = "poste-test" }, forwardedFor: forwardedFor)).Response.StatusCode;
+
+        for (var i = 0; i < 10; i++) Assert.Equal(StatusCodes.Status401Unauthorized, await Enroll("198.51.100.10"));
+        // L'adresse que le client écrit lui-même, avant celle qu'ajoute nginx, ne change rien.
+        Assert.Equal(StatusCodes.Status429TooManyRequests, await Enroll("192.0.2.77, 198.51.100.10"));
+        Assert.Equal(StatusCodes.Status401Unauthorized, await Enroll("198.51.100.20"));
     }
 
     [Fact]

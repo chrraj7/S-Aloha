@@ -112,7 +112,7 @@ builder.Services.AddAuthentication(SessionOrToken)
     // OPT-10 : le conteneur des fonctionnalités optionnelles, sur le port interne seulement (OPT-11).
     .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, Tafarina.Api.Core.Features.ContainerTokenHandler>(
         Tafarina.Api.Core.Features.ContainerTokenHandler.SchemeName, null);
-// Derrière nginx : HTTPS se lit dans X-Forwarded-Proto (cookie Secure), depuis les seuls proxies déclarés.
+// Derrière nginx : HTTPS (X-Forwarded-Proto, cookie Secure) et adresse du client (X-Forwarded-For), lus des seuls proxies déclarés.
 builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o => TrustedProxies.Configure(o, builder.Configuration));
 
 // Réponse 429 : échecs de connexion par identifiant (LoginGuard), recherches dans l'annuaire par compte.

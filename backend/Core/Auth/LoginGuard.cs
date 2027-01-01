@@ -4,8 +4,8 @@ using System.Text;
 namespace Tafarina.Api.Core.Auth;
 
 /// <summary>
-/// Échecs de connexion, comptés par identifiant et par minute. Jamais par adresse : derrière le proxy,
-/// tous les utilisateurs partagent la même, et une équipe qui se connecte à la même heure serait refusée.
+/// Échecs de connexion, comptés par identifiant et par minute. Jamais par adresse : derrière un
+/// reverse proxy ou à la sortie d'un bureau, beaucoup d'utilisateurs partagent la même, et une équipe qui se connecte à la même heure serait refusée.
 /// Une connexion réussie ne compte pas. L'essai est réservé avant l'appel à l'annuaire, pour que des
 /// essais simultanés ne passent pas la limite.
 /// </summary>

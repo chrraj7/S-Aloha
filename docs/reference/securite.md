@@ -17,8 +17,8 @@
   l'AD qui valide le mot de passe.
 - Essais de mot de passe : au-delà de dix **échecs** par minute pour un même identifiant
   (`RateLimit:LoginPerMinute`), `429` jusqu'à la minute suivante, sans interroger l'annuaire.
-  Le compte se fait par identifiant, pas par adresse : derrière le proxy, tous les
-  utilisateurs partagent la même. Une connexion réussie ne compte pas. Ce que cette limite ne
+  Le compte se fait par identifiant, pas par adresse : derrière un reverse proxy, ou à la
+  sortie d'un même bureau, beaucoup d'utilisateurs partagent la même. Une connexion réussie ne compte pas. Ce que cette limite ne
   fait pas : elle n'arrête pas des essais répartis sur beaucoup d'identifiants, et des échecs
   volontaires peuvent retarder d'une minute la connexion d'un compte. La politique de
   verrouillage de l'annuaire reste la protection principale.
