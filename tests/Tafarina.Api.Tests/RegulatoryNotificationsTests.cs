@@ -283,6 +283,14 @@ public class RegulatoryNotificationsTests(ApiFixture api)
             Update(sent, new { status = "Non requise", notRequiredReason = "Requalifié" }));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Contains("envoi", await Message(refused));
+        // Ni en vidant la date dans la même requête : l'envoi se juge sur la fiche enregistrée.
+        var emptied = await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{Id(gdpr)}",
+            Update(sent, new { status = "Non requise", notRequiredReason = "Requalifié", notificationSentAt = (DateTime?)null }));
+        Assert.Equal(HttpStatusCode.BadRequest, emptied.StatusCode);
+        Assert.Contains("envoi", await Message(emptied));
+        var kept = await Json(await Manager.GetAsync($"/api/regulatory-notifications/{Id(gdpr)}"));
+        Assert.Equal("À déclarer", Str(kept, "status"));
+        Assert.NotEqual(JsonValueKind.Null, kept.GetProperty("notificationSentAt").ValueKind);
         // Ni proposée à la requalification suivante.
         var again = await Qualify(Manager, id, nis2: false, gdpr: false);
         Assert.Empty(again.GetProperty("proposeNotRequired").EnumerateArray());
