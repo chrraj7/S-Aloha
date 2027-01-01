@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Tafarina.Api.Core.Auth;
 
 namespace Tafarina.Api.Core.Directory;
@@ -11,6 +12,7 @@ public class DirectoryController(LdapService ldap, ILogger<DirectoryController> 
 {
     /// <summary>Recherche utilisateurs et groupes AD (sélecteur RACI).</summary>
     [HttpGet("search")]
+    [EnableRateLimiting("directory")]
     public async Task<ActionResult<List<DirectoryEntry>>> Search([FromQuery] string q)
     {
         if (string.IsNullOrWhiteSpace(q) || q.Length < 2) return new List<DirectoryEntry>();

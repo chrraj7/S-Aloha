@@ -11,5 +11,6 @@
 	encode zstd gzip
 	# Caddy transmet X-Forwarded-Proto: https ; nginx (service web) le relaie à l'API, qui pose
 	# alors le cookie de session « Secure » (exploitation.md § Session et HTTPS).
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	reverse_proxy web:80
 }

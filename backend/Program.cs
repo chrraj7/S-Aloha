@@ -112,12 +112,21 @@ builder.Services.AddAuthentication(SessionOrToken)
     // OPT-10 : le conteneur des fonctionnalités optionnelles, sur le port interne seulement (OPT-11).
     .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, Tafarina.Api.Core.Features.ContainerTokenHandler>(
         Tafarina.Api.Core.Features.ContainerTokenHandler.SchemeName, null);
-// Derrière nginx : HTTPS se lit dans X-Forwarded-Proto (cookie Secure) ; seul ce schéma est repris.
-builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
+// Derrière nginx : HTTPS (X-Forwarded-Proto, cookie Secure) et adresse du client (X-Forwarded-For), lus des seuls proxies déclarés.
+builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o => TrustedProxies.Configure(o, builder.Configuration));
+
+// Réponse 429 : échecs de connexion par identifiant (LoginGuard), recherches dans l'annuaire par compte.
+builder.Services.AddSingleton(new LoginGuard(Math.Max(1, builder.Configuration.GetValue("RateLimit:LoginPerMinute", 10))));
+// Le sélecteur de personnes cherche à chaque frappe : 120 par minute laissent saisir plusieurs noms de suite.
+var directoryLimit = Math.Max(1, builder.Configuration.GetValue("RateLimit:DirectoryPerMinute", 120));
+builder.Services.AddRateLimiter(o =>
 {
-    o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
-    o.KnownIPNetworks.Clear();
-    o.KnownProxies.Clear();
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.OnRejected = async (rejected, ct) => await rejected.HttpContext.Response.WriteAsJsonAsync(
+        new { message = "Trop de recherches dans l'annuaire en une minute : patienter quelques secondes." }, ct);
+    o.AddPolicy("directory", ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        ctx.User.Identity?.Name ?? "inconnu",
+        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = directoryLimit, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 
 builder.Services.AddAuthorizationBuilder()
@@ -148,7 +157,8 @@ builder.Services.AddControllers().AddJsonOptions(o =>
 // O1 : sondes de l'orchestrateur ; seule la disponibilité interroge la base.
 builder.Services.AddHealthChecks().AddCheck<DatabaseReady>("database", tags: ["ready"]);
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(o =>
+    o.DocInclusionPredicate((_, api) => !(api.RelativePath ?? "").StartsWith("internal/", StringComparison.OrdinalIgnoreCase)));
 // S3 : origines externes admises, aucune par défaut — le frontend passe par nginx (même
 // origine) et Vite proxifie /api en développement. Sans cookie : le jeton porte l'appel.
 // #239 : l'en-tête Origin n'a jamais de barre finale et WithOrigins compare tel quel : une
@@ -162,6 +172,8 @@ var app = builder.Build();
 
 // S7 : pas de démarrage hors développement avec les secrets d'exemple.
 SampleSecrets.Check(app.Configuration, app.Environment, app.Logger);
+if (TrustedProxies.Unreadable(app.Configuration) is { Count: > 0 } unreadable)
+    app.Logger.LogWarning("Proxies déclarés illisibles, sans effet : {Values} (attendu : une adresse, ou un réseau comme 10.89.0.0/24).", string.Join(", ", unreadable));
 
 // Schéma par migrations EF ; une base créée par l'ancien EnsureCreated est reprise telle quelle.
 // Puis structure du référentiel NIS 2 embarquée (ADR-0012), alignée à chaque démarrage.
@@ -175,16 +187,21 @@ if (migrateOnly)
     return;
 }
 
-app.UseSwagger();
-app.UseSwaggerUI();
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue("Swagger:Enabled", false))
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 app.Use(Telemetry.TraceparentHeader);
 // OPT-11 : routes internes sur le port interne seulement, et rien d'autre sur ce port.
 app.Use(Tafarina.Api.Core.Features.InternalPort.Guard(app.Configuration));
 app.UseForwardedHeaders();
+app.Use(TrustedProxies.Warn(app.Logger));
 app.UseCors();
 app.UseAuthentication();
 app.Use(SessionCookie.CsrfGuard);
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
 // O1 : vie = le processus répond ; disponibilité = la base aussi (503 sinon). Sans jeton,
 // réponse réduite à l'état (« Healthy », « Unhealthy »).

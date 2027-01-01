@@ -376,7 +376,7 @@ pour tous ([Soutenir Tafarina](docs/soutenir.md)).
 | | |
 |---|---|
 | **Frontend** | React 19 + Vite, CSS natif à jetons, servi par nginx |
-| **API** | ASP.NET Core 11 + Entity Framework Core, Swagger sur `/swagger` |
+| **API** | ASP.NET Core 11 + Entity Framework Core, Swagger sur `/swagger` en développement |
 | **Données** | PostgreSQL 16 ; migrations EF appliquées au démarrage |
 | **Recherche** | Plein texte PostgreSQL + embeddings `bge-m3` dans un service séparé, facultatif |
 | **Fonctionnalités assistées** | Conteneur `features` hors de l'API (tri assisté, CMDB assistée), conteneur `mcp` ; modèle de langage au format `/v1/chat/completions`, dans le SI ou hébergé |

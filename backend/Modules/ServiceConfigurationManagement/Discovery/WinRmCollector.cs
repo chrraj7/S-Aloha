@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Security;
+using System.Xml;
 using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
 using Tafarina.Api.Core.Data;
@@ -61,6 +62,19 @@ public class WsManClient(HypervisorApi http)
                 return values;
             });
 
+    private static readonly XmlReaderSettings SoapXml = new()
+    {
+        DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 2 * 1024 * 1024,
+        IgnoreComments = true, IgnoreProcessingInstructions = true,
+    };
+
+    /// <summary>Lit une réponse XML WS-Management sans DTD et avec une taille bornée.</summary>
+    public static XDocument ParseSoap(string text)
+    {
+        using var reader = XmlReader.Create(new StringReader(text), SoapXml);
+        return XDocument.Load(reader);
+    }
+
     /// <summary>
     /// Requête SOAP ; une faute « classe inconnue » (ancien Windows, espace WMI absent) donne
     /// null ; une classe que le compte n'a pas le droit de lire est un refus d'accès ; une autre
@@ -85,7 +99,7 @@ public class WsManClient(HypervisorApi http)
             """;
         var text = await http.PostRawAsync("wsman", envelope, "application/soap+xml;charset=UTF-8", ct);
         XDocument reply;
-        try { reply = XDocument.Parse(text); }
+        try { reply = ParseSoap(text); }
         catch (System.Xml.XmlException ex) { throw new InvalidOperationException($"{http.BaseUri.Host} : réponse WS-Management illisible.", ex); }
         if (reply.Descendants().FirstOrDefault(e => e.Name.LocalName == "Fault") is not { } fault) return reply;
         var reason = fault.Descendants().FirstOrDefault(e => e.Name.LocalName == "Text")?.Value ?? "faute SOAP";

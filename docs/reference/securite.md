@@ -15,6 +15,13 @@
 - Connexion (`POST /api/auth/login`) : recherche de l'utilisateur dans l'AD par le compte
   de service, puis **bind LDAP avec le DN et le mot de passe de l'utilisateur** — c'est
   l'AD qui valide le mot de passe.
+- Essais de mot de passe : au-delà de dix **échecs** par minute pour un même identifiant
+  (`RateLimit:LoginPerMinute`), `429` jusqu'à la minute suivante, sans interroger l'annuaire.
+  Le compte se fait par identifiant, pas par adresse : derrière un reverse proxy, ou à la
+  sortie d'un même bureau, beaucoup d'utilisateurs partagent la même. Une connexion réussie ne compte pas. Ce que cette limite ne
+  fait pas : elle n'arrête pas des essais répartis sur beaucoup d'identifiants, et des échecs
+  volontaires peuvent retarder d'une minute la connexion d'un compte. La politique de
+  verrouillage de l'annuaire reste la protection principale.
 - Rôle déterminé par l'appartenance (`memberOf`) aux groupes configurés ; aucun groupe ⇒
   connexion refusée.
 - Annuaire injoignable (serveur absent, compte de service refusé) : 503 « Annuaire
@@ -105,7 +112,7 @@ est toujours vérifié ; « Aucun » chiffrement ne convient qu'à un relais du 
 | Port | Service | Contenu |
 |---|---|---|
 | 80 | `web` (nginx) | Frontend + proxy `/api/` |
-| 8080 | `api` | API **et Swagger** (`/swagger`), exposés directement |
+| 8080 | `api` | API, exposée directement ; Swagger (`/swagger`) seulement avec `Swagger:Enabled` |
 | 8081 | `api` (port interne) | Routes `/internal/…` du conteneur des fonctionnalités optionnelles et sondes, rien d'autre ; **jamais publié** hors du réseau compose ([OPT-11](fonctionnalites-optionnelles.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)) |
 | — | `db` | Non publié hors du réseau compose |
 | sortant | `api` (découverte) | Ping, ports TCP témoins, SNMP (UDP 161) vers les réseaux des tâches de scan, LDAP vers l'annuaire : à ouvrir par le pare-feu vers les seuls réseaux à inventorier ([CFG-46](processus/gestion-de-la-configuration.md)) |
@@ -156,11 +163,11 @@ les versions de Tafarina ne les portent plus depuis la 1.4.0.
 | LDAP | ✅ LDAPS (636) pris en charge, avec l'autorité de l'annuaire (`Ldap:CaCertificatePath`) ; validation du certificat et du nom jamais désactivée ([exploitation § LDAPS](exploitation.md#ldaps)). Par défaut `UseSsl: false`, port 389 : mots de passe utilisateurs en clair sur le réseau | `UseSsl: true`, port 636 |
 | Transport | ✅ `docker-compose.https.yml` : reverse proxy TLS (Caddy), seuls 80 (redirection) et 443 publiés ([exploitation § HTTPS](exploitation.md#https)). Par défaut, HTTP sur le port 80 | Lancer avec ce fichier |
 | CORS | ✅ Aucune origine externe par défaut ; `Cors:AllowedOrigins` les liste, sans cookie (S3) | Laisser vide si le frontend passe par nginx (même origine) |
-| Exposition | API et Swagger publiés sur 8080 | API joignable seulement via nginx ; Swagger désactivé en production |
-| Jeton côté navigateur | ✅ Cookie `HttpOnly`, `SameSite=Strict`, en-tête anti-CSRF, CSP servie par nginx ([ADR-0018](../decisions/adr-0018-jeton-en-cookie-httponly-et-csp.md)) ; non `Secure` en HTTP seul | HTTPS ([S2](exploitation.md#https)) pour un cookie `Secure` |
+| Exposition | API publiée sur 8080 ; ✅ Swagger désactivé hors développement (`Swagger:Enabled`) | API joignable seulement via nginx |
+| Jeton côté navigateur | ✅ Cookie `HttpOnly`, `SameSite=Strict`, en-tête anti-CSRF, CSP servie par nginx ([ADR-0018](../decisions/adr-0018-jeton-en-cookie-httponly-et-csp.md)) ; non `Secure` en HTTP seul, ni derrière un proxy HTTPS non déclaré (signalé dans Administration › Santé) | HTTPS ([S2](exploitation.md#https)) et [proxy déclaré](exploitation.md#proxy-déclaré) pour un cookie `Secure` |
 | Conteneurs | ✅ `api`, `features` et `mcp` tournent sous l'utilisateur sans privilège de l'image, sans capacité, système de fichiers en lecture seule sauf `/tmp` ; l'image de l'interface installe les versions du fichier de verrouillage (`npm ci`), celles que la CI contrôle | Garder ces réglages dans une adaptation du compose ; un fichier monté dans l'API doit être lisible de l'utilisateur 1654 |
 | Révocation | Aucune avant expiration | Durée courte et/ou contrôle de l'appartenance AD |
-| Tentatives de connexion | Aucune limitation de débit | Limitation par IP et par compte |
+| Tentatives de connexion | ✅ Dix échecs par minute et par identifiant (`RateLimit:LoginPerMinute`), puis `429` ; rien par adresse, partagée derrière un proxy ([§ Identité](#identité-et-authentification)) | Politique de verrouillage de l'annuaire |
 
 **Dépendances** — contrôle : `dotnet list package --vulnerable --include-transitive`
 (backend) et `npm audit` (frontend). Corrigé le 2026-10-06 (`8f918a1`) :

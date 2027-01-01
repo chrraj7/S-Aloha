@@ -40,7 +40,7 @@ l'organisation ; le rapport entre au sas de staging comme les autres actifs déc
 | Couche | Choix | Notes |
 |---|---|---|
 | Frontend | React 19 + Vite 8, react-router 7 | Build statique servi par nginx ; aucune dépendance UI lourde (CSS natif à jetons, voir [frontend.md](frontend.md)) ; React Flow (`@xyflow/react`) pour les seules cartes de la CMDB, dans un morceau chargé au premier affichage d'une carte ([ADR-0031](../decisions/adr-0031-cartographie-et-resilience.md)) |
-| Backend | ASP.NET Core 11 Web API (.NET 11, maintenu jusqu'en novembre 2028) | Controllers REST, Swagger exposé sur `/swagger` (Swashbuckle 11, OpenAPI 3) |
+| Backend | ASP.NET Core 11 Web API (.NET 11, maintenu jusqu'en novembre 2028) | Controllers REST, Swagger sur `/swagger` en développement ou avec `Swagger:Enabled` (Swashbuckle 11, OpenAPI 3) |
 | ORM | Entity Framework Core 11 (11.0.1) | Provider Npgsql ; schéma par migrations EF, appliquées au démarrage ([ADR-0008](../decisions/adr-0008-migrations-ef.md)) |
 | Base | PostgreSQL 16 (provider Npgsql EF 11.0.0) | Remplaçable par SQL Server (provider EF + image du compose) |
 | Annuaire | Novell.Directory.Ldap.NETStandard 4 (API asynchrone) | Bind de service pour la recherche, bind utilisateur pour l'authentification ; référents AD ignorés, y compris dans la liste des membres des groupes de rôle (ADM-10) et la synchronisation de la découverte ; annuaire injoignable (serveur absent, compte de service refusé, délai `Ldap:TimeoutSeconds` dépassé) : 503 « Annuaire injoignable » à la connexion et à la recherche, jamais « identifiants invalides » (R6, R7) |
@@ -287,7 +287,7 @@ Détails (registre des modules, thème, design) : [frontend.md](frontend.md).
 
 - `docker compose up -d --build` : build multi-étapes (SDK .NET → runtime ASP.NET ; node → nginx), projet compose `tafarina`.
   Les images de base sont désignées par leur nom qualifié (`docker.io/library/…`), accepté par Docker et exigé par buildah.
-- Frontend exposé sur **:80**, API sur **:8080** (Swagger : `/swagger`).
+- Frontend exposé sur **:80**, API sur **:8080** (Swagger : `/swagger`, avec `Swagger:Enabled`).
 - Configuration, Active Directory, mise à jour d'une installation existante : [`exploitation.md`](exploitation.md).
 - Points de durcissement avant production : [`securite.md`](securite.md#points-de-durcissement-avant-production).
 
