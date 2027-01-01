@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231085253_AgentEnrollmentApproval";
+    public override string LastMigrationId => "20270101175345_RegisterIndexes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1395,12 +1395,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("CreatedAt");
+
                 b.HasIndex("PerimeterId");
 
                 b.HasIndex("Reference")
                     .IsUnique();
 
                 b.HasIndex("StandardModelId");
+
+                b.HasIndex("PerimeterId", "CreatedAt");
 
                 b.ToTable("Changes");
             });
@@ -1630,10 +1634,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("CreatedAt");
+
                 b.HasIndex("PerimeterId");
 
                 b.HasIndex("Reference")
                     .IsUnique();
+
+                b.HasIndex("PerimeterId", "CreatedAt");
 
                 b.ToTable("Assessments");
             });
@@ -1969,10 +1977,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("CreatedAt");
+
                 b.HasIndex("PerimeterId");
 
                 b.HasIndex("Reference")
                     .IsUnique();
+
+                b.HasIndex("PerimeterId", "CreatedAt");
 
                 b.ToTable("Improvements");
             });
@@ -2155,6 +2167,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("CreatedAt");
+
                 b.HasIndex("ParentId");
 
                 b.HasIndex("PerimeterId");
@@ -2163,6 +2177,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.HasIndex("ServiceId");
+
+                b.HasIndex("PerimeterId", "CreatedAt");
 
                 b.ToTable("Incidents");
             });
@@ -2347,10 +2363,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("CreatedAt");
+
                 b.HasIndex("PerimeterId");
 
                 b.HasIndex("Reference")
                     .IsUnique();
+
+                b.HasIndex("PerimeterId", "CreatedAt");
 
                 b.ToTable("KnowledgeArticles");
             });
@@ -2610,12 +2630,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("CreatedAt");
+
                 b.HasIndex("PerimeterId");
 
                 b.HasIndex("Reference")
                     .IsUnique();
 
                 b.HasIndex("ServiceId");
+
+                b.HasIndex("PerimeterId", "CreatedAt");
 
                 b.ToTable("Problems");
             });
@@ -2923,10 +2947,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("CreatedAt");
+
                 b.HasIndex("PerimeterId");
 
                 b.HasIndex("Reference")
                     .IsUnique();
+
+                b.HasIndex("PerimeterId", "CreatedAt");
 
                 b.ToTable("Projects");
             });
@@ -3365,6 +3393,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("CreatedAt");
+
                 b.HasIndex("PerimeterId");
 
                 b.HasIndex("Reference")
@@ -3372,6 +3402,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("IncidentId", "Regime")
                     .IsUnique();
+
+                b.HasIndex("PerimeterId", "CreatedAt");
 
                 b.ToTable("RegulatoryNotifications");
             });
@@ -3725,6 +3757,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("AppCode");
 
+                b.HasIndex("CreatedAt");
+
                 b.HasIndex("MacAddress");
 
                 b.HasIndex("PerimeterId");
@@ -3733,6 +3767,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.HasIndex("SerialNumber");
+
+                b.HasIndex("PerimeterId", "CreatedAt");
 
                 b.ToTable("ConfigurationItems");
             });
@@ -4482,12 +4518,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("CreatedAt");
+
                 b.HasIndex("IncidentId");
 
                 b.HasIndex("PerimeterId");
 
                 b.HasIndex("Reference")
                     .IsUnique();
+
+                b.HasIndex("PerimeterId", "CreatedAt");
 
                 b.ToTable("ContinuityExercises");
             });
@@ -5607,10 +5647,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("CreatedAt");
+
                 b.HasIndex("PerimeterId");
 
                 b.HasIndex("Reference")
                     .IsUnique();
+
+                b.HasIndex("PerimeterId", "CreatedAt");
 
                 b.ToTable("Services");
             });
@@ -5724,12 +5768,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("CreatedAt");
+
                 b.HasIndex("PerimeterId");
 
                 b.HasIndex("Reference")
                     .IsUnique();
 
                 b.HasIndex("ServiceId");
+
+                b.HasIndex("PerimeterId", "CreatedAt");
 
                 b.ToTable("Agreements");
             });
@@ -6007,12 +6055,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("CatalogItemId");
 
+                b.HasIndex("CreatedAt");
+
                 b.HasIndex("PerimeterId");
 
                 b.HasIndex("Reference")
                     .IsUnique();
 
                 b.HasIndex("ServiceId");
+
+                b.HasIndex("PerimeterId", "CreatedAt");
 
                 b.ToTable("ServiceRequests");
             });

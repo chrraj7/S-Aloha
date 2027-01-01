@@ -319,6 +319,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                 .OnDelete(DeleteBehavior.Restrict);
             b.Entity(type).HasIndex(nameof(IHasPerimeter.PerimeterId));
         }
+        // #957 : chaque registre se lit du plus récent au plus ancien, dans les périmètres de l'utilisateur ; sans ces index,
+        // chaque page triait et filtrait la table entière.
+        foreach (var type in b.Model.GetEntityTypes().Select(t => t.ClrType)
+                     .Where(t => typeof(Records.Record).IsAssignableFrom(t)).ToList())
+        {
+            b.Entity(type).HasIndex(nameof(Records.Record.CreatedAt));
+            b.Entity(type).HasIndex(nameof(Records.Record.PerimeterId), nameof(Records.Record.CreatedAt));
+        }
 
         b.Entity<Administration.DuplicateDismissal>().HasIndex(d => new { d.Type, d.FirstId, d.SecondId }).IsUnique();
         // SOC-25 : pièces jointes d'un enregistrement.
