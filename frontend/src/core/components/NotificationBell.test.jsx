@@ -84,4 +84,37 @@ describe('Cloche des notifications (SOC-21)', () => {
     await act(async () => { document.dispatchEvent(new Event('visibilitychange')); await vi.advanceTimersByTimeAsync(0) })
     expect(list).toHaveBeenCalledTimes(3)
   })
+
+  // La lecture partagée survit au démontage : après une déconnexion (sans rechargement), la cloche du compte suivant ne
+  // doit montrer ni le compteur ni la liste du précédent, même avant la réponse de sa propre lecture.
+  it('démontée puis remontée avant la réponse de la lecture, la cloche ne montre rien du compte précédent', async () => {
+    list.mockImplementationOnce(() => Promise.resolve({ unread: 3, items: [
+      { id: 9, targetType: 'incident', targetId: 7, reference: 'INC-2026-0007', title: 'Secret A', event: 'Confié à vous',
+        actorDisplayName: 'Marc', createdAt: '2026-10-13T08:00:00Z', read: false }] }))
+    const first = render(<MemoryRouter><NotificationBell /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Notifications : 3 non lue(s)' }))
+    expect(screen.getByText('Secret A')).toBeTruthy()
+    first.unmount()
+
+    list.mockImplementationOnce(() => new Promise(() => {}))
+    render(<MemoryRouter><NotificationBell /></MemoryRouter>)
+    expect(screen.queryByRole('button', { name: /3 non lue/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
+    expect(screen.queryByText('Secret A')).toBeNull()
+  })
+
+  it('une lecture du compte précédent qui répond après le démontage n’est ni affichée ni reprise', async () => {
+    let answerOld
+    list.mockImplementationOnce(() => new Promise(r => { answerOld = r }))
+    const first = render(<MemoryRouter><NotificationBell /></MemoryRouter>)
+    first.unmount()
+
+    list.mockImplementationOnce(() => new Promise(() => {}))
+    render(<MemoryRouter><NotificationBell /></MemoryRouter>)
+    // La remontée demande sa propre lecture au lieu d'attendre celle du compte précédent.
+    expect(list).toHaveBeenCalledTimes(2)
+    await act(async () => { answerOld({ unread: 4, items: [] }) })
+    expect(screen.queryByRole('button', { name: /4 non lue/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeTruthy()
+  })
 })
