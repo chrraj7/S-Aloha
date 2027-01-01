@@ -405,6 +405,21 @@ function SshHostKeys({ isAdmin }) {
 }
 
 const VALIDITY = [1, 7, 30, 90]
+// CFG-59 : l'API accorde 500 identités au plus par envoi ; au-delà, l'accord groupé envoie par lots.
+const APPROVAL_BATCH = 500
+const shortName = host => host.split('.')[0].toLowerCase()
+
+/**
+ * Accord groupé : identités en attente qui s'accordent ensemble, et celles qui partagent leur nom court
+ * dans un même périmètre — accordées ensemble, seule la dernière enrôlée resterait active (chacune
+ * remplace l'agent en place sous ce nom) : elles s'accordent une à une.
+ */
+function groupApproval(pending) {
+  const count = new Map()
+  const key = a => `${a.perimeterId}|${shortName(a.hostname)}`
+  pending.forEach(a => count.set(key(a), (count.get(key(a)) ?? 0) + 1))
+  return { together: pending.filter(a => count.get(key(a)) === 1), oneByOne: pending.filter(a => count.get(key(a)) > 1) }
+}
 
 /**
  * Agents d'inventaire (CFG-58 à CFG-62, ADR-0026) : jetons d'enrôlement, affichés une seule fois ;
@@ -435,13 +450,16 @@ function Agents() {
   const approve = list => confirmAction({
     title: list.length > 1 ? `Accorder les ${list.length} agents en attente ?` : `Accorder l’agent de ${list[0].hostname} ?`,
     body: 'Ce nom est déjà connu du périmètre : accordée, l’identité remplace l’agent en place sous ce nom, révoqué, et ses rapports tiennent à jour l’actif et le CI. N’accordez qu’un poste que vous avez installé.',
-    confirmLabel: 'Accorder' }).then(ok => ok && run(api.discovery.agents.approve(list.map(a => a.id))))
+    confirmLabel: 'Accorder' }).then(ok => ok && run((async () => {
+      const ids = list.map(a => a.id)
+      for (let i = 0; i < ids.length; i += APPROVAL_BATCH) await api.discovery.agents.approve(ids.slice(i, i + APPROVAL_BATCH))
+    })()))
   const refuse = a => confirmAction({ title: `Refuser l’agent de ${a.hostname} ?`, body: 'Son identité est révoquée ; l’agent en place sous ce nom continue.', confirmLabel: 'Refuser', danger: true })
     .then(ok => ok && run(api.discovery.agents.revoke(a.id)))
   const saveInterval = (p, hours) => run(api.discovery.agents.setInterval(p.id, Number(hours)))
   if (!data || !tokens) return error ? <Notice tone="error">{error}</Notice> : <Loading />
   const many = data.perimeters.length > 1
-  const pending = data.agents.filter(a => a.pendingSince && !a.revokedAt)
+  const { together, oneByOne } = groupApproval(data.agents.filter(a => a.pendingSince && !a.revokedAt))
   return (
     <>
       <p className="muted small tab-intro">
@@ -478,8 +496,11 @@ function Agents() {
       ]} />
 
       <h3 className="agents-heading">Agents</h3>
-      {pending.length > 1 && <p className="small">{pending.length} agents attendent un accord.{' '}
-        <button className="btn ghost small" onClick={() => approve(pending)}>Accorder les {pending.length} agents en attente</button></p>}
+      {together.length > 1 && <p className="small">{together.length} agents attendent un accord.{' '}
+        <button className="btn ghost small" onClick={() => approve(together)}>Accorder les {together.length} agents en attente</button></p>}
+      {oneByOne.length > 0 && <p className="small" role="note">
+        {oneByOne.length} identités en attente partagent un même nom dans leur périmètre ({[...new Set(oneByOne.map(a => a.hostname))].join(', ')}) :
+        elles ne font pas partie de l’accord groupé et s’accordent une à une, chaque accord remplaçant l’agent en place sous ce nom.</p>}
       <DataTable compact rows={data.agents} empty="Aucun agent enrôlé." columns={[
         { h: 'Poste', v: a => <><b>{a.hostname}</b><div className="small muted">{a.operatingSystem}</div></> },
         many && { h: 'Périmètre', className: 'small', v: a => perimeterName(perimeters, a.perimeterId) },
