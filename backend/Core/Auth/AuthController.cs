@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Tafarina.Api.Core.Auth;
 
@@ -12,6 +13,7 @@ namespace Tafarina.Api.Core.Auth;
 public class AuthController(IAuthenticator directory, TokenService tokens, Data.AppDbContext db, ILogger<AuthController> logger) : ControllerBase
 {
     [HttpPost("login")]
+    [EnableRateLimiting("login")]
     public async Task<ActionResult<LoginResponse>> Login(LoginRequest req)
     {
         if (string.IsNullOrWhiteSpace(req.Username) || string.IsNullOrWhiteSpace(req.Password))

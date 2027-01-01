@@ -1,0 +1,3 @@
+### Modifié
+
+- **API et serveur web** : Swagger/OpenAPI n'est plus actif par défaut hors développement (`Swagger:Enabled` pour l'activer) et exclut les routes internes ; `X-Forwarded-Proto` n'est accepté que depuis les proxies déclarés (`ForwardedHeaders:KnownProxies` / `ForwardedHeaders:KnownNetworks`, réseaux privés déclarés dans `docker-compose.yml`) ; limitation de débit sur la connexion et la recherche dans l'annuaire (`RateLimit:LoginPerMinute`, `RateLimit:DirectoryPerMinute`, réponse `429`) ; téléversement des pièces jointes par flux borné en fichier temporaire sans double copie en mémoire ; lecture XML WS-Management bornée et sans DTD ; en-têtes `X-Frame-Options: DENY` et `Permissions-Policy` dans `nginx.conf` et HSTS dans `https/Caddyfile`.

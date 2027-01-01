@@ -112,12 +112,29 @@ builder.Services.AddAuthentication(SessionOrToken)
     // OPT-10 : le conteneur des fonctionnalités optionnelles, sur le port interne seulement (OPT-11).
     .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, Tafarina.Api.Core.Features.ContainerTokenHandler>(
         Tafarina.Api.Core.Features.ContainerTokenHandler.SchemeName, null);
-// Derrière nginx : HTTPS se lit dans X-Forwarded-Proto (cookie Secure) ; seul ce schéma est repris.
+// Derrière nginx : HTTPS se lit dans X-Forwarded-Proto (cookie Secure) depuis les seuls proxies déclarés.
+// Par défaut, seul le bouclage est cru ; en conteneur, ForwardedHeaders:KnownNetworks ou KnownProxies désigne le proxy.
 builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
 {
     o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
-    o.KnownIPNetworks.Clear();
-    o.KnownProxies.Clear();
+    foreach (var proxy in builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [])
+        if (System.Net.IPAddress.TryParse(proxy.Trim(), out var ip)) o.KnownProxies.Add(ip);
+    foreach (var network in builder.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [])
+        if (System.Net.IPNetwork.TryParse(network.Trim(), out var cidr)) o.KnownIPNetworks.Add(cidr);
+});
+
+// Limitation de débit sur la connexion et la recherche dans l'annuaire (réponse 429).
+var loginLimit = Math.Max(1, builder.Configuration.GetValue("RateLimit:LoginPerMinute", 10));
+var directoryLimit = Math.Max(1, builder.Configuration.GetValue("RateLimit:DirectoryPerMinute", 30));
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy("login", ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "inconnu",
+        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = loginLimit, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    o.AddPolicy("directory", ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        ctx.User.Identity?.Name ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "inconnu",
+        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = directoryLimit, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 
 builder.Services.AddAuthorizationBuilder()
@@ -148,7 +165,8 @@ builder.Services.AddControllers().AddJsonOptions(o =>
 // O1 : sondes de l'orchestrateur ; seule la disponibilité interroge la base.
 builder.Services.AddHealthChecks().AddCheck<DatabaseReady>("database", tags: ["ready"]);
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(o =>
+    o.DocInclusionPredicate((_, api) => !(api.RelativePath ?? "").StartsWith("internal/", StringComparison.OrdinalIgnoreCase)));
 // S3 : origines externes admises, aucune par défaut — le frontend passe par nginx (même
 // origine) et Vite proxifie /api en développement. Sans cookie : le jeton porte l'appel.
 // #239 : l'en-tête Origin n'a jamais de barre finale et WithOrigins compare tel quel : une
@@ -175,8 +193,11 @@ if (migrateOnly)
     return;
 }
 
-app.UseSwagger();
-app.UseSwaggerUI();
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue("Swagger:Enabled", false))
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 app.Use(Telemetry.TraceparentHeader);
 // OPT-11 : routes internes sur le port interne seulement, et rien d'autre sur ce port.
 app.Use(Tafarina.Api.Core.Features.InternalPort.Guard(app.Configuration));
@@ -185,6 +206,7 @@ app.UseCors();
 app.UseAuthentication();
 app.Use(SessionCookie.CsrfGuard);
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
 // O1 : vie = le processus répond ; disponibilité = la base aussi (503 sinon). Sans jeton,
 // réponse réduite à l'état (« Healthy », « Unhealthy »).
