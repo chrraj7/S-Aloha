@@ -103,6 +103,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         var errors = new List<object>();
         var accepted = new List<ConfigurationItemDto>();
         var seen = new HashSet<string>();
+        var checkedLines = new List<(int Line, ConfigurationItemDto Dto, ConfigurationItem Probe, string? Error)>();
         for (var n = 1; n < rows.Count; n++)
         {
             var row = rows[n];
@@ -114,34 +115,69 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
             var probe = new ConfigurationItem { PerimeterId = perimeterId.Value };
             var error = Fill(probe, line, true) ?? await ValidateAsync(probe)
                 ?? Allowed.Check("Statut", line.Status, Statuses)
-                ?? await CheckStatusAsync(probe, line.Status!) ?? await ConflictAsync(probe);
+                ?? await CheckStatusAsync(probe, line.Status!);
+            checkedLines.Add((n + 1, line, probe, error));
+        }
+        // CFG-17 : les CI non retirés, de tous les périmètres, qui portent déjà le nom d'une ligne, lus une fois pour tout le
+        // fichier (#1015 : une requête par ligne) ; même comparaison que CiRules.ConflictAsync, sans tenir compte de la casse.
+        var names = checkedLines.Where(c => c.Error is null).Select(c => c.Probe.Title.ToLower()).Distinct().ToList();
+        var taken = (await Db.ConfigurationItems.AsNoTracking().Where(c => c.Status != "Retiré" && names.Contains(c.Title.ToLower()))
+                .Select(c => new { c.Environment, Title = c.Title.ToLower(), c.Reference }).ToListAsync())
+            .GroupBy(c => (c.Environment, c.Title)).ToDictionary(g => g.Key, g => g.First().Reference);
+        foreach (var (lineNumber, line, probe, checkedError) in checkedLines)
+        {
+            var error = checkedError;
+            if (error is null && probe.Status != "Retiré" && taken.TryGetValue((probe.Environment, probe.Title.ToLower()), out var twin))
+                error = $"Un CI « {probe.Title} » existe déjà en {probe.Environment} ({twin}).";
+            // Code applicatif et numéro de série : l'import n'en porte pas ; s'il en portait, le contrôle complet s'applique.
+            if (error is null && (probe.AppCode is not null || probe.SerialNumber is not null)) error = await ConflictAsync(probe);
             // CFG-17 : un nom par environnement, aussi entre les lignes du fichier.
             if (error is null && !seen.Add($"{probe.Title.ToLowerInvariant()}|{probe.Environment}"))
                 error = $"« {probe.Title} » figure deux fois pour l'environnement {probe.Environment} dans le fichier.";
-            if (error is not null) errors.Add(new { Line = n + 1, Name = line.Title, Message = error });
+            if (error is not null) errors.Add(new { Line = lineNumber, Name = line.Title, Message = error });
             else accepted.Add(line);
         }
         if (errors.Count > 0)
             return BadRequest(new { message = $"{errors.Count} ligne(s) refusée(s) : rien n'a été importé.", Created = 0, Errors = errors });
         if (dryRun) return Ok(new { message = $"{accepted.Count} CI prêts à importer.", Created = 0, Ready = accepted.Count, Errors = errors });
 
-        await using var tx = await Db.Database.BeginTransactionAsync();
-        var created = new List<string>();
-        foreach (var line in accepted)
+        // Une plage de références réservée, puis des lots enregistrés et oubliés du suivi d'EF Core : un enregistrement par
+        // CI relisait tous les CI déjà suivis (#1015). Une création simultanée qui prend une référence de la plage fait
+        // reprendre l'import entier, comme une création seule (References.CreateAsync).
+        for (var attempt = 1; ; attempt++)
         {
-            var e = await References.CreateAsync(Db, Code, () =>
+            await using var tx = await Db.Database.BeginTransactionAsync();
+            var created = await References.ReserveAsync<ConfigurationItem>(Db, Code, accepted.Count);
+            try
             {
-                var x = new ConfigurationItem { PerimeterId = perimeterId.Value };
-                Fill(x, line, true);
-                x.Status = line.Status!;
-                x.CreatedBy = Me; x.CreatedByDisplayName = MyDisplay;
-                return x;
-            });
-            created.Add(e.Reference);
+                for (var i = 0; i < accepted.Count; i++)
+                {
+                    var x = new ConfigurationItem { PerimeterId = perimeterId.Value };
+                    Fill(x, accepted[i], true);
+                    x.Status = accepted[i].Status!;
+                    x.CreatedBy = Me; x.CreatedByDisplayName = MyDisplay;
+                    x.Reference = created[i];
+                    Db.ConfigurationItems.Add(x);
+                    if ((i + 1) % ImportBatch != 0 && i < accepted.Count - 1) continue;
+                    await Db.SaveChangesAsync();
+                    Db.ChangeTracker.Clear();
+                }
+                await tx.CommitAsync();
+                return Ok(new { message = $"{created.Count} CI importés.", Created = created.Count, References = created, Errors = errors });
+            }
+            catch (DbUpdateException) when (attempt < ImportAttempts)
+            {
+                await tx.RollbackAsync();
+                Db.ChangeTracker.Clear();
+                // Toute autre erreur d'enregistrement que la collision de référence remonte telle quelle.
+                if (!await Db.ConfigurationItems.AnyAsync(c => created.Contains(c.Reference))) throw;
+                await Task.Delay(Random.Shared.Next(5, 25 * attempt));
+            }
         }
-        await tx.CommitAsync();
-        return Ok(new { message = $"{created.Count} CI importés.", Created = created.Count, References = created, Errors = errors });
     }
+
+    private const int ImportBatch = 500;
+    private const int ImportAttempts = 10;
 
     /// <summary>CFG-15 : le propriétaire (ou un gestionnaire) atteste que la fiche est exacte.</summary>
     [HttpPost("{id:int}/verify")]

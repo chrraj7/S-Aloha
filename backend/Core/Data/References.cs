@@ -51,6 +51,20 @@ public static class References
         }
     }
 
+    /// <summary>
+    /// <paramref name="count"/> références qui se suivent, à partir de la prochaine, pour une création en lot (import CFG-30,
+    /// #1015) : l'appelant les pose et enregistre. Deux créations simultanées lisent le même maximum : l'index unique
+    /// tranche, et l'appelant qui perd relit et réessaie, comme <see cref="CreateAsync"/>.
+    /// </summary>
+    public static async Task<List<string>> ReserveAsync<T>(AppDbContext db, string code, int count)
+        where T : class, IHasReference
+    {
+        var year = Organisation.OrganisationClock.TodayIn(await Organisation.OrganisationClock.ZoneAsync(db), DateTime.UtcNow).Year;
+        var prefix = $"{code}-{year}-";
+        var first = int.Parse((await NextAsync(db.Set<T>(), code, year))[prefix.Length..]);
+        return Enumerable.Range(first, count).Select(n => $"{prefix}{n:D4}").ToList();
+    }
+
     private static async Task<string> NextAsync<T>(DbSet<T> set, string code, int year) where T : class, IHasReference
     {
         var prefix = $"{code}-{year}-";

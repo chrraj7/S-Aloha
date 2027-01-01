@@ -67,6 +67,69 @@ public class ConfigurationLot3Tests(ApiFixture api)
     }
 
     [Fact]
+    public async Task CFG_30_le_controle_et_l_import_ne_font_pas_une_requete_par_ligne()
+    {
+        // #1015 : une requête par ligne au contrôle (unicité du nom), quatre de plus par CI à l'import.
+        var admin = api.Client("Admin", "admin.cfg30q");
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        static string Csv(string tag, string batch, int lines) =>
+            "nom;type\n" + string.Concat(Enumerable.Range(0, lines).Select(i => $"srv-{batch}-{i:000}-{tag};Serveur\n"));
+        using var sql = new ResilienceTests.SqlCounter(api);
+        async Task<int> Count(string url, string csv)
+        {
+            sql.Take();
+            await Json(await admin.PostAsJsonAsync(url, new { csv }));
+            return sql.Take();
+        }
+        var (dryFew, dryMany) = (await Count("/api/configuration-items/import?dryRun=true", Csv(tag, "a", 5)),
+            await Count("/api/configuration-items/import?dryRun=true", Csv(tag, "b", 45)));
+        Assert.True(dryMany - dryFew < 10, $"Contrôle : {dryFew} commandes SQL pour 5 lignes, {dryMany} pour 45.");
+        var (few, many) = (await Count("/api/configuration-items/import", Csv(tag, "c", 5)),
+            await Count("/api/configuration-items/import", Csv(tag, "d", 45)));
+        Assert.True(many - few < 10, $"Import : {few} commandes SQL pour 5 lignes, {many} pour 45.");
+
+        await using var db = api.Database();
+        var created = await db.ConfigurationItems.Where(c => c.Title.StartsWith("srv-d-") && c.Title.EndsWith(tag)).ToListAsync();
+        Assert.Equal(45, created.Count);
+        Assert.Equal(45, created.Select(c => c.Reference).Distinct().Count());
+        var ids = created.Select(c => c.Id).ToList();
+        Assert.Equal(45, await db.AuditEntries.CountAsync(a => a.EntityType == "ci" && ids.Contains(a.EntityId) && a.Action == "Création"));
+    }
+
+    [Fact]
+    public async Task CFG_30_CFG_17_un_nom_pris_dans_un_autre_perimetre_est_refuse_quelle_que_soit_la_casse()
+    {
+        var admin = api.Client("Admin", "admin.cfg30p");
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var other = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = $"Autre {tag}" })));
+        var taken = await Json(await admin.PostAsJsonAsync("/api/configuration-items", new
+        {
+            title = $"SRV-Pris-{tag}", ciType = "Serveur", environment = "Production", status = "En service", perimeterId = other,
+            ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
+        }));
+        var retired = await Json(await admin.PostAsJsonAsync("/api/configuration-items", new
+        {
+            title = $"srv-retire-{tag}", ciType = "Serveur", environment = "Production", status = "En service", perimeterId = other,
+            ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
+        }));
+        await using (var db = api.Database())
+            await db.ConfigurationItems.Where(c => c.Id == Id(retired)).ExecuteUpdateAsync(u => u.SetProperty(c => c.Status, "Retiré"));
+
+        // Import dans le périmètre par défaut : le nom pris ailleurs, en Production, est refusé ; en Recette, il est libre.
+        var csv = $"nom;type;environnement\nsrv-pris-{tag};Serveur;Production\nsrv-pris-{tag};Serveur;Recette\nSRV-RETIRE-{tag};Serveur;Production\n";
+        var refused = await admin.PostAsJsonAsync("/api/configuration-items/import?dryRun=true", new { csv });
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        var error = Assert.Single(JsonDocument.Parse(await refused.Content.ReadAsStringAsync()).RootElement.GetProperty("errors").EnumerateArray());
+        Assert.Equal(2, error.GetProperty("line").GetInt32());
+        Assert.Contains(taken.GetProperty("reference").GetString()!, error.GetProperty("message").GetString());
+
+        // Sans la ligne refusée, le nom d'un CI retiré reste disponible.
+        var done = await Json(await admin.PostAsJsonAsync("/api/configuration-items/import",
+            new { csv = $"nom;type;environnement\nsrv-pris-{tag};Serveur;Recette\nSRV-RETIRE-{tag};Serveur;Production\n" }));
+        Assert.Equal(2, done.GetProperty("created").GetInt32());
+    }
+
+    [Fact]
     public async Task CFG_30_un_import_de_plus_de_5_Mo_est_refuse_avant_d_etre_lu()
     {
         var admin = api.Client("Admin", "admin.cfg30");
