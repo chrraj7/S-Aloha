@@ -63,4 +63,52 @@ public class SlaBackfillTests(ApiFixture api)
             Assert.Equal(0, await IncidentSla.BackfillAsync(db));
         }
     }
+
+    [Fact]
+    public async Task INC_21_le_rattrapage_lit_les_SLA_une_fois_pour_tous_les_incidents()
+    {
+        // #961 : chaque échéance relisait le fuseau, les SLA du service et le service, deux fois par incident.
+        var m = api.Client("Manager");
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var covered = await Service(m, $"Lot SLA {tag}");
+        object Sla(string? status) => new
+        {
+            title = $"SLA lot {tag}", serviceId = Id(covered), customer = "RH", status, validFrom = DateTime.UtcNow.Date.AddDays(-1),
+            resolutionHoursP1 = 4, resolutionHoursP2 = 8, resolutionHoursP3 = 24, resolutionHoursP4 = 72,
+            responseHoursP1 = 1, responseHoursP2 = 2, responseHoursP3 = 4, responseHoursP4 = 8
+        };
+        var sla = await Json(await m.PostAsJsonAsync("/api/agreements", Sla(null)));
+        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla("En vigueur")));
+        var ids = new List<int> { await Incident(m, $"Lot {tag} 00", $"Lot SLA {tag}") };
+        async Task<Dictionary<int, (DateTime?, DateTime?)>> Erase()
+        {
+            await using var db = api.Database();
+            var due = await db.Incidents.AsNoTracking().Where(i => ids.Contains(i.Id))
+                .ToDictionaryAsync(i => i.Id, i => (i.ResolutionDueAt, i.ResponseDueAt));
+            await db.Incidents.Where(i => ids.Contains(i.Id)).ExecuteUpdateAsync(s => s
+                .SetProperty(i => i.ResolutionDueAt, (DateTime?)null).SetProperty(i => i.ResponseDueAt, (DateTime?)null));
+            return due;
+        }
+        async Task<int> Backfill(ResilienceTests.SqlCounter sql)
+        {
+            await using var db = api.Database();
+            sql.Take();
+            await IncidentSla.BackfillAsync(db);
+            return sql.Take();
+        }
+
+        using var sql = new ResilienceTests.SqlCounter(api);
+        await Erase();
+        var before = await Backfill(sql);
+        for (var i = 1; i <= 20; i++) ids.Add(await Incident(m, $"Lot {tag} {i:00}", $"Lot SLA {tag}"));
+        var declared = await Erase();
+        var after = await Backfill(sql);
+        Assert.True(after - before < 20, $"{before} commandes SQL pour un incident, {after} pour vingt et un : les SLA sont relus par incident.");
+
+        // Mêmes échéances que celles posées à la déclaration.
+        await using var check = api.Database();
+        var rebuilt = await check.Incidents.AsNoTracking().Where(i => ids.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => (i.ResolutionDueAt, i.ResponseDueAt));
+        Assert.All(ids.Skip(1), id => Assert.Equal(declared[id], rebuilt[id]));
+        Assert.All(rebuilt.Values, d => { Assert.NotNull(d.ResolutionDueAt); Assert.NotNull(d.ResponseDueAt); });
+    }
 }
