@@ -60,13 +60,17 @@ public class ProblemChangeLot3Tests(ApiFixture api)
             name = $"Mise à jour mensuelle {Guid.NewGuid():N}"[..30], implementationPlan = "Appliquer les correctifs", backoutPlan = "Restaurer l'instantané", risk = "Faible"
         }));
         var slot = DateTime.UtcNow.Date.AddDays(120).AddHours(21);
-        object Change(string? outcome = null) => new
+        object Change(string? outcome = null, string? status = null) => new
         {
-            title = "Correctifs du mois", changeType = "Standard", risk = "Faible", standardModelId = Id(model), outcome,
-            plannedStart = slot, plannedEnd = slot.AddHours(2), implementationPlan = "Appliquer les correctifs", backoutPlan = "Restaurer l'instantané"
+            title = "Correctifs du mois", changeType = "Standard", risk = "Faible", standardModelId = Id(model), outcome, status,
+            plannedStart = slot, plannedEnd = slot.AddHours(2), implementationPlan = "Appliquer les correctifs", backoutPlan = "Restaurer l'instantané",
+            ownerType = "User", ownerId = "agent.chg27", ownerDisplayName = "agent.chg27", actualStart = status == "Mis en œuvre" ? slot : (DateTime?)null
         };
         var c = await Json(await u.PostAsJsonAsync("/api/changes", Change()));
-        await Json(await u.PutAsJsonAsync($"/api/changes/{Id(c)}", Change("Échoué")));
+        // CHG-04 (#935) : le résultat se renseigne une fois le changement mis en œuvre.
+        await Json(await u.PutAsJsonAsync($"/api/changes/{Id(c)}", Change(status: "Planifié")));
+        await Json(await u.PutAsJsonAsync($"/api/changes/{Id(c)}", Change(status: "Mis en œuvre")));
+        await Json(await u.PutAsJsonAsync($"/api/changes/{Id(c)}", Change("Échoué", "Mis en œuvre")));
 
         var suspended = (await Json(await u.GetAsync("/api/standard-changes?all=true"))).EnumerateArray().Single(x => Id(x) == Id(model));
         Assert.Equal(c.GetProperty("reference").GetString(), suspended.GetProperty("suspendedByChange").GetString());
