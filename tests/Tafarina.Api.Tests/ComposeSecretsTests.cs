@@ -35,10 +35,30 @@ public class ComposeSecretsTests
         Assert.DoesNotContain("npm install", web);
         foreach (var image in new[] { "backend/Dockerfile", "features/Tafarina.Features/Dockerfile", "features/Tafarina.Mcp/Dockerfile" })
             Assert.Contains("USER $APP_UID", Read(image));
-        // API, conteneur des fonctionnalités, serveur MCP et Sompitra : lecture seule, aucune capacité.
+        // API, conteneur des fonctionnalités, serveur MCP, Sompitra et interface : lecture seule, aucune capacité.
         var compose = Read("docker-compose.yml");
-        Assert.Equal(4, Regex.Count(compose, @"^    read_only: true\r?$", RegexOptions.Multiline));
-        Assert.Equal(4, Regex.Count(compose, @"^    cap_drop: \[""ALL""\]\r?$", RegexOptions.Multiline));
+        Assert.Equal(5, Regex.Count(compose, @"^    read_only: true\r?$", RegexOptions.Multiline));
+        Assert.Equal(5, Regex.Count(compose, @"^    cap_drop: \[""ALL""\]\r?$", RegexOptions.Multiline));
+    }
+
+    [Fact]
+    public void Le_conteneur_de_l_interface_tourne_sans_privilege_et_ecrit_dans_tmp_seulement()
+    {
+        var compose = Read("docker-compose.yml");
+        var web = Regex.Match(compose, @"^  web:\r?\n(?:(?:    .*|)\r?\n)*", RegexOptions.Multiline).Value;
+        Assert.Contains("    user: \"101:101\"", web);
+        Assert.Contains("    read_only: true", web);
+        Assert.Contains("    cap_drop: [\"ALL\"]", web);
+        Assert.Contains("    security_opt: [\"no-new-privileges:true\"]", web);
+        Assert.Contains("    tmpfs: [\"/tmp\"]", web);
+        // Le port 80 reste celui du service : Caddy (https/Caddyfile) et les proxys amont n'ont rien à changer.
+        Assert.Contains("      net.ipv4.ip_unprivileged_port_start: \"0\"", web);
+        Assert.Contains("      - \"80:80\"", web);
+        // Fichier du processus et fichiers temporaires de nginx : dans /tmp, seul répertoire inscriptible.
+        Assert.Contains("pid /tmp/nginx.pid;", Read("frontend/Dockerfile"));
+        var nginx = Read("frontend/nginx.conf");
+        foreach (var temp in new[] { "client_body", "proxy", "fastcgi", "uwsgi", "scgi" })
+            Assert.Contains($"{temp}_temp_path /tmp/{temp}_temp;", nginx);
     }
 
     [Fact]
