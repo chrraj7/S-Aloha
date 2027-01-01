@@ -79,6 +79,7 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
         Assessment => "assessment",
         Modules.RegulatoryNotifications.RegulatoryNotification => "notification",
         Modules.ServiceContinuityManagement.ContinuityExercise => "exercise",
+        Modules.ProjectManagement.Project => "project",
         _ => null
     };
 
@@ -111,6 +112,9 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
                     break;
                 case RcaAnalysis an:
                     drafts.AddRange(Child(entry, "problem", an.ProblemId, $"analyse {an.Method}"));
+                    break;
+                case AssessmentResponse ar:
+                    drafts.AddRange(Response(context, entry, ar));
                     break;
                 case Perimeter p:
                     drafts.AddRange(OwnPerimeter(entry, p));
@@ -228,6 +232,31 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
             foreach (var (name, old, now) in Changes(entry))
                 yield return new Draft(type, null, parentId, null, AuditEntry.Modification, Cut($"{subject} · {name}", 100),
                     old, now, null);
+    }
+
+    /// <summary>
+    /// Réponse d'une évaluation (NIS-03, NIS-04) : tracée sur l'évaluation, « réponse &lt;code&gt; · score ». La
+    /// première réponse à une exigence crée la ligne : ses valeurs se tracent comme une modification depuis « vide »,
+    /// pour que l'historique dise le premier score et pas seulement les suivants.
+    /// </summary>
+    private static IEnumerable<Draft> Response(DbContext context, EntityEntry entry, AssessmentResponse r)
+    {
+        var code = (r.Requirement ?? context.Set<SecurityRequirement>().Local.FirstOrDefault(q => q.Id == r.RequirementId))?.Code
+                   ?? $"exigence #{r.RequirementId}";
+        var subject = $"réponse {code}";
+        if (entry.State != EntityState.Added)
+        {
+            foreach (var d in Child(entry, "assessment", r.AssessmentId, subject)) yield return d;
+            yield break;
+        }
+        foreach (var (name, value) in new[]
+                 {
+                     ("score", Format(r.Score)), ("notApplicable", r.NotApplicable ? Format(true) : null),
+                     ("justification", Format(r.Justification))
+                 })
+            if (value is not null)
+                yield return new Draft("assessment", null, r.AssessmentId, null, AuditEntry.Modification,
+                    Cut($"{subject} · {name}", 100), null, value, null);
     }
 
     /// <summary>
