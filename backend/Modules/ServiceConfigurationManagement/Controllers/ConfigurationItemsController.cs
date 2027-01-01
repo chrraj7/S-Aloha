@@ -8,6 +8,7 @@ using Tafarina.Api.Core.Data;
 using Tafarina.Api.Core.Links;
 using Tafarina.Api.Core.Records;
 using Tafarina.Api.Core.Notifications;
+using Tafarina.Api.Core.Platform;
 
 namespace Tafarina.Api.Modules.ServiceConfigurationManagement;
 
@@ -59,6 +60,9 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     public IActionResult AttributeTypes() => Ok(CiAttributes.ByType);
 
     public const int MaxImportLines = 5000;
+    // Plafond du corps, vérifié avant la désérialisation : 5 000 lignes tiennent en 1 Mo environ,
+    // comme l'import du texte du référentiel NIS 2.
+    public const int MaxImportBytes = 5_000_000;
     private static readonly string[] ImportColumns = ["nom", "type", "environnement", "emplacement", "propriétaire", "statut"];
 
     private static string Key(string header) =>
@@ -74,6 +78,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     /// </summary>
     [HttpPost("import")]
     [Authorize(Policy = "Admin")]
+    [RequestSizeLimit(MaxImportBytes), DeclaredBodyLimit(MaxImportBytes)]
     public async Task<IActionResult> Import(CiImportDto dto, [FromQuery] bool dryRun = false)
     {
         await ScopeAsync();

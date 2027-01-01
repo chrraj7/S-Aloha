@@ -487,7 +487,7 @@ Indicateurs du tableau de bord : onglet [Configuration & inventaire](../reportin
 | `POST /api/configuration-items`, `PUT /api/configuration-items/{id}` | User | Création, modification |
 | `POST /api/configuration-items/{id}/relations`, `DELETE /api/configuration-items/relations/{id}` | User | Relations |
 | `DELETE /api/configuration-items/{id}` | Admin | Suppression |
-| `POST /api/configuration-items/import` (`csv`, `perimeterId` ; `?dryRun=true` : contrôle seul) | Admin | Import CSV : tout ou rien, rapport des lignes refusées (CFG-30) |
+| `POST /api/configuration-items/import` (`csv`, `perimeterId` ; `?dryRun=true` : contrôle seul ; 5 Mo au plus) | Admin | Import CSV : tout ou rien, rapport des lignes refusées (CFG-30) |
 | `GET /api/configuration-items/attribute-types` | User | Attributs définis par type de CI (CFG-16) |
 | `GET /api/discovery/staging` (filtres `status`, `source`, `q`, `unknown`, `ci`, `perimeter`), `GET …/staging/summary`, `GET …/staging/{id}` | User, gestionnaire du périmètre | Actifs du sas, compteurs ; la fiche donne le rapprochement recalculé et le CI pré-rempli (CFG-40, CFG-41) |
 | `POST …/staging/{id}/reconcile` (`action` : `update` + `targetCiId`, ou `create` + `ci`), `POST …/staging/{id}/ignore`, `POST …/staging/{id}/restore`, `DELETE …/staging/{id}` | User, gestionnaire du périmètre | Réconciliation, exclusion, rétablissement, suppression (CFG-40) |
@@ -514,7 +514,7 @@ premier identifiant et à ne plus changer), `IntervalMinutes` (relevé des tâch
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
-| CFG-30 | **Import en masse** (CSV : nom, type, environnement, emplacement, propriétaire, statut) : validation ligne à ligne, rapport des lignes refusées, aucun enregistrement partiel en cas d'erreur de format | ✅ (Admin ; séparateur « ; » ou « , », BOM accepté, en-tête obligatoire, nom et type exigés, statut Planifié et environnement Production par défaut, propriétaire = compte AD ; chaque ligne passe les règles d'une création, dont l'unicité du nom par environnement, aussi entre lignes du fichier ; une seule ligne refusée et rien n'est créé ; contrôle seul possible ; 5 000 lignes au plus ; créations tracées au journal d'audit. Carte « Importer des CI » du registre) | 3 |
+| CFG-30 | **Import en masse** (CSV : nom, type, environnement, emplacement, propriétaire, statut) : validation ligne à ligne, rapport des lignes refusées, aucun enregistrement partiel en cas d'erreur de format | ✅ (Admin ; séparateur « ; » ou « , », BOM accepté, en-tête obligatoire, nom et type exigés, statut Planifié et environnement Production par défaut, propriétaire = compte AD ; chaque ligne passe les règles d'une création, dont l'unicité du nom par environnement, aussi entre lignes du fichier ; une seule ligne refusée et rien n'est créé ; contrôle seul possible ; 5 000 lignes au plus, et un corps de 5 Mo au plus, refusé en 413 avant d'être lu ; créations tracées au journal d'audit. Carte « Importer des CI » du registre) | 3 |
 
 ## 10. Scénarios d'acceptation
 
