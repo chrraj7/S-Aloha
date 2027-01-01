@@ -232,3 +232,22 @@ it('A16 : sans texte d’état vide, le registre vide dit « Aucun enregistremen
   expect(await screen.findByRole('heading', { name: 'Aucun enregistrement' })).toBeTruthy()
   expect(screen.getByText('Explication seule.')).toBeTruthy()
 })
+
+it('#946 : une erreur de chargement s’efface au chargement réussi suivant, et « Réessayer » relance', async () => {
+  page.mockImplementationOnce(() => Promise.reject(new Error('Une erreur est survenue (500)')))
+  renderAt('/incidents')
+  expect((await screen.findByRole('alert')).textContent).toContain('Une erreur est survenue (500)')
+  expect(screen.queryByText('Incident 5')).toBeNull()
+  fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Réessayer' }))
+  await screen.findByText('Incident 5')
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(page).toHaveBeenCalledTimes(2)
+})
+
+it('#946 : une coupure du réseau se dit en français, pas avec le message du navigateur', async () => {
+  page.mockImplementationOnce(() => Promise.reject(new TypeError('Failed to fetch')))
+  renderAt('/incidents')
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toContain('Le serveur ne répond pas')
+  expect(alert.textContent).not.toContain('Failed to fetch')
+})

@@ -99,6 +99,8 @@ export default function RecordList({ config, intro }) {
   const [data, setData] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [error, setError] = useState('')
+  // #946 : « Réessayer » relance le même chargement.
+  const [attempt, setAttempt] = useState(0)
   // PER-06 : l'API tranche sur le périmètre choisi à la création ; le bouton se montre à qui
   // gère au moins un périmètre, pas selon le rôle AD.
   const manages = useManagesPerimeter()
@@ -131,15 +133,19 @@ export default function RecordList({ config, intro }) {
 
   // Les paramètres d'une vue prédéfinie (`major`, `sla`…) passent tels quels à l'API.
   const query = Object.fromEntries([...params].filter(([k]) => !['nouveau', 'mine', 'page', ...prefilled].includes(k)))
-  const key = JSON.stringify([query, mine, page])
+  const key = JSON.stringify([query, mine, page, attempt])
   useEffect(() => {
     let live = true
     setData(null)
+    setError('')
     const filters = { ...query, ...(mine && { owner: 'me' }) }
     const load = config.api.page
       ? config.api.page({ ...filters, page, size: SIZE })
       : config.api.list(filters).then(items => ({ items, total: items.length, whole: true }))
-    load.then(d => { if (live) setData(d) }).catch(e => { if (live) setError(e.message) })
+    // fetch rejette en TypeError quand le serveur ne répond pas, avec le message du navigateur, en anglais.
+    load.then(d => { if (live) setData(d) }).catch(e => {
+      if (live) setError(e instanceof TypeError ? 'Le serveur ne répond pas : vérifier la connexion, puis réessayer.' : e.message)
+    })
     return () => { live = false }
   }, [key])
 
@@ -183,7 +189,11 @@ export default function RecordList({ config, intro }) {
       <h1 className="page-title">{config.title}</h1>
       <p className="page-sub">{config.sub}</p>
       {intro}
-      {error && <div className="error" role="alert">{error}</div>}
+      {error && (
+        <div className="error" role="alert">
+          {error} <button type="button" className="btn ghost" onClick={() => setAttempt(a => a + 1)}>Réessayer</button>
+        </div>
+      )}
 
       {showForm ? (
         // Pendant la saisie, le formulaire prend la place de la liste : une seule chose à l'écran, la liste revient au retour.

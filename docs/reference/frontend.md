@@ -220,6 +220,9 @@ l'adresse, si bien qu'il ne revient ni au rechargement ni au retour d'une fiche.
   fiche la retrouve ; changer un filtre ramène à la première page ;
 - 25 lignes par page avec « 1–25 sur 214 » et « ‹ Précédent », « Suivant › », quand l'API
   pagine (`records(path).page`, total lu dans `X-Total-Count`) ; sinon la liste entière ;
+- un chargement en échec s'annonce au-dessus de la liste avec « Réessayer », qui relance le même
+  chargement ; le message s'efface au départ de chaque chargement, et une coupure du réseau se dit
+  « Le serveur ne répond pas » plutôt que par le message du navigateur (#946) ;
   La pagination est un composant commun, `core/components/Pager.jsx` (étendue, « ‹ Précédent », « Suivant › »,
   rien quand tout tient sur une page) : registres, sas de staging et journal d'audit s'en servent.
 - Un registre peut nommer son champ de recherche et son bouton (`searchLabel`, `searchSubmit`) : aux
