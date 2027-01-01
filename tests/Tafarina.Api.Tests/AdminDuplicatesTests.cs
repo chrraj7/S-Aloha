@@ -1,7 +1,11 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Tafarina.Api.Core.Administration;
+using Tafarina.Api.Core.Data;
 
 namespace Tafarina.Api.Tests;
 
@@ -167,5 +171,28 @@ public class AdminDuplicatesTests(ApiFixture api)
         var pair = Assert.Single(pairs);
         Assert.Equal(new[] { Id(a), Id(b) }.Order(), new[] { Id(pair.GetProperty("first")), Id(pair.GetProperty("second")) }.Order());
         Assert.Empty(await PairsWith(admin, Id(c)));
+
+        // Vérifie côté SQL que FindAsync filtre chaque tranche sur CreatedAt au lieu de lire toute la table.
+        var sql = new List<string>();
+        var capture = new SqlCapture(sql);
+        await using var probe = api.Database();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(probe.Database.GetConnectionString()!)
+            .AddInterceptors(capture)
+            .Options;
+        await using var intercepted = new AppDbContext(options);
+        await new Duplicates(intercepted).FindAsync();
+        Assert.Contains(sql, q => q.Contains("\"Incidents\"", StringComparison.OrdinalIgnoreCase)
+            && q.Contains("\"CreatedAt\" >=", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private sealed class SqlCapture(List<string> log) : DbCommandInterceptor
+    {
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken ct = default)
+        {
+            log.Add(command.CommandText);
+            return base.ReaderExecutingAsync(command, eventData, result, ct);
+        }
     }
 }
