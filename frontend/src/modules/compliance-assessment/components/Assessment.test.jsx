@@ -34,7 +34,9 @@ vi.mock('../../../api', () => ({
       objectives: [{ id: 1, title: 'Recensement', pillar: 'Gouvernance', percent: 33.3, applicable: 3, answered: 1 }],
       gaps: [{ requirementId: 11, code: '1.1-EI/EE', theme: 'Recensement des SI', objectiveId: 1, score: 1, gap: 2 },
         { requirementId: 12, code: '1.2-EI/EE', theme: 'Cartographie', objectiveId: 1, score: 2, gap: 1,
-          action: { id: 0, reference: '', status: '', hidden: true } }] }),
+          action: { id: 0, reference: '', status: '', hidden: true } },
+        { requirementId: 13, code: '1.3-EI/EE', theme: 'Cartographie', objectiveId: 1, score: 2, gap: 1,
+          action: { id: 8, reference: 'AMI-2026-0008', status: 'Abandonnée', hidden: false } }] }),
     createImprovement: (...a) => createImprovement(...a),
     addEvidence: (...a) => addEvidence(...a),
     removeEvidence: () => Promise.resolve(null),
@@ -94,6 +96,16 @@ describe('Synthèse NIS 2 — action d\'un autre périmètre', () => {
     expect(row.querySelector('a')).toBeNull()
     expect(row.querySelector('button')).toBeNull()
     expect(screen.getAllByText('Créer une action d\'amélioration')).toHaveLength(1)
+  })
+})
+
+describe('Synthèse NIS 2 — action abandonnée', () => {
+  it('NIS-15 : l\'écart garde son action abandonnée, à reproposer depuis sa fiche (#931)', async () => {
+    render(<MemoryRouter><Synthesis assessment={assessment()} onChanged={() => {}} /></MemoryRouter>)
+    const row = (await screen.findByText('1.3-EI/EE')).closest('tr')
+    expect(within(row).getByText('AMI-2026-0008 — Abandonnée →').getAttribute('href')).toBe('/improvements/8')
+    expect(row.textContent).toContain('À reproposer depuis sa fiche')
+    expect(row.querySelector('button')).toBeNull()
   })
 })
 
