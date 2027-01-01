@@ -60,20 +60,23 @@ public class NotificationsController(AppDbContext db, PerimeterAccess access) : 
     public async Task<IActionResult> Read(long id)
     {
         var me = User.MeKey();
-        var mine = await (await MineAsync()).ToListAsync();
-        var n = mine.FirstOrDefault(x => x.Id == id);
+        var mine = await MineAsync();
+        var n = await mine.AsNoTracking()
+            .Where(x => x.Id == id)
+            .Select(x => new { x.TargetType, x.TargetId, x.Event })
+            .FirstOrDefaultAsync();
         if (n is null) return NotFound();
-        // Le même événement reçu à plusieurs titres se lit d'un coup.
-        await MarkReadAsync(me, mine.Where(x => x.TargetType == n.TargetType && x.TargetId == n.TargetId && x.Event == n.Event).Select(x => x.Id));
+        // Le même événement reçu à plusieurs titres se lit d'un coup, sans charger 30 jours d'entités.
+        var unreadIds = await mine
+            .Where(x => x.TargetType == n.TargetType && x.TargetId == n.TargetId && x.Event == n.Event
+                        && !db.NotificationReads.Any(r => r.NotificationId == x.Id && r.User == me))
+            .Select(x => x.Id).ToListAsync();
+        if (unreadIds.Count > 0)
+        {
+            db.NotificationReads.AddRange(unreadIds.Select(nid => new NotificationRead { NotificationId = nid, User = me }));
+            await db.SaveChangesAsync();
+        }
         return NoContent();
-    }
-
-    private async Task MarkReadAsync(string me, IEnumerable<long> ids)
-    {
-        var list = ids.ToList();
-        var already = await db.NotificationReads.Where(r => r.User == me && list.Contains(r.NotificationId)).Select(r => r.NotificationId).ToListAsync();
-        db.NotificationReads.AddRange(list.Except(already).Select(id => new NotificationRead { NotificationId = id, User = me }));
-        await db.SaveChangesAsync();
     }
 
     /// <summary>Relève tout de suite les événements datés (Admin ; la tâche périodique le fait seule).</summary>
@@ -86,7 +89,15 @@ public class NotificationsController(AppDbContext db, PerimeterAccess access) : 
     public async Task<IActionResult> ReadAll()
     {
         var me = User.MeKey();
-        await MarkReadAsync(me, await (await MineAsync()).Select(n => n.Id).ToListAsync());
+        var mine = await MineAsync();
+        var unreadIds = await mine
+            .Where(n => !db.NotificationReads.Any(r => r.NotificationId == n.Id && r.User == me))
+            .Select(n => n.Id).ToListAsync();
+        foreach (var batch in unreadIds.Chunk(500))
+        {
+            db.NotificationReads.AddRange(batch.Select(id => new NotificationRead { NotificationId = id, User = me }));
+            await db.SaveChangesAsync();
+        }
         return NoContent();
     }
 }

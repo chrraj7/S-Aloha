@@ -1,6 +1,14 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Text.Json;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Tafarina.Api.Core.Data;
+using Tafarina.Api.Core.Notifications;
+using Tafarina.Api.Core.Perimeters;
 
 namespace Tafarina.Api.Tests;
 
@@ -175,5 +183,50 @@ public class NotificationsTests(ApiFixture api)
         Assert.Equal(["Action corrective affectée : Indexer la base"], await Events(api.Client("User", "dba.prb31"), Ref(p)));
         Assert.Single(await Events(api.Client("User", "membre.prb31", "GRP-DBA-PRB31"), Ref(p)));
         Assert.Empty(await Events(api.Client("User", "info.prb31"), Ref(p)));
+    }
+
+    [Fact]
+    public async Task SOC_21_read_all_est_idempotent_et_ne_cree_pas_de_doublon()
+    {
+        var m = api.Client("Manager", "chef.n21r");
+        var tech = api.Client("User", "tech.n21r");
+        await Json(await m.PostAsJsonAsync("/api/incidents", new
+        {
+            title = "Sauvegarde", impact = "Faible", urgency = "Faible", ownerType = "User", ownerId = "tech.n21r", ownerDisplayName = "Tech"
+        }));
+        Assert.Equal(HttpStatusCode.NoContent, (await tech.PostAsync("/api/notifications/read-all", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await tech.PostAsync("/api/notifications/read-all", null)).StatusCode);
+        Assert.Equal(0, (await Json(await tech.GetAsync("/api/notifications"))).GetProperty("unread").GetInt32());
+
+        // Vérifie côté SQL que ReadAll exclut directement NotificationReads (NOT EXISTS) au lieu de tout charger.
+        var sql = new List<string>();
+        await using var probe = api.Database();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(probe.Database.GetConnectionString()!)
+            .AddInterceptors(new SqlCapture(sql))
+            .Options;
+        await using var intercepted = new AppDbContext(options);
+        var http = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "tech.n21r"), new Claim(ClaimTypes.Role, "User")], "Test"))
+        };
+        var ctrl = new NotificationsController(intercepted, new PerimeterAccess(intercepted, new HttpContextAccessor { HttpContext = http }))
+        {
+            ControllerContext = new Microsoft.AspNetCore.Mvc.ControllerContext { HttpContext = http }
+        };
+        await ctrl.ReadAll();
+        Assert.Contains(sql, q => q.Contains("FROM \"Notifications\"", StringComparison.OrdinalIgnoreCase)
+            && q.Contains("NOT EXISTS", StringComparison.OrdinalIgnoreCase)
+            && q.Contains("\"NotificationReads\"", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private sealed class SqlCapture(List<string> log) : DbCommandInterceptor
+    {
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken ct = default)
+        {
+            log.Add(command.CommandText);
+            return base.ReaderExecutingAsync(command, eventData, result, ct);
+        }
     }
 }
