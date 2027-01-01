@@ -18,6 +18,77 @@ ci-dessous, chaque lundi.
 
 ## Non publié
 
+## [1.5.2] — 2027-01-01
+
+Version de sécurité et de corrections : **mise à jour recommandée à toute installation**, et d'abord à celles
+qui déploient l'agent d'inventaire. Un poste qui s'enrôle sous un nom déjà connu attend l'accord d'un
+gestionnaire, et un rapport qui désigne un équipement d'un autre nom est un conflit à trancher. Quinze
+corrections suivent, des incidents à la continuité ; les références passent la 9 999e fiche de l'année. Deux
+migrations de la base, additives. Images
+`ghcr.io/tafarina-project/tafarina-{api,web,features,mcp,annuaire-demo}:v1.5.2` et `latest`.
+
+**Réserves** : la validation du certificat d'un hyperviseur n'a pas été essayée sur un Proxmox VE ou un
+vCenter réel ; l'essai de marche de sept jours de Sompitra 0.1.2 se termine le 2027-01-06 ; les autres
+réserves de la 1.5.0 demeurent.
+
+### Corrigé
+
+- **Conformité NIS 2** : une action d'amélioration renommée depuis sa fiche reste celle de son écart dans la synthèse et l'export, et l'écart ne peut plus en recevoir une seconde (NIS-14, NIS-15).
+
+- **Demandes** : le changement né de la requalification d'une demande a pour demandeur l'auteur de la demande, et non le gestionnaire qui requalifie ; l'auteur est notifié de l'autorisation ou du rejet du changement, le gestionnaire qui a requalifié peut l'autoriser, et la description cite qui a requalifié (REQ-12, CHG-17, CHG-21, CHG-24).
+
+- **Continuité** : démarré, un exercice garde son type, son format et ses services visés (sauf une activation réelle En cours), et un participant dont la présence est notée ne se retire plus ; le plan et les temps mesurés ne se perdent plus (SCM-12, SCM-04).
+
+- **Références** : après la 9 999e fiche d'une pratique dans l'année, les créations continuent (`…-10000`, `…-10001`) au lieu d'échouer jusqu'au 1er janvier (SOC-01).
+
+- **Incidents** : la marque « sécurité » ne se retire plus tant qu'une déclaration réglementaire, même créée à la main, est en cours ; l'incident ne se clôt plus en laissant une déclaration inmodifiable (INC-40, INC-43).
+
+- **Journal d'audit** : les dates saisies (début d'un incident, prise de connaissance et dates d'envoi d'une déclaration réglementaire, début d'un exercice de continuité), le type de responsable et les identifiants sans libellé (incident parent, modèle standard…) se tracent désormais avec l'ancienne et la nouvelle valeur. Seuls restent hors du journal les champs nommés un à un : horodatages et auteurs posés par une transition, échéances calculées, identifiants doublés d'un libellé déjà tracé (SOC-20, #925).
+
+- **Niveaux de service** : un incident déclaré le dernier jour de validité d'un SLA reçoit son échéance ; les jours de validité se comptent dans le fuseau de l'organisation (SLM-04, INC-21).
+
+- **Incidents** : un enfant En attente résolu avec son parent voit son échéance prolongée de son attente ; un incident En attente n'est plus compté hors SLA au tableau de bord ni manqué au respect mesuré du mois (INC-22, INC-24).
+
+- **Continuité** : un cycle de dépendances ne vide plus le plan d'un service dans le dossier hors ligne ; ses CI partagent une vague, signalée, et le reste du service suit (SCM-42).
+
+- **Déclarations réglementaires** : le contenu envoyé garde la malveillance supposée, les effets transfrontières, les catégories de données et le nombre de personnes ; une déclaration créée à la main est notifiée aux gestionnaires, une édition ne l'est plus (DRG-08, DRG-13).
+
+- **Changements** : deux gestionnaires homonymes autorisent un changement à risque Élevé ; deux approbations du CAB envoyées en même temps l'autorisent au lieu de le laisser Évalué (CHG-20).
+
+- **Nettoyage des doublons** : un incident parent fusionné dans un autre ne laisse plus ses enfants sans parent ; ils sont rattachés à l'incident conservé, et la fusion le dit. Elle est refusée si l'incident conservé est clos ou lui-même rattaché à un parent (ADM-41).
+
+- **Preuve de la découverte (NIS 2)** : une identité d'agent d'inventaire en attente d'accord n'est plus comptée parmi les agents actifs ou silencieux de l'état de la découverte joint à une évaluation (NIS-25, CFG-59).
+
+- **Journal d'audit** : l'onglet « Historique » d'un projet trace désormais sa création, ses champs modifiés et ses transitions, et celui d'une évaluation NIS 2 trace chaque réponse (score, non applicable, justification), avec l'ancienne et la nouvelle valeur (SOC-20, #925).
+
+- **Conformité NIS 2** : un écart dont l'action d'amélioration est abandonnée n'est plus une impasse silencieuse : la synthèse le signale sous l'action (« À reproposer depuis sa fiche »), et une nouvelle création répond « Cet écart est traité par AMI-…, abandonnée : la reproposer depuis sa fiche. » (NIS-15, #931).
+
+### Sécurité
+
+- **Agent d'inventaire** : un poste qui s'enrôle sous un nom déjà connu du périmètre (un agent en place, ou un CI d'équipement de la CMDB) attend l'accord d'un gestionnaire ; d'ici là, ses rapports sont différés (429), rien n'entre au sas et l'agent en place reste actif. Un nom inconnu du périmètre s'enrôle comme avant (CFG-59).
+
+- **Agent d'inventaire** : l'accord ou le refus se donne dans l'onglet « Agents d'inventaire » de la découverte, après confirmation ; « Accorder les N agents en attente » accorde tout un déploiement ; plusieurs identités en attente sous un même nom s'accordent une à une. Une identité en attente est signalée « En attente d'accord » dans la liste et dans les relances de la console (CFG-59, CFG-62). Par l'API : `POST /api/discovery/agents/approve`.
+
+- **Agent d'inventaire** : un rapport d'agent rapproché, par son numéro de série ou son adresse MAC, d'un CI dont le titre n'est ni le nom complet ni le nom court du poste met l'actif En conflit, à trancher par un gestionnaire, au lieu de mettre le CI à jour ; tranché en faveur du CI, le conflit ne revient pas aux rapports suivants. Un poste rapproché d'un CI à son nom passe comme avant (CFG-60).
+
+- **Agent d'inventaire** : le premier rapport d'un poste réenrôlé est comparé au CI du poste ; un numéro de série ou une adresse MAC que le CI contredit met l'actif En conflit, à trancher par un gestionnaire, au lieu de mettre le CI à jour. Ce contrôle porte désormais sur le rapport lui-même, et non sur l'identification que l'actif garde des rapports précédents (CFG-60).
+
+### Mise à jour
+
+- **Avant de commencer** : sauvegarder la base. La mise à jour se fait directement depuis la 1.5.1 ; depuis une version plus ancienne, suivre aussi les consignes des versions sautées, ci-dessous.
+
+- **Images** : `docker compose pull` puis `docker compose up -d` (défaut `latest`), ou `TAFARINA_VERSION=v1.5.2` pour figer cette version. La base se migre au premier démarrage : quatre colonnes s'ajoutent, rien ne se perd. Depuis la 1.5.1, `docker-compose.yml` n'a aucun réglage à reprendre.
+
+- **Agents d'inventaire en place** : rien à réinstaller, ils restent actifs sans accord ; la version 1.4.1 de l'agent reste la dernière, même si la page des agents la signale comme antérieure.
+
+- **Nouveaux enrôlements** : un poste réinstallé, ou déjà présent dans la CMDB, attend désormais l'accord d'un gestionnaire ; prévoir cet accord dans un déploiement (« Accorder les N agents en attente »). Un CI au titre libre (« Portable de l'accueil ») rapproché par un premier rapport est à trancher une fois.
+
+- **Niveaux de service** : au premier démarrage, un incident déclaré le dernier jour de validité d'un SLA reçoit l'échéance qui lui manquait ; il peut apparaître hors SLA, et le respect mesuré d'un mois passé peut changer.
+
+- **Conformité NIS 2** : une action d'amélioration déjà renommée avant la mise à jour n'est pas retrouvée ; son écart paraît encore sans action.
+
+- **Références** : un outil qui lit les références doit accepter plus de quatre chiffres après l'année (`INC-2027-10000`).
+
 ## [1.5.1] — 2026-12-30
 
 Version de sécurité : **mise à jour recommandée à toute installation**. Des lectures d'un périmètre à
