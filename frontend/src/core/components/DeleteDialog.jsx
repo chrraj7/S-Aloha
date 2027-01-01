@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import useFocusTrap, { closesBox } from '../useFocusTrap'
 
 /**
@@ -14,12 +14,17 @@ export default function DeleteDialog({ title, reference, impacts = [], note, onC
   footnote = 'La suppression est définitive ; elle reste tracée au journal d\'audit.' }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const uid = useId() // identifiants uniques : deux boîtes peuvent être rendues ensemble
+  // L'écouteur d'Échap est posé une fois : il lit l'état de la suppression par une référence. Pendant qu'elle court,
+  // Échap ne ferme pas plus que le clic sur le fond (#1017).
+  const busyNow = useRef(false)
+  busyNow.current = busy
   const cancel = useRef(null)
   const box = useRef(null)
   useFocusTrap(box)
   useEffect(() => {
     cancel.current?.focus()
-    const onKey = e => { if (closesBox(e, box)) onClose() }
+    const onKey = e => { if (closesBox(e, box) && !busyNow.current) onClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
@@ -29,9 +34,9 @@ export default function DeleteDialog({ title, reference, impacts = [], note, onC
   }
   return (
     <div className="modal-backdrop" onClick={e => e.target === e.currentTarget && !busy && onClose()}>
-      <div ref={box} className="modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-body">
-        <h2 id="delete-title">{heading ?? <>Supprimer {reference ? <b>{reference}</b> : 'cet élément'} ?</>}</h2>
-        <div id="delete-body">
+      <div ref={box} className="modal" role="alertdialog" aria-modal="true" aria-labelledby={uid + '-title'} aria-describedby={uid + '-body'}>
+        <h2 id={uid + '-title'}>{heading ?? <>Supprimer {reference ? <b>{reference}</b> : 'cet élément'} ?</>}</h2>
+        <div id={uid + '-body'}>
           {title && <p className="modal-subject">{title}</p>}
           {impacts.length > 0 ? (
             <>

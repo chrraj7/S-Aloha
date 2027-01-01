@@ -65,3 +65,27 @@ it('Annuler ou Échap ferme sans rien supprimer', async () => {
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   expect(remove).not.toHaveBeenCalled()
 })
+
+// #1017 : pendant la suppression, Échap ne ferme pas plus que le clic sur le fond ; deux boîtes ont chacune leurs
+// identifiants, et chacune est nommée par son propre titre.
+it('pendant la suppression, Échap ne ferme pas la boîte', async () => {
+  const { default: DeleteDialog } = await import('./DeleteDialog')
+  const onClose = vi.fn()
+  render(<DeleteDialog reference="CHG-2026-0007" onConfirm={() => new Promise(() => {})} onClose={onClose} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Supprimer définitivement' }))
+  expect(await screen.findByRole('button', { name: 'En cours…' })).toBeTruthy()
+  fireEvent.keyDown(window, { key: 'Escape' })
+  fireEvent.click(document.querySelector('.modal-backdrop'))
+  expect(onClose).not.toHaveBeenCalled()
+})
+
+it('deux boîtes rendues ensemble ont chacune leur titre et leur texte', async () => {
+  const { default: DeleteDialog } = await import('./DeleteDialog')
+  render(<><DeleteDialog reference="CHG-2026-0007" onConfirm={() => {}} onClose={() => {}} />
+    <DeleteDialog heading="Fusionner les doublons ?" onConfirm={() => {}} onClose={() => {}} /></>)
+  const [a, b] = screen.getAllByRole('alertdialog')
+  expect(a.getAttribute('aria-labelledby')).not.toBe(b.getAttribute('aria-labelledby'))
+  expect(a.getAttribute('aria-describedby')).not.toBe(b.getAttribute('aria-describedby'))
+  expect(screen.getByRole('alertdialog', { name: 'Supprimer CHG-2026-0007 ?' })).toBe(a)
+  expect(screen.getByRole('alertdialog', { name: 'Fusionner les doublons ?' })).toBe(b)
+})
