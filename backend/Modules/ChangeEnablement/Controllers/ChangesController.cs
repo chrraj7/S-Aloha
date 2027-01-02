@@ -193,9 +193,12 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
         if (e.Outcome is not null && status is not ("Mis en œuvre" or "Clos"))
             return "Le résultat (Réussi ou Échoué) se renseigne une fois le changement mis en œuvre.";
         // CHG-15 : revue post-implémentation d'un changement urgent ou échoué ; aussi quand un
-        // changement déjà clos passe « Échoué » (#935), sinon il échappait à la revue.
+        // changement déjà clos passe « Échoué » (#935), sinon il échappait à la revue. Une fois écrite,
+        // elle ne s'efface plus tant qu'elle est exigée (#1019) ; un changement clos avant la règle,
+        // sans revue, reste modifiable.
         var outcomeChanged = e.Id != 0 && Db.Entry(e).Property(x => x.Outcome).OriginalValue != e.Outcome;
-        if ((entering || outcomeChanged) && status == "Clos" && (e.ChangeType == "Urgent" || e.Outcome == "Échoué") && e.PirNotes is null)
+        var pirErased = e.Id != 0 && Db.Entry(e).Property(x => x.PirNotes).OriginalValue is not null && e.PirNotes is null;
+        if ((entering || outcomeChanged || pirErased) && status == "Clos" && (e.ChangeType == "Urgent" || e.Outcome == "Échoué") && e.PirNotes is null)
             return "Rédiger la revue post-implémentation (ce qui s'est passé, causes, enseignements) : elle est exigée pour un changement urgent ou échoué.";
         // CHG-16 : un changement normal ou urgent s'évalue sur les CI qu'il touche (analyse d'impact, CFG-20).
         // À l'évaluation seulement (Demandé → Évalué) : le retour automatique à Évalué d'un
