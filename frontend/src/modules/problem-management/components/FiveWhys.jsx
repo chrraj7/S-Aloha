@@ -31,7 +31,7 @@ export default function FiveWhys({ data, onChange }) {
       </div>
       <div className="whys-actions">
         {whys.length < 7 && <button className="btn ghost small" onClick={() => set({ whys: [...whys, ''] })}>+ Ajouter un pourquoi</button>}
-        {whys.length > 1 && <button className="btn ghost small" onClick={() => set({ whys: whys.slice(0, -1) })}>− Retirer le dernier</button>}
+        {whys.length > 1 && <button className="btn ghost small danger" onClick={() => set({ whys: whys.slice(0, -1) })}>− Retirer le dernier</button>}
       </div>
       <div className="why-root">
         <b>Cause racine identifiée</b>

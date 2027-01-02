@@ -19,7 +19,7 @@ function FtaNode({ node, isRoot, onUpdate, onAdd, onRemove }) {
           placeholder={isRoot ? 'Événement redouté (sommet de l\u0027arbre)' : 'Cause ou événement intermédiaire'}
           onChange={e => onUpdate(node, { label: e.target.value })} />
         <button className="btn ghost small" onClick={() => onAdd(node)}>+ cause</button>
-        {!isRoot && <button className="btn ghost small" onClick={() => onRemove(node)}>×</button>}
+        {!isRoot && <button className="btn ghost small danger" onClick={() => onRemove(node)}>×</button>}
       </div>
       {node.children.map(c =>
         <FtaNode key={c.id} node={c} onUpdate={onUpdate} onAdd={onAdd} onRemove={onRemove} />)}
