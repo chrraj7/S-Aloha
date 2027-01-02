@@ -306,6 +306,37 @@ public class SearchTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SOC_11_le_filtre_q_des_registres_des_connaissances_et_des_CI_ignore_les_accents()
+    {
+        // #937, partie 2 : `unaccent` des deux côtés du filtre `q`, comme la recherche plein texte.
+        var admin = api.Client("Admin", "admin.accents");
+        var problem = await Json(await admin.PostAsJsonAsync("/api/problems", new
+        {
+            title = "Accès réseau perdu au hall QX-Été", description = "d", impact = "Moyen", urgency = "Moyenne", category = "Test", affectedService = "Test",
+        }));
+        var article = await PublishedArticle("Rétablir le pont QX-ÉCLAIR", "Le pont QX-ÉCLAIR se relance depuis la console, après l'arrêt du répéteur.");
+        var ci = await Json(await admin.PostAsJsonAsync("/api/configuration-items", new
+        {
+            title = "routeur-étage-qx937", ciType = "Serveur", environment = "Production", location = "Siège", status = "En service",
+            ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
+        }));
+        async Task<bool> Finds(string path, string query, JsonElement record) =>
+            (await Json(await admin.GetAsync($"{path}?q={Uri.EscapeDataString(query)}"))).EnumerateArray()
+                .Any(r => r.GetProperty("id").GetInt32() == record.GetProperty("id").GetInt32());
+        foreach (var query in new[] { "acces reseau", "QX-ETE", "accès réseau" })
+            Assert.True(await Finds("/api/problems", query, problem), $"« {query} » ne trouve pas le problème");
+        var byTitle = (await Json(await admin.GetAsync($"/api/knowledge?q={Uri.EscapeDataString("qx-eclair")}"))).EnumerateArray()
+            .Select(r => r.GetProperty("reference").GetString()).ToList();
+        Assert.Contains(article, byTitle);
+        var inContent = (await Json(await admin.GetAsync($"/api/knowledge?q={Uri.EscapeDataString("repeteur")}"))).EnumerateArray()
+            .Select(r => r.GetProperty("reference").GetString()).ToList();
+        Assert.Contains(article, inContent);
+        Assert.True(await Finds("/api/configuration-items", "routeur-etage-qx937", ci), "le CI n'est pas trouvé sans accents");
+        // Témoin : un mot absent ne trouve toujours rien.
+        Assert.False(await Finds("/api/problems", "acces reseau coupe", problem));
+    }
+
+    [Fact]
     public async Task Sans_service_d_embeddings_la_recherche_reste_lexicale()
     {
         var reference = await PublishedArticle("Certificat expiré sur le portail QX-PORTAIL", "Renouveler le certificat du portail QX-PORTAIL.");

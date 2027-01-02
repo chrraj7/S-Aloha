@@ -126,7 +126,7 @@ stateDiagram-v2
 | PRB-06 | La « cause racine identifiée » d'une analyse alimente sa **conclusion** ; la cause racine **validée** du problème est saisie par un Manager | ✅ | |
 | PRB-07 | Un Manager peut **valider la conclusion** d'une analyse comme cause racine du problème en un clic (copie dans `RootCause` ; l'analyse retenue est marquée, une seule à la fois ; pas sur un problème résolu ou clos) | ✅ | 2 |
 | PRB-08 | Le passage à **Clos** horodate `ClosedAt` ; quitter Clos l'efface (SOC-08) ; seul un problème actuellement clos compte dans le MTTR | ✅ | |
-| PRB-09 | Recherche (titre, référence) insensible à la casse | ✅ | |
+| PRB-09 | Recherche (titre, référence) insensible à la casse | ✅ (accents du titre ignorés aussi, #937 : « acces reseau » trouve « Accès réseau perdu », `SearchTests.SOC_11_…`) | |
 | PRB-10 | **Transitions contraintes** selon le tableau du § 4 (SOC-05) ; une réouverture exige un motif — résout R4 | ✅ | 1 |
 | PRB-11 | **Erreur connue** exige un contournement renseigné (aujourd'hui : bonne pratique non bloquante) | ✅ | 1 |
 | PRB-12 | **Résolu** exige une cause racine validée et aucune action corrective ouverte | ✅ | 1 |
