@@ -292,7 +292,10 @@ export const api = {
     addRelation: (id, dto) => request(`/configuration-items/${id}/relations`, { method: 'POST', body: JSON.stringify(dto) }),
     removeRelation: (relId) => request('/configuration-items/relations/' + relId, { method: 'DELETE' }),
     // CFG-39 : rapport d'inventaire (portefeuille applicatif, actifs matériels).
-    inventory: (retired = false) => request('/configuration-items/inventory' + (retired ? '?retired=true' : '')),
+    // #959 : `list`, `page` et `size` rendent une page de cette liste (total dans X-Total-Count) ; `q` et `only` filtrent ;
+    // sans `page`, les listes filtrées entières (export).
+    inventory: (params = {}) => request('/configuration-items/inventory' + query({ ...params, retired: params.retired || '' }), { raw: true })
+      .then(async res => ({ ...(await res.json()), total: Number(res.headers.get('X-Total-Count') ?? 0) })),
     // CAR-06, CAR-07 : carte d'un CI (profondeur 1 à 5), carte de la CMDB filtrée.
     map: (id, depth = 2) => request(`/configuration-items/${id}/map?depth=${depth}`),
     cmdbMap: (filters = {}) => {

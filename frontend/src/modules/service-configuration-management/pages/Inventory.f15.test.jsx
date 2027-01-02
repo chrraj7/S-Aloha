@@ -1,6 +1,6 @@
 import React from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 // F15, constats 30 et 31 (audit du 2026-11-30) et la colonne RTO / RPO : la gouvernance incomplète
@@ -20,9 +20,19 @@ const data = {
       warranty: 'Sous garantie', supportSource: 'Fiche du CI' },
   ],
 }
-vi.mock('../../../api', () => ({ api: { configurationItems: { inventory: () => Promise.resolve(data) } } }))
+// #959 : l'API filtre (`only`) et pagine la liste demandée (`list`, `page`) ; le simulacre fait de même.
+const inventory = vi.fn(({ list, only, page } = {}) => {
+  const apps = data.applications.filter(a => !only || (only === 'ungoverned' ? !a.governed : a.criticality === only))
+  const hardware = data.hardware.filter(h => !only || h.supportState === only || h.warranty === only)
+  if (!page) return Promise.resolve({ ...data, applications: apps, hardware, total: 0 })
+  return Promise.resolve({ summary: data.summary, applications: list === 'applications' ? apps : null,
+    hardware: list === 'hardware' ? hardware : null, total: (list === 'applications' ? apps : hardware).length })
+})
+const downloadCsv = vi.fn()
+vi.mock('../../../api', () => ({ api: { configurationItems: { inventory: (...a) => inventory(...a) } } }))
+vi.mock('../../../core/pages/reporting/exportCsv', () => ({ downloadCsv: (...a) => downloadCsv(...a), day: d => d ?? '' }))
 const { default: Inventory } = await import('./Inventory')
-afterEach(cleanup)
+afterEach(() => { cleanup(); inventory.mockClear(); downloadCsv.mockClear() })
 const page = () => render(<MemoryRouter initialEntries={['/configuration/inventory']}>
   <Routes><Route path="/configuration/inventory" element={<Inventory />} /></Routes></MemoryRouter>)
 
@@ -41,15 +51,16 @@ it('constat 31 : une tuile filtre la liste qu’elle compte, et se défait au se
   expect(tile.getAttribute('aria-pressed')).toBe('false')
   fireEvent.click(tile)
   expect(screen.getByRole('tab', { name: 'Actifs matériels' }).getAttribute('aria-selected')).toBe('true')
-  expect(screen.getByText('srv-ancien')).toBeTruthy()
-  expect(screen.queryByText('srv-neuf')).toBeNull()
+  // #959 : le filtre passe par l'API, la liste arrive à la réponse.
+  expect(await screen.findByText('srv-ancien')).toBeTruthy()
+  await waitFor(() => expect(screen.queryByText('srv-neuf')).toBeNull())
   expect(screen.getByRole('button', { name: /Fin de support dépassée/ }).getAttribute('aria-pressed')).toBe('true')
   fireEvent.click(screen.getByRole('button', { name: /Fin de support dépassée/ }))
-  expect(screen.getByText('srv-neuf')).toBeTruthy()
+  expect(await screen.findByText('srv-neuf')).toBeTruthy()
   // « Applications » ouvre celles à compléter.
   fireEvent.click(screen.getByRole('button', { name: /^Applications/ }))
-  expect(screen.getByText('Intranet')).toBeTruthy()
-  expect(screen.queryByText('Paie')).toBeNull()
+  expect(await screen.findByText('Intranet')).toBeTruthy()
+  await waitFor(() => expect(screen.queryByText('Paie')).toBeNull())
 })
 
 // Audit de design, A40 : aucune tuile enfoncée à l'ouverture ; « Non renseigné » n'est pas un badge.
@@ -76,4 +87,19 @@ it('A40 : une garantie ou un support non renseigné s’écrit en gris, sans bad
     // Un état qui demande une action garde son badge.
     expect(within(screen.getByText('srv-ancien').closest('tr')).getByText('Expirée').className).toContain('badge')
   } finally { data.hardware.pop() }
+})
+
+it('#959 : la liste se lit par pages filtrées côté API ; l’export reçoit la liste entière, sans page', async () => {
+  page()
+  await screen.findByText('Intranet')
+  expect(inventory).toHaveBeenLastCalledWith({ retired: false, list: 'applications', q: '', only: '', page: 1, size: 50 })
+  fireEvent.click(screen.getByRole('tab', { name: 'Actifs matériels' }))
+  await waitFor(() => expect(inventory).toHaveBeenLastCalledWith({ retired: false, list: 'hardware', q: '', only: '', page: 1, size: 50 }))
+  fireEvent.change(screen.getByLabelText('Rechercher dans l’inventaire'), { target: { value: ' srv ' } })
+  await waitFor(() => expect(inventory).toHaveBeenLastCalledWith({ retired: false, list: 'hardware', q: 'srv', only: '', page: 1, size: 50 }))
+  fireEvent.click(screen.getByRole('button', { name: 'Exporter (CSV / Excel)' }))
+  await waitFor(() => expect(downloadCsv).toHaveBeenCalled())
+  expect(inventory).toHaveBeenLastCalledWith({ retired: false, list: 'hardware', q: 'srv', only: '' })
+  const [[, sheets]] = downloadCsv.mock.calls
+  expect(sheets[0].rows.map(r => r[1])).toEqual(['srv-ancien', 'srv-neuf'])
 })

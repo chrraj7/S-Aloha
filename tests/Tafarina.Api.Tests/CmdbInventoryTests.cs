@@ -108,6 +108,50 @@ public class CmdbInventoryTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Issue_959_l_inventaire_se_lit_par_pages_liste_par_liste_resume_inchange()
+    {
+        // #959 (option A, partie 2) : `list`, `page` et `size` rendent une page de la liste demandée, filtrée par `q`
+        // et `only`, le total dans X-Total-Count ; le résumé compte toujours tout le parc ; sans `page`, les listes
+        // restent entières.
+        var m = api.Client("Manager", "chef.inv959");
+        Dictionary<string, object?> Srv(string title) => new()
+        {
+            ["title"] = title, ["ciType"] = "Serveur", ["environment"] = "Production", ["status"] = "En service",
+            ["ownerType"] = "User", ["ownerId"] = "owner.inv959", ["ownerDisplayName"] = "Owner",
+        };
+        foreach (var t in new[] { "srv-a-inv959", "srv-b-inv959", "srv-c-inv959" })
+            await Json(await m.PostAsJsonAsync("/api/configuration-items", Srv(t)));
+        var expired = Srv("srv-d-inv959");
+        expired["warrantyExpiry"] = DateTime.UtcNow.Date.AddDays(-1);
+        await Json(await m.PostAsJsonAsync("/api/configuration-items", expired));
+
+        async Task<(string[] Titles, string? Total, JsonElement Body)> Read(string query)
+        {
+            var res = await m.GetAsync("/api/configuration-items/inventory?q=INV959" + query);
+            var body = await Json(res);
+            var titles = body.GetProperty("hardware").EnumerateArray().Select(h => Str(h, "title")).ToArray();
+            return (titles, res.Headers.TryGetValues("X-Total-Count", out var v) ? v.Single() : null, body);
+        }
+
+        var first = await Read("&list=hardware&page=1&size=3");
+        Assert.Equal(["srv-a-inv959", "srv-b-inv959", "srv-c-inv959"], first.Titles);
+        Assert.Equal("4", first.Total);
+        Assert.Equal(JsonValueKind.Null, first.Body.GetProperty("applications").ValueKind);
+        var second = await Read("&list=hardware&page=2&size=3");
+        Assert.Equal(["srv-d-inv959"], second.Titles);
+        Assert.Equal("4", second.Total);
+        var only = await Read("&list=hardware&page=1&size=3&only=" + Uri.EscapeDataString("Expirée"));
+        Assert.Equal(["srv-d-inv959"], only.Titles);
+        Assert.Equal("1", only.Total);
+        // Sans `page` : la liste filtrée entière ; le résumé est celui de tout le parc, page ou non.
+        var whole = await Read("");
+        Assert.Equal(["srv-a-inv959", "srv-b-inv959", "srv-c-inv959", "srv-d-inv959"], whole.Titles);
+        var all = await Json(await m.GetAsync("/api/configuration-items/inventory"));
+        Assert.Equal(all.GetProperty("summary").GetRawText(), first.Body.GetProperty("summary").GetRawText());
+        Assert.True(all.GetProperty("summary").GetProperty("hardware").GetInt32() >= 4);
+    }
+
+    [Fact]
     public async Task CFG_47_CFG_39_fins_de_support_et_rapport_d_inventaire()
     {
         var m = api.Client("Manager", "chef.cfg47");
