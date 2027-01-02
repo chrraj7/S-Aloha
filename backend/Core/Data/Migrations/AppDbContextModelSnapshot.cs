@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270102054103_RestorationTestExerciseStep";
+    public override string LastMigrationId => "20270102141438_SearchUnaccent";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+        NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "unaccent");
         NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
@@ -1240,7 +1241,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .ValueGeneratedOnAddOrUpdate()
                     .HasColumnType("tsvector")
-                    .HasAnnotation("Npgsql:TsVectorConfig", "french")
+                    .HasAnnotation("Npgsql:TsVectorConfig", "french_unaccent")
                     .HasAnnotation("Npgsql:TsVectorProperties", new[] { "Title", "Text" });
 
                 b.Property<int>("SourceId")

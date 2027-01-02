@@ -6,7 +6,7 @@ namespace Tafarina.Api.Core.Search;
 
 /// <summary>
 /// Recherche hybride (ADR-0013, ADR-0022) : plein texte PostgreSQL (configuration
-/// « french ») et similarité des vecteurs bge-m3 calculée par pgvector dans
+/// « french_unaccent » : « french » qui ignore les accents, #937) et similarité des vecteurs bge-m3 calculée par pgvector dans
 /// PostgreSQL, fusionnés par rang réciproque (RRF, k = 60). Le lexical trouve les termes exacts (codes
 /// d'erreur, noms de serveurs) ; le vectoriel, les reformulations et les
 /// autres langues.
@@ -15,6 +15,12 @@ public partial class HybridSearch(AppDbContext db, IEmbeddingClient embeddings, 
     ILogger<HybridSearch> log)
 {
     public const int RrfK = 60;
+
+    /// <summary>
+    /// Configuration du plein texte, des deux côtés de la comparaison (colonne générée et
+    /// requête) : « french » précédé de <c>unaccent</c> (#937), créée par la migration SearchUnaccent.
+    /// </summary>
+    public const string TextConfig = "french_unaccent";
     private const int Candidates = 20;
 
     public record Hit(string Type, int Id, string Reference, string Title, string Status, string Snippet,
@@ -96,7 +102,7 @@ public partial class HybridSearch(AppDbContext db, IEmbeddingClient embeddings, 
         if (terms.Count == 0) return [];
         var tsquery = string.Join(" | ", terms);
         var passages = db.SearchPassages.AsNoTracking()
-            .Where(p => types.Contains(p.SourceType) && p.SearchVector.Matches(EF.Functions.ToTsQuery("french", tsquery)));
+            .Where(p => types.Contains(p.SourceType) && p.SearchVector.Matches(EF.Functions.ToTsQuery(TextConfig, tsquery)));
         // Même règle que la requête vectorielle ; « Publié » : article partagé (ItemLinks, PER-09).
         if (perimeters is not null)
             passages = passages.Where(p =>
@@ -104,7 +110,7 @@ public partial class HybridSearch(AppDbContext db, IEmbeddingClient embeddings, 
                 || (p.SourceType == "problem" && db.Problems.Any(x => x.Id == p.SourceId && perimeters.Contains(x.PerimeterId)))
                 || (p.SourceType == "incident" && db.Incidents.Any(x => x.Id == p.SourceId && perimeters.Contains(x.PerimeterId))));
         return (await passages
-            .OrderByDescending(p => p.SearchVector.RankCoverDensity(EF.Functions.ToTsQuery("french", tsquery)))
+            .OrderByDescending(p => p.SearchVector.RankCoverDensity(EF.Functions.ToTsQuery(TextConfig, tsquery)))
             .Take(Candidates).Select(p => new { p.SourceType, p.SourceId, p.Id }).ToListAsync())
             .Select(p => (p.SourceType, p.SourceId, p.Id)).ToList();
     }

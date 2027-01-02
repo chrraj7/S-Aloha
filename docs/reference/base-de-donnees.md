@@ -264,7 +264,8 @@ erDiagram
   `SourceId`, `Reference`, `Title`, `Status`, `Ordinal`, `Text` (passage de 800 caractères
   au plus), `Embedding` (`real[]`, vecteur normalisé de 1024 dimensions, null sans service
   d'embeddings), `EmbeddingModel`, `SearchVector` (colonne **générée** par PostgreSQL :
-  `to_tsvector('french', …)` sur titre et texte, index GIN), `IndexedAt` ; hors du modèle EF,
+  `to_tsvector('french_unaccent', …)` sur titre et texte, index GIN ; configuration copiée de `french`, extension
+  `unaccent` avant `french_stem`, migration `SearchUnaccent`, #937), `IndexedAt` ; hors du modèle EF,
   `EmbeddingVector` (`vector(1024)`, colonne **générée** depuis `Embedding`, `NULL` pour une
   autre dimension, index HNSW `vector_cosine_ops` ; extension `vector`, migration `Pgvector`)
   ([recherche](recherche.md), [ADR-0013](../decisions/adr-0013-recherche-hybride-service-embeddings-separe.md),

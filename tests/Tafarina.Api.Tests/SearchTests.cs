@@ -290,6 +290,22 @@ public class SearchTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task RAG_05_une_saisie_sans_accents_trouve_le_texte_accentue_par_les_mots()
+    {
+        // #937 : configuration « french_unaccent », des deux côtés de la comparaison.
+        var reference = await PublishedArticle("Répéteur éphémère du hall QX-ÉTÉ hors d'état",
+            "Le répéteur éphémère coupe l'accès réseau du hall QX-ÉTÉ.");
+        await WaitFor("répéteur éphémère", reference);
+        foreach (var query in new[] { "repeteur ephemere", "REPETEUR", "qx-ete" })
+        {
+            var hits = await Json(await api.Client().GetAsync($"/api/search?q={Uri.EscapeDataString(query)}"));
+            var hit = hits.EnumerateArray().FirstOrDefault(h => h.GetProperty("reference").GetString() == reference);
+            Assert.True(hit.ValueKind != JsonValueKind.Undefined && hit.GetProperty("lexical").GetBoolean(),
+                $"« {query} » ne trouve pas {reference} par les mots");
+        }
+    }
+
+    [Fact]
     public async Task Sans_service_d_embeddings_la_recherche_reste_lexicale()
     {
         var reference = await PublishedArticle("Certificat expiré sur le portail QX-PORTAIL", "Renouveler le certificat du portail QX-PORTAIL.");

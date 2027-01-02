@@ -291,12 +291,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<Change>().HasOne<StandardChangeModel>().WithMany().HasForeignKey(x => x.StandardModelId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<RequestCatalogItem>().HasOne<ItService>().WithMany().HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.SetNull);
 
-        // Index de recherche (ADR-0013) : plein texte « french » généré par
-        // PostgreSQL sur le titre et le passage, index GIN.
+        // Index de recherche (ADR-0013) : plein texte généré par PostgreSQL sur le titre et le
+        // passage, index GIN. #937 : configuration « french_unaccent » (copie de « french »,
+        // `unaccent` avant `french_stem`, créée par la migration SearchUnaccent) : « acces reseau »
+        // trouve « accès réseau ».
         // pgvector (ADR-0022) : la similarité des vecteurs est calculée dans PostgreSQL.
         b.HasPostgresExtension("vector");
+        b.HasPostgresExtension("unaccent");
         b.Entity<SearchPassage>()
-            .HasGeneratedTsVectorColumn(p => p.SearchVector, "french", p => new { p.Title, p.Text })
+            .HasGeneratedTsVectorColumn(p => p.SearchVector, HybridSearch.TextConfig, p => new { p.Title, p.Text })
             .HasIndex(p => p.SearchVector).HasMethod("GIN");
         b.Entity<SearchPassage>().HasIndex(p => new { p.SourceType, p.SourceId });
 
