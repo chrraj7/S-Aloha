@@ -215,8 +215,11 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
     /// pagination ; null s'il n'y en a pas pour cette requête.
     /// </summary>
     protected virtual Func<T, bool>? MemoryFilter() => null;
+    // #937 : accents ignorés des deux côtés (`unaccent`, extension créée par la migration SearchUnaccent),
+    // comme la recherche plein texte : « acces reseau » trouve « accès réseau ».
     protected virtual IQueryable<T> Search(IQueryable<T> q, string key) =>
-        q.Where(x => x.Title.ToLower().Contains(key) || x.Reference.ToLower().Contains(key));
+        q.Where(x => EF.Functions.Unaccent(x.Title.ToLower()).Contains(EF.Functions.Unaccent(key))
+                     || x.Reference.ToLower().Contains(key));
     protected virtual IQueryable<T> WithDetails(IQueryable<T> q) => q;
     /// <summary>
     /// Tri propre à la pratique (priorité, échéance) pour la clé <paramref name="key"/> du paramètre

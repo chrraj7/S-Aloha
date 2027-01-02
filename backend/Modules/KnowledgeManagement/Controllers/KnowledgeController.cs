@@ -318,10 +318,12 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
             a.OwnerId, a.OwnerDisplayName, a.CreatedAt, a.SubmittedAt, a.ArchiveRequestedAt
         }).ToListAsync();
 
-    // La recherche porte aussi sur les mots-clés et le contenu.
+    // La recherche porte aussi sur les mots-clés et le contenu ; accents ignorés des deux côtés (#937).
     protected override IQueryable<KnowledgeArticle> Search(IQueryable<KnowledgeArticle> q, string key) =>
-        q.Where(a => a.Title.ToLower().Contains(key) || a.Reference.ToLower().Contains(key)
-                     || a.Keywords.ToLower().Contains(key) || a.Content.ToLower().Contains(key));
+        q.Where(a => EF.Functions.Unaccent(a.Title.ToLower()).Contains(EF.Functions.Unaccent(key))
+                     || a.Reference.ToLower().Contains(key)
+                     || EF.Functions.Unaccent(a.Keywords.ToLower()).Contains(EF.Functions.Unaccent(key))
+                     || EF.Functions.Unaccent(a.Content.ToLower()).Contains(EF.Functions.Unaccent(key)));
 
     protected override IQueryable<KnowledgeArticle> Filter(IQueryable<KnowledgeArticle> q)
     {

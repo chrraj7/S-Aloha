@@ -252,9 +252,11 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     // CFG-17, CFG-43, CFG-44 : nom par environnement, code applicatif et numéro de série uniques.
     protected override Task<string?> ConflictAsync(ConfigurationItem e) => CiRules.ConflictAsync(Db, e);
 
-    // Recherche élargie aux identifiants : code applicatif, numéro de série, adresse IP.
+    // Recherche élargie aux identifiants : code applicatif, numéro de série, adresse IP ; accents du nom
+    // ignorés des deux côtés (#937).
     protected override IQueryable<ConfigurationItem> Search(IQueryable<ConfigurationItem> q, string key) =>
-        q.Where(x => x.Title.ToLower().Contains(key) || x.Reference.ToLower().Contains(key)
+        q.Where(x => EF.Functions.Unaccent(x.Title.ToLower()).Contains(EF.Functions.Unaccent(key))
+                     || x.Reference.ToLower().Contains(key)
                      || (x.AppCode != null && x.AppCode.ToLower().Contains(key))
                      || (x.SerialNumber != null && x.SerialNumber.ToLower().Contains(key))
                      || (x.IpAddress != null && x.IpAddress.Contains(key)));
