@@ -20,6 +20,7 @@ import { useFeatures } from '../../../core/features'
 import { AssigneeIcon, IconClock } from '../../../core/components/icons'
 import { dateFr, calendarFr } from '../../../core/fields'
 import EmptyState from '../../../core/components/EmptyState'
+import { confirmDiscard, useUnsavedGuard } from '../../../core/unsavedGuard'
 
 const METHODS = { FIVE_WHYS: '5 Pourquoi', ISHIKAWA: 'Ishikawa (6M)', FTA: 'Arbre des défaillances (FTA)' }
 
@@ -130,11 +131,20 @@ function Rca({ p, onSaved }) {
   const [data, setData] = useState(() => (current ? JSON.parse(current.dataJson) : {}))
   const [msg, setMsg] = useState('')
   const [deleting, setDeleting] = useState(false)
+  // #942 : l'analyse telle qu'enregistrée ; tant qu'elle diffère, quitter la page, changer
+  // d'onglet ou ouvrir une autre analyse demande confirmation.
+  const [saved, setSaved] = useState(() => JSON.stringify(data))
+  const started = !!current && JSON.stringify(data) !== saved
+  useUnsavedGuard(started, true)
 
-  const start = (method) => { setCurrent({ method, id: null }); setData({}) }
+  const start = (method) => { if (!confirmDiscard(started)) return; setCurrent({ method, id: null }); setData({}); setSaved('{}') }
   // SOC-14 : un gestionnaire supprime une analyse (doublon, méthode abandonnée).
   const remove = () => api.analyses.remove(p.id, current.id).then(() => { setDeleting(false); setCurrent(null); setMsg(''); onSaved() })
-  const open = (a) => { setCurrent(a); setData(JSON.parse(a.dataJson)) }
+  const open = (a) => {
+    if (!confirmDiscard(started)) return
+    const d = JSON.parse(a.dataJson)
+    setCurrent(a); setData(d); setSaved(JSON.stringify(d))
+  }
   // PRB-07 : un gestionnaire retient la conclusion de l'analyse comme cause racine du problème.
   const validate = () => api.analyses.validate(p.id, current.id)
     .then(a => { setCurrent(a); setMsg('Conclusion retenue comme cause racine du problème.'); onSaved() }).catch(e => setMsg(e.message))
@@ -142,10 +152,10 @@ function Rca({ p, onSaved }) {
   const save = async () => {
     const dto = { method: current.method, dataJson: JSON.stringify(data), conclusion: data.rootCause || null }
     try {
-      const saved = current.id
+      const result = current.id
         ? await api.analyses.update(p.id, current.id, dto)
         : await api.analyses.create(p.id, dto)
-      setCurrent(saved); setMsg('Analyse enregistrée.'); onSaved()
+      setCurrent(result); setSaved(dto.dataJson); setMsg('Analyse enregistrée.'); onSaved()
     } catch (e) { setMsg(e.message) }
   }
 

@@ -564,7 +564,11 @@ assistées) n'est pas un onglet : un groupe de boutons à bascule (`aria-pressed
   modifiée en fait deux, et fermer la boîte garde la fiche. Une boîte d'étape dont un champ ou
   le motif est commencé ne se ferme plus au clic sur le fond, Échap demande confirmation
   (« Annuler » reste le geste explicite) ; le formulaire de création commencé est gardé de même,
-  « ← Retour au registre » compris.
+  « ← Retour au registre » compris ;
+- un commentaire commencé et une analyse de cause racine non enregistrée sont gardés de même
+  (#942, seconde partie) ; leurs onglets se démontent quand on en change : changer d'onglet,
+  comme ouvrir une autre analyse, demande alors confirmation. L'onglet Informations, gardé
+  monté, ne la demande pas.
 
 **Une fiche allégée** (chantier F15, étape 1c) :
 
