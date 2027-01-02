@@ -245,7 +245,11 @@ public class ExerciseOperationController(AppDbContext db, PerimeterAccess access
 
     /// <summary>
     /// SCM-18 : les instants d'une étape, saisis ou corrigés après coup, entre T0 et maintenant ; avec <c>Outcome</c>, son
-    /// issue aussi (une opération menée sur le papier se reporte ainsi). L'étape est marquée « saisi après coup ».
+    /// issue aussi (une opération menée sur le papier se reporte ainsi). L'étape est marquée « saisi après coup ». Ce qui
+    /// dérive de l'étape se recalcule (#928, décision du mainteneur du 2026-12-31) : la reprise d'un service de sa carte,
+    /// prononcée complète, repasse partielle si l'étape n'est plus Faite, avec une entrée au journal ; la remise en état
+    /// d'une reprise complète suit la fin des étapes ; après la fin, sa durée mesurée et son écart (SCM-17). Le recalcul ne
+    /// rend jamais une reprise complète de lui-même : elle se prononce de nouveau (SCM-14).
     /// </summary>
     [HttpPut("steps/{stepId:int}/times")]
     public async Task<IActionResult> SetStepTimes(int id, int stepId, ExerciseStepTimesDto dto)
@@ -270,7 +274,35 @@ public class ExerciseOperationController(AppDbContext db, PerimeterAccess access
             (step.Status, step.FinishedBy) = (dto.Outcome, Me);
             if (step.Attempts == 0) step.Attempts = 1;
         }
-        e!.UpdatedAt = clock.UtcNow;
+        var now = clock.UtcNow;
+        e!.UpdatedAt = now;
+        if (e.Measured)
+        {
+            var plan = await db.ExerciseSteps.Where(s => s.ExerciseId == id).ToListAsync();   // l'étape corrigée comprise, suivie
+            foreach (var aimed in e.Services.Where(s => s.RecoveredAt is not null && !s.Partial && step.ServiceIds.Contains(s.ServiceId)))
+            {
+                var map = plan.Where(s => s.ServiceIds.Contains(aimed.ServiceId)).ToList();
+                if (map.All(s => s.Status is "Faite" or ExerciseStep.Excluded))
+                    aimed.RestoredAt = map.Where(s => s.Status == "Faite").Max(s => s.EndedAt);
+                else
+                {
+                    (aimed.Partial, aimed.RestoredAt) = (true, null);
+                    Log(id, now, "Fait marquant", $"Reprise repassée partielle : {aimed.Service!.Reference} {aimed.Service.Title}, l'étape « {ExercisePlan.Name(step, scope)} » corrigée « {step.Status} » après coup.");
+                }
+            }
+            // SCM-17 : après la fin, la durée réelle d'une étape Faite, et son écart au seuil réglé, suivent ses instants.
+            if (e.Status == "Réalisé")
+            {
+                var measured = step.Status == "Faite" && step.StartedAt is { } from && step.EndedAt is { } to ? HoursBetween(from, to) : (decimal?)null;
+                if (measured != step.MeasuredHours)
+                {
+                    var threshold = (await Modules.ServiceContinuityManagement.ContinuitySettings.ReadAsync(db)).DurationGapPercent;
+                    step.MeasuredHours = measured;
+                    (step.DurationReview, step.DurationReviewedBy) = (measured is { } m && step.ConfigurationItemId is not null
+                        && step.PlannedHours is > 0 and var planned && Math.Abs(m - planned) > planned * threshold / 100m ? ExerciseStep.ToReview : null, null);
+                }
+            }
+        }
         await db.SaveChangesAsync();
         return Ok(ExercisePlan.View(step, scope, await db.ExerciseSteps.AsNoTracking().Where(s => s.ExerciseId == id).ToListAsync()));
     }
