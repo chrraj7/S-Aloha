@@ -3,6 +3,7 @@ import { api, getUser } from '../../api'
 import { dateTimeFr } from '../fields'
 import useManagerOn from '../useManagerOn'
 import Notice from './Notice'
+import { confirmAction } from './ConfirmDialog'
 import Loading from './Loading'
 
 const size = n => n < 1024 ? `${n} o` : n < 1024 * 1024 ? `${(n / 1024).toFixed(0)} Ko` : `${(n / 1024 / 1024).toFixed(1)} Mo`
@@ -31,7 +32,9 @@ export default function Attachments({ type, id, perimeterId }) {
     api.attachments.upload(type, id, file).then(load).catch(err => setError(err.message))
       .finally(() => { setBusy(false); if (input.current) input.current.value = '' })
   }
-  const remove = a => api.attachments.remove(a.id).then(load).catch(e => setError(e.message))
+  // #943 : le retrait d'une pièce jointe se confirme, le fichier nommé.
+  const remove = a => confirmAction({ title: `Retirer la pièce jointe « ${a.fileName} » ?`, confirmLabel: 'Retirer', danger: true })
+    .then(ok => ok && api.attachments.remove(a.id).then(load).catch(e => setError(e.message)))
   const canRemove = a => isManager || a.createdBy.toLowerCase() === (user?.username ?? '').toLowerCase()
   return (
     <div className="card">

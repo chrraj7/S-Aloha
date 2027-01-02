@@ -657,7 +657,9 @@ de demandes vide mène le gestionnaire à « Gérer le catalogue » et chacun à
 libellé au-dessus de lui (`inline-field`), jamais un simple exemple ; un exemple commence par « Ex. : ». Une action à confirmer passe par
 `confirmAction({ title, body, confirmLabel, danger })`, jamais par `window.confirm` : le titre
 nomme l'action, le focus va sur « Annuler » et ne sort pas de la boîte, Échap ferme ; liseré rouge pour une action
-destructrice, bleu sinon. Une suppression qui emporte d'autres éléments garde `DeleteDialog`.
+destructrice, bleu sinon. Une suppression qui emporte d'autres éléments garde `DeleteDialog`. Un retrait d'un clic
+(« × » ou « Retirer » : relation de CI, lien, pièce jointe, période de gel, preuve d'une évaluation) se confirme de
+même, l'élément nommé dans le titre (« Retirer la relation « dépend de » vers CI-2026-0004 ? »), bouton rouge (#943).
 
 ### Jetons
 

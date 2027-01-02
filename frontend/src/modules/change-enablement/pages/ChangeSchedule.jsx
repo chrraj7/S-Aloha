@@ -7,6 +7,7 @@ import { fold } from '../../../core/navigation'
 import { Kpi } from '../../../core/pages/reporting/charts'
 import { changeConfig } from '../config'
 import Notice from '../../../core/components/Notice'
+import { confirmAction } from '../../../core/components/ConfirmDialog'
 import Loading from '../../../core/components/Loading'
 import { IconFreeze } from '../../../core/components/icons'
 import { ChangePanel, DayGrid, Timeline, WeekList } from './ScheduleViews'
@@ -28,7 +29,10 @@ export function Freezes({ onChanged }) {
   // ORG-14 : début et fin saisis à l'heure de l'organisation.
   const add = () => api.changeFreezes.create({ start: fromZonedInput(f.start), end: fromZonedInput(f.end), reason: f.reason })
     .then(() => { setF({ start: '', end: '', reason: '' }); setError(''); load(); onChanged?.() }).catch(e => setError(e.message))
-  const remove = id => api.changeFreezes.remove(id).then(() => { load(); onChanged?.() }).catch(e => setError(e.message))
+  // #943 : le retrait d'une période de gel se confirme, la période nommée.
+  const remove = x => confirmAction({ title: `Retirer la période de gel « ${x.reason} » ?`,
+    body: `Du ${dateTimeFr(x.start)} au ${dateTimeFr(x.end)}, les changements pourront de nouveau s’y planifier.`, confirmLabel: 'Retirer', danger: true })
+    .then(ok => ok && api.changeFreezes.remove(x.id).then(() => { load(); onChanged?.() }).catch(e => setError(e.message)))
   if (!manager && items.length === 0) return null
   return (
     <div className="card freeze-card">
@@ -38,7 +42,7 @@ export function Freezes({ onChanged }) {
       {items.map(x => (
         <p key={x.id} className="freeze-item">
           <IconFreeze size={14} className="inline-icon" /> <b>{x.reason}</b> : du {dateTimeFr(x.start)} au {dateTimeFr(x.end)}
-          {manager && <> <button className="btn ghost small danger" onClick={() => remove(x.id)}>Retirer</button></>}</p>))}
+          {manager && <> <button className="btn ghost small danger" onClick={() => remove(x)}>Retirer</button></>}</p>))}
       {manager && (
         <div className="row3 freeze-form">
           <div className="field"><label htmlFor="freeze-start">Début</label>

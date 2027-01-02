@@ -1,6 +1,6 @@
 import React from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import Attachments from './Attachments'
 
 let enabled = true
@@ -21,6 +21,9 @@ it('SOC-25 : liste, téléchargement, retrait par l’auteur seulement, dépôt 
   expect((await screen.findByText('rapport.pdf')).closest('a').getAttribute('href')).toBe('/api/attachments/1/content')
   expect(screen.getAllByText('Retirer')).toHaveLength(1)
   fireEvent.click(screen.getByText('Retirer'))
+  // #943 : le retrait se confirme, le fichier nommé.
+  const box = await screen.findByRole('alertdialog', { name: 'Retirer la pièce jointe « rapport.pdf » ?' })
+  fireEvent.click(within(box).getByRole('button', { name: 'Retirer' }))
   await waitFor(() => expect(remove).toHaveBeenCalledWith(1))
   const big = new File([new Uint8Array(2 * 1024 * 1024)], 'gros.pdf', { type: 'application/pdf' })
   fireEvent.change(screen.getByLabelText('Fichier à joindre'), { target: { files: [big] } })
