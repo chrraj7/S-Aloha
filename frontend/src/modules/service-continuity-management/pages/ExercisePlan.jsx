@@ -29,7 +29,7 @@ function StepActions({ step, busy, act }) {
             <button className="btn small" disabled={busy}>Écarter</button>
             <button type="button" className="btn ghost small" onClick={() => setReason(null)}>Annuler</button>
           </form>)}
-      {step.free && <button type="button" className="btn ghost small" disabled={busy} onClick={() => act(() => api.exercises.removeStep(step.exerciseId, step.id))}>Retirer l’action</button>}
+      {step.free && <button type="button" className="btn ghost small danger" disabled={busy} onClick={() => act(() => api.exercises.removeStep(step.exerciseId, step.id))}>Retirer l’action</button>}
     </div>
   )
 }

@@ -209,7 +209,7 @@ function Jobs({ isAdmin }) {
             <button className="btn small" onClick={() => run(j)} disabled={BUSY.includes(j.lastStatus)}>
               {BUSY.includes(j.lastStatus) ? j.lastStatus + '…' : 'Lancer'}</button>
             <button className="btn ghost small" onClick={() => setEditing(j)}>Modifier</button>
-            {isAdmin && <button className="btn ghost small" onClick={() => remove(j)} aria-label={`Supprimer ${j.name}`}>Supprimer</button>}</> },
+            {isAdmin && <button className="btn ghost small danger" onClick={() => remove(j)} aria-label={`Supprimer ${j.name}`}>Supprimer</button>}</> },
         ]} />
       )}
     </>
@@ -337,7 +337,7 @@ function Credentials() {
         { h: 'Utilisé par', v: c => c.usedBy ? `${c.usedBy} tâche(s)` : null },
         { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: c => <>
           <button className="btn ghost small" onClick={() => setEditing(c)}>Modifier ou remplacer le secret</button>
-          <button className="btn ghost small" onClick={() => remove(c)} disabled={c.usedBy > 0}
+          <button className="btn ghost small danger" onClick={() => remove(c)} disabled={c.usedBy > 0}
             title={c.usedBy > 0 ? 'Utilisé par des tâches de scan' : undefined}>Supprimer</button></> },
       ]} empty="Aucun identifiant. Un scan SNMP exige une communauté v2c ou un utilisateur v3 ; un scan de l’annuaire peut utiliser un compte de domaine dédié." />
     </>
@@ -376,7 +376,7 @@ function EndOfLife({ canEdit }) {
         { h: 'Produit', v: r => <b>{r.product}</b> },
         { h: 'Fin de support', v: r => <>{calendarFr(r.endOfSupport)} {r.endOfSupport.slice(0, 10) < today && <span className="badge t-bad">Dépassée</span>}</> },
         { h: 'Note', className: 'small', cell: 'wide', v: r => r.notes },
-        canEdit && { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: r => <button className="btn ghost small" onClick={() => remove(r)}>Retirer</button> },
+        canEdit && { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: r => <button className="btn ghost small danger" onClick={() => remove(r)}>Retirer</button> },
       ]} />
     </>
   )

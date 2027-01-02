@@ -23,7 +23,7 @@ export function TaskTemplates({ tasks, onChange }) {
             aria-label={`Titre de la tâche ${i + 1}`} className="task-template-title" />
           <input value={t.ownerId ?? ''} onChange={e => set(i, { ownerId: e.target.value, ownerType: 'User', ownerDisplayName: e.target.value })}
             placeholder="Responsable (compte AD), sinon celui de la demande" aria-label={`Responsable de la tâche ${i + 1}`} className="field-grow" />
-          <button type="button" className="btn ghost small" onClick={() => onChange(tasks.filter((_, j) => j !== i))}>Retirer</button>
+          <button type="button" className="btn ghost small danger" onClick={() => onChange(tasks.filter((_, j) => j !== i))}>Retirer</button>
         </div>))}
       <button type="button" className="btn ghost small" onClick={() => onChange([...tasks, { title: '', ownerId: '' }])}>+ Ajouter une tâche</button>
       <small className="field-hint">Créées sur la demande à son approbation ; la demande n’est satisfaite que ses tâches terminées ou annulées.</small>
