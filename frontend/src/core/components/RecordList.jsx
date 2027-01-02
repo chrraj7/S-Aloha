@@ -9,6 +9,7 @@ import TypingSuggestions from './TypingSuggestions'
 import DataTable from './DataTable'
 import Pager from './Pager'
 import EmptyState from './EmptyState'
+import { confirmLeave, useUnsavedGuard } from '../unsavedGuard'
 
 /** Formulaire de création : champs de la configuration, statut initial si le module le permet. */
 function NewRecord({ config, onCreated, initial }) {
@@ -16,8 +17,12 @@ function NewRecord({ config, onCreated, initial }) {
   const [f, setF] = useState(() => ({ ...toForm(config.fields), status: '', ...initial }))
   const [perimeterId, setPerimeterId] = useState(null)
   const [error, setError] = useState('')
+  // #942 : une saisie commencée est gardée jusqu'à l'enregistrement (lien, palette, onglet,
+  // « ← Retour au registre ») ; les valeurs proposées par l'API ne comptent pas comme saisie.
+  const [started, setStarted] = useState(false)
+  useUnsavedGuard(started)
   const perimeters = usePerimeters()
-  const merge = patch => setF(prev => ({ ...prev, ...patch }))
+  const merge = patch => { setStarted(true); setF(prev => ({ ...prev, ...patch })) }
   // `createDefaults()` : valeurs proposées par l'API (calendrier ouvré de l'organisation pour un
   // nouveau service, ORG-16) ; elles ne remplacent ni une saisie ni une valeur reçue dans l'adresse.
   useEffect(() => {
@@ -40,7 +45,7 @@ function NewRecord({ config, onCreated, initial }) {
   const side = config.suggestOnTyping || config.createExtras
   const form = (
     <>
-      <PerimeterSelect perimeters={perimeters} value={perimeterId} onChange={setPerimeterId} required />
+      <PerimeterSelect perimeters={perimeters} value={perimeterId} onChange={id => { setStarted(true); setPerimeterId(id) }} required />
       {config.statusAtCreation && (
         <div className="field field-status"><label htmlFor={fid + '-1'}>Statut</label>
           <select id={fid + '-1'} value={f.status} onChange={e => merge({ status: e.target.value })}>
@@ -127,6 +132,7 @@ export default function RecordList({ config, intro }) {
 
   /** Le retour au registre retire aussi la demande de l'adresse : le formulaire ne revient ni au rechargement ni au retour. */
   const toggleForm = () => {
+    if (showForm && !confirmLeave()) return   // #942 : une saisie commencée ne se perd pas d'un clic
     if (showForm && asked) set({})
     setShowForm(v => !v)
   }

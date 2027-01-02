@@ -559,7 +559,12 @@ assistées) n'est pas un onglet : un groupe de boutons à bascule (`aria-pressed
   `styles.css` fait passer avant la grille de la colonne de contexte ;
 - tant qu'une saisie n'est pas enregistrée, « Modifications non enregistrées. » l'annonce, et
   quitter la fiche (lien de l'application, palette « Aller à », déconnexion, fermeture ou
-  rechargement de l'onglet) demande confirmation (`core/unsavedGuard.js`).
+  rechargement de l'onglet) demande confirmation (`core/unsavedGuard.js`) ;
+- la garde compte les saisies modifiées (#942) : une boîte d'étape ouverte sur une fiche
+  modifiée en fait deux, et fermer la boîte garde la fiche. Une boîte d'étape dont un champ ou
+  le motif est commencé ne se ferme plus au clic sur le fond, Échap demande confirmation
+  (« Annuler » reste le geste explicite) ; le formulaire de création commencé est gardé de même,
+  « ← Retour au registre » compris.
 
 **Une fiche allégée** (chantier F15, étape 1c) :
 

@@ -1,13 +1,19 @@
 import { useLayoutEffect } from 'react'
 
-// Garde d'une saisie non enregistrée (chantier F15, constat 39) : avant de quitter une fiche
+// Garde d'une saisie non enregistrée (chantier F15, constat 39) : avant de quitter une saisie
 // modifiée — lien de l'application, palette « Aller à », déconnexion, fermeture ou
-// rechargement de l'onglet —, l'utilisateur confirme. Une seule fiche est modifiée à la fois.
-let dirty = false
+// rechargement de l'onglet —, l'utilisateur confirme. #942 : plusieurs saisies peuvent être
+// modifiées à la fois (une boîte d'étape ouverte sur une fiche modifiée) ; la garde compte
+// celles qui sont actives, et la fermeture de l'une ne lève pas celle des autres.
+let active = 0
 const QUESTION = 'Des modifications ne sont pas enregistrées. Quitter la fiche sans les enregistrer ?'
+const DISCARD = 'La saisie n’est pas enregistrée. Fermer sans l’enregistrer ?'
 
 /** Peut-on quitter la page ? Demande confirmation si une saisie n'est pas enregistrée. */
-export const confirmLeave = () => !dirty || window.confirm(QUESTION)
+export const confirmLeave = () => active === 0 || window.confirm(QUESTION)
+
+/** Peut-on fermer une boîte dont la saisie est commencée (`started`) ? */
+export const confirmDiscard = (started) => !started || window.confirm(DISCARD)
 
 /** Un lien interne vers une autre page, ouvert dans cet onglet. */
 function leaving(event) {
@@ -18,23 +24,29 @@ function leaving(event) {
   return url.origin === window.location.origin && url.pathname !== window.location.pathname
 }
 
+// Un seul jeu d'écouteurs pour toutes les saisies actives : une seule question par départ.
+const click = (e) => { if (leaving(e) && !confirmLeave()) { e.preventDefault(); e.stopPropagation() } }
+const unload = (e) => { e.preventDefault(); e.returnValue = '' }
+
 /**
- * Active la garde tant que `active` est vrai. Posée et levée dans la même validation du rendu
+ * Active la garde tant que `on` est vrai. Posée et levée dans la même validation du rendu
  * (`useLayoutEffect`) : l'état de la garde suit exactement ce que l'écran annonce.
  */
-export function useUnsavedGuard(active) {
+export function useUnsavedGuard(on) {
   useLayoutEffect(() => {
-    if (!active) return undefined
-    dirty = true
-    // En capture sur le document : avant le routeur, qui naviguerait sinon.
-    const click = (e) => { if (leaving(e) && !confirmLeave()) { e.preventDefault(); e.stopPropagation() } }
-    const unload = (e) => { e.preventDefault(); e.returnValue = '' }
-    document.addEventListener('click', click, true)
-    window.addEventListener('beforeunload', unload)
-    return () => {
-      dirty = false
-      document.removeEventListener('click', click, true)
-      window.removeEventListener('beforeunload', unload)
+    if (!on) return undefined
+    active += 1
+    if (active === 1) {
+      // En capture sur le document : avant le routeur, qui naviguerait sinon.
+      document.addEventListener('click', click, true)
+      window.addEventListener('beforeunload', unload)
     }
-  }, [active])
+    return () => {
+      active -= 1
+      if (active === 0) {
+        document.removeEventListener('click', click, true)
+        window.removeEventListener('beforeunload', unload)
+      }
+    }
+  }, [on])
 }
