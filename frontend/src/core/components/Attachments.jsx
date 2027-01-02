@@ -43,7 +43,7 @@ export default function Attachments({ type, id, perimeterId }) {
             <li key={a.id} className="attachment-item">
               <a href={api.attachments.contentUrl(a.id)} download={a.fileName}><b>{a.fileName}</b></a>
               <span className="muted small">{size(a.size)} · {a.createdByDisplayName}, {dateTimeFr(a.createdAt)}</span>
-              {canRemove(a) && <button className="btn ghost small" onClick={() => remove(a)} aria-label={`Retirer ${a.fileName}`}>Retirer</button>}
+              {canRemove(a) && <button className="btn ghost small danger" onClick={() => remove(a)} aria-label={`Retirer ${a.fileName}`}>Retirer</button>}
             </li>))}
         </ul>)}
       {data.enabled && <div className="gap-above-md">

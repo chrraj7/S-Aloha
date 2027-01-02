@@ -38,7 +38,7 @@ export function Freezes({ onChanged }) {
       {items.map(x => (
         <p key={x.id} className="freeze-item">
           <IconFreeze size={14} className="inline-icon" /> <b>{x.reason}</b> : du {dateTimeFr(x.start)} au {dateTimeFr(x.end)}
-          {manager && <> <button className="btn ghost small" onClick={() => remove(x.id)}>Retirer</button></>}</p>))}
+          {manager && <> <button className="btn ghost small danger" onClick={() => remove(x.id)}>Retirer</button></>}</p>))}
       {manager && (
         <div className="row3 freeze-form">
           <div className="field"><label htmlFor="freeze-start">Début</label>

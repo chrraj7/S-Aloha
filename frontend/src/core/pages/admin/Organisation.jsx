@@ -160,7 +160,7 @@ function IdentityCard({ ref, onDirty }) {
             <div className="file-choice">
               <FileButton id={'org-logo-' + theme} className="btn ghost small" label={f.logos[theme] ? 'Remplacer le logo' : 'Déposer un logo'}
                 inputLabel={label} accept="image/png,image/webp" onFile={file => logo(theme, file)} />
-              {f.logos[theme] && <button type="button" className="btn ghost small" onClick={() => logo(theme, null)}>Retirer le logo {theme}</button>}
+              {f.logos[theme] && <button type="button" className="btn ghost small danger" onClick={() => logo(theme, null)}>Retirer le logo {theme}</button>}
             </div>
           </div>))}
       </div>

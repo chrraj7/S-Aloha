@@ -110,7 +110,7 @@ export function Family({ incident, reload }) {
       <h3 className="card-title">Même panne</h3>
       {error && <Notice tone="error">{error}</Notice>}
       {family.parent && <p className="small">Rattaché à l’incident parent : <Link to={`/incidents/${family.parent.id}`}><b>{family.parent.reference}</b></Link> {family.parent.title}
-        {!done && <> <button className="btn ghost small" onClick={() => attach('')}>Détacher</button></>}</p>}
+        {!done && <> <button className="btn ghost small danger" onClick={() => attach('')}>Détacher</button></>}</p>}
       {family.children.length > 0 && <>
         <p className="small">Incidents enfants, résolus avec celui-ci :</p>
         <ul className="small">{family.children.map(row)}</ul>
