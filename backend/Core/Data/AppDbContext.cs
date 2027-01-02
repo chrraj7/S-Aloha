@@ -206,6 +206,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<ConfigurationItem>().Property(c => c.RebuildHours).HasPrecision(7, 1);
         b.Entity<RestorationTest>().HasOne(t => t.ConfigurationItem).WithMany().HasForeignKey(t => t.ConfigurationItemId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<RestorationTest>().HasIndex(t => new { t.ConfigurationItemId, t.TestedOn });
+        b.Entity<RestorationTest>().HasIndex(t => t.ExerciseStepId);   // SCM-18 : le test d'une étape corrigée après la fin
         // SCM-35 : un objectif par périmètre, qui part avec lui.
         b.Entity<Modules.ServiceContinuityManagement.ReconstructionCapacityTarget>().HasOne(t => t.Perimeter).WithMany()
             .HasForeignKey(t => t.PerimeterId).OnDelete(DeleteBehavior.Cascade);

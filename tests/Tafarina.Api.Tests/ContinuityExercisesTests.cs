@@ -1825,6 +1825,44 @@ public class ContinuityExercisesTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SCM_06_un_test_de_restauration_d_exercice_garde_son_etape()
+    {
+        // #928 (option B) : le test qu'une étape enregistre garde cette étape, pour être remplacé si son issue est corrigée
+        // après la fin ; un test saisi sur le CI n'en a pas.
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var host = await Ci(admin, $"hote-{tag}", site);
+        var app = await Ci(admin, $"appli-{tag}", site);
+        await Hosts(admin, host, app);
+        var svc = await Service(admin, $"Messagerie {tag}", site);
+        await Supports(admin, app, svc);
+        var id = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Simulation {tag}", site, new[] { Id(svc) }, format: "Simulation"))));
+        var steps = (await Json(await manager.PostAsync($"{Url}/{id}/plan", null))).GetProperty("steps").EnumerateArray().Select(Id).ToList();   // hôte, application
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}", Exercise($"Simulation {tag}", site, format: "Simulation", status: "Préparé",
+            scenario: "S", objectives: "O", participants: new[] { new { principalType = "User", principalId = memberName } })));
+        await Json(await manager.PostAsync($"{Url}/{id}/start", null));
+        var now = DateTime.UtcNow;
+        var t0 = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, DateTimeKind.Utc).AddHours(-6);
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}/start", new { startedAt = t0, reason = "Sur le papier." }));
+        async Task Times(int step, double from, double to, string outcome) =>
+            await Json(await manager.PutAsJsonAsync($"{Url}/{id}/steps/{step}/times", new { startedAt = t0.AddHours(from), endedAt = t0.AddHours(to), outcome }));
+        await Times(steps[0], 0, 2, "Faite");
+        await Times(steps[1], 2, 3, "Faite");
+        await Json(await manager.PostAsJsonAsync($"{Url}/{id}/services/{Id(svc)}/recovery", new { recoveredAt = t0.AddHours(4), dataLossHours = 0 }));
+        var finished = await Json(await manager.PostAsJsonAsync($"{Url}/{id}/finish", await Finishing(manager, id, "Atteint")));
+        Assert.True(finished.GetProperty("steps")[1].GetProperty("testRecorded").GetBoolean());
+        await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(app)}/restoration-tests", new { testedOn = t0.Date, result = "Réussi", comment = "Test manuel" }));
+
+        await using var db = api.Database();
+        var tests = await db.RestorationTests.AsNoTracking().Where(t => t.ConfigurationItemId == Id(host) || t.ConfigurationItemId == Id(app))
+            .Select(t => new { t.ConfigurationItemId, t.Result, t.Comment, t.ExerciseStepId }).ToListAsync();
+        Assert.Equal(steps[0], tests.Single(t => t.ConfigurationItemId == Id(host)).ExerciseStepId);
+        Assert.Equal((steps[1], "Réussi"), tests.Where(t => t.ConfigurationItemId == Id(app) && t.Comment != "Test manuel").Select(t => (t.ExerciseStepId, t.Result)).Single());
+        Assert.Null(tests.Single(t => t.Comment == "Test manuel").ExerciseStepId);
+    }
+
+    [Fact]
     public async Task SCM_34_SCM_37_niveau_5_par_la_derniere_epreuve_et_preuve_a_confirmer()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
