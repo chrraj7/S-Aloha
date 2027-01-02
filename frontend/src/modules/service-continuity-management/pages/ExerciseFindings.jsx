@@ -25,7 +25,7 @@ function Decide({ exercise, finding: f, busy, act }) {
   const [mode, setMode] = useState(null)
   const [text, setText] = useState('')
   const update = dto => act(() => api.exercises.updateFinding(exercise.id, f.id, dto)).then(() => { setMode(null); setText('') })
-  if (f.followUp) return <button type="button" className="btn ghost small" disabled={busy} onClick={() => update({ accepted: false })}>Retirer la suite</button>
+  if (f.followUp) return <button type="button" className="btn ghost small danger" disabled={busy} onClick={() => update({ accepted: false })}>Retirer la suite</button>
   if (mode) return (
     <form className="inline-form" onSubmit={e => { e.preventDefault(); update(mode === 'link' ? { linkedReference: text } : { accepted: true, acceptanceReason: text }) }}>
       <input required value={text} onChange={e => setText(e.target.value)} aria-label={mode === 'link' ? 'Référence à relier' : 'Motif de l’acceptation'}
@@ -38,7 +38,7 @@ function Decide({ exercise, finding: f, busy, act }) {
       <button type="button" className="btn small" disabled={busy} onClick={() => act(() => api.exercises.proposeImprovement(exercise.id, f.id), 'Amélioration proposée au registre d’amélioration continue.')}>Proposer une amélioration</button>
       <button type="button" className="btn ghost small" disabled={busy} onClick={() => setMode('link')}>Relier un problème ou un changement</button>
       {f.severity === 'Mineur' && <button type="button" className="btn ghost small" disabled={busy} onClick={() => setMode('accept')}>Accepter</button>}
-      <button type="button" className="btn ghost small" disabled={busy} onClick={() => confirmAction({
+      <button type="button" className="btn ghost small danger" disabled={busy} onClick={() => confirmAction({
         title: 'Retirer ce constat ?', body: f.text, confirmLabel: 'Retirer le constat', danger: true,
       }).then(ok => ok && act(() => api.exercises.removeFinding(exercise.id, f.id)))}>Retirer</button>
     </div>)

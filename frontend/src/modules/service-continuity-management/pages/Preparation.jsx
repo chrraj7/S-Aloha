@@ -53,7 +53,7 @@ function PointForm({ point, busy, onSave, onCancel }) {
         </div>
         <div className="field">
           <span className="field-label">Responsable</span>
-          {f.owner ? <span>{f.owner.displayName} <button type="button" className="btn ghost small" onClick={() => setF({ ...f, owner: null })}>Retirer</button></span>
+          {f.owner ? <span>{f.owner.displayName} <button type="button" className="btn ghost small danger" onClick={() => setF({ ...f, owner: null })}>Retirer</button></span>
             : <DirectoryPicker onPick={owner => setF({ ...f, owner })} label="Désigner le responsable" placeholder="Utilisateur ou groupe…" />}
         </div>
         {f.status === 'Sans objet' && <div className="field full">
