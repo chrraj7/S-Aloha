@@ -74,9 +74,12 @@ jobs:
           elif ! porte verifiee && ! porte a-corriger; then
             poser+=(a-verifier)
           fi
-          args=()
-          for e in "${poser[@]}"; do args+=(-f "labels[]=$e"); done
-          gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/labels" "${args[@]}" --jq '"Étiquettes : " + ([.[].name] | join(","))'
+          # Une étiquette par appel, `a-verifier` en dernier : un appel qui en pose plusieurs émet un
+          # événement `labeled` par étiquette, chacun avec toutes les étiquettes, et la vérification
+          # partirait autant de fois (#1056).
+          for e in "${poser[@]}"; do
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/labels" -f "labels[]=$e" --jq '"Étiquettes : " + ([.[].name] | join(","))'
+          done
 
   merci:
     name: Merci
