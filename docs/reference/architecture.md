@@ -418,7 +418,7 @@ Workflows et le retrait du pied de page. Chaque copie porte un repère `CTL-<n> 
 une modification se reporte dans l'autre dépôt, et la version augmente des deux côtés. Une PR venue d'un fork a un jeton en lecture
 seule : [`contributions.yml`](../../.github/workflows/contributions.yml) lui pose depuis la
 branche par défaut `contribution-externe`, sa classe de risque et `a-verifier` (reposée à
-chaque poussée), sans exécuter son code, et remercie l'auteur à la fusion. GitHub bloque par
+chaque poussée), une étiquette par appel et `a-verifier` en dernier (#1056), sans exécuter son code, et remercie l'auteur à la fusion. GitHub bloque par
 défaut le déclencheur `pull_request_target` sur un dépôt public : une politique Actions du
 dépôt (Settings › Actions › Policies) l'autorise pour ce seul workflow ; sans elle, chaque
 exécution échoue au démarrage (constaté du 2026-12-05 au 2026-12-07). Une telle PR se
