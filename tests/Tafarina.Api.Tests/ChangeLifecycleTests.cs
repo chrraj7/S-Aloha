@@ -136,6 +136,29 @@ public class ChangeLifecycleTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task CHG_15_la_revue_d_un_changement_clos_urgent_ou_echoue_ne_s_efface_plus()
+    {
+        // #1019, décision du mainteneur du 2027-01-02 : la revue se corrige, elle ne s'efface pas.
+        const string pir = "Retour arrière appliqué ; test de charge manquant.";
+        var (r, url) = await Planned("Normal", "chg1019");
+        await Json(await r.PutAsJsonAsync(url, Change("Normal", "Mis en œuvre", Slot)));
+        await Json(await r.PutAsJsonAsync(url, Change("Normal", "Clos", Slot, Slot.AddHours(1), "Échoué", pir)));
+        Assert.Contains("revue post-implémentation", await Refused(await r.PutAsJsonAsync(url, Change("Normal", "Clos", Slot, Slot.AddHours(1), "Échoué", ""))));
+        Assert.Equal(pir, (await Json(await r.GetAsync(url))).GetProperty("pirNotes").GetString());
+        // Elle se corrige toujours.
+        var fixedPir = await Json(await r.PutAsJsonAsync(url, Change("Normal", "Clos", Slot, Slot.AddHours(1), "Échoué", pir + " Plan de charge revu.")));
+        Assert.EndsWith("Plan de charge revu.", fixedPir.GetProperty("pirNotes").GetString());
+        // Un résultat corrigé en « Réussi » sur un changement Normal lève l'exigence, comme à la clôture.
+        var success = await Json(await r.PutAsJsonAsync(url, Change("Normal", "Clos", Slot, Slot.AddHours(1), "Réussi", "")));
+        Assert.Equal(JsonValueKind.Null, success.GetProperty("pirNotes").ValueKind);
+
+        var (u, urgent) = await Planned("Urgent", "chg1019u");
+        await Json(await u.PutAsJsonAsync(urgent, Change("Urgent", "Mis en œuvre", Slot)));
+        await Json(await u.PutAsJsonAsync(urgent, Change("Urgent", "Clos", Slot, Slot.AddHours(1), "Réussi", pir)));
+        Assert.Contains("revue post-implémentation", await Refused(await u.PutAsJsonAsync(urgent, Change("Urgent", "Clos", Slot, Slot.AddHours(1), "Réussi", " "))));
+    }
+
+    [Fact]
     public async Task CHG_15_un_changement_urgent_mis_en_oeuvre_ne_quitte_pas_Urgent_pour_eviter_la_revue()
     {
         object Body(string type, string status, DateTime? end = null, string? pir = null) =>
