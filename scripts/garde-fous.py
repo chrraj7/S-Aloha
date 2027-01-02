@@ -39,6 +39,8 @@ SENSIBLE = ('backend/Core/Auth/**', 'backend/Program.cs', 'backend/Core/Data/Mig
             'backend/Modules/ServiceConfigurationManagement/Discovery/CredentialVault.cs',
             'backend/Core/Attachments/**', 'backend/appsettings.json', 'backend/*.csproj',
             'backend/Dockerfile', 'frontend/Dockerfile', 'frontend/nginx.conf',
+            # Les images features et mcp se publient à chaque version, comme celle de l'API (#1055).
+            'features/*/Dockerfile', 'features/*/*.csproj',
             'frontend/package.json', 'frontend/package-lock.json', 'docker-compose*.yml',
             '.github/**', 'scripts/publier-images.sh', 'demo/annuaire/**') + OUTILLAGE
 # L'outillage de vérification est sensible lui aussi : le modifier passe par la double clé,
