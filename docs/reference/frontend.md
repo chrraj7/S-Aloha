@@ -658,8 +658,11 @@ libellé au-dessus de lui (`inline-field`), jamais un simple exemple ; un exempl
 `confirmAction({ title, body, confirmLabel, danger })`, jamais par `window.confirm` : le titre
 nomme l'action, le focus va sur « Annuler » et ne sort pas de la boîte, Échap ferme ; liseré rouge pour une action
 destructrice, bleu sinon. Une suppression qui emporte d'autres éléments garde `DeleteDialog`. Un retrait d'un clic
-(« × » ou « Retirer » : relation de CI, lien, pièce jointe, période de gel, preuve d'une évaluation) se confirme de
-même, l'élément nommé dans le titre (« Retirer la relation « dépend de » vers CI-2026-0004 ? »), bouton rouge (#943).
+(« × » ou « Retirer » : relation de CI, lien, pièce jointe, période de gel, preuve d'une évaluation, action libre d'un
+plan d'exercice, logo de l'organisation) se confirme de même, l'élément nommé dans le titre (« Retirer la relation
+« dépend de » vers CI-2026-0004 ? », « Retirer le logo clair ? »), bouton rouge (#943, #1078). Un retrait qui ne
+modifie qu'un formulaire pas encore enregistré (tâche d'un modèle de demande, responsable d'un point de préparation)
+ne se confirme pas : « Enregistrer » reste le geste qui compte.
 
 ### Jetons
 
