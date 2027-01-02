@@ -5,6 +5,7 @@ import { hrefOf } from '../../../core/itemTypes'
 import { dateTimeFr } from '../../../core/fields'
 import { SCORE_LABELS } from '../config'
 import Notice from '../../../core/components/Notice'
+import { confirmAction } from '../../../core/components/ConfirmDialog'
 import Loading from '../../../core/components/Loading'
 
 const NA = 'na'
@@ -38,8 +39,11 @@ function Evidence({ assessmentId, req, readOnly }) {
   }
   const discovery = () => join(DISCOVERY, api.assessments.addDiscoveryEvidence)
   const resilience = () => join(RESILIENCE, api.assessments.addResilienceEvidence)
-  const remove = x => api.assessments.removeEvidence(assessmentId, x.id)
-    .then(() => setItems(l => l.filter(y => y.id !== x.id))).catch(e => setError(e.message))
+  // #943 : le retrait d'une preuve se confirme, la preuve nommée.
+  const remove = x => confirmAction({ title: x.reference ? `Retirer la preuve ${x.reference} « ${x.title} » ?` : `Retirer la preuve « ${x.title} » ?`,
+    confirmLabel: 'Retirer', danger: true })
+    .then(ok => ok && api.assessments.removeEvidence(assessmentId, x.id)
+      .then(() => setItems(l => l.filter(y => y.id !== x.id))).catch(e => setError(e.message)))
   if (readOnly && items.length === 0) return null
   const joined = items.some(x => x.targetType === DISCOVERY)
   const joinedResilience = items.some(x => x.targetType === RESILIENCE)

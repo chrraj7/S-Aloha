@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../../api'
 import { ITEM_TYPES, hrefOf } from '../itemTypes'
 import Notice from './Notice'
+import { confirmAction } from './ConfirmDialog'
 import DataTable from './DataTable'
 import StatusBadge from './StatusBadge'
 
@@ -22,7 +23,10 @@ export default function LinkedItems({ type, id, hint, refreshKey }) {
   const add = () => api.links.create({ fromType: type, fromId: Number(id), toReference: reference })
     .then(() => { setReference(''); setError(''); load() })
     .catch(e => setError(e.message))
-  const remove = (linkId) => api.links.remove(linkId).then(load).catch(e => setError(e.message))
+  // #943 : le retrait d'un lien se confirme, l'élément nommé.
+  const remove = (l) => confirmAction({ title: `Retirer le lien vers ${l.reference} « ${l.title} » ?`,
+    body: 'L’élément lié reste tel quel ; seul le lien est retiré.', confirmLabel: 'Retirer', danger: true })
+    .then(ok => ok && api.links.remove(l.linkId).then(load).catch(e => setError(e.message)))
 
   return (
     <div className="card">
@@ -38,7 +42,7 @@ export default function LinkedItems({ type, id, hint, refreshKey }) {
           { h: 'Titre', cell: 'title', v: l => <span className={l.hidden ? 'secondary other-perimeter' : undefined}>{l.title}</span> },
           { h: 'Statut', cell: 'status', v: l => l.status && <StatusBadge status={l.status} /> },
           { h: 'Retirer', hidden: true, cell: 'actions', style: { textAlign: 'right' },
-            v: l => !l.hidden && <button className="btn ghost small danger" onClick={() => remove(l.linkId)} title="Retirer le lien" aria-label={`Retirer le lien vers ${l.reference}`}>×</button> },
+            v: l => !l.hidden && <button className="btn ghost small danger" onClick={() => remove(l)} title="Retirer le lien" aria-label={`Retirer le lien vers ${l.reference}`}>×</button> },
         ]} />
       )}
       <div className="links-add">

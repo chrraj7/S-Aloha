@@ -10,6 +10,7 @@ import { Sources, StagingBadge } from '../components/Discovery'
 import { useFeatures } from '../../../core/features'
 import Proposals from '../../../core/components/Proposals'
 import Notice from '../../../core/components/Notice'
+import { confirmAction } from '../../../core/components/ConfirmDialog'
 import Reconstruction from '../components/Reconstruction'
 import DataTable from '../../../core/components/DataTable'
 
@@ -20,11 +21,14 @@ function Relations({ ci, onChanged }) {
   const [error, setError] = useState('')
   const add = () => api.configurationItems.addRelation(ci.id, { targetReference: reference, type })
     .then(() => { setReference(''); setError(''); onChanged() }).catch(e => setError(e.message))
-  const remove = id => api.configurationItems.removeRelation(id).then(onChanged).catch(e => setError(e.message))
+  // #943 : une relation porte la carte, l'impact et l'ordre de reconstruction ; son retrait se confirme.
+  const remove = r => confirmAction({ title: `Retirer la relation « ${r.type.toLowerCase()} » ${r.before ? 'depuis' : 'vers'} ${r.other.reference} ?`,
+    body: 'La carte, l’impact et l’ordre de reconstruction n’en tiendront plus compte.', confirmLabel: 'Retirer', danger: true })
+    .then(ok => ok && api.configurationItems.removeRelation(r.id).then(onChanged).catch(e => setError(e.message)))
 
   const rows = [
-    ...ci.outgoing.map(r => ({ id: r.id, text: `${ci.title} ${r.type.toLowerCase()}`, other: r.target })),
-    ...ci.incoming.map(r => ({ id: r.id, text: `${r.type.toLowerCase()} ${ci.title}`, other: r.source, before: true })),
+    ...ci.outgoing.map(r => ({ id: r.id, type: r.type, text: `${ci.title} ${r.type.toLowerCase()}`, other: r.target })),
+    ...ci.incoming.map(r => ({ id: r.id, type: r.type, text: `${r.type.toLowerCase()} ${ci.title}`, other: r.source, before: true })),
   ]
   return (
     <div className="card">
@@ -39,7 +43,7 @@ function Relations({ ci, onChanged }) {
             return r.before ? <>{other} {r.text}</> : <>{r.text} {other}</>
           } },
           { h: 'Retirer', style: { textAlign: 'right' }, v: r => r.other.id === 0 ? null : (
-            <button className="btn ghost small danger" onClick={() => remove(r.id)} title="Retirer la relation"
+            <button className="btn ghost small danger" onClick={() => remove(r)} title="Retirer la relation"
               aria-label={`Retirer la relation avec ${r.other.reference}`}>×</button>) },
         ]} />
       )}
