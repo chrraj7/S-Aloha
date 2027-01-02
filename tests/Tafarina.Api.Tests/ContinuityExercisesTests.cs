@@ -1772,6 +1772,59 @@ public class ContinuityExercisesTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SCM_18_une_etape_corrigee_apres_coup_recalcule_la_reprise_et_la_duree_mesuree()
+    {
+        // #928 : corriger l'issue ou les instants d'une étape, après la reprise ou après la fin, recalcule ce qui en dérive.
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var host = await Ci(admin, $"hote-{tag}", site);
+        var app = await Ci(admin, $"appli-{tag}", site);
+        await Hosts(admin, host, app);
+        await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(host)}/reconstruction", new { rebuildHours = 2 }));
+        await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(app)}/reconstruction", new { rebuildHours = 1 }));
+        var svc = await Service(admin, $"Messagerie {tag}", site);
+        await Supports(admin, app, svc);
+        var id = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Simulation {tag}", site, new[] { Id(svc) }, format: "Simulation"))));
+        var steps = (await Json(await manager.PostAsync($"{Url}/{id}/plan", null))).GetProperty("steps").EnumerateArray().Select(Id).ToList();   // hôte, application
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}", Exercise($"Simulation {tag}", site, format: "Simulation", status: "Préparé",
+            scenario: "S", objectives: "O", participants: new[] { new { principalType = "User", principalId = memberName } })));
+        await Json(await manager.PostAsync($"{Url}/{id}/start", null));
+        var now = DateTime.UtcNow;
+        var t0 = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, DateTimeKind.Utc).AddHours(-6);
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}/start", new { startedAt = t0, reason = "Sur le papier." }));
+        async Task<JsonElement> Times(int step, double from, double to, string outcome) =>
+            await Json(await manager.PutAsJsonAsync($"{Url}/{id}/steps/{step}/times", new { startedAt = t0.AddHours(from), endedAt = t0.AddHours(to), outcome }));
+        async Task<JsonElement> Aimed() => (await Json(await manager.GetAsync($"{Url}/{id}"))).GetProperty("services")[0];
+        // L'hôte, prévu pour 2 heures, est Fait en 3 ; l'application, prévue pour 1 heure, en 1 : reprise complète, remise en état à T0 + 4 h.
+        await Times(steps[0], 0, 3, "Faite");
+        await Times(steps[1], 3, 4, "Faite");
+        var recovered = await Json(await manager.PostAsJsonAsync($"{Url}/{id}/services/{Id(svc)}/recovery", new { recoveredAt = t0.AddHours(5), dataLossHours = 0 }));
+        Assert.Equal((false, t0.AddHours(4)), (recovered.GetProperty("partial").GetBoolean(), recovered.GetProperty("restoredAt").GetDateTime()));
+        var finished = await Json(await manager.PostAsJsonAsync($"{Url}/{id}/finish", await Finishing(manager, id, "Atteint")));
+        Assert.Equal((3m, "À revoir"), (finished.GetProperty("steps")[0].GetProperty("measuredHours").GetDecimal(), finished.GetProperty("steps")[0].GetProperty("durationReview").GetString()));
+
+        // Après la fin, l'hôte corrigé à 2 heures : sa durée mesurée suit, et n'est plus à revoir.
+        var hostStep = await Times(steps[0], 0, 2, "Faite");
+        Assert.Equal((2m, JsonValueKind.Null), (hostStep.GetProperty("measuredHours").GetDecimal(), hostStep.GetProperty("durationReview").ValueKind));
+        // L'application corrigée à 2 h 30 : durée mesurée et écart recalculés, remise en état déplacée à sa nouvelle fin.
+        var appStep = await Times(steps[1], 2, 4.5, "Faite");
+        Assert.Equal((2.5m, "À revoir"), (appStep.GetProperty("measuredHours").GetDecimal(), appStep.GetProperty("durationReview").GetString()));
+        Assert.Equal((false, t0.AddHours(4.5)), ((await Aimed()).GetProperty("partial").GetBoolean(), (await Aimed()).GetProperty("restoredAt").GetDateTime()));
+
+        // L'application corrigée En échec : la reprise repasse partielle, sans remise en état, et le journal nomme l'étape.
+        appStep = await Times(steps[1], 2, 4.5, "En échec");
+        Assert.Equal((JsonValueKind.Null, JsonValueKind.Null), (appStep.GetProperty("measuredHours").ValueKind, appStep.GetProperty("durationReview").ValueKind));
+        var aimed = await Aimed();
+        Assert.Equal((true, JsonValueKind.Null), (aimed.GetProperty("partial").GetBoolean(), aimed.GetProperty("restoredAt").ValueKind));
+        var texts = (await Json(await manager.GetAsync($"{Url}/{id}/log"))).EnumerateArray().Select(l => l.GetProperty("text").GetString()!).ToList();
+        Assert.Contains(texts, t => t.StartsWith("Reprise repassée partielle : ") && t.Contains($"Messagerie {tag}") && t.Contains($"appli-{tag}"));
+        // Corrigée de nouveau en Faite, l'étape ne rend pas la reprise complète : celle-ci se prononce de nouveau (SCM-14).
+        await Times(steps[1], 2, 4.5, "Faite");
+        Assert.True((await Aimed()).GetProperty("partial").GetBoolean());
+    }
+
+    [Fact]
     public async Task SCM_34_SCM_37_niveau_5_par_la_derniere_epreuve_et_preuve_a_confirmer()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
