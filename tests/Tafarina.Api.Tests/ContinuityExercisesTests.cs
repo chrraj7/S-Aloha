@@ -1895,6 +1895,61 @@ public class ContinuityExercisesTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SCM_06_SCM_18_l_etape_corrigee_apres_la_fin_remplace_son_test_de_restauration()
+    {
+        // #928 (option B) : après la fin, l'issue ou la fin d'une étape corrigée remplace le test de restauration qu'elle a
+        // enregistré (Réussi ↔ Échoué, jour de la nouvelle fin) ; les autres tests du CI restent tels quels.
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, memberName) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var host = await Ci(admin, $"hote-{tag}", site);
+        var app = await Ci(admin, $"appli-{tag}", site);
+        await Hosts(admin, host, app);
+        var svc = await Service(admin, $"Messagerie {tag}", site);
+        await Supports(admin, app, svc);
+        var id = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Simulation {tag}", site, new[] { Id(svc) }, format: "Simulation"))));
+        var steps = (await Json(await manager.PostAsync($"{Url}/{id}/plan", null))).GetProperty("steps").EnumerateArray().Select(Id).ToList();   // hôte, application
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}", Exercise($"Simulation {tag}", site, format: "Simulation", status: "Préparé",
+            scenario: "S", objectives: "O", participants: new[] { new { principalType = "User", principalId = memberName } })));
+        await Json(await manager.PostAsync($"{Url}/{id}/start", null));
+        var now = DateTime.UtcNow;
+        // T0 la veille : une fin corrigée de 25 heures tombe un autre jour, quel que soit le fuseau de l'organisation.
+        var t0 = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, DateTimeKind.Utc).AddHours(-30);
+        await Json(await manager.PutAsJsonAsync($"{Url}/{id}/start", new { startedAt = t0, reason = "Sur le papier." }));
+        async Task Times(int step, double from, double to, string outcome) =>
+            await Json(await manager.PutAsJsonAsync($"{Url}/{id}/steps/{step}/times", new { startedAt = t0.AddHours(from), endedAt = t0.AddHours(to), outcome }));
+        await Times(steps[0], 0, 2, "Faite");
+        await Times(steps[1], 2, 3, "Faite");
+        await Json(await manager.PostAsJsonAsync($"{Url}/{id}/services/{Id(svc)}/recovery", new { recoveredAt = t0.AddHours(4), dataLossHours = 0 }));
+        await Json(await manager.PostAsJsonAsync($"{Url}/{id}/finish", await Finishing(manager, id, "Atteint")));
+        await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(app)}/restoration-tests", new { testedOn = t0.Date, result = "Réussi", comment = "Test manuel" }));
+        async Task<List<(int Ci, int? Step, string Result, DateTime Day)>> Tests()
+        {
+            await using var db = api.Database();
+            return (await db.RestorationTests.AsNoTracking().Where(t => t.ConfigurationItemId == Id(host) || t.ConfigurationItemId == Id(app))
+                .OrderBy(t => t.Id).Select(t => new { t.ConfigurationItemId, t.ExerciseStepId, t.Result, t.TestedOn }).ToListAsync())
+                .Select(t => (t.ConfigurationItemId, t.ExerciseStepId, t.Result, t.TestedOn)).ToList();
+        }
+        var before = await Tests();
+        var first = before.Single(t => t.Step == steps[1]);
+        Assert.Equal("Réussi", first.Result);
+
+        // L'application corrigée En échec, finie 25 heures plus tard : son test est Échoué, à son nouveau jour, sans doublon.
+        await Times(steps[1], 2, 28, "En échec");
+        var after = await Tests();
+        Assert.Equal(before.Count, after.Count);
+        var replaced = after.Single(t => t.Step == steps[1]);
+        Assert.Equal("Échoué", replaced.Result);
+        Assert.True(replaced.Day > first.Day);
+        // Le test de l'hôte et le test saisi sur le CI ne bougent pas.
+        Assert.Equal(before.Where(t => t.Step != steps[1]), after.Where(t => t.Step != steps[1]));
+
+        // Corrigée de nouveau Faite, à sa première fin : le test redevient Réussi, à son premier jour.
+        await Times(steps[1], 2, 3, "Faite");
+        Assert.Equal(("Réussi", first.Day), (await Tests()).Where(t => t.Step == steps[1]).Select(t => (t.Result, t.Day)).Single());
+    }
+
+    [Fact]
     public async Task SCM_34_SCM_37_niveau_5_par_la_derniere_epreuve_et_preuve_a_confirmer()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
