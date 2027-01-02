@@ -4,6 +4,7 @@ import { dateTimeFr } from '../fields'
 import Notice from './Notice'
 import { confirmAction } from './ConfirmDialog'
 import Loading from './Loading'
+import { useUnsavedGuard } from '../unsavedGuard'
 
 /**
  * Fil de commentaires d'un enregistrement (SOC-24). Une note de travail ne se lit et ne
@@ -15,6 +16,8 @@ export default function Comments({ type, id }) {
   const [body, setBody] = useState('')
   const [note, setNote] = useState(false)
   const [error, setError] = useState('')
+  // #942 : un commentaire commencé ne se perd pas en quittant la page ni en changeant d'onglet.
+  useUnsavedGuard(body.trim() !== '', true)
   const me = (getUser()?.username ?? '').toLowerCase()
   const isAdmin = getUser()?.role === 'Admin'
   const load = () => api.comments.list(type, id).then(setData).catch(e => setError(e.message))

@@ -6,14 +6,21 @@ import { useLayoutEffect } from 'react'
 // modifiées à la fois (une boîte d'étape ouverte sur une fiche modifiée) ; la garde compte
 // celles qui sont actives, et la fermeture de l'une ne lève pas celle des autres.
 let active = 0
+// #942 (partie 2) : une saisie posée dans un onglet démonté au changement (commentaire, analyse)
+// se perd aussi en changeant d'onglet ; celle de l'onglet Informations, gardé monté, non.
+let inTabs = 0
 const QUESTION = 'Des modifications ne sont pas enregistrées. Quitter la fiche sans les enregistrer ?'
 const DISCARD = 'La saisie n’est pas enregistrée. Fermer sans l’enregistrer ?'
+const TAB = 'La saisie de cet onglet n’est pas enregistrée. Changer d’onglet sans l’enregistrer ?'
 
 /** Peut-on quitter la page ? Demande confirmation si une saisie n'est pas enregistrée. */
 export const confirmLeave = () => active === 0 || window.confirm(QUESTION)
 
 /** Peut-on fermer une boîte dont la saisie est commencée (`started`) ? */
 export const confirmDiscard = (started) => !started || window.confirm(DISCARD)
+
+/** Peut-on changer d'onglet ? Demande confirmation si la saisie d'un onglet démonté serait perdue. */
+export const confirmTabChange = () => inTabs === 0 || window.confirm(TAB)
 
 /** Un lien interne vers une autre page, ouvert dans cet onglet. */
 function leaving(event) {
@@ -29,13 +36,15 @@ const click = (e) => { if (leaving(e) && !confirmLeave()) { e.preventDefault(); 
 const unload = (e) => { e.preventDefault(); e.returnValue = '' }
 
 /**
- * Active la garde tant que `on` est vrai. Posée et levée dans la même validation du rendu
+ * Active la garde tant que `on` est vrai ; `inTab` : la saisie vit dans un onglet qui se démonte
+ * quand on en change (`confirmTabChange`). Posée et levée dans la même validation du rendu
  * (`useLayoutEffect`) : l'état de la garde suit exactement ce que l'écran annonce.
  */
-export function useUnsavedGuard(on) {
+export function useUnsavedGuard(on, inTab = false) {
   useLayoutEffect(() => {
     if (!on) return undefined
     active += 1
+    if (inTab) inTabs += 1
     if (active === 1) {
       // En capture sur le document : avant le routeur, qui naviguerait sinon.
       document.addEventListener('click', click, true)
@@ -43,10 +52,11 @@ export function useUnsavedGuard(on) {
     }
     return () => {
       active -= 1
+      if (inTab) inTabs -= 1
       if (active === 0) {
         document.removeEventListener('click', click, true)
         window.removeEventListener('beforeunload', unload)
       }
     }
-  }, [on])
+  }, [on, inTab])
 }

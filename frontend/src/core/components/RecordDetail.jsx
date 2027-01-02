@@ -16,6 +16,7 @@ import RecordBlocks from './RecordBlocks'
 import useManagerOn from '../useManagerOn'
 import Tabs, { useTabs } from './Tabs'
 import Loading from './Loading'
+import { confirmTabChange } from '../unsavedGuard'
 
 /** SOC-15 : statuts de clôture des pratiques (avec ceux sans transition sortante). */
 /** Nom d'un onglet dans l'adresse : « Pièces jointes » → `pieces-jointes`. */
@@ -98,7 +99,8 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
   const first = defaultTab !== undefined ? 'practice-' + defaultTab : 'infos'
   const current = tabs.find(([, l]) => tabSlug(l) === asked)?.[0] ?? first
   // L'onglet par défaut ne s'écrit pas dans l'adresse ; les autres remplacent l'entrée d'historique en cours.
-  const setCurrent = (key) => setParams(prev => {
+  // #942 : un onglet démonté au changement (commentaire, analyse) ne perd pas sa saisie sans question.
+  const setCurrent = (key) => (key === current || confirmTabChange()) && setParams(prev => {
     const next = new URLSearchParams(prev)
     if (key === first) next.delete('tab'); else next.set('tab', tabSlug(tabs.find(([k]) => k === key)[1]))
     return next
