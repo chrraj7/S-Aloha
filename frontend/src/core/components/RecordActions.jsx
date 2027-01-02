@@ -8,6 +8,7 @@ import RecordForm, { applies, isRequired, toForm, toPayload } from './RecordForm
 import PerimeterSelect from './PerimeterSelect'
 import DeleteDialog from './DeleteDialog'
 import useFocusTrap, { closesBox } from '../useFocusTrap'
+import { confirmDiscard, useUnsavedGuard } from '../unsavedGuard'
 
 /** Verbe d'une étape, quand la pratique n'en donne pas (`config.stepLabel(de, vers)`). */
 const VERBS = {
@@ -68,15 +69,21 @@ function StepDialog({ title, intro, confirmLabel, config, record, initialStatus,
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // #942 : une saisie commencée dans la boîte est gardée — pas de fermeture au clic sur le fond,
+  // confirmation à Échap et au départ de la page ; « Annuler » reste le geste explicite.
+  const [started, setStarted] = useState(false)
+  useUnsavedGuard(started)
+  const startedNow = useRef(false)
+  startedNow.current = started
   const box = useRef(null)
   useFocusTrap(box)
   useEffect(() => {
     box.current?.querySelector('input, select, textarea, button')?.focus()
-    const onKey = e => { if (!busy && closesBox(e, box)) onClose() }
+    const onKey = e => { if (!busy && closesBox(e, box) && confirmDiscard(startedNow.current)) onClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])   // eslint-disable-line react-hooks/exhaustive-deps
-  const change = patch => { setEdited(prev => ({ ...prev, ...patch })); setF(prev => ({ ...prev, ...patch })) }
+  const change = patch => { setStarted(true); setEdited(prev => ({ ...prev, ...patch })); setF(prev => ({ ...prev, ...patch })) }
   const fields = fieldsFor(f.status)
   const empty = fd => f[fd.key] === '' || f[fd.key] === null || f[fd.key] === undefined
   const missing = fields.filter(fd => isRequired(fd, f) && applies(fd, f, record) && empty(fd)).map(fd => fd.label)
@@ -92,7 +99,7 @@ function StepDialog({ title, intro, confirmLabel, config, record, initialStatus,
       .catch(e => { setError(e.message); setBusy(false) })
   }
   return (
-    <div className="modal-backdrop" onClick={e => e.target === e.currentTarget && !busy && onClose()}>
+    <div className="modal-backdrop" onClick={e => e.target === e.currentTarget && !busy && !started && onClose()}>
       <div className="modal neutral" role="dialog" aria-modal="true" aria-labelledby={uid + '-title'} ref={box}>
         <h2 id={uid + '-title'}>{title}</h2>
         {intro && <p className="muted small">{intro}</p>}
@@ -107,7 +114,7 @@ function StepDialog({ title, intro, confirmLabel, config, record, initialStatus,
         {step && config.stepPreview?.(f.status, f, record)}
         {forced && (
           <div className="field"><label htmlFor={uid + '-reason'}>Motif de la transition forcée *</label>
-            <input id={uid + '-reason'} value={reason} onChange={e => setReason(e.target.value)} aria-required="true"
+            <input id={uid + '-reason'} value={reason} onChange={e => { setStarted(true); setReason(e.target.value) }} aria-required="true"
               placeholder="Tracé au journal d’audit" /></div>)}
         {missing.length > 0 && <p className="muted small" role="status">À renseigner : {missing.join(', ')}.</p>}
         {elsewhere.length > 0 && <p className="notice warn small" role="status">À compléter d’abord dans la fiche : {elsewhere.join(', ')}.</p>}
