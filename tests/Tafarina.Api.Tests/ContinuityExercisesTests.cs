@@ -190,6 +190,38 @@ public class ContinuityExercisesTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task SCM_02_annuaire_injoignable_un_exercice_prevu_refuse_l_organisateur_une_activation_reelle_l_accepte()
+    {
+        // Décision du mainteneur du 2027-01-02 : un exercice prévu attend le retour de l'annuaire ; une crise n'attend pas (INC-13).
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (admin, site, managerName, _, _) = await SiteAsync(tag);
+        var manager = api.Client("User", managerName);
+        var mail = await Service(admin, $"Messagerie {tag}", site);
+        var down = $"annuaire.hs.{tag}";
+
+        Assert.Contains("Annuaire injoignable",
+            await Refusal(await manager.PostAsJsonAsync(Url, Exercise($"Reprise {tag}", site, new[] { Id(mail) }, ownerId: down)), HttpStatusCode.ServiceUnavailable));
+        var planned = Id(await Json(await manager.PostAsJsonAsync(Url, Exercise($"Reprise {tag}", site, new[] { Id(mail) }))));
+        Assert.Contains("Annuaire injoignable",
+            await Refusal(await manager.PutAsJsonAsync($"{Url}/{planned}", Exercise($"Reprise {tag}", site, ownerId: down)), HttpStatusCode.ServiceUnavailable));
+        Assert.Equal(managerName, (await Json(await manager.GetAsync($"{Url}/{planned}"))).GetProperty("ownerId").GetString());
+
+        var incident = await Json(await manager.PostAsJsonAsync("/api/incidents", new
+        {
+            title = $"Messagerie arrêtée {tag}", description = "d", impact = "Élevé", urgency = "Élevée", category = "", affectedService = "", isMajor = true,
+            perimeterId = site, serviceId = Id(mail), ownerType = "User", ownerId = managerName, ownerDisplayName = managerName,
+        }));
+        var opened = await Json(await manager.PostAsJsonAsync($"/api/incidents/{Id(incident)}/activation", new { }));
+        var handed = await Json(await manager.PutAsJsonAsync($"{Url}/{Id(opened)}", new
+        {
+            title = opened.GetProperty("title").GetString(), type = "Reprise", format = "Activation réelle", scenarioKind = "Autre", perimeterId = site,
+            scenario = opened.GetProperty("scenario").GetString(), objectives = opened.GetProperty("objectives").GetString(),
+            ownerType = "User", ownerId = down, ownerDisplayName = down,
+        }));
+        Assert.Equal(down, handed.GetProperty("ownerId").GetString());
+    }
+
+    [Fact]
     public async Task SCM_09_annulation_avec_motif_puis_exercice_fige_et_suppression_par_l_Admin()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
