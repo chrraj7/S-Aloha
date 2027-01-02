@@ -34,6 +34,7 @@ public static class ExerciseRestorationTests
             {
                 ConfigurationItemId = ci.Id, TestedOn = dayOf(step), Result = step.Status == "Faite" ? "Réussi" : "Échoué",
                 Comment = $"Exercice {e.Reference} : {e.Title}", RecordedBy = actor, RecordedByDisplayName = actorDisplay,
+                ExerciseStepId = step.Id,
             });
             if (linked.Add(ci.Id)) db.ItemLinks.Add(new ItemLink { FromType = "exercise", FromId = e.Id, ToType = "ci", ToId = ci.Id, CreatedBy = actor });
         }

@@ -161,6 +161,11 @@ public class RestorationTest
     [MaxLength(200)] public string RecordedBy { get; set; } = "";
     [MaxLength(250)] public string RecordedByDisplayName { get; set; } = "";
     public DateTime RecordedAt { get; set; } = DateTime.UtcNow;
+    /// <summary>
+    /// SCM-06 : l'étape d'exercice qui a enregistré ce test, pour le remplacer si son issue est corrigée après la fin
+    /// (SCM-18, #928) ; vide pour un test saisi sur le CI, ou enregistré avant cette colonne.
+    /// </summary>
+    public int? ExerciseStepId { get; set; }
 }
 
 /// <summary>CAR-15 : fiche de reconstruction saisie.</summary>
