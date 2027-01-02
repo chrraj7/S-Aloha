@@ -46,7 +46,7 @@ responsable AD, créateur, dates) : [socle](../regles-metier.md#5-règles-commun
 | `ArticleType` | texte 20 | ✔ | Solution, Procédure, Erreur connue, FAQ | ✅ |
 | `Content` | texte | à la publication | Contenu en Markdown, rendu sans HTML brut (KB-10) | ✅ |
 | `Keywords` | texte 300 | | Mots-clés, séparés par des virgules | ✅ |
-| `ReviewDate` | date | | Prochaine revue ; publication + 12 mois si vide ou passée (KB-11) ; ne se vide pas sur un article publié (KB-03) | ✅ |
+| `ReviewDate` | date | | Prochaine revue ; au passage au statut Publié, publication + 12 mois si vide ou passée (KB-11) ; ne se vide pas sur un article publié (KB-03) | ✅ |
 | `PublishedBy`, `PublishedAt` | texte, date | auto | Publication (SOC-08) | ✅ |
 | `SubmittedAt`, `SubmittedBy` | date, texte | auto | Brouillon soumis à publication, effacé à la publication ou à l'archivage (KB-21) | ✅ |
 | `LastReviewedAt`, `LastReviewedBy` | date, texte | auto | Dernière revue confirmée (KB-17) | ✅ |
@@ -89,7 +89,7 @@ stateDiagram-v2
 | KB-04 | La **recherche** du registre porte sur le titre, la référence, les mots-clés et le contenu, sans tenir compte de la casse ; le registre ne renvoie pas le contenu (SOC-13). En tête du registre, le bloc « **Chercher d'abord** » interroge la **recherche hybride** (mots et sens) sur les articles publiés, problèmes établis et incidents résolus ([RAG-05](../recherche.md)) | ✅ | |
 | KB-05 | **Revue échue** : un article Publié dont la date de revue est passée remonte dans « Relances » des gestionnaires | ✅ | |
 | KB-10 | Le contenu est rendu en **Markdown** (titres, listes, code, citations, gras, italique, liens http(s) et mailto), sans interpréter de HTML brut ; onglet **Lecture** de la fiche | ✅ | |
-| KB-11 | À la publication, une date de revue vide **ou passée** est fixée à **publication + 12 mois** (décision du mainteneur du 2026-12-31, #930) | ✅ (une date future choisie à la main est gardée ; `KnowledgeTests.KB_11_une_revue_passee_se_recalcule_a_la_publication`) | |
+| KB-11 | **Au passage au statut Publié**, une date de revue vide **ou passée** est fixée à **publication + 12 mois** (décisions du mainteneur du 2026-12-31, #930, et du 2027-01-02, #1011) | ✅ (une date future choisie à la main est gardée ; `KnowledgeTests.KB_11_une_revue_passee_se_recalcule_a_la_publication`. La republication par la retouche d'un gestionnaire (KB-03, KB-15) ne recalcule pas la date : l'article reste dans les revues échues jusqu'à la confirmation de revue (KB-17) ou une date saisie ; `KnowledgeTests.KB_11_la_republication_par_retouche_garde_une_revue_passee`) | |
 | KB-12 | **Article d'erreur connue** créé depuis un problème (PRB-30) : type *Erreur connue*, titre, symptômes (description du problème) et contournement repris, relié au problème ; quand le problème est Clos *Corrigé*, l'article est proposé à l'archivage (Relances des gestionnaires) | ✅ ; brouillon d'article depuis un incident résolu, à la demande : ✅ [rédaction assistée](../redaction-assistee.md) (RED-01, fonctionnalité optionnelle) | |
 | KB-13 | **Retour des lecteurs** : « utile / pas utile » sur un article publié, un vote par utilisateur ; 3 « pas utile » de plus que d'« utile » le signalent en relance à son responsable | ✅ (vote modifiable ; signalé : notification au responsable au franchissement du seuil, console du responsable, Mon travail, et des gestionnaires, Relances ; une nouvelle publication repart sans votes) | 3 |
 | KB-14 | **Utilisation** : nombre d'incidents et de demandes reliés à l'article (INC-19), affiché sur la fiche | ✅ | |

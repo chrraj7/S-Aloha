@@ -71,6 +71,23 @@ public class KnowledgeTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task KB_11_la_republication_par_retouche_garde_une_revue_passee()
+    {
+        // Décision du mainteneur du 2027-01-02 (#1011, option B) : seul le passage au statut Publié recalcule la date de
+        // revue ; la retouche d'un gestionnaire republie l'article (KB-03, KB-15) sans la reporter.
+        var m = api.Client("Manager");
+        var past = DateTime.UtcNow.Date.AddMonths(-1);
+        var a = await Json(await Writer.PostAsJsonAsync("/api/knowledge", Article("KB-11 retouche", review: past)));
+        var url = $"/api/knowledge/{Id(a)}";
+        Assert.Equal(DateTime.UtcNow.Date.AddMonths(12), (await Json(await m.PutAsJsonAsync(url, Article("KB-11 retouche", "Publié", review: past)))).GetProperty("reviewDate").GetDateTime().Date);
+        await Json(await m.PutAsJsonAsync(url, Article("KB-11 retouche", "Publié", review: past)));   // date remise à la main (KB-03)
+
+        var retouched = await Json(await m.PutAsJsonAsync(url, Article("KB-11 retouche", "Publié", "## Étapes\n1. Redémarrer\n2. Vérifier", review: past)));
+        Assert.Equal((2, "Publié", past), (retouched.GetProperty("version").GetInt32(), retouched.GetProperty("status").GetString(),
+            retouched.GetProperty("reviewDate").GetDateTime().Date));
+    }
+
+    [Fact]
     public async Task KB_03_un_article_publie_ne_se_vide_pas_de_sa_date_de_revue()
     {
         var m = api.Client("Manager");
