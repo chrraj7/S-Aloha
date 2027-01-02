@@ -270,39 +270,82 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     /// <summary>
     /// CFG-39 : rapport d'inventaire — portefeuille applicatif (gouvernance, criticité, cycle) et
     /// actifs matériels (identification, garantie, fin de support CFG-47), sur mes périmètres.
+    /// #959 (option A, partie 2) : lu colonne par colonne (projection), et par pages, liste par liste —
+    /// <c>list</c> (<c>applications</c> ou <c>hardware</c>) avec <c>page</c> et <c>size</c> (ou <c>pageSize</c>, 25 par
+    /// défaut, 200 au plus) rend une page de cette liste, son total dans <c>X-Total-Count</c>, et <c>null</c> pour
+    /// l'autre. <c>q</c> (texte) et <c>only</c> (gouvernance ou criticité ; état du support ou de la garantie)
+    /// filtrent les listes, comme le faisait la page. Le résumé compte toujours tout le parc visible. Sans
+    /// <c>page</c>, les listes filtrées restent entières : l'export et tout appelant d'avant n'en perdent aucune ligne.
     /// </summary>
     [HttpGet("inventory")]
-    public async Task<IActionResult> Inventory([FromQuery] bool retired = false)
+    public async Task<IActionResult> Inventory([FromQuery] bool retired = false, [FromQuery] string? list = null,
+        [FromQuery] string? q = null, [FromQuery] string? only = null,
+        [FromQuery] int? page = null, [FromQuery] int? size = null, [FromQuery] int? pageSize = null)
     {
-        var q = await InScopeAsync(Db.ConfigurationItems.AsNoTracking());
-        if (!retired) q = q.Where(c => c.Status != "Retiré");
+        var scoped = await InScopeAsync(Db.ConfigurationItems.AsNoTracking());
+        if (!retired) scoped = scoped.Where(c => c.Status != "Retiré");
         var today = Clock.Today;
         var rules = await Db.Set<EndOfLifeRule>().AsNoTracking().ToListAsync();
-        var apps = await q.Where(c => c.CiType == "Application").OrderBy(c => c.AppCode ?? c.Title).ToListAsync();
+        // Projection : les seules colonnes du rapport et du calcul de l'obsolescence, pas les attributs ni les textes.
+        var apps = await scoped.Where(c => c.CiType == "Application").OrderBy(c => c.AppCode ?? c.Title).ThenBy(c => c.Id)
+            .Select(a => new ConfigurationItem
+            {
+                Id = a.Id, Reference = a.Reference, Title = a.Title, Status = a.Status, Environment = a.Environment, AppCode = a.AppCode,
+                BusinessUnit = a.BusinessUnit, BusinessOwnerId = a.BusinessOwnerId, BusinessOwnerDisplayName = a.BusinessOwnerDisplayName,
+                TechnicalOwnerId = a.TechnicalOwnerId, TechnicalOwnerDisplayName = a.TechnicalOwnerDisplayName,
+                OwnerDisplayName = a.OwnerDisplayName, Criticality = a.Criticality, AppLifecycle = a.AppLifecycle, RtoHours = a.RtoHours,
+                RpoHours = a.RpoHours, GdprSensitive = a.GdprSensitive, Nis2Scope = a.Nis2Scope
+            }).ToListAsync();
         var hardwareTypes = ConfigurationItem.HardwareTypes;
-        var hardware = await q.Where(c => hardwareTypes.Contains(c.CiType)).OrderBy(c => c.CiType).ThenBy(c => c.Title).ToListAsync();
+        var hardware = await scoped.Where(c => hardwareTypes.Contains(c.CiType)).OrderBy(c => c.CiType).ThenBy(c => c.Title).ThenBy(c => c.Id)
+            .Select(c => new ConfigurationItem
+            {
+                Id = c.Id, Reference = c.Reference, Title = c.Title, CiType = c.CiType, Status = c.Status, Environment = c.Environment,
+                Vendor = c.Vendor, Model = c.Model, SerialNumber = c.SerialNumber, Location = c.Location, IpAddress = c.IpAddress,
+                OperatingSystem = c.OperatingSystem, PurchaseDate = c.PurchaseDate, WarrantyExpiry = c.WarrantyExpiry,
+                EndOfSupport = c.EndOfSupport, OwnerDisplayName = c.OwnerDisplayName
+            }).ToListAsync();
         bool Governed(ConfigurationItem a) => a.AppCode != null && a.BusinessUnit != null && a.BusinessOwnerId != null
                                               && a.TechnicalOwnerId != null && a.Criticality != null;
         var assets = hardware.Select(c => new { Ci = c, Support = Obsolescence.Of(c, rules, today), Warranty = Obsolescence.Warranty(c, today) }).ToList();
+        var summary = new
+        {
+            Applications = apps.Count,
+            Governed = apps.Count(Governed),
+            Hardware = hardware.Count,
+            SupportPassed = assets.Count(a => a.Support.State == Obsolescence.Passed),
+            SupportNear = assets.Count(a => a.Support.State == Obsolescence.Near),
+            WarrantyExpired = assets.Count(a => a.Warranty == Obsolescence.WarrantyExpired),
+            MissingSerial = hardware.Count(c => ConfigurationItem.PhysicalTypes.Contains(c.CiType) && c.SerialNumber == null),
+        };
+
+        // Mêmes filtres que la page avant #959 : texte sans casse sur les colonnes affichées, puis la tuile choisie.
+        static bool Match(string? text, params string?[] fields) =>
+            string.IsNullOrWhiteSpace(text) || fields.Any(f => f != null && f.Contains(text.Trim(), StringComparison.OrdinalIgnoreCase));
+        var appRows = apps.Where(a => Match(q, a.Title, a.Reference, a.AppCode, a.BusinessUnit, a.BusinessOwnerDisplayName, a.TechnicalOwnerDisplayName)
+                                      && (string.IsNullOrEmpty(only) || (only == "ungoverned" ? !Governed(a) : a.Criticality == only))).ToList();
+        var assetRows = assets.Where(x => Match(q, x.Ci.Title, x.Ci.Reference, x.Ci.Vendor, x.Ci.Model, x.Ci.SerialNumber, x.Ci.Location,
+                                              x.Ci.IpAddress, x.Ci.OperatingSystem)
+                                          && (string.IsNullOrEmpty(only) || x.Support.State == only || x.Warranty == only)).ToList();
+        var paged = page is not null && list is "applications" or "hardware";
+        if (paged)
+        {
+            var take = Math.Clamp(size ?? pageSize ?? 25, 1, 200);
+            var skip = (Math.Max(page!.Value, 1) - 1) * take;
+            Response.Headers["X-Total-Count"] = (list == "applications" ? appRows.Count : assetRows.Count).ToString();
+            appRows = list == "applications" ? appRows.Skip(skip).Take(take).ToList() : null;
+            assetRows = list == "hardware" ? assetRows.Skip(skip).Take(take).ToList() : null;
+        }
         return Ok(new
         {
-            Summary = new
-            {
-                Applications = apps.Count,
-                Governed = apps.Count(Governed),
-                Hardware = hardware.Count,
-                SupportPassed = assets.Count(a => a.Support.State == Obsolescence.Passed),
-                SupportNear = assets.Count(a => a.Support.State == Obsolescence.Near),
-                WarrantyExpired = assets.Count(a => a.Warranty == Obsolescence.WarrantyExpired),
-                MissingSerial = hardware.Count(c => ConfigurationItem.PhysicalTypes.Contains(c.CiType) && c.SerialNumber == null),
-            },
-            Applications = apps.Select(a => new
+            Summary = summary,
+            Applications = appRows?.Select(a => new
             {
                 a.Id, a.Reference, a.Title, a.Status, a.Environment, a.AppCode, a.BusinessUnit, a.BusinessOwnerDisplayName,
                 a.TechnicalOwnerDisplayName, a.OwnerDisplayName, a.Criticality, a.AppLifecycle, a.RtoHours, a.RpoHours,
                 a.GdprSensitive, a.Nis2Scope, Governed = Governed(a)
             }),
-            Hardware = assets.Select(x => new
+            Hardware = assetRows?.Select(x => new
             {
                 x.Ci.Id, x.Ci.Reference, x.Ci.Title, x.Ci.CiType, x.Ci.Status, x.Ci.Environment, x.Ci.Vendor, x.Ci.Model,
                 x.Ci.SerialNumber, x.Ci.Location, x.Ci.IpAddress, x.Ci.OperatingSystem, x.Ci.PurchaseDate, x.Ci.WarrantyExpiry,

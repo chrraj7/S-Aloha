@@ -10,14 +10,16 @@ import Tabs, { useTabs } from '../../../core/components/Tabs'
 import Loading from '../../../core/components/Loading'
 import DataTable from '../../../core/components/DataTable'
 import FilterField from '../../../core/components/FilterField'
+import Pager from '../../../core/components/Pager'
 
+// #959 : les listes se lisent par pages de SIZE ; recherche et tuile filtrent côté API, l'export reçoit la liste entière.
+const SIZE = 50
 const pct = (part, total) => (total ? Math.round((100 * part) / total) : null)
 const yes = v => (v ? 'Oui' : 'Non')
 // Le badge est réservé à ce qui demande une action ou atteste un état ; une date non renseignée s'écrit en gris.
 const Tone = ({ map, value }) => (value === 'Non renseigné' || !value
   ? <span className="muted small">Non renseigné</span>
   : <span className={'badge ' + (map[value] ?? 't-closed')}>{value}</span>)
-const match = (text, q) => !q || text.some(t => (t ?? '').toLowerCase().includes(q.toLowerCase()))
 
 /** Portefeuille applicatif : gouvernance, criticité, cycle de vie, exigences RGPD et NIS 2 (CFG-43). */
 function Applications({ rows }) {
@@ -70,17 +72,24 @@ export default function Inventory() {
   const [retired, setRetired] = useState(false)
   const [q, setQ] = useState('')
   const [only, setOnly] = useState('')
+  const [page, setPage] = useState(1)
   const [error, setError] = useState('')
-  useEffect(() => { api.configurationItems.inventory(retired).then(setData).catch(e => setError(e.message)) }, [retired])
+  const filters = useMemo(() => ({ retired, list: tab.id, q: q.trim(), only }), [retired, tab.id, q, only])
+  // Un filtre, un onglet ou « Inclure les retirés » changé repart de la première page.
+  useEffect(() => { setPage(1) }, [filters])
+  useEffect(() => {
+    let alive = true   // une frappe rapide : seule la dernière réponse s'affiche
+    api.configurationItems.inventory({ ...filters, page, size: SIZE })
+      .then(d => { if (alive) { setData(d); setError('') } }).catch(e => alive && setError(e.message))
+    return () => { alive = false }
+  }, [filters, page])
 
-  const apps = useMemo(() => (data?.applications ?? []).filter(a =>
-    match([a.title, a.reference, a.appCode, a.businessUnit, a.businessOwnerDisplayName, a.technicalOwnerDisplayName], q)
-    && (!only || (only === 'ungoverned' ? !a.governed : a.criticality === only))), [data, q, only])
-  const hardware = useMemo(() => (data?.hardware ?? []).filter(h =>
-    match([h.title, h.reference, h.vendor, h.model, h.serialNumber, h.location, h.ipAddress, h.operatingSystem], q)
-    && (!only || h.supportState === only || h.warranty === only)), [data, q, only])
-
-  const exportCsv = () => downloadCsv(`tafarina-inventaire-${tab.id}-${todayIso()}.csv`, tab.id === 'applications'
+  const apps = data?.applications ?? []
+  const hardware = data?.hardware ?? []
+  // L'export reprend la liste filtrée entière (sans `page`), pas la seule page affichée.
+  const exportCsv = () => api.configurationItems.inventory(filters).then(all => csv(all.applications ?? [], all.hardware ?? []))
+    .catch(e => setError(e.message))
+  const csv = (apps, hardware) => downloadCsv(`tafarina-inventaire-${tab.id}-${todayIso()}.csv`, tab.id === 'applications'
     ? [{ title: 'Portefeuille applicatif', header: ['Code', 'Référence', 'Application', 'Statut', 'Environnement', 'Direction', 'Propriétaire métier',
         'Responsable DSI', 'Criticité', 'Cycle', 'RTO (h)', 'RPO (h)', 'RGPD', 'NIS 2', 'Gouvernance complète'],
         rows: apps.map(a => [a.appCode, a.reference, a.title, a.status, a.environment, a.businessUnit, a.businessOwnerDisplayName,
@@ -143,6 +152,7 @@ export default function Inventory() {
       </div>
       {!data && !error && <Loading />}
       {data && (tab.id === 'applications' ? <Applications rows={apps} /> : <Hardware rows={hardware} />)}
+      {data && <Pager page={page} size={SIZE} total={data.total} label={tab.id === 'applications' ? 'Pages des applications' : 'Pages des actifs matériels'} onPage={setPage} />}
       </div>
       <p className="muted small gap-above-md">
         Fins de support : date de la fiche du CI, ou celle du référentiel <Link to="/settings/discovery?tab=eol">Fins de support</Link> dont
