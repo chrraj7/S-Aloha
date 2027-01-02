@@ -5,11 +5,14 @@ import Notice from '../../../core/components/Notice'
 import { calendarFr, todayIso } from '../../../core/fields'
 import StatusBadge from '../../../core/components/StatusBadge'
 import DataTable from '../../../core/components/DataTable'
+import Pager from '../../../core/components/Pager'
 
 /**
  * Suivi transverse des actions correctives. F15, constats 20 et 21 : chaque action mène à sa fiche
- * (le problème, onglet des actions, ancré sur elle) ; le retard s'écrit en toutes lettres.
+ * (le problème, onglet des actions, ancré sur elle) ; le retard s'écrit en toutes lettres. #959 : lu par pages
+ * de SIZE, le total venant de l'API.
  */
+const SIZE = 50
 /**
  * Une action corrective est en retard à partir du LENDEMAIN de son échéance, comme côté API (M6) : on compare des
  * dates AAAA-MM-JJ, pas un instant à minuit UTC. Partagé avec la fiche du problème, qui le dit de la même façon.
@@ -19,14 +22,18 @@ export const overdue = a => !!a.dueDate && !['Terminée', 'Annulée'].includes(a
 export default function Actions() {
   const fid = useId()
   const [items, setItems] = useState([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
   const [status, setStatus] = useState('')
   const [mine, setMine] = useState(false)
   const [error, setError] = useState('')
   const me = getUser()?.username
 
-  const load = () => api.actions.all({ ...(status && { status }), ...(mine && { assignee: me }) })
-    .then(setItems).catch(e => setError(e.message))
-  useEffect(() => { load() }, [status, mine])
+  const load = () => api.actions.page({ ...(status && { status }), ...(mine && { assignee: me }), page, size: SIZE })
+    .then(r => { setItems(r.items); setTotal(r.total) }).catch(e => setError(e.message))
+  useEffect(() => { load() }, [status, mine, page])
+  // Un filtre changé repart de la première page.
+  const filter = set => v => { set(v); setPage(1) }
 
 
   return (
@@ -37,12 +44,12 @@ export default function Actions() {
 
       <div className="registry-toolbar">
         <div className="field"><label htmlFor={fid + '-s'}>Statut</label>
-          <select id={fid + '-s'} value={status} onChange={e => setStatus(e.target.value)}>
+          <select id={fid + '-s'} value={status} onChange={e => filter(setStatus)(e.target.value)}>
             <option value="">Tous les statuts</option>
             <option>À faire</option><option>En cours</option><option>Terminée</option><option>Annulée</option>
           </select></div>
         <label className="check registry-mine">
-          <input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)} />
+          <input type="checkbox" checked={mine} onChange={e => filter(setMine)(e.target.checked)} />
           Mes affectations
         </label>
       </div>
@@ -59,6 +66,7 @@ export default function Actions() {
             <span className={'badge ' + r.role}>{r.role}</span>{r.assigneeDisplayName}
           </span>)) },
       ]} />
+      <Pager page={page} size={SIZE} total={total} label="Pages des actions" onPage={setPage} />
     </>
   )
 }
