@@ -30,6 +30,8 @@ TESTS = ('tests/*.cs', 'tests/**/*.cs', 'frontend/src/**/*.test.js', 'frontend/s
 OUTILLAGE = ('.github/*', '.github/**', 'scripts/check-*.py', 'scripts/recette.py',
              'scripts/garde-fous.py', 'scripts/preuve.py', 'scripts/changelog.py',
              'tests/*.Api.Tests/ApiFixture.cs', 'tests/*.Api.Tests/*.csproj',
+             # Le projet des tests de features est joué par la CI comme celui de l'API (#1061).
+             'tests/*.Features.Tests/*.csproj',
              'frontend/vite.config.js', 'frontend/package.json')
 
 # Chemins dont une erreur coûte cher : authentification, données, coffre, exposition,
