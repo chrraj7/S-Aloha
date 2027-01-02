@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { resetFeatures } from '../features'
 import { noteVisit, resetNavMemory } from '../navMemory'
+import { endSession } from '../sessionEnd'
 
 // NAV-03 : palette « Aller à » (Ctrl K) ; NAV-05 : « + Nouveau » ; NAV-06 : épinglés et récents.
 let role = 'User'
@@ -34,7 +35,11 @@ const input = () => within(palette()).getByRole('combobox')
 const options = () => within(palette()).queryAllByRole('option').map((o) => o.querySelector('.palette-label').textContent)
 const sidebar = () => document.querySelector('.sidebar')
 
-beforeEach(() => { localStorage.clear(); resetFeatures(); resetNavMemory(); features = []; role = 'User'; resolve.mockReset() })
+beforeEach(() => {
+  localStorage.clear(); resetFeatures(); features = []; role = 'User'; resolve.mockReset()
+  // NAV-06 lit le compte connecté là où api.js le garde.
+  sessionStorage.setItem('user', JSON.stringify({ username: 'u' })); resetNavMemory()
+})
 afterEach(cleanup)
 
 it('Ctrl K ouvre la palette ; elle trouve une page sans accents et l’ouvre avec Entrée', () => {
@@ -119,7 +124,20 @@ it('épingler la page ouverte, la retrouver dans Pilotage, la retirer', () => {
   expect(within(panel).getByText('Épinglez une page ou une fiche pour la retrouver ici.')).toBeTruthy()
   fireEvent.click(within(panel).getByRole('button', { name: 'Épingler la page ouverte' }))
   expect(within(panel).getAllByRole('link', { name: /Coupures VPN/ })).toHaveLength(2)
-  expect(JSON.parse(localStorage.getItem('tafarina-nav-pinned'))).toEqual([{ href: '/problems/12', label: 'Coupures VPN', reference: 'PRB-2026-0012' }])
+  expect(JSON.parse(localStorage.getItem('tafarina-nav-pinned:u'))).toEqual([{ href: '/problems/12', label: 'Coupures VPN', reference: 'PRB-2026-0012' }])
   fireEvent.click(within(panel).getByRole('button', { name: 'Retirer « Coupures VPN » des épinglés' }))
   expect(within(panel).getAllByRole('link', { name: /Coupures VPN/ })).toHaveLength(1)
+})
+
+it('poste partagé : le menu du compte suivant ne montre aucune fiche du précédent', () => {
+  // Décision du mainteneur du 2027-01-02 (NAV-06, une liste par compte).
+  sessionStorage.setItem('user', JSON.stringify({ username: 'compte.a' }))
+  noteVisit({ href: '/incidents/7', reference: 'INC-2026-0007', title: 'Fiche confidentielle de A' })
+  sessionStorage.clear(); endSession()
+  sessionStorage.setItem('user', JSON.stringify({ username: 'compte.b' }))
+  renderAt('/problems/12')
+  fireEvent.click(within(sidebar()).getByRole('button', { name: 'Pilotage' }))
+  expect(within(document.getElementById('nav-panel')).queryByText(/Fiche confidentielle de A/)).toBeNull()
+  fireEvent.keyDown(document, { key: 'k', ctrlKey: true })
+  expect(options()).not.toContain('Fiche confidentielle de A')
 })
