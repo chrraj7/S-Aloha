@@ -248,7 +248,8 @@ public class ExerciseOperationController(AppDbContext db, PerimeterAccess access
     /// issue aussi (une opération menée sur le papier se reporte ainsi). L'étape est marquée « saisi après coup ». Ce qui
     /// dérive de l'étape se recalcule (#928, décision du mainteneur du 2026-12-31) : la reprise d'un service de sa carte,
     /// prononcée complète, repasse partielle si l'étape n'est plus Faite, avec une entrée au journal ; la remise en état
-    /// d'une reprise complète suit la fin des étapes ; après la fin, sa durée mesurée et son écart (SCM-17). Le recalcul ne
+    /// d'une reprise complète suit la fin des étapes ; après la fin, sa durée mesurée et son écart (SCM-17), et le test de
+    /// restauration qu'elle a enregistré (SCM-06), remplacé : résultat et jour de sa nouvelle issue. Le recalcul ne
     /// rend jamais une reprise complète de lui-même : elle se prononce de nouveau (SCM-14).
     /// </summary>
     [HttpPut("steps/{stepId:int}/times")]
@@ -300,6 +301,15 @@ public class ExerciseOperationController(AppDbContext db, PerimeterAccess access
                     step.MeasuredHours = measured;
                     (step.DurationReview, step.DurationReviewedBy) = (measured is { } m && step.ConfigurationItemId is not null
                         && step.PlannedHours is > 0 and var planned && Math.Abs(m - planned) > planned * threshold / 100m ? ExerciseStep.ToReview : null, null);
+                }
+                // SCM-06 (#928, option B) : le test de restauration que l'étape a enregistré à la fin est remplacé par celui
+                // de son issue et de sa fin corrigées. Un test enregistré avant la colonne ExerciseStepId ne se retrouve pas.
+                if (step.Status is "Faite" or "En échec" && step.EndedAt is { } last)
+                {
+                    var (result, day) = (step.Status == "Faite" ? "Réussi" : "Échoué", OrganisationClock.TodayIn(clock.Zone, last));
+                    foreach (var test in await db.RestorationTests.Where(t => t.ExerciseStepId == step.Id).ToListAsync())
+                        if ((test.Result, test.TestedOn) != (result, day))
+                            (test.Result, test.TestedOn, test.RecordedBy, test.RecordedByDisplayName, test.RecordedAt) = (result, day, Me, MyDisplay, now);
                 }
             }
         }
