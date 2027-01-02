@@ -224,7 +224,7 @@ l'adresse, si bien qu'il ne revient ni au rechargement ni au retour d'une fiche.
   chargement ; le message s'efface au départ de chaque chargement, et une coupure du réseau se dit
   « Le serveur ne répond pas » plutôt que par le message du navigateur (#946) ;
   La pagination est un composant commun, `core/components/Pager.jsx` (étendue, « ‹ Précédent », « Suivant › »,
-  rien quand tout tient sur une page) : registres, sas de staging et journal d'audit s'en servent.
+  rien quand tout tient sur une page) : registres, sas de staging, journal d'audit et suivi des actions correctives s'en servent.
 - Un registre peut nommer son champ de recherche et son bouton (`searchLabel`, `searchSubmit`) : aux
   Connaissances, « Chercher d'abord » cherche par le sens (champ « Décrivez le symptôme », bouton « Chercher »)
   et le champ du registre s'appelle « Filtrer les articles ». Sur téléphone, la barre de filtres est une grille :
@@ -403,7 +403,7 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 | | Nouvelle demande **depuis le catalogue** (choix d'un modèle) | Tous | REQ-20 | ✅ |
 | | Catalogue de demandes : cartes des modèles proposés avec leurs conditions et « Demander » (la demande s'ouvre, le modèle choisi : un champ de la fiche dans l'adresse préremplit le formulaire), recherche ; « Gérer le catalogue » (gestionnaires) : tableau et formulaire des modèles | Tous ; écriture Manager | REQ-20 | ✅ |
 | [Problèmes](processus/gestion-des-problemes.md) | Registre des problèmes : le registre commun (filtres et page dans l'adresse, lignes en liens, « Dont je suis gestionnaire ») ; colonnes priorité, catégorie, gestionnaire, actions avec « dont N en retard » | Tous | PRB-01 | ✅ |
-| | Actions correctives (suivi transverse) : chaque action mène à la fiche du problème, onglet des actions, ancrée sur elle (`#action-12`) ; retard écrit « en retard » ; filtre de statut libellé | Tous | PRB-15 | ✅ |
+| | Actions correctives (suivi transverse) : chaque action mène à la fiche du problème, onglet des actions, ancrée sur elle (`#action-12`) ; retard écrit « en retard » ; filtre de statut libellé ; 50 actions par page avec le total (`Pager`), un filtre changé repart de la première page (#959) | Tous | PRB-15 | ✅ |
 | | Erreurs connues : sous-entrée `/problems?status=Erreur+connue` | Tous | PRB-11 | ✅ |
 | [Changements](processus/habilitation-des-changements.md) | Registre des changements | Tous | CHG-01 | ✅ |
 | | Calendrier des changements : cinq semaines navigables (`?du=`), en calendrier, en frise ou en liste (`?vue=frise`, `liste`), quatre tuiles et des filtres gardés dans l'adresse (`?filtre=`, `type`, `risque`, `alertes`, `q`), détail d'un changement ; conflits et **périodes de gel** posées sur les jours qu'elles couvrent, changement non urgent dans un gel signalé ; gestion des gels repliée (gestionnaires) | Tous | CHG-08, CHG-09, CHG-25 | ✅ |

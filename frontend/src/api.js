@@ -230,7 +230,9 @@ export const api = {
     validate: (pid, id) => request(`/problems/${pid}/analyses/${id}/validate`, { method: 'POST' })
   },
   actions: {
-    all: (params = {}) => request('/actions?' + new URLSearchParams(params)),
+    // #959 : une page du suivi transverse et le total (en-tête X-Total-Count).
+    page: (params = {}) => request('/actions?' + new URLSearchParams(params), { raw: true })
+      .then(async res => ({ items: await res.json(), total: Number(res.headers.get('X-Total-Count') ?? 0) })),
     create: (pid, dto) => request(`/problems/${pid}/actions`, { method: 'POST', body: JSON.stringify(dto) }),
     update: (id, dto) => request('/actions/' + id, { method: 'PUT', body: JSON.stringify(dto) }),
     remove: (id) => request('/actions/' + id, { method: 'DELETE' }),

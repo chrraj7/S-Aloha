@@ -51,6 +51,36 @@ public class ProblemLifecycleTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Issue_959_le_suivi_des_actions_se_lit_par_pages_avec_son_total()
+    {
+        // #959 (option A, partie 1) : `page` et `size` rendent une page et le total dans X-Total-Count, comme le
+        // socle commun ; sans `page`, la liste reste entière (aucun appelant ne perd de ligne) et porte le total.
+        var admin = api.Client();
+        var id = await CreateProblem(admin, "959 pages");
+        var day = new DateTime(2031, 3, 1, 0, 0, 0, DateTimeKind.Utc);
+        for (var i = 0; i < 3; i++) await CreateAction(admin, id, $"959 action {i}", "pages.959", day.AddDays(i));
+
+        async Task<(string[] Titles, string? Total)> Read(string query)
+        {
+            var res = await admin.GetAsync("/api/actions?assignee=pages.959" + query);
+            var titles = (await Json(res)).EnumerateArray().Select(a => a.GetProperty("title").GetString()!).ToArray();
+            return (titles, res.Headers.TryGetValues("X-Total-Count", out var v) ? v.Single() : null);
+        }
+
+        var first = await Read("&page=1&size=2");
+        Assert.Equal(["959 action 0", "959 action 1"], first.Titles);
+        Assert.Equal("3", first.Total);
+        var second = await Read("&page=2&size=2");
+        Assert.Equal(["959 action 2"], second.Titles);
+        Assert.Equal("3", second.Total);
+        // `pageSize`, nom de la décision du 2027-01-02, vaut `size`.
+        Assert.Equal(["959 action 2"], (await Read("&page=2&pageSize=2")).Titles);
+        var whole = await Read("");
+        Assert.Equal(["959 action 0", "959 action 1", "959 action 2"], whole.Titles);
+        Assert.Equal("3", whole.Total);
+    }
+
+    [Fact]
     public async Task M4_un_probleme_rouvert_n_est_plus_clos()
     {
         var manager = api.Client("Manager", "lova.rabe");

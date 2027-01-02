@@ -28,9 +28,15 @@ public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier
 
     private Task<int?> VisiblePerimeterAsync(int problemId) => ProblemScope.VisiblePerimeterAsync(db, access, problemId);
 
-    /// <summary>Toutes les actions (suivi transverse), filtrables par responsable ou statut.</summary>
+    /// <summary>
+    /// Toutes les actions (suivi transverse), filtrables par responsable ou statut. #959 : avec <c>page</c> (et
+    /// <c>size</c> ou <c>pageSize</c>, 25 par défaut, 200 au plus), une page et le total dans <c>X-Total-Count</c>,
+    /// comme le socle commun ; sans <c>page</c>, la liste entière et le même total : aucun appelant d'avant la
+    /// pagination ne perd de ligne en silence.
+    /// </summary>
     [HttpGet("api/actions")]
-    public async Task<IActionResult> All([FromQuery] string? assignee, [FromQuery] string? status)
+    public async Task<IActionResult> All([FromQuery] string? assignee, [FromQuery] string? status,
+        [FromQuery] int? page = null, [FromQuery] int? size = null, [FromQuery] int? pageSize = null)
     {
         var q = db.Actions.AsNoTracking()
             .Include(a => a.Raci).Include(a => a.Problem).AsQueryable();
@@ -46,7 +52,16 @@ public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier
             q = q.Where(a => a.Raci.Any(r => r.AssigneeType == "Group"
                 ? groups.Contains(r.AssigneeId.ToLower()) : r.AssigneeId.ToLower() == key));
         }
-        var items = await q.OrderBy(a => a.DueDate).Select(a => new
+        // L'identifiant départage deux échéances égales : une page ne reprend ni ne saute aucune ligne.
+        var ordered = q.OrderBy(a => a.DueDate).ThenBy(a => a.Id);
+        Response.Headers["X-Total-Count"] = (await ordered.CountAsync()).ToString();
+        if (page is not null)
+        {
+            var take = Math.Clamp(size ?? pageSize ?? 25, 1, 200);
+            q = ordered.Skip((Math.Max(page.Value, 1) - 1) * take).Take(take);
+        }
+        else q = ordered;
+        var items = await q.Select(a => new
         {
             a.Id, a.Title, a.Status, a.DueDate, a.CompletedAt,
             Problem = new { a.Problem!.Id, a.Problem.Reference, a.Problem.Title },

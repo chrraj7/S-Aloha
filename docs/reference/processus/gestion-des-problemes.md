@@ -190,7 +190,7 @@ mes problèmes déclarés, mes actions (en retard, en cours), actions en retard 
 | `DELETE /api/problems/{id}` | Admin | Suppression (liens compris) |
 | `GET/POST/PUT /api/problems/{id}/analyses[/{id}]`, `DELETE` : Manager | User | Analyses RCA |
 | `POST /api/problems/{id}/analyses/{analysisId}/validate` | Manager | Conclusion de l'analyse retenue comme cause racine (PRB-07) |
-| `GET /api/actions`, `POST /api/problems/{id}/actions`, `PUT /api/actions/{id}`, `DELETE` : Manager | User | Actions et RACI ; Terminée : A ou Manager (PRB-25) |
+| `GET /api/actions`, `POST /api/problems/{id}/actions`, `PUT /api/actions/{id}`, `DELETE` : Manager | User | Actions et RACI ; Terminée : A ou Manager (PRB-25) ; la liste (filtres `assignee`, `status`) se lit par pages avec `page` et `size` (ou `pageSize`, 25 par défaut, 200 au plus), le total dans `X-Total-Count` ; sans `page`, entière avec le même total (#959) |
 | `POST /api/actions/{id}/request-approval` | R de l'action ou Manager | Demande d'approbation à l'A (PRB-25) |
 | `PUT /api/actions/{id}/change` (`{ reference }`) | R ou A de l'action, ou Manager | Rattache le changement du correctif, relié au problème (PRB-27) |
 
