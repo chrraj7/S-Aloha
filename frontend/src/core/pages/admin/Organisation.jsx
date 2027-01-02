@@ -6,6 +6,7 @@ import Loading from '../../components/Loading'
 import { loadOrganisation } from '../../organisation'
 import { LoginIdentity, OrganisationLogo, PanelBrand, SupportContact } from '../../components/OrganisationBrand'
 import FileButton from '../../components/FileButton'
+import { confirmAction } from '../../components/ConfirmDialog'
 
 /** Noms IANA que connaît le navigateur, pour chercher le fuseau ; le serveur fait foi (ORG-10 : un nom qu'il ne connaît pas est refusé). */
 const ZONES = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
@@ -115,6 +116,10 @@ function IdentityCard({ ref, onDirty }) {
   }).then(() => { setError(''); onDirty(false); loadOrganisation() }).catch(e => { setError(e.message); throw e })
   const logo = (theme, file) => (file ? api.admin.saveOrganisationLogo(theme, file) : api.admin.removeOrganisationLogo(theme))
     .then(logos => { setF(prev => ({ ...prev, logos })); setError(''); loadOrganisation() }).catch(e => setError(e.message))
+  // #1078 : le retrait d'un logo se confirme : le fichier est supprimé, il faudra le déposer de nouveau.
+  const removeLogo = theme => confirmAction({ title: `Retirer le logo ${theme} ?`,
+    body: 'Le fichier est supprimé ; pour le retrouver, il faudra le déposer de nouveau.', confirmLabel: 'Retirer', danger: true })
+    .then(ok => ok && logo(theme, null))
   const org = previewOf(f)
   return (
     <div className="card gap-below">
@@ -160,7 +165,7 @@ function IdentityCard({ ref, onDirty }) {
             <div className="file-choice">
               <FileButton id={'org-logo-' + theme} className="btn ghost small" label={f.logos[theme] ? 'Remplacer le logo' : 'Déposer un logo'}
                 inputLabel={label} accept="image/png,image/webp" onFile={file => logo(theme, file)} />
-              {f.logos[theme] && <button type="button" className="btn ghost small danger" onClick={() => logo(theme, null)}>Retirer le logo {theme}</button>}
+              {f.logos[theme] && <button type="button" className="btn ghost small danger" onClick={() => removeLogo(theme)}>Retirer le logo {theme}</button>}
             </div>
           </div>))}
       </div>

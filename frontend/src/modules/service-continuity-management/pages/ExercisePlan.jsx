@@ -6,12 +6,18 @@ import { api } from '../../../api'
 import { numberFr } from '../../../core/fields'
 import DataTable from '../../../core/components/DataTable'
 import DirectoryPicker from '../../../core/components/DirectoryPicker'
+import { confirmAction } from '../../../core/components/ConfirmDialog'
 import Loading from '../../../core/components/Loading'
 import Notice from '../../../core/components/Notice'
 import useLeads from './useLeads'
 
 const TONE = { 'À faire': 't-new', 'En cours': 't-progress', Faite: 't-done', 'En échec': 't-bad', 'Sans objet': 't-closed', 'Non réalisée': 't-closed' }
 export const hours = h => (h == null ? null : `${numberFr(h)} h`)
+
+// #1078 : le retrait d'une action libre se confirme, l'action nommée : son intitulé et ce qui y est saisi partent avec elle.
+const remove = (step, act) => confirmAction({ title: `Retirer l’action « ${step.title} » ?`,
+  body: 'L’action libre quitte le plan, avec ce qui y est saisi.', confirmLabel: 'Retirer', danger: true })
+  .then(ok => ok && act(() => api.exercises.removeStep(step.exerciseId, step.id)))
 
 /** Ce que l'on fait d'une étape avant le démarrage : désigner son intervenant, l'écarter du champ, la retirer si elle est libre. */
 function StepActions({ step, busy, act }) {
@@ -29,7 +35,7 @@ function StepActions({ step, busy, act }) {
             <button className="btn small" disabled={busy}>Écarter</button>
             <button type="button" className="btn ghost small" onClick={() => setReason(null)}>Annuler</button>
           </form>)}
-      {step.free && <button type="button" className="btn ghost small danger" disabled={busy} onClick={() => act(() => api.exercises.removeStep(step.exerciseId, step.id))}>Retirer l’action</button>}
+      {step.free && <button type="button" className="btn ghost small danger" disabled={busy} onClick={() => remove(step, act)}>Retirer l’action</button>}
     </div>
   )
 }
