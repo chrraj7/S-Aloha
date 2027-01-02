@@ -142,6 +142,8 @@ public class ContinuityExercisesController(AppDbContext db) : RecordController<C
         if (e.Type == "Reprise" && await ServiceCountAsync(e) == 0) return "Une Reprise vise au moins un service du catalogue.";
 
         // SCM-02 : l'organisateur est gestionnaire du périmètre de l'exercice. Qui crée ou modifie l'est déjà s'il se désigne.
+        // Annuaire injoignable : un exercice prévu attend son retour (503) ; une activation réelle ne bloque pas la crise,
+        // la désignation passe et se trace au journal, comme le responsable d'un incident majeur (INC-13).
         if (!string.Equals(e.OwnerId, Me, StringComparison.OrdinalIgnoreCase)
             && (e.Id == 0 || !string.Equals(e.OwnerId, Db.Entry(e).Property(x => x.OwnerId).OriginalValue, StringComparison.OrdinalIgnoreCase)))
         {
@@ -150,8 +152,14 @@ public class ContinuityExercisesController(AppDbContext db) : RecordController<C
             try { manager = await PerimeterAccess.IsManagerAsync(Db, directory, e.OwnerId!, e.PerimeterId); }
             catch (Exception ex)
             {
-                HttpContext.RequestServices.GetRequiredService<ILogger<ContinuityExercisesController>>()
-                    .LogWarning(ex, "Annuaire injoignable : rôle de l'organisateur {Owner} non vérifié", e.OwnerId!.Replace("\n", ""));
+                var logger = HttpContext.RequestServices.GetRequiredService<ILogger<ContinuityExercisesController>>();
+                if (e.Format != ContinuityExercise.RealActivation)
+                {
+                    logger.LogWarning(ex, "Annuaire injoignable : organisateur {Owner} refusé, rôle non vérifié", e.OwnerId!.Replace("\n", ""));
+                    ValidationStatus = StatusCodes.Status503ServiceUnavailable;
+                    return "Annuaire injoignable : l'organisateur ne peut pas être vérifié pour le moment. Réessayer dans quelques minutes.";
+                }
+                logger.LogWarning(ex, "Annuaire injoignable : rôle de l'organisateur {Owner} non vérifié", e.OwnerId!.Replace("\n", ""));
                 return null;
             }
             if (manager != true) return $"L'organisateur doit être gestionnaire du périmètre de l'exercice : {e.OwnerDisplayName ?? e.OwnerId} ne l'est pas.";

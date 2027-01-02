@@ -98,6 +98,11 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
     protected abstract string? Apply(T e, TDto dto, bool creating);
     /// <summary>Contrôles nécessitant la base (existence d'un parent…).</summary>
     protected virtual Task<string?> ValidateAsync(T e) => Task.FromResult<string?>(null);
+    /// <summary>
+    /// Statut de la réponse quand <see cref="ValidateAsync"/> refuse : 400, sauf un contrôle qui n'a pas pu se faire
+    /// parce qu'un service dont il dépend ne répond pas (annuaire injoignable : 503, SCM-02).
+    /// </summary>
+    protected int ValidationStatus { get; set; } = StatusCodes.Status400BadRequest;
     /// <summary>Statut de création : le premier statut, sauf règle propre au processus.</summary>
     protected virtual string InitialStatus(T e) => Statuses[0];
     /// <summary>
@@ -358,7 +363,7 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         var probe = new T { PerimeterId = perimeterId.Value };
         var error = Fill(probe, dto, true) ?? await ValidateAsync(probe)
             ?? (StatusChosenAtCreation ? Allowed.Check("Statut", dto.Status, Statuses, optional: true) : null);
-        if (error is not null) return BadRequest(new { message = error });
+        if (error is not null) return StatusCode(ValidationStatus, new { message = error });
         // Les conditions du statut de création s'appliquent aussi (CI En service : propriétaire, CFG-11).
         var chosen = StatusChosenAtCreation && !string.IsNullOrEmpty(dto.Status);
         var initial = chosen ? dto.Status! : InitialStatus(probe);
@@ -450,7 +455,7 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         var ownerBefore = (e.OwnerType, e.OwnerId);
         string? left = null;
         var error = Fill(e, dto, false) ?? await ValidateAsync(e);
-        if (error is not null) return BadRequest(new { message = error });
+        if (error is not null) return StatusCode(ValidationStatus, new { message = error });
         demoted ??= StatusAfterValidation(e);
         error = await ConflictAsync(e);
         if (error is not null) return Conflict(new { message = error });
